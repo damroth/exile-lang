@@ -1,0 +1,3 @@
+mod m { pub struct G<T> { t: T } pub struct W<T> { g: G<T> } }
+struct A { w: m::W<int> }
+fn main() { println(1); }

@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_nested_field_read_held_by_a_later_holder.exl:6:42: error: unknown struct 'G_i32'

@@ -1,0 +1,4 @@
+struct G<T> { t: T }
+struct W<T> { g: G<T> }
+struct A { w: W<int> }
+fn main() { let a = A { w: W { g: G { t: 7 } } }; let b = W { g: G { t: true } }; println(a.w.g.t); println(if b.g.t { 1 } else { 0 }); }

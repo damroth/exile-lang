@@ -1,0 +1,5 @@
+struct G<T> { t: T }
+struct W<T> { g: G<T> }
+struct G_i32 { q: int }
+struct A { w: W<int> }
+fn main() { let x = G_i32 { q: 3 }; println(x.q); }

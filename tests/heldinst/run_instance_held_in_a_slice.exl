@@ -1,0 +1,3 @@
+struct W<T> { s: Slice<T> }
+struct A { w: W<int> }
+fn main() { println(1); }

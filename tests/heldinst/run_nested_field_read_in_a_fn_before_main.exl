@@ -1,0 +1,5 @@
+struct G<T> { t: T }
+struct W<T> { g: G<T>, n: int }
+struct A { w: W<int> }
+fn sum(a: *const A) -> int { return a.w.g.t + a.w.n; }
+fn main() { let a = A { w: W { g: G { t: 5 }, n: 2 } }; println(sum(&a)); }

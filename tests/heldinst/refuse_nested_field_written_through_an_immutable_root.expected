@@ -1,0 +1,1 @@
+tests/heldinst/refuse_nested_field_written_through_an_immutable_root.exl:5:20: error: cannot mutate field of immutable 'a' — declare it with `let mut` (or mark the parameter `mut`)

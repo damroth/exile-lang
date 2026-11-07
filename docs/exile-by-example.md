@@ -1461,7 +1461,8 @@ fn main() {
 
 Generic structs nest and may recurse through a pointer — both
 `struct Wrapper<T> { inner: Box<T> }` and `struct Node<T> { next: *Node<T> }`
-work. A generic struct can also be a function parameter
+work. A struct that holds `Wrapper<int>` holds a `Box<int>` too, and both are
+declared, however deep the nesting. A generic struct can also be a function parameter
 (`fn f<T>(p: Pair<T, int>)`); `T` is recovered from the argument. The
 `..base` functional update ([sec 9](#9-structs)) applies to a generic
 instance too — the base pins the concrete instance, and the copied-over

@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_nested_field_written_through_a_mut_param.exl:4:26: error: unknown struct 'G_i32'

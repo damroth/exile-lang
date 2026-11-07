@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_nested_method_called_in_a_fn.exl:5:42: error: no method 'get' on type 'G_i32'

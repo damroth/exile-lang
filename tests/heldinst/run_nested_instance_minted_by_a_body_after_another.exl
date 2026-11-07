@@ -1,0 +1,5 @@
+struct K<T> { k: T }
+struct G<T> { t: T }
+struct W<T> { g: G<T> }
+struct A { w: W<int> }
+fn main() { let k = K { k: 3 }; let a = A { w: W { g: G { t: 5 } } }; println(k.k + a.w.g.t); }

@@ -1,0 +1,4 @@
+struct G<T> { t: T }
+struct W<T> { g: G<T> }
+enum E { A(W<int>) | B }
+fn main() { println(1); }

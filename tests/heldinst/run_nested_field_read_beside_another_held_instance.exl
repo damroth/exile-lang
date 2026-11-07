@@ -1,0 +1,6 @@
+struct H<T> { h: T }
+struct G<T> { t: T }
+struct W<T> { a: H<T>, g: G<T> }
+struct A { w: W<int> }
+fn get(a: *const A) -> int { return a.w.g.t; }
+fn main() { let a = A { w: W { a: H { h: 1 }, g: G { t: 6 } } }; println(get(&a)); }

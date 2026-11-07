@@ -1,0 +1,1 @@
+tests/heldinst/refuse_user_struct_named_like_a_held_instance.exl:3:8: error: struct 'G_i32' takes the name of the instance 'G<i32>' - pick a different name

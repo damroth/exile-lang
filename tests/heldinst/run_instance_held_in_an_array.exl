@@ -1,0 +1,4 @@
+struct G<T> { t: T }
+struct W<T> { g: [G<T>; 2] }
+struct A { w: W<int> }
+fn main() { println(1); }

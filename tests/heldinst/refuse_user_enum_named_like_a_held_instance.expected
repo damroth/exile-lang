@@ -1,0 +1,1 @@
+tests/heldinst/refuse_user_enum_named_like_a_held_instance.exl:3:6: error: enum 'G_i32' takes the name of the instance 'G<i32>' - pick a different name

@@ -1,0 +1,4 @@
+struct G<T> { t: T }
+struct W<T> { g: G<T> }
+fn f(p: *W<int>) -> int { return 1; }
+fn main() { let p: *W<int> = null; println(f(p)); }

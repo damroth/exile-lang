@@ -1,0 +1,5 @@
+struct G<T> { t: T }
+struct W<T> { g: G<T> }
+struct A { w: W<int> }
+fn set(mut a: *A) { a.w.g.t = 3; }
+fn main() { let mut a = A { w: W { g: G { t: 1 } } }; set(&a); println(a.w.g.t); }

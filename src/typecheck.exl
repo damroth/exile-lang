@@ -5211,7 +5211,8 @@ fn elab_method_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *cons
         return bad_recv_shape(a, ar, sc, name, trecv.ty, p);
     }
     let tpath = recv_base_path(a, trecv.ty);
-    let idx = find_method_idx(a, ar, sc, &tpath, name);
+    let mut idx = find_method_idx(a, ar, sc, &tpath, name);
+    if idx == -1 && register_held_on_reach(a, ar, sc, trecv.ty) { idx = find_method_idx(a, ar, sc, &tpath, name); }
     if idx < 0 as int {
         return match field_call_desugar(a, ar, g, sc, env, expected, recv, trecv, name, args, p) {
             Option::Some(te) => te
@@ -7085,6 +7086,7 @@ fn elab_field_access_value(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc
                            env: *const Vec<FieldTy>, target: *const Expr, field: str, p: Pos) -> *const Texpr {
     let tt = elab_expr(a, ar, g, sc, env, none_ty(), target);
     if is_ward_ty(tt.ty) { return ward_field_from_type(a, ar, sc, tt.ty, field, p); }
+    if !is_some_ty(struct_field_ty(sc, tt.ty, field)) { register_held_on_reach(a, ar, sc, tt.ty); }
     return match struct_field_ty(sc, tt.ty, field) {
         Option::Some(fty) => te_node(ar, TexprNode::TFieldAccess { target: tt, field: field }, fty, p)
         | Option::None => no_such_field(a, ar, sc, tt.ty, field, p)
@@ -7408,6 +7410,79 @@ fn subst_typs_named(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const 
     let mut i = 0 as u32;
     while i < args.length() { out.push(subst_typ_named(a, ar, sc, binds, sl[i])); i = i + 1 as u32; }
     return out;
+}
+// The instances a registered instance holds by value and nothing registered:
+// a field names its nested instance without minting it, so `W<T> { g: G<T> }`
+// held as `W<int>` left `G_i32` undeclared above it and cc refused the C. They
+// are added after every other registration, each round naming the fields of
+// what the last one added, so a program whose instances are all minted keeps
+// its order.
+fn register_held_instances(a: Allocator, ar: *Arena, base: *const TyScope) {
+    let sc = scope_in_field_pos(base, FieldPos::Named);
+    let every: Vec<str> = Vec::with_capacity(a, 8);
+    let mut from: u32 = 0;
+    let mut grew = true;
+    while grew {
+        let to = sc.sc_mono_structs.length();
+        for i in from..to { register_held_of(a, ar, &sc, i, &every); }
+        grew = sc.sc_mono_structs.length() > to;
+        from = to;
+    }
+}
+// A field reached on an instance nothing registered is one of those, read
+// before the end: it is registered when it is reached.  Only a program the
+// reference refuses reaches one (`unknown struct`).
+fn register_held_on_reach(a: Allocator, ar: *Arena, base: *const TyScope, t: *const Typ) -> bool {
+    return match *through_one_ptr(t) {
+        Typ::TStruct(want) => !path_in_paths(base.sc_mono_structs, &want) && register_held_named(a, ar, base, &want)
+        | _o => false
+    };
+}
+fn register_held_named(a: Allocator, ar: *Arena, base: *const TyScope, want: *const Vec<str>) -> bool {
+    let sc = scope_in_field_pos(base, FieldPos::Named);
+    let first: u32 = 0;
+    for i in first..sc.sc_mono_structs.length() {
+        if register_held_of(a, ar, &sc, i, want) { return true; }
+    }
+    return false;
+}
+// `want` names the one instance to register; empty, every one held.
+fn register_held_of(a: Allocator, ar: *Arena, sc: *const TyScope, i: u32, want: *const Vec<str>) -> bool {
+    let iargs = copy_typs(a, &sc.sc_mono_sargs.as_slice()[i]);
+    if iargs.length() == 0 { return false; }
+    let skel = inst_skeleton_path(a, ar, &sc.sc_mono_structs.as_slice()[i], &iargs);
+    let binds = struct_instance_binds(a, sc.sc_stps, mu_joined(a, ar, &skel), &iargs);
+    let sl = sc.sc_sinfo.as_slice();
+    let first: u32 = 0;
+    let mut hit = false;
+    for k in first..sc.sc_sinfo.length() {
+        if path_eq(&sl[k].sf_path, &skel) { hit = register_held_in(a, ar, sc, &binds, sl[k].sf_ty, want) || hit; }
+    }
+    return hit;
+}
+fn register_held_in(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>, t: *const Typ, want: *const Vec<str>) -> bool {
+    let mut hit = false;
+    match *t {
+        Typ::TStructApp { path, args } => {
+            for x in args.iter() { hit = register_held_in(a, ar, sc, binds, x, want) || hit; }
+            hit = register_held_app(a, ar, sc, binds, &path, &args, want) || hit;
+        }
+        | Typ::TTuple(ts) => { for x in ts.iter() { hit = register_held_in(a, ar, sc, binds, x, want) || hit; } }
+        | Typ::TArray { elem, size } => { hit = register_held_in(a, ar, sc, binds, elem, want); }
+        | _o => { }
+    }
+    return hit;
+}
+fn register_held_app(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>, path: *const Vec<str>,
+                     args: *const Vec<*const Typ>, want: *const Vec<str>) -> bool {
+    let rargs = subst_typs_named(a, ar, sc, binds, args);
+    if tys_have_tvar(&rargs) { return false; }
+    let ipath = instance_path(a, ar, path, &rargs);
+    if want.length() > 0 && !path_eq(&ipath, want) { return false; }
+    if path_in_paths(sc.sc_mono_structs, &ipath) { return false; }
+    register_mono_struct_args(a, ar, sc, &ipath, &rargs);
+    register_instance_fields(a, ar, sc, path, &struct_instance_binds(a, sc.sc_stps, mu_joined(a, ar, path), &rargs), &ipath);
+    return true;
 }
 // The instance whose fields these are is in progress from the first of them.
 fn register_instance_fields(a: Allocator, ar: *Arena, sc: *const TyScope, tname: *const Vec<str>,
@@ -8190,6 +8265,7 @@ fn field_write_ty(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, f
                                 "' requires a struct value or pointer to struct, got ", typ_name(a, ar, t), ""));
         return none_ty();
     }
+    if !is_some_ty(struct_field_ty(sc, t, field)) { register_held_on_reach(a, ar, sc, t); }
     let fty = struct_field_ty(sc, t, field);
     if !is_some_ty(fty) { no_field_to_write(a, ar, sc, t, field, p); }
     return fty;
@@ -22266,6 +22342,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     let sv_start = mono_structs.length();
     register_vec_slice_views(a, ar, &sinfo_scope, &mono_structs, &mono_sargs, &fp_ranges, &sv_fp);
     let sv_end = mono_structs.length();
+    register_held_instances(a, ar, &sinfo_scope);
 
     // ===== phase 8: what the emitted C names, and what it can reach =====
     //

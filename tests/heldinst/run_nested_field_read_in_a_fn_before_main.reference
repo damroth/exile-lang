@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_nested_field_read_in_a_fn_before_main.exl:4:42: error: unknown struct 'G_i32'

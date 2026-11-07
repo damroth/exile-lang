@@ -1,0 +1,6 @@
+struct G<T> { t: T }
+impl<T> G<T> { pub fn get(*const self) -> T { return self.t; } }
+struct W<T> { g: G<T>, n: int }
+struct A { w: W<int> }
+fn sum(a: *const A) -> int { return a.w.g.get() + a.w.n; }
+fn main() { let a = A { w: W { g: G { t: 5 }, n: 2 } }; println(sum(&a)); }

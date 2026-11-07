@@ -1,0 +1,5 @@
+struct G<T> { t: T }
+struct W<T> { g: G<T> }
+enum G_i32 { A | B }
+struct A { w: W<int> }
+fn main() { let x = G_i32::B; match x { G_i32::A => println(1) | G_i32::B => println(3) } }

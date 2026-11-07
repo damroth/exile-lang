@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/refuse_nested_field_written_through_an_immutable_root.exl:4:36: error: unknown struct 'G_i32'

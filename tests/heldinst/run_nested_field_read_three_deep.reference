@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_nested_field_read_three_deep.exl:5:42: error: unknown struct 'X_i32'

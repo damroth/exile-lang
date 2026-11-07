@@ -1218,7 +1218,7 @@ selfhost-verify: bootstrap-fixpoint selfhost-port-tokens selfhost-port-errors \
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-fieldwrite selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-fieldwrite selfhost-heldinst selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -2556,6 +2556,100 @@ selfhost-valuecycle: $(EXILC_BIN)
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-valuecycle: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	if [ $$rr -lt 1 ] || [ $$rcc -lt 1 ] || [ $$rx -lt 1 ] || [ $$rh -lt 1 ]; then echo "selfhost-valuecycle: the reference refuses $$rr, fails cc on $$rcc, runs $$rx and hangs on $$rh - each verdict needs one"; exit 1; fi; \
 	echo "selfhost-valuecycle: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rcc, runs $$rx and hangs on $$rh, each pinned)"
+
+# ===== register #244 - an instance held by value in an instance's field =====
+#
+# `W<T> { g: G<T> }` held as `W<int>` names `G_i32` in a field and mints nothing,
+# so both compilers wrote `struct ex_W_i32` around a `struct ex_G_i32` of
+# incomplete type, and a body that read `a.w.g.t` was refused `unknown struct`.
+# A deliberate divergence: the port registers every instance an instance holds by
+# value - in a field, a tuple, an array, an argument - after every other
+# registration, and one a body reaches when it reaches it; a program the
+# reference builds keeps its C byte for byte, but one where a declared struct or
+# enum takes the C name of a held instance: the reference's C quietly writes that
+# type in the instance's place, and the port refuses by the type-name rule.
+#   .reference  the reference's verdict: `refuses` and its line, `cc-fails` and
+#               cc's first error, or `runs` and its output
+#   run_*       the port builds clean C89 at -O2 and its run prints .expected;
+#               where the reference runs it, the port's C is the reference's
+#   refuse_*    the port refuses with the line in .expected and writes no C;
+#               where the reference runs it, the row is that declared type
+.PHONY: selfhost-heldinst
+HELDINST_REF_SECS := 10
+HELDINST_FIXTURES := refuse_nested_field_written_through_an_immutable_root refuse_user_enum_named_like_a_held_instance \
+                     refuse_user_struct_named_like_a_held_instance run_holder_in_a_plain_enum \
+                     run_instance_held_as_an_argument run_instance_held_by_a_generic_holder run_instance_held_in_a_field \
+                     run_instance_held_in_a_slice run_instance_held_in_a_tuple run_instance_held_in_a_vec \
+                     run_instance_held_in_an_array run_instance_held_named_in_a_signature \
+                     run_instance_held_with_a_pointer_back run_instances_held_three_deep \
+                     run_instances_held_twenty_four_deep run_module_instance_held_in_a_field \
+                     run_nested_field_read_beside_another_held_instance run_nested_field_read_held_by_a_later_holder \
+                     run_nested_field_read_in_a_fn_before_main run_nested_field_read_three_deep \
+                     run_nested_field_written_through_a_mut_param run_nested_instance_behind_a_pointer \
+                     run_nested_instance_minted_by_a_body run_nested_instance_minted_by_a_body_after_another \
+                     run_nested_instance_minted_by_a_signature run_nested_instances_of_two_types_minted_by_a_body \
+                     run_nested_method_called_in_a_fn run_two_instances_of_one_holder \
+                     run_two_parameter_instance_held_in_a_field
+selfhost-heldinst: $(EXILC_BIN)
+	@nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; nb=0; nd=0; fail=0; \
+	for b in $(HELDINST_FIXTURES); do \
+	  test -f tests/heldinst/$$b.exl || { echo "selfhost-heldinst: MISSING tests/heldinst/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/heldinst/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(HELDINST_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-heldinst: $$b is not in HELDINST_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(HELDINST_FIXTURES); do \
+	  f=tests/heldinst/$$b.exl; exp=tests/heldinst/$$b.expected; ref=tests/heldinst/$$b.reference; \
+	  test -s $$exp || { echo "selfhost-heldinst: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-heldinst: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  rm -f $(C_OUT)/hi_o.c $(C_OUT)/hi_o.err $(C_OUT)/hi_o.cc $(C_OUT)/hi_o.ref $(HOST_OUT)/hi_o \
+	        $(C_OUT)/hi_p.c $(C_OUT)/hi_p.err $(C_OUT)/hi_run.txt $(HOST_OUT)/hi_p; \
+	  timeout $(HELDINST_REF_SECS) $(EXILE) --target c --c-out $(C_OUT)/hi_o.c $$f >/dev/null 2>$(C_OUT)/hi_o.err; rc=$$?; \
+	  if [ $$rc -eq 124 ]; then \
+	    { echo hangs; echo "no verdict in $(HELDINST_REF_SECS) s"; } > $(C_OUT)/hi_o.ref; \
+	  elif [ ! -s $(C_OUT)/hi_o.c ]; then \
+	    { echo refuses; grep -m1 'error:' $(C_OUT)/hi_o.err; } > $(C_OUT)/hi_o.ref; \
+	  elif LC_ALL=C cc -ansi -pedantic -w -I src -o $(HOST_OUT)/hi_o $(C_OUT)/hi_o.c $(SYS_HOST) 2>$(C_OUT)/hi_o.cc; then \
+	    { echo runs; $(HOST_OUT)/hi_o 2>&1; } > $(C_OUT)/hi_o.ref; \
+	  else \
+	    { echo cc-fails; grep -m1 'error:' $(C_OUT)/hi_o.cc | sed 's/^.*error: //'; } > $(C_OUT)/hi_o.ref; \
+	  fi; \
+	  test `wc -l < $(C_OUT)/hi_o.ref` -ge 2 || { echo "selfhost-heldinst: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
+	  if ! cmp -s $(C_OUT)/hi_o.ref $$ref; then \
+	    echo "selfhost-heldinst: $$b - the reference's half moved; re-measure #244"; diff $$ref $(C_OUT)/hi_o.ref | head -4; fail=1; continue; fi; \
+	  case `head -1 $$ref` in refuses) rr=$$((rr+1));; cc-fails) rcc=$$((rcc+1));; runs) rx=$$((rx+1));; hangs) rh=$$((rh+1));; esac; \
+	  case "$$b" in \
+	    run_*) \
+	      nr=$$((nr+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/hi_p.c $$f >/dev/null 2>$(C_OUT)/hi_p.err \
+	        || { echo "selfhost-heldinst: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/hi_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/hi_p.c || { echo "selfhost-heldinst: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      if [ `head -1 $$ref` = runs ]; then cmp -s $(C_OUT)/hi_p.c $(C_OUT)/hi_o.c || { echo "selfhost-heldinst: $$b - the reference builds it and the port's C is not the reference's"; diff $(C_OUT)/hi_o.c $(C_OUT)/hi_p.c | head -6; fail=1; continue; }; nb=$$((nb+1)); fi; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/hi_p $(C_OUT)/hi_p.c $(SYS_HOST) \
+	        || { echo "selfhost-heldinst: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/hi_p > $(C_OUT)/hi_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/hi_run.txt $$exp || { echo "selfhost-heldinst: $$b - OUTPUT"; diff $$exp $(C_OUT)/hi_run.txt | head -4; fail=1; }; \
+	      ;; \
+	    refuse_*) \
+	      nf=$$((nf+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/hi_p.c $$f >/dev/null 2>$(C_OUT)/hi_p.err; \
+	      test ! -f $(C_OUT)/hi_p.c || { echo "selfhost-heldinst: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      if [ `head -1 $$ref` = runs ]; then nd=$$((nd+1)); fi; \
+	      got=`grep -m1 'error:' $(C_OUT)/hi_p.err`; want=`cat $$exp`; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-heldinst: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    *) echo "selfhost-heldinst: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/hi_o.c $(C_OUT)/hi_o.err $(C_OUT)/hi_o.cc $(C_OUT)/hi_o.ref $(HOST_OUT)/hi_o \
+	      $(C_OUT)/hi_p.c $(C_OUT)/hi_p.err $(C_OUT)/hi_run.txt $(HOST_OUT)/hi_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-heldinst: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
+	if [ $$rr -lt 1 ] || [ $$rcc -lt 1 ] || [ $$rx -lt 1 ]; then echo "selfhost-heldinst: the reference refuses $$rr, fails cc on $$rcc and runs $$rx - each verdict needs one"; exit 1; fi; \
+	if [ $$nd -lt 1 ]; then echo "selfhost-heldinst: no refuse_ row the reference runs - the declared type taking a held instance's name went unpinned"; exit 1; fi; \
+	echo "selfhost-heldinst: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rcc and runs $$rx - $$nb of those the port's C byte for byte, $$nd a declared type taking a held instance's name the port refuses - each pinned)"
 
 # ===== register #243 - a polymorphic recursion =====
 #
