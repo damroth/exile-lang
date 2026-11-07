@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_u32_into_a_u8_field.exl:2:24: error: field 'b': expected u8, got u32

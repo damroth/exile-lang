@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_value_error_first.exl:2:21: error: undefined variable 'zz'

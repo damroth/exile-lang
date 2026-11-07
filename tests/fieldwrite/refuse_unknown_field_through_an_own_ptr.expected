@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_unknown_field_through_an_own_ptr.exl:2:20: error: struct 'S' has no field 'y'

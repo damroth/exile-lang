@@ -1,0 +1,4 @@
+struct T { a: int }
+struct S { t: *T }
+fn f(p: *S, o: own *T) { p.t = o; }
+fn main() { println(1); }

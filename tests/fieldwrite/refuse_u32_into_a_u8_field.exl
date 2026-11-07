@@ -1,0 +1,3 @@
+struct S { b: u8 }
+fn f(p: *S, n: u32) { p.b = n; }
+fn main() { println(1); }

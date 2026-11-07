@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_field_through_two_ptrs.exl:2:19: error: assignment to field '.x' requires a struct value or pointer to struct, got **S

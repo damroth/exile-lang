@@ -1,0 +1,2 @@
+refuses
+tests/fieldwrite/refuse_field_before_the_value.exl:2:16: error: struct 'S' has no field 'y'

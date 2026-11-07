@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_const_ptr_before_the_value.exl:2:22: error: cannot assign field 'x' through '*const' pointer *const S (pointee is read-only)

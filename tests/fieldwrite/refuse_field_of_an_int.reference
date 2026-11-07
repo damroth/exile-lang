@@ -1,0 +1,2 @@
+refuses
+tests/fieldwrite/refuse_field_of_an_int.exl:1:29: error: assignment to field '.x' requires a struct value or pointer to struct, got i32

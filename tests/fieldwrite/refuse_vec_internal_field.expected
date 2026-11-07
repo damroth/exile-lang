@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_vec_internal_field.exl:1:23: error: struct 'Vec_i32' has no field 'len'

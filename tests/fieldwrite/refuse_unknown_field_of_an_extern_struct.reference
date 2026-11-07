@@ -1,0 +1,2 @@
+refuses
+tests/fieldwrite/refuse_unknown_field_of_an_extern_struct.exl:2:21: error: extern struct 'X' has no field 'b'

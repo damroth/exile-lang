@@ -1,0 +1,2 @@
+fn f(o: *Option<int>) { o.x = 3; }
+fn main() { println(1); }

@@ -1,0 +1,2 @@
+refuses
+tests/fieldwrite/refuse_unknown_field_of_a_field.exl:3:18: error: struct 'T' has no field 'b'

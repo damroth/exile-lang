@@ -1,0 +1,11 @@
+struct S { b: u8, c: u16, x: int, p: *int, o: Option<int> }
+fn f(s: *S) { s.b = 200; s.c = 60000; s.b = 'a'; s.x = -7; s.p = null; s.o = Option::Some(3); }
+fn main() {
+    let mut v = 3;
+    let mut s = S { b: 1 as u8, c: 1 as u16, x: 1, p: &v, o: Option::Some(1) };
+    f(&s);
+    println(s.b as int);
+    println(s.c as int);
+    println(s.x);
+    println(match s.o { Option::Some(k) => k | Option::None => 0 });
+}

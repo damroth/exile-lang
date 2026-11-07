@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_unknown_field_of_an_instance.exl:2:21: error: struct 'G_i32' has no field 'w'

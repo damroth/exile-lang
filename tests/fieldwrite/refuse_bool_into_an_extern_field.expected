@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_bool_into_an_extern_field.exl:2:21: error: field 'a': expected i32, got bool

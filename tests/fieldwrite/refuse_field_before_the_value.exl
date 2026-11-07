@@ -1,0 +1,3 @@
+struct S { x: int }
+fn f(p: *S) { p.y = true; }
+fn main() { println(1); }

@@ -1,0 +1,4 @@
+struct G<T> { v: T }
+struct S { g: G<u8> }
+fn f(p: *S) { p.g = G { v: 1 }; }
+fn main() { println(1); }

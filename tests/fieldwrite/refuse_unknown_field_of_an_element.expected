@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_unknown_field_of_an_element.exl:2:63: error: struct 'S' has no field 'y'

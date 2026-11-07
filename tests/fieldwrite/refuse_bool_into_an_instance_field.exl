@@ -1,0 +1,3 @@
+struct G<T> { v: T }
+fn f(p: *G<int>) { p.v = true; }
+fn main() { println(1); }

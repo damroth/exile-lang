@@ -1,0 +1,2 @@
+refuses
+tests/fieldwrite/refuse_extern_field_through_two_ptrs.exl:2:22: error: assignment to field '.a' requires a struct value or pointer to struct, got **X

@@ -1,0 +1,3 @@
+struct S { o: Option<int> }
+fn f(p: *S) { p.o = Option::None; }
+fn main() { let mut s = S { o: Option::Some(3) }; f(&s); println(match s.o { Option::Some(v) => v | Option::None => 0 }); }

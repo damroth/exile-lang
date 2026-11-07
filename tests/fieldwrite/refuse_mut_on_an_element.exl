@@ -1,0 +1,2 @@
+struct S { x: int }
+fn main() { let v: [S; 2] = [S { x: 1 }, S { x: 2 }]; v[0].x = 3; println(1); }

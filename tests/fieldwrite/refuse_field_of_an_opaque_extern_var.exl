@@ -1,0 +1,2 @@
+mod raw { extern struct X; extern var G: X; }
+fn main() { raw::G.a = 3; println(1); }

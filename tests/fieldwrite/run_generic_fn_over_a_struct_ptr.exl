@@ -1,0 +1,3 @@
+struct S { x: int }
+fn f<T>(p: *T) { p.x = 3; }
+fn main() { let mut s = S { x: 1 }; f(&s); println(s.x); }

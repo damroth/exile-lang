@@ -8176,6 +8176,60 @@ fn deref_value_agree(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *con
     tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
     return;
 }
+// A field is written in a struct by value or through a `*` or an `own *`, in an
+// extern struct by value or through a `*`; through a `*const` it is refused
+// first, whatever is behind it.
+fn field_write_ty(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, field: str, p: Pos) -> Option<*const Typ> {
+    if is_const_ptr_ty(t) {
+        tc_fail(ar, sc, p, msg3(a, ar, "cannot assign field '", field, "' through '*const' pointer ",
+                                typ_name(a, ar, t), " (pointee is read-only)"));
+        return none_ty();
+    }
+    if !is_write_shape(t) {
+        tc_fail(ar, sc, p, msg3(a, ar, "assignment to field '.", field,
+                                "' requires a struct value or pointer to struct, got ", typ_name(a, ar, t), ""));
+        return none_ty();
+    }
+    let fty = struct_field_ty(sc, t, field);
+    if !is_some_ty(fty) { no_field_to_write(a, ar, sc, t, field, p); }
+    return fty;
+}
+fn is_const_ptr_ty(t: *const Typ) -> bool {
+    return match *t { Typ::TConstPtr(_i) => true | _o => false };
+}
+fn is_write_shape(t: *const Typ) -> bool {
+    return match *t {
+        Typ::TStruct(_p) => true
+        | Typ::TExtStruct(_n) => true
+        | Typ::TPtr(i) => match *i { Typ::TStruct(_p) => true | Typ::TExtStruct(_n) => true | _o => false }
+        | Typ::TOwnPtr(i) => match *i { Typ::TStruct(_p) => true | _o => false }
+        | _o => false
+    };
+}
+fn no_field_to_write(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, field: str, p: Pos) {
+    let xn = ext_name_of(t);
+    if str::eq(xn, "") {
+        tc_fail(ar, sc, p, msg3(a, ar, "struct '", path_display(a, ar, &recv_base_path(a, t)), "' has no field '", field, "'"));
+        return;
+    }
+    if xstruct_has_fields(sc, xn) {
+        tc_fail(ar, sc, p, msg3(a, ar, "extern struct '", xn, "' has no field '", field, "'"));
+        return;
+    }
+    tc_fail(ar, sc, p, msg3(a, ar, "assignment to '.", field, "' on opaque type '", xn,
+                            msg2(a, ar, "' — declare fields with `extern struct ", xn, " { ... }`")));
+    return;
+}
+// The value is elaborated on its own, as the reference does, and must then fit
+// the field: an `int` literal keeps its i32 and is let in by its value.
+fn check_field_value(a: Allocator, ar: *Arena, sc: *const TyScope, field: str, raw: *const Expr,
+                     tv: *const Texpr, fexp: Option<*const Typ>, p: Pos) {
+    let Option::Some(want) = fexp else { return; };
+    if coercible_to(tv.ty, want) || lit_fits_slot(raw, want) { return; }
+    tc_fail(ar, sc, p, msg3(a, ar, "field '", field, "': expected ", typ_name(a, ar, want),
+                            msg2(a, ar, ", got ", typ_name(a, ar, tv.ty), "")));
+    return;
+}
 fn check_assign_deref(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, p: Pos) {
     if ty_has_tvar(t) { return; }
     match *t {
@@ -11114,10 +11168,11 @@ fn elab_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
         }
         | Stmt::AssignField { target, field, value, pos } => {
             let taf = elab_expr(a, ar, g, sc, env, none_ty(), target);
-            require_mut_root(a, ar, sc, taf, "mutate field of", pos);
-            let fexp = struct_field_ty(sc, taf.ty, field);
-            let vaf = loan_into(a, ar, sc, elab_expr(a, ar, g, sc, env, fexp, value), fexp);
-            out.push(Tstmt::TAssignField { target: taf, field: field, value: vaf, pos: pos });
+            let fexp = field_write_ty(a, ar, sc, taf.ty, field, pos);
+            require_mut_local_root(a, ar, sc, env, target, taf, "mutate field of", pos);
+            let tv = elab_expr(a, ar, g, sc, env, none_ty(), value);
+            check_field_value(a, ar, sc, field, value, tv, fexp, pos);
+            out.push(Tstmt::TAssignField { target: taf, field: field, value: loan_into(a, ar, sc, tv, fexp), pos: pos });
         }
         | Stmt::AssignDeref { target, value, pos } => {
             let tad = elab_expr(a, ar, g, sc, env, none_ty(), target);
@@ -20302,16 +20357,6 @@ fn require_mut(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, what: st
     tc_fail(ar, sc, pos, str::from_slice(ar, sb.as_slice()));
     return;
 }
-// The local an l-value path roots at: `x` / `x.f` / `x[i]` all root at `x`.
-fn assign_root(t: *const Texpr) -> Option<str> {
-    let none: Option<str> = Option::None;
-    return match t.e {
-        TexprNode::TVar(n) => Option::Some(n)
-        | TexprNode::TFieldAccess { target, field } => assign_root(target)
-        | TexprNode::TIndex { base, index } => assign_root(base)
-        | _o => none
-    };
-}
 // Mutating an OWNED value needs a mutable root binding.  THROUGH A POINTER it is
 // pointee mutation — governed by the pointer's own constness, not the binding's —
 // and the reference leaves that axis ungated (same as `*p = v`).  Without this the
@@ -20324,14 +20369,6 @@ fn ty_is_value(t: *const Typ) -> bool {
         | Typ::TOwnPtr(_i) => false
         | _o => true
     };
-}
-fn require_mut_root(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Texpr, what: str, pos: Pos) {
-    if !ty_is_value(t.ty) { return; }
-    match assign_root(t) {
-        Option::Some(n) => { require_mut(a, ar, sc, n, what, pos); }
-        | Option::None => { }
-    }
-    return;
 }
 // The root is read from the AST, not from the elaborated node, and that is the
 // whole of the fix. The reference walks `Var / FieldAccess / Index` and yields a
@@ -20360,6 +20397,15 @@ fn require_mut_root_ast(a: Allocator, ar: *Arena, sc: *const TyScope, raw_e: *co
         Option::Some(n) => { require_mut(a, ar, sc, n, what, pos); }
         | Option::None => { }
     }
+    return;
+}
+// Only a local is asked for its `mut`: a field of an extern var is a mutable
+// global's, by its path or bare in its module.
+fn require_mut_local_root(a: Allocator, ar: *Arena, sc: *const TyScope, env: *const Vec<FieldTy>,
+                          raw_e: *const Expr, t: *const Texpr, what: str, pos: Pos) {
+    if !ty_is_value(t.ty) { return; }
+    let Option::Some(n) = assign_root_ast(raw_e) else { return; };
+    if is_some_ty(env_lookup(env, n)) { require_mut(a, ar, sc, n, what, pos); }
     return;
 }
 fn bind_tag(sc: *const TyScope, n: str) -> str {

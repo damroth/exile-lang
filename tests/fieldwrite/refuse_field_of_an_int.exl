@@ -1,0 +1,1 @@
+fn main() { let mut i = 3; i.x = 3; println(i); }

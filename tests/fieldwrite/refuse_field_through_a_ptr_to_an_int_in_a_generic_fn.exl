@@ -1,0 +1,2 @@
+fn f<T>(p: *T) { p.x = 3; }
+fn main() { let mut i = 1; f(&i); println(i); }

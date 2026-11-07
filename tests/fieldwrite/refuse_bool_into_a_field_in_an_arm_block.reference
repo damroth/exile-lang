@@ -1,0 +1,2 @@
+refuses
+tests/fieldwrite/refuse_bool_into_a_field_in_an_arm_block.exl:2:41: error: field 'x': expected i32, got bool

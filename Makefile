@@ -1218,7 +1218,7 @@ selfhost-verify: bootstrap-fixpoint selfhost-port-tokens selfhost-port-errors \
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-fieldwrite selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -2832,6 +2832,106 @@ selfhost-onederef: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-onederef: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-onederef: clean ($$nr run_ fixtures whose C is the reference's byte for byte, built and run to their output, $$nf refuse_ fixtures refused in the reference's own line)"
+
+# ===== register #252 - a field write is checked as the reference checks it =====
+#
+# `t.f = v` reaches a struct by value or through a `*` or an `own *`, an extern
+# struct by value or through a `*`; through a `*const` it is refused first, then
+# the shape, then the field, then the `mut` of a root that is a local, then the
+# value - elaborated on its own, as the reference elaborates it, and held to
+# `field 'f': expected X, got Y` unless it is an int literal that fits.  The port
+# checked none of it: a write through `*const`, into a field that is not there,
+# into an i32 or a `**S`, a `bool` into an `int`, all built; and it seeded the
+# value with the field's type, so `p.o = Option::None` was taken where the
+# reference cannot infer it.  A field of an extern var is a global's, not asked
+# for its `mut`.  A row's `<name>_stub.c` is linked when present.  Parity, pinned
+# in both halves:
+#   .reference  the reference's verdict: `runs` and its output, or `refuses` and
+#               its first error line
+#   run_*       the port's C is the reference's byte for byte, builds clean C89
+#               at -O2 and its run prints .expected
+#   refuse_*    the port refuses with the reference's own line (.expected) and
+#               writes no C
+.PHONY: selfhost-fieldwrite
+FIELDWRITE_FIXTURES := refuse_another_struct_into_a_struct_field refuse_bool_into_a_field_in_an_arm_block \
+                       refuse_bool_into_a_module_type_field refuse_bool_into_an_extern_field \
+                       refuse_bool_into_an_instance_field refuse_bool_into_an_int_field refuse_const_ptr_before_the_field \
+                       refuse_const_ptr_before_the_value refuse_extern_field_through_a_const_ptr \
+                       refuse_extern_field_through_an_own_ptr refuse_extern_field_through_two_ptrs refuse_field_before_mut \
+                       refuse_field_before_the_value refuse_field_of_an_enum_through_a_ptr refuse_field_of_an_int \
+                       refuse_field_of_an_opaque_extern_struct refuse_field_of_an_opaque_extern_var \
+                       refuse_field_of_an_option_through_a_ptr refuse_field_through_a_const_ptr \
+                       refuse_field_through_a_const_ptr_to_a_ptr refuse_field_through_a_const_self \
+                       refuse_field_through_a_ptr_to_an_int_in_a_generic_fn refuse_field_through_two_ptrs \
+                       refuse_float_literal_into_an_f32_field refuse_fn_of_another_signature_into_a_fn_ptr_field \
+                       refuse_mut_before_the_value refuse_mut_on_a_value_field_through_a_ptr \
+                       refuse_mut_on_a_value_parameter refuse_mut_on_an_element refuse_mut_on_an_immutable_value \
+                       refuse_negative_literal_into_a_u8_field refuse_none_into_an_option_field \
+                       refuse_overflowing_literal_into_a_u8_field refuse_own_ptr_lent_into_a_ptr_field \
+                       refuse_str_into_an_int_field refuse_struct_literal_into_another_instance_field \
+                       refuse_target_error_first refuse_u32_into_a_u8_field refuse_u8_into_an_int_field \
+                       refuse_unknown_field_of_a_field refuse_unknown_field_of_a_module_type \
+                       refuse_unknown_field_of_an_element refuse_unknown_field_of_an_extern_struct \
+                       refuse_unknown_field_of_an_instance refuse_unknown_field_of_self refuse_unknown_field_through_a_ptr \
+                       refuse_unknown_field_through_an_own_ptr refuse_value_error_first \
+                       refuse_vec_constructor_into_a_vec_field refuse_vec_internal_field \
+                       run_extern_var_field_by_path_and_bare run_field_writes_by_value_and_through_each_ptr \
+                       run_generic_fn_over_a_struct_ptr run_values_that_fit_their_field
+selfhost-fieldwrite: $(EXILC_BIN)
+	@nr=0; nf=0; fail=0; \
+	for b in $(FIELDWRITE_FIXTURES); do \
+	  test -f tests/fieldwrite/$$b.exl || { echo "selfhost-fieldwrite: MISSING tests/fieldwrite/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/fieldwrite/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(FIELDWRITE_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-fieldwrite: $$b is not in FIELDWRITE_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(FIELDWRITE_FIXTURES); do \
+	  f=tests/fieldwrite/$$b.exl; exp=tests/fieldwrite/$$b.expected; ref=tests/fieldwrite/$$b.reference; \
+	  test -s $$exp || { echo "selfhost-fieldwrite: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-fieldwrite: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  stub=; test -f tests/fieldwrite/$${b}_stub.c && stub=tests/fieldwrite/$${b}_stub.c; \
+	  rm -f $(C_OUT)/fw_o.c $(C_OUT)/fw_o.err $(C_OUT)/fw_o.ref $(HOST_OUT)/fw_o \
+	        $(C_OUT)/fw_p.c $(C_OUT)/fw_p.err $(C_OUT)/fw_run.txt $(HOST_OUT)/fw_p; \
+	  $(EXILE) --target c --c-out $(C_OUT)/fw_o.c $$f >/dev/null 2>$(C_OUT)/fw_o.err; \
+	  if [ -s $(C_OUT)/fw_o.c ]; then \
+	    cc -ansi -pedantic -w -I src -I tests/fieldwrite -o $(HOST_OUT)/fw_o $(C_OUT)/fw_o.c $$stub $(SYS_HOST) \
+	      || { echo "selfhost-fieldwrite: $$b - the reference's C does not build"; fail=1; continue; }; \
+	    { echo runs; $(HOST_OUT)/fw_o 2>&1; } > $(C_OUT)/fw_o.ref; \
+	  else \
+	    { echo refuses; grep -m1 'error:' $(C_OUT)/fw_o.err; } > $(C_OUT)/fw_o.ref; \
+	  fi; \
+	  test `wc -l < $(C_OUT)/fw_o.ref` -ge 2 || { echo "selfhost-fieldwrite: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
+	  if ! cmp -s $(C_OUT)/fw_o.ref $$ref; then \
+	    echo "selfhost-fieldwrite: $$b - the reference's half moved; re-measure #252"; diff $$ref $(C_OUT)/fw_o.ref | head -4; fail=1; continue; fi; \
+	  case "$$b" in \
+	    run_*) \
+	      nr=$$((nr+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/fw_p.c $$f >/dev/null 2>$(C_OUT)/fw_p.err \
+	        || { echo "selfhost-fieldwrite: $$b - the port REFUSED it or crashed: `grep -m1 'error:' $(C_OUT)/fw_p.err`"; fail=1; continue; }; \
+	      cmp -s $(C_OUT)/fw_p.c $(C_OUT)/fw_o.c || { echo "selfhost-fieldwrite: $$b - the port's C is not the reference's"; diff $(C_OUT)/fw_o.c $(C_OUT)/fw_p.c | head -6; fail=1; continue; }; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -I tests/fieldwrite -o $(HOST_OUT)/fw_p $(C_OUT)/fw_p.c $$stub $(SYS_HOST) \
+	        || { echo "selfhost-fieldwrite: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/fw_p > $(C_OUT)/fw_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/fw_run.txt $$exp || { echo "selfhost-fieldwrite: $$b - OUTPUT"; diff $$exp $(C_OUT)/fw_run.txt | head -4; fail=1; }; \
+	      ;; \
+	    refuse_*) \
+	      nf=$$((nf+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/fw_p.c $$f >/dev/null 2>$(C_OUT)/fw_p.err; \
+	      test ! -f $(C_OUT)/fw_p.c || { echo "selfhost-fieldwrite: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/fw_p.err`; want=`cat $$exp`; rline=`sed -n 2p $$ref`; \
+	      if [ "$$want" != "$$rline" ]; then echo "selfhost-fieldwrite: $$b - .expected is not the reference's line"; fail=1; continue; fi; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-fieldwrite: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    *) echo "selfhost-fieldwrite: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/fw_o.c $(C_OUT)/fw_o.err $(C_OUT)/fw_o.ref $(HOST_OUT)/fw_o \
+	      $(C_OUT)/fw_p.c $(C_OUT)/fw_p.err $(C_OUT)/fw_run.txt $(HOST_OUT)/fw_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-fieldwrite: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
+	echo "selfhost-fieldwrite: clean ($$nr run_ fixtures whose C is the reference's byte for byte, built and run to their output, $$nf refuse_ fixtures refused in the reference's own line)"
 
 # ===== register #248 - a generic struct whose first field names its own instance =====
 #

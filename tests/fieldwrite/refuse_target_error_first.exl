@@ -1,0 +1,1 @@
+fn main() { q.x = 3; println(1); }

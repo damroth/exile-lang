@@ -1,0 +1,23 @@
+struct S { x: int }
+struct G<T> { v: T }
+fn through(p: *S) { p.x = 2; }
+fn twice(pp: **S) { (*pp).x = 4; }
+fn inst(g: *G<int>) { g.v = 9; }
+fn main() {
+    let a = default_allocator();
+    let mut s = S { x: 1 };
+    s.x = 1;
+    println(s.x);
+    through(&s);
+    println(s.x);
+    let mut p = &s;
+    twice(&p);
+    println(s.x);
+    let o: own *S = new(a) S { x: 1 };
+    o.x = 5;
+    println(o.x);
+    a.free(o);
+    let mut g = G { v: 1 };
+    inst(&g);
+    println(g.v);
+}

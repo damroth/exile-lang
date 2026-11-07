@@ -1,0 +1,3 @@
+mod m { pub struct S { x: int } }
+fn f(p: *m::S) { p.x = true; }
+fn main() { println(1); }

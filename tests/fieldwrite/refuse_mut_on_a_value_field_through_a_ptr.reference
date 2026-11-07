@@ -1,0 +1,2 @@
+refuses
+tests/fieldwrite/refuse_mut_on_a_value_field_through_a_ptr.exl:3:18: error: cannot mutate field of immutable 'p' — declare it with `let mut` (or mark the parameter `mut`)

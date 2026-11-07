@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_bool_into_a_module_type_field.exl:2:19: error: field 'x': expected i32, got bool

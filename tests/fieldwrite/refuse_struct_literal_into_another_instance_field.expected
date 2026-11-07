@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_struct_literal_into_another_instance_field.exl:3:16: error: field 'g': expected G_u8, got G_i32

@@ -1,0 +1,3 @@
+mod raw { extern struct X; }
+fn f(p: *raw::X) { p.a = 3; }
+fn main() { println(1); }

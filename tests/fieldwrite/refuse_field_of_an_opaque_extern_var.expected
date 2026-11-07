@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_field_of_an_opaque_extern_var.exl:2:19: error: assignment to '.a' on opaque type 'X' — declare fields with `extern struct X { ... }`

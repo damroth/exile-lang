@@ -1,0 +1,2 @@
+refuses
+tests/fieldwrite/refuse_mut_on_an_immutable_value.exl:2:34: error: cannot mutate field of immutable 's' — declare it with `let mut`

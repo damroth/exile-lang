@@ -1,0 +1,2 @@
+refuses
+tests/fieldwrite/refuse_fn_of_another_signature_into_a_fn_ptr_field.exl:3:16: error: field 'cb': expected fn(i32) -> i32, got fn(bool) -> i32

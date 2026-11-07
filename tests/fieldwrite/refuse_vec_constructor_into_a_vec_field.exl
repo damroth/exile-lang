@@ -1,0 +1,3 @@
+struct S { v: Vec<int> }
+fn f(p: *S, a: Allocator) { p.v = Vec::with_capacity(a, 4 as u32); }
+fn main() { println(1); }

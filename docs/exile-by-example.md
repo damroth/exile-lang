@@ -929,6 +929,11 @@ fn main() {
   deliberate escape hatch, like a C `(T*)` on a `const T*`.
 - Writing through a `*const T` (`*p = v` or `p.field = v`) is a compile
   error.
+- `p.field = v` reaches through one pointer, as a read does, and `v` is
+  typed on its own before it must fit the field: an int literal that fits
+  is let in, but `Option::None` or a generic constructor such as
+  `Vec::with_capacity(a, 4)` takes no type from the field - give it one
+  with a typed `let` first.
 
 [examples/const_pointers.exl](../examples/const_pointers.exl)
 

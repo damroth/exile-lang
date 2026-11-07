@@ -1,0 +1,2 @@
+refuses
+tests/fieldwrite/refuse_vec_constructor_into_a_vec_field.exl:2:35: error: could not infer type parameter 'T' from arguments (add a type annotation on the surrounding let / return)

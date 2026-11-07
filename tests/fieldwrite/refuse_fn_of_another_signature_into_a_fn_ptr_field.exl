@@ -1,0 +1,4 @@
+struct S { cb: fn(int) -> int }
+fn g(x: bool) -> int { return 1; }
+fn f(p: *S) { p.cb = g; }
+fn main() { println(1); }

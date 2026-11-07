@@ -1,0 +1,3 @@
+struct S { x: int }
+fn f(p: *const S) { p.y = 3; }
+fn main() { let s = S { x: 1 }; f(&s); println(s.x); }

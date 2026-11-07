@@ -1,0 +1,2 @@
+fn f(v: *Vec<int>) { v.len = 3 as u32; }
+fn main() { println(1); }

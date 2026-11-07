@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_field_of_an_enum_through_a_ptr.exl:2:16: error: assignment to field '.x' requires a struct value or pointer to struct, got *E

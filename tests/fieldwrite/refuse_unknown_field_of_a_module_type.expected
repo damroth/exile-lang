@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_unknown_field_of_a_module_type.exl:2:19: error: struct 'm::S' has no field 'y'

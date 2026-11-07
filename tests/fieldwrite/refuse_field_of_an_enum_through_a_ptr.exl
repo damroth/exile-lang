@@ -1,0 +1,3 @@
+enum E { A | B }
+fn f(p: *E) { p.x = 3; }
+fn main() { println(1); }

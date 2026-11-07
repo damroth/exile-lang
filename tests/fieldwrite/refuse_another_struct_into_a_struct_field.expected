@@ -1,0 +1,1 @@
+tests/fieldwrite/refuse_another_struct_into_a_struct_field.exl:4:16: error: field 't': expected T, got U

@@ -1,0 +1,3 @@
+struct S { f: f32 }
+fn f(p: *S) { p.f = 1.5; }
+fn main() { println(1); }
