@@ -1,0 +1,2 @@
+refuses
+tests/runeinfer/run_element_inferred_beside_a_fn_pointer_of_runes.exl:2:23: error: 'rune' is a reserved word (capability model, future syntax) — pick a different name

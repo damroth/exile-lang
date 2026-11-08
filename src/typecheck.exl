@@ -1358,7 +1358,15 @@ fn unify_plain(decl: *const Typ, act: *const Typ, out: *Vec<TVarBind>) {
         | Typ::TPtr(di) => { match *act { Typ::TPtr(ai) => unify_plain(di, ai, out) | _e => { } } }
         | Typ::TConstPtr(di) => { match *act { Typ::TConstPtr(ai) => unify_plain(di, ai, out) | Typ::TPtr(ai) => unify_plain(di, ai, out) | _e => { } } }
         | Typ::TTuple(dts) => { match *act { Typ::TTuple(ats) => unify_plain_all(&dts, &ats, out) | _e => { } } }
+        // The reference has no rune; a rune in a tuple is read as one outside it.
+        | Typ::TRune { elem: de, dir: _dd } => { match *act { Typ::TRune { elem: ae, dir: _ad } => unify_plain_rune_elem(de, ae, out) | _e => { } } }
         | _other => { }
+    }
+}
+fn unify_plain_rune_elem(decl: *const Typ, act: *const Typ, out: *Vec<TVarBind>) {
+    match *decl {
+        Typ::TArray { elem: de, size: _ds } => { match *act { Typ::TArray { elem: ae, size: _asz } => unify_plain(de, ae, out) | _e => { } } }
+        | _o => unify_plain(decl, act, out)
     }
 }
 fn unify_plain_all(dts: *const Vec<*const Typ>, ats: *const Vec<*const Typ>, out: *Vec<TVarBind>) {
@@ -1421,7 +1429,16 @@ fn unify_typ_v(a: Allocator, ar: *Arena, sc: *const TyScope, decl: *const Typ, a
         | Typ::TTuple(dts) => { match *act { Typ::TTuple(ats) => unify_plain_all(&dts, &ats, out) | _e => { } } }
         | Typ::TStructApp { path, args } => { unify_app(a, ar, sc, &path, &args, act, out, seen); }
         | Typ::TEnumApp { path, args } => { unify_app(a, ar, sc, &path, &args, act, out, seen); }
+        // A rune's direction is the argument check's to decide; inference reads
+        // the element, a register or a fixed array of one.
+        | Typ::TRune { elem: de, dir: _dd } => { match *act { Typ::TRune { elem: ae, dir: _ad } => unify_rune_elem(a, ar, sc, de, ae, out, seen) | _e => { } } }
         | _other => { }
+    }
+}
+fn unify_rune_elem(a: Allocator, ar: *Arena, sc: *const TyScope, decl: *const Typ, act: *const Typ, out: *Vec<TVarBind>, seen: *Vec<Vec<str>>) {
+    match *decl {
+        Typ::TArray { elem: de, size: _ds } => { match *act { Typ::TArray { elem: ae, size: _asz } => unify_typ_v(a, ar, sc, de, ae, out, seen) | _e => { } } }
+        | _o => unify_typ_v(a, ar, sc, decl, act, out, seen)
     }
 }
 

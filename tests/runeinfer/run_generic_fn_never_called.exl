@@ -1,0 +1,5 @@
+// A generic fn whose only type parameter stands in a rune, never called: it is a
+// skeleton, and no C is written for it.
+fn touch<T>(r: read rune<T>) -> int { return 1; }
+fn first<T>(r: read rune<[T; 2]>) -> int { return 2; }
+fn main() { println(7); }

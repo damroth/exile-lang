@@ -1,0 +1,3 @@
+// The element is inferred; the register file's size is the argument check's.
+fn first<T>(r: read rune<[T; 2]>) -> T { return r[0].read(); }
+fn main() { rune b: [u16; 4] at 0xDFF140 read; if false { let x = first(b); println(x as i32); } println(1); }

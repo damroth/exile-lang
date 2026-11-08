@@ -1,0 +1,14 @@
+// A generic fn takes its element from the rune it is given: a return of `T`, a
+// `T` read and discarded, two widths, and arithmetic on the inferred value.
+fn get<T>(r: read rune<T>) -> T { return r.read(); }
+fn touch<T>(r: read rune<T>) -> int { if false { r.read(); } return 1; }
+fn main() {
+    rune x: u16 at 0xDFF006 read;
+    rune y: u32 at 0xDFF008 read;
+    if false {
+        let v = get(x) + 1 as u16;
+        let w = get(y);
+        println(v as i32 + w as i32);
+    }
+    println(touch(x) + touch(y));
+}

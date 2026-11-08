@@ -1,0 +1,4 @@
+// A module's rune, named by its path.
+mod m { pub rune x: u16 at 0xDFF006 read; }
+fn get<T>(r: read rune<T>) -> T { return r.read(); }
+fn main() { if false { let v = get(m::x); println(v as i32); } println(5); }

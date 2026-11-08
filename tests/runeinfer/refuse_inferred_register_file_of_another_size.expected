@@ -1,0 +1,1 @@
+tests/runeinfer/refuse_inferred_register_file_of_another_size.exl:3:67: error: argument 1 of 'first': expected read rune<[u16; 2]>, got read rune<[u16; 4]>

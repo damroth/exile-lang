@@ -1,0 +1,2 @@
+refuses
+tests/runeinfer/run_element_bound_by_a_value_first.exl:2:26: error: 'rune' is a reserved word (capability model, future syntax) — pick a different name

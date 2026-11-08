@@ -1,0 +1,2 @@
+refuses
+tests/runeinfer/run_whole_register_file_as_the_parameter.exl:2:21: error: 'rune' is a reserved word (capability model, future syntax) — pick a different name

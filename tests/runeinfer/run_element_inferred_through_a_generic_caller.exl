@@ -1,0 +1,4 @@
+// A generic fn passes its rune on to another: each instance's element reaches the inner one.
+fn inner<T>(r: read rune<T>) -> T { return r.read(); }
+fn outer<U>(r: read rune<U>) -> U { return inner(r); }
+fn main() { rune x: u16 at 0xDFF006 read; rune y: u32 at 0xDFF008 read; if false { let a = outer(x); let b = outer(y); println(a as i32 + b as i32); } println(1); }

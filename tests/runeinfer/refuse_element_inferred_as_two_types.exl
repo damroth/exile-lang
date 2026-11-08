@@ -1,0 +1,3 @@
+// The rune binds `T` to u16 and the value to u32, as two pointers would.
+fn put<T>(r: write rune<T>, v: T) { r.write(v); }
+fn main() { rune x: u16 at 0xDFF006 write; if false { put(x, 1 as u32); } println(1); }

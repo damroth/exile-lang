@@ -1,0 +1,5 @@
+// A ward field is a rune: its element, and a register file's, are inferred.
+ward Regs { col: u16 at 0x00 read; g: [u16; 2] at 0x10 read; }
+fn get<T>(r: read rune<T>) -> T { return r.read(); }
+fn first<T>(r: read rune<[T; 2]>) -> T { return r[0].read(); }
+fn main() { ward w: Regs at 0xDFF180; if false { let v = get(w.col); let u = first(w.g); println(v as i32 + u as i32); } println(4); }

@@ -1,0 +1,10 @@
+// A rune in a tuple gives its element as one outside it, a register file's too.
+fn both<T>(p: (read rune<T>, read rune<T>)) -> int { return 2; }
+fn head<T>(p: (read rune<[T; 2]>, int)) -> T { let (a, n) = p; if n > 0 { return a[0].read(); } return a[1].read(); }
+fn main() {
+    rune x: u16 at 0xDFF006 read;
+    rune y: u16 at 0xDFF008 read;
+    rune f: [u16; 2] at 0xDFF00A read;
+    if false { let v = head((f, 1)); println(v as i32); }
+    println(both((x, y)) + 8);
+}

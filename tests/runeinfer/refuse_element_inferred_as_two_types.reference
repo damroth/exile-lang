@@ -1,0 +1,2 @@
+refuses
+tests/runeinfer/refuse_element_inferred_as_two_types.exl:2:20: error: 'rune' is a reserved word (capability model, future syntax) — pick a different name

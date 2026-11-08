@@ -1,0 +1,4 @@
+// The rune binds `T`; the fn pointer's own rune parameter is then the instance's.
+fn call<T>(f: fn(read rune<T>) -> T, r: read rune<T>) -> T { return f(r); }
+fn get16(r: read rune<u16>) -> u16 { return r.read(); }
+fn main() { rune x: u16 at 0xDFF006 read; if false { let v = call(get16, x); println(v as i32); } println(9); }

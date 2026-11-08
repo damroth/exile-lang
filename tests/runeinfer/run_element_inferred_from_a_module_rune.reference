@@ -1,0 +1,2 @@
+refuses
+tests/runeinfer/run_element_inferred_from_a_module_rune.exl:2:13: error: 'rune' is a reserved word (capability model, future syntax) — pick a different name

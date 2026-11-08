@@ -1,0 +1,2 @@
+refuses
+tests/runeinfer/run_generic_struct_of_a_rune_never_built.exl:2:25: error: 'rune' is a reserved word (capability model, future syntax) — pick a different name

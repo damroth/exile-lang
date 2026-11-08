@@ -1,0 +1,1 @@
+tests/runeinfer/refuse_element_inferred_as_two_types.exl:3:55: error: type parameter 'T' inferred as both 'u16' and 'u32'

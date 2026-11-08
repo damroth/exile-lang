@@ -2722,6 +2722,11 @@ function boundary without shedding what it is:
 fn burst(r: write rune<u16>) { r.write(64); }
 ```
 
+A generic fn may leave the element to its caller: `fn get<T>(r: read rune<T>) -> T`
+takes `T` from the rune it is given, and `fn first<T>(r: read rune<[T; 2]>) -> T`
+a register file's element. Only the element is left to the caller - the size is
+written out - and the direction is still checked against the rune passed in.
+
 Everything above is checked by compiling it. The volatile lowering is checked
 one step further - by running it.
 [tests/rune/ram_roundtrip.exl](../tests/rune/ram_roundtrip.exl) points a rune at

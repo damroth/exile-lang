@@ -1,0 +1,3 @@
+// A generic struct whose only type parameter stands in a rune, never built: no C for it.
+struct Dev<T> { r: read rune<T> }
+fn main() { println(9); }

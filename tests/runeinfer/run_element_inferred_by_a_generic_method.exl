@@ -1,0 +1,4 @@
+// A generic method takes `T` from the rune it is given.
+struct S { k: int }
+impl S { pub fn get<T>(*const self, r: read rune<T>) -> T { return r.read(); } }
+fn main() { rune x: u16 at 0xDFF006 read; let s = S { k: 1 }; if false { let v = s.get(x); println(v as i32); } println(s.k); }

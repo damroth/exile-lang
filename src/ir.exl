@@ -696,10 +696,9 @@ pub fn is_any_ptr(t: *const Typ) -> bool {
 // The types directly inside a type, in the order the reference's `type_map` and
 // `type_for_all` visit them: a pointer's pointee, an array's element, a tuple's
 // members, a fn pointer's parameters and then its result, an application's
-// arguments and a projection's head.  Every walk over `Typ` reads them here, so a
-// constructor with children is named once (register #150).  The list mirrors the
-// reference's exactly, leaves included - a rune, a chip and a ward are leaves
-// there too, a documented limit on both sides rather than an omission on one.
+// arguments and a projection's head - and a rune's element, which the reference's
+// types do not have.  Every walk over `Typ` reads them here, so a constructor with
+// children is named once (register #150); a chip and a ward are leaves.
 impl Typ {
     pub fn kid_count(*const self) -> int {
         return match *self {
@@ -727,7 +726,7 @@ impl Typ {
             | Typ::TExtAlias(_n) => 0
             | Typ::TExtStruct(_n) => 0
             | Typ::TEnum(_p) => 0
-            | Typ::TRune { elem, dir } => 0
+            | Typ::TRune { elem, dir } => 1
             | Typ::TNullPtr => 0
             | Typ::TVar(_n) => 0
             | Typ::TWard { path, base, base_sym } => 0
@@ -748,6 +747,7 @@ impl Typ {
             | Typ::TStructApp { path, args } => nth_typ(&args, k)
             | Typ::TEnumApp { path, args } => nth_typ(&args, k)
             | Typ::TAssocProj { head, assoc } => head
+            | Typ::TRune { elem, dir } => elem
             | _leaf => self
         };
     }
@@ -769,6 +769,7 @@ impl Typ {
             | Typ::TStructApp { path, args } => ty_node(ar, Typ::TStructApp { path: strs_copy(a, &path), args: kids_from(a, kids, 0, kids.length()) })
             | Typ::TEnumApp { path, args } => ty_node(ar, Typ::TEnumApp { path: strs_copy(a, &path), args: kids_from(a, kids, 0, kids.length()) })
             | Typ::TAssocProj { head, assoc } => ty_node(ar, Typ::TAssocProj { head: ks[0], assoc: assoc })
+            | Typ::TRune { elem, dir } => ty_node(ar, Typ::TRune { elem: ks[0], dir: dir })
             | _leaf => self
         };
     }

@@ -1,0 +1,4 @@
+// Inference reads the element only: a `read` rune lent where `write` is asked is
+// refused by the argument's check, as with the element written out.
+fn put<T>(r: write rune<T>, v: T) { r.write(v); }
+fn main() { rune x: u16 at 0xDFF006 read; if false { put(x, 1 as u16); } println(1); }
