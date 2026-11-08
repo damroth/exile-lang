@@ -1,0 +1,9 @@
+// Register #70's dead declarations AND a mixed bitwise nesting: the emissions differ
+// in two registered ways at once. #70's recogniser asks that the port only took
+// declarations out - must stay live.
+fn width(_s: *const String) -> int { return 1; }
+fn mix(a: u16) -> u16 { return 32768 | (a & 64); }
+
+fn main() {
+    println(width(null as *const String) + mix(64) as int);
+}

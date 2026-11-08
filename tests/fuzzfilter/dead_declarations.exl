@@ -1,0 +1,8 @@
+// Register #70: naming `String` makes the reference declare the string header and
+// the builder's machinery, which its C never uses; the port declares neither. Must be
+// recognised.
+fn width(_s: *const String) -> int { return 1; }
+
+fn main() {
+    println(width(null as *const String));
+}

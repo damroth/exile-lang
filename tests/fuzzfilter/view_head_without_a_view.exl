@@ -1,0 +1,11 @@
+// A root enum and a module enum of one name, a root value matched with the module's
+// head. The reference names the module's enum against the root's as #200 does, but
+// no view is declared. Not #200 - must stay live.
+enum Sign { Neg | Pos }
+mod k {
+    pub enum Sign { Neg | Pos }
+}
+fn main() {
+    let s = Sign::Pos;
+    println(match s { k::Sign::Neg => 0 - 1 | k::Sign::Pos => 1 });
+}

@@ -17,6 +17,7 @@ an excuse").
 """
 
 import argparse
+import difflib
 import os
 import random
 import re
@@ -186,6 +187,148 @@ def _without_seam_externs(c):
     return "\n".join(l for l in c.splitlines() if not SEAM_EXTERN.match(l))
 
 
+# Register #9 - `chip` is a word of the capability model the reference never
+# learned: its parser stops on it, so its error stands on the word in the source
+# and the reference cannot parse the program.
+def reference_stops_at_chip(ev):
+    pos = diag_pos(ev["oracle_diag"] or "")
+    if not pos:
+        return False
+    lines = ev["src"].split("\n")
+    n, col = int(pos[0]), int(pos[1])
+    if not (0 < n <= len(lines) and re.match(r"chip\b", lines[n - 1][col - 1:])):
+        return False
+    p = subprocess.run([ORACLE, "--emit-ast", ev["oracle_path"]], capture_output=True, text=True)
+    return p.returncode != 0
+
+
+# Register #70 - the reference declares what its own C never uses: the port's C is
+# the reference's with lines taken out, each the string header or a struct whose
+# tag no other line names, and no string function is called.
+DEAD_DECL = re.compile(r"^(#include <string\.h>|struct (ex_[A-Za-z0-9_]+) \{.*\};)$")
+STRING_FNS = re.compile(r"strlen|memset|memcpy")
+
+
+def reference_dead_declarations(co, cp):
+    ol, pl = co.split("\n"), cp.split("\n")
+    gone = []
+    for op, i1, i2, _j1, _j2 in difflib.SequenceMatcher(None, ol, pl, autojunk=False).get_opcodes():
+        if op == "delete":
+            gone.extend(ol[i1:i2])
+        elif op != "equal":
+            return False
+    if not gone or STRING_FNS.search(co):
+        return False
+    for line in gone:
+        m = DEAD_DECL.match(line)
+        if not m:
+            return False
+        if m.group(2) and sum(1 for l in ol if m.group(2) in l) != 1:
+            return False
+    return True
+
+
+# Register #71 - the reference calls a prelude method it never emits, so its C
+# cannot link. Recognised as #70 is, by the shape of the difference: the port's C
+# is the reference's with functions added and nothing else - each a function the
+# reference's C calls with no declaration and no definition, or one such a
+# function calls that the reference's C does not define either.
+IMPLICIT_DECL = re.compile(r"implicit declaration of function [^A-Za-z0-9_]*([A-Za-z0-9_]+)")
+CALLED = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+
+
+def _defines(c, fn):
+    return re.search(r"[ *]" + re.escape(fn) + r"\(.*\) \{$", c, re.M) is not None
+
+
+def _function_lines(lines, fn):
+    """The indices of fn's prototypes and of its definition, header to closing brace."""
+    proto = re.compile(r"^\S.*[ *]" + re.escape(fn) + r"\(.*\);$")
+    head = re.compile(r"^\S.*[ *]" + re.escape(fn) + r"\(.*\) \{$")
+    out, i = set(), 0
+    while i < len(lines):
+        if proto.match(lines[i]):
+            out.add(i)
+        elif head.match(lines[i]):
+            j = i
+            while j < len(lines) and lines[j] != "}":
+                j += 1
+            out.update(range(i, j + 1))
+            i = j
+        i += 1
+    return out
+
+
+def reference_dropped_callee(co, cp):
+    r = subprocess.run(["cc", "-ansi", "-Wimplicit-function-declaration", "-I", "src",
+                        "-c", "-x", "c", "-", "-o", "/dev/null"],
+                       input=co, capture_output=True, text=True, cwd=ROOT,
+                       env=dict(os.environ, LC_ALL="C"))
+    dropped = [fn for fn in set(IMPLICIT_DECL.findall(r.stderr)) if not _defines(co, fn) and _defines(cp, fn)]
+    if not dropped:
+        return False
+    pl = cp.split("\n")
+    added, todo = set(), list(dropped)
+    while todo:
+        fn = todo.pop()
+        if fn in added:
+            continue
+        added.add(fn)
+        span = _function_lines(pl, fn)
+        for i in span:
+            for callee in CALLED.findall(pl[i]):
+                if callee not in added and _defines(cp, callee) and not _defines(co, callee):
+                    todo.append(callee)
+    keep = set(range(len(pl)))
+    for fn in added:
+        keep -= _function_lines(pl, fn)
+    rest = [pl[i] for i in sorted(keep) if pl[i].strip()]
+    return rest == [l for l in co.split("\n") if l.strip()]
+
+
+# Register #235 - a cycle through an instance in an array: the reference walks
+# the instance as its skeleton and arguments and names a shorter chain; the port
+# names every instance on it. The same type, the reference's chain inside the
+# port's, every node the port adds an instance - a generic of the program's, or
+# the prelude's Option.
+CYCLE = re.compile(r"recursive value type '([^']+)' \(cycle: ([^)]*)\)")
+
+
+def _is_instance_node(name, src):
+    base = name.split("::")[-1].split("_")[0]
+    return base == "Option" or re.search(r"\b(struct|enum)\s+" + re.escape(base) + r"\s*<", src) is not None
+
+
+def cycle_chain_through_instances(ev):
+    mo, mp = CYCLE.search(ev["oracle_diag"] or ""), CYCLE.search(ev["port_diag"] or "")
+    if not mo or not mp or mo.group(1) != mp.group(1):
+        return False
+    oc = [x.strip() for x in mo.group(2).split("->")]
+    pc = [x.strip() for x in mp.group(2).split("->")]
+    if len(pc) <= len(oc) or oc[0] != pc[0] or oc[-1] != pc[-1]:
+        return False
+    k = 0
+    for node in pc:
+        if k < len(oc) and node == oc[k]:
+            k += 1
+        elif not _is_instance_node(node, ev["src"]):
+            return False
+    return k == len(oc)
+
+
+# Register #101 - the reference has no derive on a generic type: its line says so.
+DERIVE_GENERIC = re.compile(r"@derive\(\w+\) on a generic (struct|enum) '[^']+' is not supported yet")
+# Register #200 - the reference takes a head `X::Case` for the view `X` wherever
+# one is declared, and names the module's enum against the view's.
+VIEW_HEAD = re.compile(r"pattern matches '(?:\w+::)+(\w+)' but the value has type '(\w+)'")
+
+
+def reference_view_head(ev):
+    m = VIEW_HEAD.search(ev["oracle_diag"] or "")
+    return (m is not None and m.group(1) == m.group(2)
+            and re.search(r"^\s*(?:pub\s+)?view\s+" + re.escape(m.group(1)) + r"\s*\(", ev["src"], re.M) is not None)
+
+
 # Refusals the user decided: the reference writes C and the port refuses, with a
 # line no parity case gives where the reference writes C - #217/#218/#226 a
 # declared type's name, #220/#233 a C keyword, #234 a method named `main`,
@@ -246,10 +389,20 @@ def registered_divergence(ev):
           alias as one of the prelude's parameters
       #217... a refusal the user decided, from the port's own line where the
           reference wrote C (`decided_refusal`)
+      #235 both refuse a cycle at one type, the reference's chain inside the
+          port's and every node the port adds an instance; #101 both refuse,
+          the reference because a derive on a generic is not supported; #200
+          both refuse, the reference naming a module's enum against a view's
+          bare name
+      #70 both compiled, the port's C the reference's with declarations its
+          C never uses taken out; the reference's C is no C at all (cc -ansi
+          refuses it) and the port's is; #71 the reference's C calls a
+          function it never declares or defines, and the port's defines it
       #5  reserved for defer x loop-jump, which is a semantic difference rather
           than a lexical one and is still recognised from the source
     """
-    if CAP_RESERVED.search(ev["oracle_diag"]) or CAP_SEAM.search(ev["oracle_diag"]):
+    if (CAP_RESERVED.search(ev["oracle_diag"]) or CAP_SEAM.search(ev["oracle_diag"])
+            or reference_stops_at_chip(ev)):
         return "kernel-era-superset"          # register #9
     decided = decided_refusal(ev)
     if decided:
@@ -284,6 +437,13 @@ def registered_divergence(ev):
             and ev["oracle_diag"] != ev["port_diag"]
             and diag_pos(ev["oracle_diag"]) != diag_pos(ev["port_diag"])):
         return "multi-error-pass-order"       # register #11
+    if ev["oracle_status"] not in (0, None) and ev["port_status"] not in (0, None):
+        if cycle_chain_through_instances(ev):
+            return "R235-cycle-chain"         # register #235
+        if DERIVE_GENERIC.search(ev["oracle_diag"] or ""):
+            return "R101-derive-generic"      # register #101
+        if reference_view_head(ev):
+            return "R200-view-head"           # register #200
     co, cp = ev["oracle_c"], ev["port_c"]
     if co is not None and cp is not None and co != cp:
         if PARENS.sub("", co) == PARENS.sub("", cp):
@@ -295,6 +455,13 @@ def registered_divergence(ev):
         if (_without_tag_decls(co) == _without_tag_decls(cp)
                 and _tag_decl_lines(co) < _tag_decl_lines(cp)):
             return "R81-fnptr-param-tags"     # register #81
+        if ev["oracle_status"] == 0 and ev["port_status"] == 0 and cc_valid(cp):
+            if reference_dead_declarations(co, cp):
+                return "R70-dead-declarations"    # register #70
+            if not cc_valid(co):
+                return "reference-c-not-c"
+            if reference_dropped_callee(co, cp):
+                return "R71-dropped-callee"       # register #71
     if re.search(r"\bdefer\b", ev["src"]) and re.search(r"\b(break|continue)\b", ev["src"]):
         return "R5-defer-loopjump"            # register #5
     return None
@@ -947,16 +1114,22 @@ def strip_pos(line, path):
     return line.replace(path, "INPUT")
 
 
-def cc_check(c):
-    """The cc class: does this emission survive the project's own standard?"""
+def cc_errors(c):
+    """Every error this emission gives under the project's own standard."""
     r = subprocess.run(
         ["cc", "-O2", "-ansi", "-pedantic", "-Wall", "-Werror", "-I", "src",
          "-c", "-x", "c", "-", "-o", "/dev/null"],
         input=c, capture_output=True, text=True, cwd=ROOT)
     if r.returncode == 0:
-        return None
-    first = next((ln for ln in r.stderr.splitlines() if ": error:" in ln), "")
-    return first.split(": error:")[-1].strip()[:90]
+        return []
+    keys = [ln.split(": error:")[-1].strip()[:90] for ln in r.stderr.splitlines() if ": error:" in ln]
+    return keys or [""]
+
+
+def cc_check(c):
+    """The cc class: does this emission survive the project's own standard?"""
+    errors = cc_errors(c)
+    return errors[0] if errors else None
 
 
 def cc_valid(c):
@@ -973,7 +1146,7 @@ def observe(src, tmp_o, tmp_p, args):
     so, eo, co, ko, wo = run(ORACLE, tmp_o, tmp_o + ".c", args.budget, args.rss)
     sp, ep, cp, kp, wp = run(PORT, tmp_p, tmp_p + ".c", args.budget, args.rss)
     return {
-        "src": src,
+        "src": src, "oracle_path": tmp_o,
         "oracle_status": so, "port_status": sp,
         "oracle_diag": strip_pos(eo, tmp_o), "port_diag": strip_pos(ep, tmp_p),
         "oracle_c": co, "port_c": cp,
@@ -1044,6 +1217,9 @@ def triage(kind, sig, ev):
         if ev["oracle_c"] is not None and ev["oracle_c"] == ev["port_c"]:
             return "B3", "both emit the same C and it fails -Werror — the defect is the reference's, and it is frozen"
         if reg:
+            if ev["oracle_c"] is not None and sig[len("F3:"):] in cc_errors(ev["oracle_c"]):
+                return "B3", (f"the port's C fails -Werror on an error the reference's C has too, {reg} aside"
+                              " - the defect is the reference's, and it is frozen")
             return "B2", f"emissions differ only by {reg}; the failing side is the port's improvement"
         return "B1", "the port's emission alone fails -Werror"
 

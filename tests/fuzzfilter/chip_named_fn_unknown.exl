@@ -1,0 +1,6 @@
+// A call to an unknown fn named `chip`: both refuse at the word, in the same words,
+// and the reference parses the program. Not #9 - must stay live.
+fn main() {
+    let n = chip(1);
+    println(n);
+}
