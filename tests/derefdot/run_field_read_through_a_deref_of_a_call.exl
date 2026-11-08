@@ -1,0 +1,4 @@
+struct S { x: int }
+fn g(pp: **S) -> *S { return *pp; }
+fn f(pp: **S) -> int { return (*g(pp)).x; }
+fn main() { let s = S { x: 3 }; let p = &s; println(f(&p)); }

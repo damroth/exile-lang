@@ -1,0 +1,3 @@
+struct S { x: int }
+fn f(q: *u8) -> int { return (*(q as *S)).x; }
+fn main() { let s = S { x: 3 }; let p = &s; println(f(p as *u8)); }

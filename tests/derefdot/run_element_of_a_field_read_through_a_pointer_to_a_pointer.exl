@@ -1,0 +1,3 @@
+struct S { a: [int; 2] }
+fn f(pp: **S) -> int { return (*pp).a[1]; }
+fn main() { let s = S { a: [3, 4] }; let p = &s; println(f(&p)); }

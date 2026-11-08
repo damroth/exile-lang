@@ -1,0 +1,4 @@
+struct I { y: int }
+struct S { i: I }
+fn f(pp: **S) -> int { return (*pp).i.y; }
+fn main() { let s = S { i: I { y: 3 } }; let p = &s; println(f(&p)); }

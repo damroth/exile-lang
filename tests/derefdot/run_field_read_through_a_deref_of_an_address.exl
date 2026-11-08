@@ -1,0 +1,2 @@
+struct S { x: int }
+fn main() { let s = S { x: 3 }; println((*&s).x); }

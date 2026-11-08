@@ -803,6 +803,9 @@ fn is_simple_field_target(n: *const TexprNode) -> bool {
 fn is_ptr_ty(t: *const Typ) -> bool {
     return match *t { Typ::TPtr(_i) => true | Typ::TOwnPtr(_i) => true | Typ::TConstPtr(_i) => true | _o => false };
 }
+fn is_prefix_op(n: *const TexprNode) -> bool {
+    return match *n { TexprNode::TDeref(_s) => true | TexprNode::TRef(_s) => true | _o => false };
+}
 
 fn emit_args(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, args: *const Vec<*const Texpr>) {
     let sl = args.as_slice();
@@ -976,12 +979,18 @@ fn index_suffix(bty: *const Typ) -> str {
     };
 }
 
-// `(*p).field` -> `p->field` (C `.` binds tighter than leading `*`); a
+// `(*p).field` -> `p->field` (C `.` binds tighter than leading `*`) when `*p`
+// is the struct itself, and `(p)->field` when `p` is a prefix `*` or `&`; a
 // pointer-typed target auto-derefs via `->`, else `.`; non-postfix targets
 // are parenthesised.
 fn emit_field_access(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, target: *const Texpr, field: str) {
     match target.e {
-        TexprNode::TDeref(inner) => { gen_expr(a, ar, out, cg, inner); out.push_str("->"); out.push_str(field); }
+        TexprNode::TDeref(inner) if !is_ptr_ty(target.ty) => {
+            if is_prefix_op(&inner.e) { out.push_str("("); gen_expr(a, ar, out, cg, inner); out.push_str(")"); }
+            else { gen_expr(a, ar, out, cg, inner); }
+            out.push_str("->");
+            out.push_str(field);
+        }
         | _o => {
             let sep = if is_ptr_ty(target.ty) { "->" } else { "." };
             if is_simple_field_target(&target.e) { gen_expr(a, ar, out, cg, target); }

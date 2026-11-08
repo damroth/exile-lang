@@ -1,0 +1,4 @@
+struct I { y: int }
+struct S { i: I }
+fn f(pp: **S) { (*pp).i.y = 4; }
+fn main() { let mut s = S { i: I { y: 3 } }; let p = &s; f(&p); println(s.i.y); }

@@ -1,0 +1,3 @@
+struct S { x: int }
+fn f(b: bool) -> int { if b { let p: *S = null; return (*p).x; } return 3; }
+fn main() { println(f(false)); }

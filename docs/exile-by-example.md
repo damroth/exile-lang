@@ -934,6 +934,8 @@ fn main() {
   is let in, but `Option::None` or a generic constructor such as
   `Vec::with_capacity(a, 4)` takes no type from the field - give it one
   with a typed `let` first.
+- On a `**T` the field is one deref away: `(*pp).x` reads it and
+  `(*pp).x = v` writes it, as `p.x` does on the `*T` that `*pp` is.
 
 [examples/const_pointers.exl](../examples/const_pointers.exl)
 

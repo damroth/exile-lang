@@ -1,0 +1,2 @@
+cc-fails
+invalid type argument of '->' (have 'struct ex_S')

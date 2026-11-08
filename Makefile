@@ -1218,7 +1218,7 @@ selfhost-verify: bootstrap-fixpoint selfhost-port-tokens selfhost-port-errors \
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-fieldwrite selfhost-heldinst selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -2650,6 +2650,98 @@ selfhost-heldinst: $(EXILC_BIN)
 	if [ $$rr -lt 1 ] || [ $$rcc -lt 1 ] || [ $$rx -lt 1 ]; then echo "selfhost-heldinst: the reference refuses $$rr, fails cc on $$rcc and runs $$rx - each verdict needs one"; exit 1; fi; \
 	if [ $$nd -lt 1 ]; then echo "selfhost-heldinst: no refuse_ row the reference runs - the declared type taking a held instance's name went unpinned"; exit 1; fi; \
 	echo "selfhost-heldinst: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rcc and runs $$rx - $$nb of those the port's C byte for byte, $$nd a declared type taking a held instance's name the port refuses - each pinned)"
+
+# ===== register #256 - a field read through the deref of a pointer =====
+#
+# `(*e).f` was folded to `e->f` without asking what `*e` and `e` are, so both
+# compilers wrote `pp->x` for `(*pp).x` on a `**S`, `*pp->x` for `(**pp).x`,
+# `&s->x` for `(*&s).x`, and `&p->x` - an address - for `(*&p).x` on a `*S`.
+# A deliberate divergence: the port folds only where `*e` is the struct itself,
+# writes `(e)->f` where `e` is a prefix `*` or `&`, and leaves `*e` that is a
+# pointer to the arrow after it: `(*pp)->x`. Where the reference's C is
+# accepted and runs right, the port's C is the reference's byte for byte.
+#   .reference  the reference's verdict: `refuses` and its line, `cc-fails` and
+#               cc's first error, or `runs` and its output
+#   run_*       the port builds clean C89 at -O2 and its run prints .expected;
+#               where the reference runs it to .expected, the port's C is the
+#               reference's; where it runs it to anything else, the C differs
+.PHONY: selfhost-derefdot
+DEREFDOT_REF_SECS := 10
+DEREFDOT_FIXTURES := run_address_of_a_field_through_a_pointer_to_a_pointer \
+                     run_element_of_a_field_read_through_a_pointer_to_a_pointer \
+                     run_field_of_a_field_read_through_a_pointer_to_a_pointer \
+                     run_field_of_a_field_written_through_a_pointer_to_a_pointer \
+                     run_field_read_after_two_derefs_of_a_pointer_to_a_pointer \
+                     run_field_read_after_two_derefs_of_a_triple_pointer \
+                     run_field_read_and_written_through_a_pointer_to_a_pointer \
+                     run_field_read_through_a_const_pointer_to_a_pointer run_field_read_through_a_deref_of_a_call \
+                     run_field_read_through_a_deref_of_a_cast run_field_read_through_a_deref_of_a_field \
+                     run_field_read_through_a_deref_of_a_null_pointer_not_taken \
+                     run_field_read_through_a_deref_of_a_pointer run_field_read_through_a_deref_of_an_address \
+                     run_field_read_through_a_deref_of_an_element \
+                     run_field_read_through_a_deref_of_the_address_of_a_pointer \
+                     run_field_read_through_a_local_pointer_to_a_pointer \
+                     run_field_read_through_a_pointer_to_a_const_pointer run_field_read_through_a_pointer_to_a_pointer \
+                     run_field_read_through_a_pointer_to_a_pointer_in_a_condition \
+                     run_field_read_through_a_pointer_to_an_own_pointer run_field_written_after_two_derefs \
+                     run_field_written_through_a_pointer_to_a_pointer \
+                     run_method_called_through_a_deref_of_a_pointer_to_a_pointer
+selfhost-derefdot: $(EXILC_BIN)
+	@nr=0; rr=0; rcc=0; rx=0; rh=0; nb=0; nw=0; fail=0; \
+	for b in $(DEREFDOT_FIXTURES); do \
+	  test -f tests/derefdot/$$b.exl || { echo "selfhost-derefdot: MISSING tests/derefdot/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/derefdot/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(DEREFDOT_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-derefdot: $$b is not in DEREFDOT_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(DEREFDOT_FIXTURES); do \
+	  f=tests/derefdot/$$b.exl; exp=tests/derefdot/$$b.expected; ref=tests/derefdot/$$b.reference; \
+	  test -s $$exp || { echo "selfhost-derefdot: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-derefdot: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  rm -f $(C_OUT)/dd_o.c $(C_OUT)/dd_o.err $(C_OUT)/dd_o.cc $(C_OUT)/dd_o.ref $(HOST_OUT)/dd_o \
+	        $(C_OUT)/dd_p.c $(C_OUT)/dd_p.err $(C_OUT)/dd_run.txt $(HOST_OUT)/dd_p; \
+	  timeout $(DEREFDOT_REF_SECS) $(EXILE) --target c --c-out $(C_OUT)/dd_o.c $$f >/dev/null 2>$(C_OUT)/dd_o.err; rc=$$?; \
+	  if [ $$rc -eq 124 ]; then \
+	    { echo hangs; echo "no verdict in $(DEREFDOT_REF_SECS) s"; } > $(C_OUT)/dd_o.ref; \
+	  elif [ ! -s $(C_OUT)/dd_o.c ]; then \
+	    { echo refuses; grep -m1 'error:' $(C_OUT)/dd_o.err; } > $(C_OUT)/dd_o.ref; \
+	  elif LC_ALL=C cc -ansi -pedantic -w -I src -o $(HOST_OUT)/dd_o $(C_OUT)/dd_o.c $(SYS_HOST) 2>$(C_OUT)/dd_o.cc; then \
+	    { echo runs; $(HOST_OUT)/dd_o 2>&1; } > $(C_OUT)/dd_o.ref; \
+	  else \
+	    { echo cc-fails; grep -m1 'error:' $(C_OUT)/dd_o.cc | sed 's/^.*error: //'; } > $(C_OUT)/dd_o.ref; \
+	  fi; \
+	  test `wc -l < $(C_OUT)/dd_o.ref` -ge 2 || { echo "selfhost-derefdot: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
+	  if ! cmp -s $(C_OUT)/dd_o.ref $$ref; then \
+	    echo "selfhost-derefdot: $$b - the reference's half moved; re-measure #256"; diff $$ref $(C_OUT)/dd_o.ref | head -4; fail=1; continue; fi; \
+	  case `head -1 $$ref` in refuses) rr=$$((rr+1));; cc-fails) rcc=$$((rcc+1));; runs) rx=$$((rx+1));; hangs) rh=$$((rh+1));; esac; \
+	  case "$$b" in \
+	    run_*) \
+	      nr=$$((nr+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/dd_p.c $$f >/dev/null 2>$(C_OUT)/dd_p.err \
+	        || { echo "selfhost-derefdot: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/dd_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/dd_p.c || { echo "selfhost-derefdot: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      if [ `head -1 $$ref` = runs ]; then \
+	        if tail -n +2 $$ref | cmp -s - $$exp; then \
+	          cmp -s $(C_OUT)/dd_p.c $(C_OUT)/dd_o.c || { echo "selfhost-derefdot: $$b - the reference runs it right and the port's C is not the reference's"; diff $(C_OUT)/dd_o.c $(C_OUT)/dd_p.c | head -6; fail=1; continue; }; nb=$$((nb+1)); \
+	        else \
+	          cmp -s $(C_OUT)/dd_p.c $(C_OUT)/dd_o.c && { echo "selfhost-derefdot: $$b - the reference runs it wrong and the port's C is the reference's"; fail=1; continue; }; nw=$$((nw+1)); \
+	        fi; \
+	      fi; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/dd_p $(C_OUT)/dd_p.c $(SYS_HOST) \
+	        || { echo "selfhost-derefdot: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/dd_p > $(C_OUT)/dd_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/dd_run.txt $$exp || { echo "selfhost-derefdot: $$b - OUTPUT"; diff $$exp $(C_OUT)/dd_run.txt | head -4; fail=1; }; \
+	      ;; \
+	    *) echo "selfhost-derefdot: $$b has no class prefix (run_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/dd_o.c $(C_OUT)/dd_o.err $(C_OUT)/dd_o.cc $(C_OUT)/dd_o.ref $(HOST_OUT)/dd_o \
+	      $(C_OUT)/dd_p.c $(C_OUT)/dd_p.err $(C_OUT)/dd_run.txt $(HOST_OUT)/dd_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nr -lt 1 ]; then echo "selfhost-derefdot: no run_ fixture"; exit 1; fi; \
+	if [ $$rcc -lt 1 ] || [ $$nb -lt 1 ] || [ $$nw -lt 1 ]; then echo "selfhost-derefdot: the reference fails cc on $$rcc, runs right $$nb and runs wrong $$nw - each verdict needs one"; exit 1; fi; \
+	echo "selfhost-derefdot: clean ($$nr run_ fixtures the port builds and runs to its expected output; the reference refuses $$rr, writes C cc refuses for $$rcc and runs $$rx - $$nb to the expected output, the port's C byte for byte, and $$nw to another, the port's C its own - each pinned)"
 
 # ===== register #243 - a polymorphic recursion =====
 #

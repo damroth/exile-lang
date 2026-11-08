@@ -1,0 +1,2 @@
+struct S { x: int }
+fn main() { let s = S { x: 3 }; let p = &s; if (*&p).x == 3 { println(1); } else { println(0); } }
