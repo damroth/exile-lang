@@ -773,6 +773,29 @@ impl Typ {
             | _leaf => self
         };
     }
+    // More than `limit` nodes, counted as the reference's `typ_size_exceeds`
+    // counts them: a pointer's pointee, an array's element, a tuple's members and
+    // a fn pointer's parameters and result - their kids in the walk, in its order
+    // - every other type one node, stopped at the limit.
+    pub fn nodes_over(*const self, limit: int) -> bool {
+        let mut n = 0;
+        return self.count_nodes(limit, &n);
+    }
+    fn count_nodes(*const self, limit: int, n: *int) -> bool {
+        *n = *n + 1;
+        if *n > limit { return true; }
+        let counted = match *self {
+            Typ::TPtr(_i) => true
+            | Typ::TConstPtr(_i) => true
+            | Typ::TArray { elem, size } => true
+            | Typ::TTuple(_ts) => true
+            | Typ::TFnPtr { params, ret } => true
+            | _o => false
+        };
+        let mut over = false;
+        if counted { for k in 0..self.kid_count() { over = over || self.kid(k).count_nodes(limit, n); } }
+        return over;
+    }
 }
 fn nth_typ(ts: *const Vec<*const Typ>, k: int) -> *const Typ { return ts.as_slice()[k as u32]; }
 fn kids_from(a: Allocator, kids: *const Vec<*const Typ>, lo: u32, hi: u32) -> Vec<*const Typ> {

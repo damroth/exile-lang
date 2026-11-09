@@ -1,0 +1,4 @@
+// A generic method doubling its argument through `self`.
+struct S { k: int }
+impl S { pub fn g<T>(*const self, x: T, n: int) -> int { if n > 0 { return self.g((x, x), n - 1); } return self.k; } }
+fn main() { let s = S { k: 4 }; println(s.g(1, 3)); }

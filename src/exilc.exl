@@ -262,8 +262,10 @@ fn mk_tmp_arena() -> Arena {
 
 // ===== pipeline =====
 
+// The base holds a generic fn's instances up to the reference's 10000-node
+// limit, where it refuses the instance that grows past it (register #249).
 fn arena_cap_for(srclen: u32) -> u32 {
-    return 1048576 as u32 + srclen * 128 as u32;
+    return 33554432 as u32 + srclen * 128 as u32;
 }
 
 fn run_emit_tokens(a: Allocator, ar: *Arena, ca: *const CliArgs) {

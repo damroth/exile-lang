@@ -1,0 +1,2 @@
+refuses
+tests/monolimit/refuse_vec_of_a_10000_int_tuple.exl:5:50024: error: monomorphization produced a type with more than 10000 nodes — a generic function is recursing with a growing type argument; make the recursion type-stable or add a non-generic base case

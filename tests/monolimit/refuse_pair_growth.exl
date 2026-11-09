@@ -1,0 +1,4 @@
+// `f` calls itself with `(x, x)`: every instance doubles its argument, and the
+// one past 10000 nodes is refused where it is minted.
+fn f<T>(x: T, n: int) -> int { if n > 0 { return f((x, x), n - 1); } return 1; }
+fn main() { println(f(1, 3)); }

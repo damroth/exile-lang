@@ -1,0 +1,1 @@
+tests/monolimit/refuse_pair_of_pointers_growth.exl:2:62: error: monomorphization produced a type with more than 10000 nodes — a generic function is recursing with a growing type argument; make the recursion type-stable or add a non-generic base case

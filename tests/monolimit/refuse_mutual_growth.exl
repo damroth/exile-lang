@@ -1,0 +1,4 @@
+// Two generic fns doubling the argument for each other.
+fn f<T>(x: T, n: int) -> int { if n > 0 { return g((x, x), n - 1); } return 1; }
+fn g<T>(x: T, n: int) -> int { if n > 0 { return f((x, x), n - 1); } return 2; }
+fn main() { println(f(1, 3)); }

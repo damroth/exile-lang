@@ -1218,7 +1218,7 @@ selfhost-verify: bootstrap-fixpoint selfhost-port-tokens selfhost-port-errors \
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -3429,6 +3429,93 @@ selfhost-runeelem: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-runeelem: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-runeelem: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses all $$rr, each pinned)"
+
+# ===== register #249 - the reference's bound on a generic fn instance =====
+#
+# A generic fn recursing with a growing type argument (`f((x, x))`) mints
+# instances without end, so the reference refuses the instance whose type
+# argument passes 10000 nodes, where it is minted: `monomorphization produced
+# a type with more than 10000 nodes ...` at the call.  Its count reads a
+# pointer's pointee, an array's element, a tuple's members and a fn pointer's
+# types; any other type is one node.  The port counts the same, at every
+# place it mints a fn or method instance, and its arena holds the instances up
+# to the bound.  Parity: the reference's verdict is pinned in `.reference`, and
+#   refuse_*  the port refuses with the reference's own line (in .expected) and
+#             writes no C
+#   run_*     both write C, the port's the reference's byte for byte, which
+#             builds clean C89 at -O2 and runs to .expected, the reference's
+#             output
+.PHONY: selfhost-monolimit
+MONOLIMIT_REF_SECS := 60
+MONOLIMIT_FIXTURES := refuse_pair_growth refuse_mutual_growth refuse_method_growth \
+                      refuse_static_method_growth refuse_triple_growth refuse_nested_pair_growth \
+                      refuse_pair_of_pointers_growth refuse_two_parameters_growth \
+                      refuse_tuple_of_10001_nodes refuse_pointer_tuple_of_10001_nodes \
+                      run_tuple_of_10000_nodes run_pointer_tuple_of_9999_nodes \
+                      run_option_tuple_of_10000_nodes run_stable_recursion \
+                      refuse_vec_of_a_10000_int_tuple run_vec_of_a_9999_int_tuple \
+                      refuse_array_tuple_of_10001_nodes run_array_tuple_of_9999_nodes \
+                      refuse_fn_pointer_tuple_of_10001_nodes refuse_fn_pointer_with_a_result_tuple_of_10003_nodes
+selfhost-monolimit: $(EXILC_BIN)
+	@nr=0; nf=0; fail=0; \
+	for b in $(MONOLIMIT_FIXTURES); do \
+	  test -f tests/monolimit/$$b.exl || { echo "selfhost-monolimit: MISSING tests/monolimit/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/monolimit/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(MONOLIMIT_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-monolimit: $$b is not in MONOLIMIT_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(MONOLIMIT_FIXTURES); do \
+	  f=tests/monolimit/$$b.exl; exp=tests/monolimit/$$b.expected; ref=tests/monolimit/$$b.reference; \
+	  test -s $$exp || { echo "selfhost-monolimit: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-monolimit: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  rm -f $(C_OUT)/ml_o.c $(C_OUT)/ml_o.err $(C_OUT)/ml_o.ref $(HOST_OUT)/ml_o \
+	        $(C_OUT)/ml_p.c $(C_OUT)/ml_p.err $(C_OUT)/ml_run.txt $(HOST_OUT)/ml_p; \
+	  timeout $(MONOLIMIT_REF_SECS) $(EXILE) --target c --c-out $(C_OUT)/ml_o.c $$f >/dev/null 2>$(C_OUT)/ml_o.err; rc=$$?; \
+	  if [ $$rc -eq 124 ]; then \
+	    { echo hangs; echo "no verdict in $(MONOLIMIT_REF_SECS) s"; } > $(C_OUT)/ml_o.ref; \
+	  elif [ ! -s $(C_OUT)/ml_o.c ]; then \
+	    { echo refuses; grep -m1 'error:' $(C_OUT)/ml_o.err; } > $(C_OUT)/ml_o.ref; \
+	  elif cc -ansi -pedantic -w -I src -o $(HOST_OUT)/ml_o $(C_OUT)/ml_o.c $(SYS_HOST); then \
+	    { echo runs; $(HOST_OUT)/ml_o 2>&1; } > $(C_OUT)/ml_o.ref; \
+	  else \
+	    { echo cc-fails; echo "the reference's C does not build"; } > $(C_OUT)/ml_o.ref; \
+	  fi; \
+	  test `wc -l < $(C_OUT)/ml_o.ref` -ge 2 || { echo "selfhost-monolimit: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
+	  if ! cmp -s $(C_OUT)/ml_o.ref $$ref; then \
+	    echo "selfhost-monolimit: $$b - the reference's half moved; re-measure #249"; diff $$ref $(C_OUT)/ml_o.ref | head -4; fail=1; continue; fi; \
+	  case "$$b" in \
+	    run_*) \
+	      nr=$$((nr+1)); \
+	      test "`head -1 $$ref`" = runs || { echo "selfhost-monolimit: $$b - a run_ row the reference does not run"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ml_p.c $$f >/dev/null 2>$(C_OUT)/ml_p.err \
+	        || { echo "selfhost-monolimit: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/ml_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/ml_p.c || { echo "selfhost-monolimit: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      cmp -s $(C_OUT)/ml_p.c $(C_OUT)/ml_o.c || { echo "selfhost-monolimit: $$b - the port's C is not the reference's"; fail=1; continue; }; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/ml_p $(C_OUT)/ml_p.c $(SYS_HOST) \
+	        || { echo "selfhost-monolimit: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/ml_p > $(C_OUT)/ml_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/ml_run.txt $$exp || { echo "selfhost-monolimit: $$b - OUTPUT"; diff $$exp $(C_OUT)/ml_run.txt | head -4; fail=1; continue; }; \
+	      tail -n +2 $$ref | cmp -s - $$exp || { echo "selfhost-monolimit: $$b - .expected is not the reference's output"; fail=1; }; \
+	      ;; \
+	    refuse_*) \
+	      nf=$$((nf+1)); \
+	      test "`head -1 $$ref`" = refuses || { echo "selfhost-monolimit: $$b - a refuse_ row the reference does not refuse"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ml_p.c $$f >/dev/null 2>$(C_OUT)/ml_p.err; \
+	      test ! -f $(C_OUT)/ml_p.c || { echo "selfhost-monolimit: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/ml_p.err`; want=`cat $$exp`; rline=`sed -n 2p $$ref`; \
+	      test "$$want" = "$$rline" || { echo "selfhost-monolimit: $$b - .expected is not the reference's line"; fail=1; continue; }; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-monolimit: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    *) echo "selfhost-monolimit: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/ml_o.c $(C_OUT)/ml_o.err $(C_OUT)/ml_o.ref $(HOST_OUT)/ml_o \
+	      $(C_OUT)/ml_p.c $(C_OUT)/ml_p.err $(C_OUT)/ml_run.txt $(HOST_OUT)/ml_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-monolimit: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
+	echo "selfhost-monolimit: clean ($$nf refuse_ fixtures the port refuses with the reference's line - pairs, triples, nested pairs, pairs of pointers, two parameters, a mutual pair, a method, a static method, a tuple one node past 10000 with no recursion, of ints, pointers, arrays and fn pointers with and without a result, and a prelude Vec's instance; $$nr run_ fixtures at or under the bound whose C is the reference's byte for byte and runs to its output)"
 
 # ===== register #247 - a type parameter is inferred through a rune =====
 #

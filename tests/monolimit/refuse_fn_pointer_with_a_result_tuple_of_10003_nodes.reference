@@ -1,0 +1,2 @@
+refuses
+tests/monolimit/refuse_fn_pointer_with_a_result_tuple_of_10003_nodes.exl:4:10060: error: monomorphization produced a type with more than 10000 nodes — a generic function is recursing with a growing type argument; make the recursion type-stable or add a non-generic base case

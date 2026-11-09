@@ -3610,9 +3610,9 @@ fn mk_static_gen_method_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, 
     if sl[midx].mi_prelude {
         register_mono_struct(a, sc, &sl[midx].mi_path);
         let no_self: Vec<str> = Vec::with_capacity(a, 8 as u32);
-        queue_prelude_gen(a, sc, path_last(&sl[midx].mi_path), sl[midx].mi_name, &binds, inst, &no_self, p);
+        queue_prelude_gen(a, ar, sc, path_last(&sl[midx].mi_path), sl[midx].mi_name, &binds, inst, &no_self, p);
     }
-    else { queue_method_instance(a, sc, &sl[midx].mi_modpath, &sl[midx].mi_sigmod, sl[midx].mi_impl_idx, sl[midx].mi_meth_idx, &binds, inst, &sl[midx].mi_path, p); }
+    else { queue_method_instance(a, ar, sc, &sl[midx].mi_modpath, &sl[midx].mi_sigmod, sl[midx].mi_impl_idx, sl[midx].mi_meth_idx, &binds, inst, &sl[midx].mi_path, p); }
     return te_node(ar, TexprNode::TCall { mangled: inst, args: sargs }, ret_or_void(ar, cret), p);
 }
 fn mk_static_method_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
@@ -3734,7 +3734,21 @@ fn origin_of(p: Pos) -> Pos {
     return p;
 }
 
-fn queue_gen_instance(a: Allocator, sc: *const TyScope, modpath: *const Vec<str>, gi: u32, binds: *const Vec<TVarBind>, mangled: str, origin: Pos) {
+// The reference's bound on a fn instance: a generic fn recursing with a growing
+// type argument (`f((x, x))`) would mint instances without end, so an instance
+// whose argument has more than 10000 nodes, counted as the reference counts
+// them, is refused where it is minted.
+fn binds_within_mono_limit(ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>, origin: Pos) -> bool {
+    let mut over = false;
+    for b in binds.iter() { over = over || b.tvb_ty.nodes_over(10000); }
+    if over {
+        tc_fail(ar, sc, origin, "monomorphization produced a type with more than 10000 nodes — a generic function is recursing with a growing type argument; make the recursion type-stable or add a non-generic base case");
+    }
+    return !over;
+}
+
+fn queue_gen_instance(a: Allocator, ar: *Arena, sc: *const TyScope, modpath: *const Vec<str>, gi: u32, binds: *const Vec<TVarBind>, mangled: str, origin: Pos) {
+    if !binds_within_mono_limit(ar, sc, binds, origin) { return; }
     if name_in(sc.sc_geninsts, mangled) { return; }
     sc.sc_geninsts.push(mangled);
     let no_target: Vec<str> = Vec::with_capacity(a, 8 as u32);
@@ -3745,7 +3759,8 @@ fn queue_gen_instance(a: Allocator, sc: *const TyScope, modpath: *const Vec<str>
 // body is in the parsed prelude items, so `gj_target` carries (type, name) for
 // the drain to look up in the prelude registry.  Dedup by mangled name so a
 // second `v.push(...)` (or a transitive `self.grow`) queues once.
-fn queue_prelude_gen(a: Allocator, sc: *const TyScope, ty: str, nm: str, binds: *const Vec<TVarBind>, mangled: str, self_inst: *const Vec<str>, origin: Pos) {
+fn queue_prelude_gen(a: Allocator, ar: *Arena, sc: *const TyScope, ty: str, nm: str, binds: *const Vec<TVarBind>, mangled: str, self_inst: *const Vec<str>, origin: Pos) {
+    if !binds_within_mono_limit(ar, sc, binds, origin) { return; }
     if name_in(sc.sc_geninsts, mangled) { return; }
     sc.sc_geninsts.push(mangled);
     // gj_target = [pm_type, pm_name] ++ receiver-instance path.  The first two
@@ -3765,8 +3780,9 @@ fn queue_prelude_gen(a: Allocator, sc: *const TyScope, ty: str, nm: str, binds: 
 // Queue a generic-method instance: the impl (or trait, for a generic default)
 // item index + the method index locate the source fn for the drain; `target`
 // pins `Self` when the source is a trait default.
-fn queue_method_instance(a: Allocator, sc: *const TyScope, modpath: *const Vec<str>, sigmod: *const Vec<str>, impl_idx: u32, meth_idx: u32,
+fn queue_method_instance(a: Allocator, ar: *Arena, sc: *const TyScope, modpath: *const Vec<str>, sigmod: *const Vec<str>, impl_idx: u32, meth_idx: u32,
                          binds: *const Vec<TVarBind>, mangled: str, target: *const Vec<str>, origin: Pos) {
+    if !binds_within_mono_limit(ar, sc, binds, origin) { return; }
     if name_in(sc.sc_geninsts, mangled) { return; }
     sc.sc_geninsts.push(mangled);
     sc.sc_genjobs.push(GenJob { gj_modpath: copy_strs(a, modpath), gj_sigmod: copy_strs(a, sigmod), gj_idx: impl_idx, gj_meth: meth_idx as int, gj_binds: copy_tvarbinds(a, binds), gj_mangled: mangled, gj_target: copy_strs(a, target), gj_prelude: false, gj_origin: origin_of(origin) });
@@ -3997,7 +4013,7 @@ fn elab_gen_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const T
     check_bound_conformance(a, ar, sc, &gsl[gfidx as u32].gn_tbounds, &binds, gsl[gfidx as u32].gn_name, p);
     let oargs = dedup_bind_tys(a, &binds);
     let inst = fn_instance_mangled(a, ar, base, &oargs);
-    queue_gen_instance(a, sc, &gsl[gfidx as u32].gn_modpath, gi, &binds, inst, p);
+    queue_gen_instance(a, ar, sc, &gsl[gfidx as u32].gn_modpath, gi, &binds, inst, p);
     // Re-resolve the return with the inferred bindings IN SCOPE so a generic
     // application (`Vec<T>`) or assoc projection (`Option<I::Item>`) lowers to
     // its concrete instance, not a `subst` that leaves the app abstract.
@@ -4987,7 +5003,7 @@ fn struct_gen_call_typed(a: Allocator, ar: *Arena, sc: *const TyScope, midx: u32
     // register the receiver type for the footer but queue no drain.
     if sl[midx].mi_prelude {
         register_mono_struct(a, sc, &sl[midx].mi_path);
-        queue_prelude_gen(a, sc, path_last(&sl[midx].mi_path), sl[midx].mi_name, binds, inst, inst_path, p);
+        queue_prelude_gen(a, ar, sc, path_last(&sl[midx].mi_path), sl[midx].mi_name, binds, inst, inst_path, p);
     }
     // The RECEIVER's instance, not the method's base path. For a trait default
     // this list is what pins `Self` in the instance body, so handing it the base
@@ -4995,7 +5011,7 @@ fn struct_gen_call_typed(a: Allocator, ar: *Arena, sc: *const TyScope, midx: u32
     // both `Holder__count(const struct ex_Holder *)` and a `_i32` instance with
     // that same wrong receiver. An impl's own methods do not read it, so the
     // concrete path is right for both.
-    else { queue_method_instance(a, sc, &sl[midx].mi_modpath, &sl[midx].mi_sigmod, iidx, midx2, binds, inst, inst_path, p); }
+    else { queue_method_instance(a, ar, sc, &sl[midx].mi_modpath, &sl[midx].mi_sigmod, iidx, midx2, binds, inst, inst_path, p); }
     let adj = adjust_recv(a, ar, sc, trecv, is_ptr_ty(trecv.ty), sptr, scst);
     let mut cargs: Vec<*const Texpr> = Vec::with_capacity(a, 8 as u32);
     cargs.push(adj);
@@ -5057,9 +5073,9 @@ fn mk_gen_method_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *co
     if prelude {
         register_mono_struct(a, sc, &sl[midx].mi_path);
         let rpath = recv_base_path(a, trecv.ty);
-        queue_prelude_gen(a, sc, path_last(&sl[midx].mi_path), sl[midx].mi_name, &binds, inst, &rpath, p);
+        queue_prelude_gen(a, ar, sc, path_last(&sl[midx].mi_path), sl[midx].mi_name, &binds, inst, &rpath, p);
     }
-    else { queue_method_instance(a, sc, &sl[midx].mi_modpath, &sl[midx].mi_sigmod, iidx, midx2, &binds, inst, &sl[midx].mi_path, p); }
+    else { queue_method_instance(a, ar, sc, &sl[midx].mi_modpath, &sl[midx].mi_sigmod, iidx, midx2, &binds, inst, &sl[midx].mi_path, p); }
     let iret = subst_opt_ret(a, ar, &binds, cret);
     let adj = adjust_recv(a, ar, sc, trecv, is_ptr_ty(trecv.ty), sptr, scst);
     let mut cargs: Vec<*const Texpr> = Vec::with_capacity(a, 8 as u32);

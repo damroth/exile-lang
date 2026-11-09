@@ -1,0 +1,4 @@
+// A generic static method doubling its argument by its path.
+struct S { k: int }
+impl S { pub fn g<T>(x: T, n: int) -> int { if n > 0 { return S::g((x, x), n - 1); } return 5; } }
+fn main() { println(S::g(1, 3)); }
