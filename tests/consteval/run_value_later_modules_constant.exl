@@ -1,0 +1,3 @@
+// A constant over a module constant declared later.
+mod a { pub const K2: int = b::K + 1; pub mod b { pub const K: int = 3; } pub fn go() -> int { return K2; } }
+fn main() { println(a::go()); }

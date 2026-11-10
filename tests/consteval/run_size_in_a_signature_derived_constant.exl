@@ -1,0 +1,5 @@
+// A parameter's size from a derived constant.
+const B: int = 1;
+const N: int = B * 2 + 1;
+fn pick(a: [int; N]) -> int { return a[1]; }
+fn main() { println(pick([4, 5, 6])); }

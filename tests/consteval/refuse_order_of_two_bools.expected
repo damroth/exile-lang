@@ -1,0 +1,1 @@
+tests/consteval/refuse_order_of_two_bools.exl:2:22: error: operator '<' requires integer constants

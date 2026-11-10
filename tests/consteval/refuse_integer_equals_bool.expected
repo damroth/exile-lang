@@ -1,0 +1,1 @@
+tests/consteval/refuse_integer_equals_bool.exl:2:19: error: '==' compares two integers or two bools

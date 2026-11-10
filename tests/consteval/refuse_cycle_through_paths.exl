@@ -1,0 +1,4 @@
+// A cycle through two modules' paths is found.
+mod x { pub const K: int = y::J; }
+mod y { pub const J: int = x::K; }
+fn main() { println(x::K); }

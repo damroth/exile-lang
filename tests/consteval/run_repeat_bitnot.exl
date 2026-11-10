@@ -1,0 +1,2 @@
+// A repeat count `~(-4)`.
+fn main() { let a: [int; 3] = [9; ~(-4)]; println(a[1]); }

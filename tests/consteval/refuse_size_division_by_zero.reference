@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_size_division_by_zero.exl:2:28: error: division by zero

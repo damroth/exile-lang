@@ -1,0 +1,4 @@
+// The size of a struct is its C struct's.
+struct P { x: int, y: u8 }
+const K: u32 = size_of(P);
+fn main() { println(K); }

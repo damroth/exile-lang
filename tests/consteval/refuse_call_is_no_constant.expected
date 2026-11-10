@@ -1,0 +1,1 @@
+tests/consteval/refuse_call_is_no_constant.exl:3:16: error: not a constant expression

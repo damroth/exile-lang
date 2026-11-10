@@ -1,0 +1,3 @@
+// A repeat count from a cast constant (`259 as u8` is 3).
+const N: u8 = 259 as u8;
+fn main() { let a: [int; 3] = [9; N]; println(a[1]); }

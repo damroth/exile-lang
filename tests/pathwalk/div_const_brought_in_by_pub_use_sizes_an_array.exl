@@ -1,0 +1,5 @@
+// A constant a `pub use` brings in sizes an array by its name (3 elements).  The
+// port's reading (register #274); the reference refuses the alias at the `use`.
+mod x { pub const N: int = 3; }
+pub use x::N;
+fn main() { let a: [int; N] = [5, 6, 7]; println(a[2]); }

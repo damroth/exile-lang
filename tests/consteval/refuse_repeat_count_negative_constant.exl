@@ -1,0 +1,3 @@
+// A repeat count from a negative constant names its value.
+const N: int = -2;
+fn main() { let a = [5; N]; println(1); }

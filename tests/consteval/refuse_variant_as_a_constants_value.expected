@@ -1,0 +1,1 @@
+tests/consteval/refuse_variant_as_a_constants_value.exl:3:18: error: unknown constant 'Color::Blue'

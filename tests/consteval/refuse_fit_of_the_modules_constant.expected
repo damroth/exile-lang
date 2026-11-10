@@ -1,0 +1,1 @@
+tests/consteval/refuse_fit_of_the_modules_constant.exl:3:43: error: constant 'M' = 300 does not fit in u8

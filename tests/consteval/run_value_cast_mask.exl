@@ -1,0 +1,3 @@
+// `0xFF as u32` is 255, where the port wrote 0.
+const X: u8 = 300 as u8;
+fn main() { println(X); }

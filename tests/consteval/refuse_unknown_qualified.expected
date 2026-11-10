@@ -1,0 +1,1 @@
+tests/consteval/refuse_unknown_qualified.exl:3:17: error: unknown constant 'x::Q'

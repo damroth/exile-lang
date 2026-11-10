@@ -1,0 +1,4 @@
+// A module's `B` shadows the root's bool `B` in a module constant's value.
+const F: bool = true;
+mod m { pub const F: int = 5; pub const G: int = F + 1; }
+fn main() { println(m::G); println(F); }

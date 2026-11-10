@@ -1,0 +1,4 @@
+// A variant is no constant's value.
+enum Color { Red | Green | Blue }
+const C: Color = Color::Blue;
+fn main() { match C { Color::Red => println(1) | Color::Green => println(2) | Color::Blue => println(3) } }

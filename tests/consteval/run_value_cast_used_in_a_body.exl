@@ -1,0 +1,3 @@
+// A cast constant used in a body is 255.
+const MASK: u32 = 0xFF as u32;
+fn main() { let x: u32 = 0x1234 as u32; println(x & MASK); }

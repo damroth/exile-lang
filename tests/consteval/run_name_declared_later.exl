@@ -1,0 +1,4 @@
+// A constant reads one declared after it (42).
+const A: int = B * 2;
+const B: int = 21;
+fn main() { println(A); }

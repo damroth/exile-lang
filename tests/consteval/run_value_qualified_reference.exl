@@ -1,0 +1,4 @@
+// A constant over a qualified one.
+mod m { pub const N: int = 5; }
+const M: int = m::N * 10;
+fn main() { println(M); }

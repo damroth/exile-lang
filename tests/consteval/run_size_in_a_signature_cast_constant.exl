@@ -1,0 +1,4 @@
+// A parameter's size from a cast constant.
+const N: u8 = 259 as u8;
+fn pick(a: [int; N]) -> int { return a[1]; }
+fn main() { println(pick([4, 5, 6])); }

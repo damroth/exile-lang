@@ -1,0 +1,5 @@
+// A private module constant is read through its path, as the reference reads it
+// (5).
+mod m { const B: int = 4; }
+const A: int = m::B + 1;
+fn main() { println(A); }

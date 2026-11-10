@@ -1,0 +1,2 @@
+// An unknown name as a repeat count.
+fn main() { let a = [5; NOPE]; println(1); }

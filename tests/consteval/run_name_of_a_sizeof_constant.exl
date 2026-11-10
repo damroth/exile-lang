@@ -1,0 +1,4 @@
+// A constant over a `size_of` constant is a C expression over it.
+const S: u32 = size_of(int);
+const D: u32 = S * 2;
+fn main() { println(D); }

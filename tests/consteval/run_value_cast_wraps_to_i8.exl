@@ -1,0 +1,3 @@
+// `200 as i8` is -56.
+const K: i8 = 200 as i8;
+fn main() { println(K); }

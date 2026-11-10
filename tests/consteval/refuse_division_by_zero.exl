@@ -1,0 +1,3 @@
+// A constant divided by zero.
+const A: int = 7 / (3 - 3);
+fn main() { println(A); }

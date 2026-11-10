@@ -1,0 +1,4 @@
+// A call is no constant expression.
+fn f() -> int { return 1; }
+const A: int = f();
+fn main() { println(A); }

@@ -1,0 +1,3 @@
+// `size_of(int) / 2` is a C expression.
+const K: u32 = size_of(int) / 2;
+fn main() { println(K); }

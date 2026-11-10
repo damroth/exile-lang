@@ -1,0 +1,3 @@
+// `size_of(int)` is `sizeof(long)` in the `#define`, where the port wrote 0.
+const K: u32 = size_of(int);
+fn main() { println(K); }

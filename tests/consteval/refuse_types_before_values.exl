@@ -1,0 +1,4 @@
+// Every constant's type is resolved before any value is folded.
+const A: int = true + 1;
+const B: Nope = 1;
+fn main() { println(A); }

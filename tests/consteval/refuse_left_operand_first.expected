@@ -1,0 +1,1 @@
+tests/consteval/refuse_left_operand_first.exl:2:22: error: operator '+' requires integer constants

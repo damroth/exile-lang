@@ -1,0 +1,3 @@
+// A repeat count by `2 * 3`, derived.
+const W: int = 2 * 3;
+fn main() { let xs = [1; W]; println(xs[5]); }

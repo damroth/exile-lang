@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_integer_in_a_bool.exl:2:7: error: constant 'A' = 1 does not fit in bool

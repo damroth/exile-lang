@@ -1,0 +1,3 @@
+// A string is no constant expression.
+const A: int = "x";
+fn main() { println(A); }

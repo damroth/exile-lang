@@ -1,0 +1,3 @@
+// `size_of(u8) * 4` is a C expression over the literal.
+const K: u32 = size_of(u8) * 4;
+fn main() { println(K); }

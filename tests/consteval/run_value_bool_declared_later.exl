@@ -1,0 +1,4 @@
+// A bool constant read before its declaration.
+const T: bool = A > 2;
+const A: int = 3;
+fn main() { if T { println(1); } else { println(0); } }

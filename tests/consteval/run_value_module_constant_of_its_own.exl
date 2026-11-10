@@ -1,0 +1,4 @@
+// A module constant's `#define` reads its own module's `N`.
+const N: int = 2;
+mod m { pub const N: int = 5; pub const M: int = N * 10; }
+fn main() { println(m::M); }

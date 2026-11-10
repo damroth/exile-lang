@@ -1,0 +1,3 @@
+// `size_of(int) as int` is a C expression.
+const S: int = size_of(int) as int;
+fn main() { println(S); }

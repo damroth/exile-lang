@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_sizeof_array_sized_by_a_constant.exl:3:29: error: array size must be an integer literal or `const`, got 'N'

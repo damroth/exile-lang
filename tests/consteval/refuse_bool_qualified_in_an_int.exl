@@ -1,0 +1,4 @@
+// A bool read through a path into an int is refused.
+mod x { pub const F: bool = true; }
+const B: int = x::F;
+fn main() { println(B); }

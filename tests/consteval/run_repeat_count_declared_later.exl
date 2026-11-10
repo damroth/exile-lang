@@ -1,0 +1,4 @@
+// A repeat count from a constant declared later.
+const A: int = B + 1;
+const B: int = 2;
+fn main() { let a = [7; A]; println(a[2]); }

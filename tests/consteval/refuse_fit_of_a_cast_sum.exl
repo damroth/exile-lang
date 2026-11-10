@@ -1,0 +1,3 @@
+// `200 as u8 + 56` is 256 and does not fit a u8.
+const X: u8 = (255 as u8) + (1 as u8);
+fn main() { println(X); }

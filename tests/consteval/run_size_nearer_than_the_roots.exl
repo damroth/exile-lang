@@ -1,0 +1,4 @@
+// A size in a module is its module's constant (3), not the root's (2).
+const N: int = 2;
+mod m { const N: int = 3; pub fn go() -> int { let a: [int; N] = [5, 6, 7]; return a[2]; } }
+fn main() { println(m::go()); }

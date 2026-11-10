@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_types_before_values.exl:3:7: error: unknown type 'Nope'

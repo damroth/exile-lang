@@ -1,0 +1,3 @@
+// The size of a pointer is its C pointer type's.
+const K: u32 = size_of(*int);
+fn main() { println(K); }

@@ -1,0 +1,3 @@
+// A cast's type is resolved before its value is folded.
+const A: int = (true as Nope) + 1;
+fn main() { println(A); }

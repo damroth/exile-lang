@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_c_short_too_big.exl:2:7: error: constant 'A' = 40000 does not fit in c_short

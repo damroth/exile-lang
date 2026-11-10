@@ -67,11 +67,15 @@ fn resolve_type_ann(a: Allocator, ar: *Arena, ann: *const TypeAnn) -> *const Typ
 // becomes `TEnum`, anything else a `TStruct` (generic applications keep
 // their resolved arguments); tuples lower element-wise.
 
-// A top-level integer `const` whose value is a literal — enough to fold an
-// array size `[T; N]` where `N` is a named constant (the common case).
+// A constant as an array size reads it: its absolute path, joined - for a `use`
+// alias of a constant, the alias's own name - the constant it is, and its value
+// where the evaluator folded it to an integer.  Every field is Copy: the table is
+// read by value.
 struct IntConst {
-    ic_name: str,
+    ic_path: str,
+    ic_entry: u32,
     ic_val: int,
+    ic_known: bool,
 }
 
 // One resolved struct field, keyed by its owning struct's path.  The index
@@ -886,25 +890,21 @@ fn struct_field_ty(sc: *const TyScope, target_ty: *const Typ, field: str) -> Opt
     };
 }
 
-fn iconst_known(sc: *const TyScope, name: str) -> bool {
-    let n = sc.sc_iconsts.length();
-    let sl = sc.sc_iconsts.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
-        if str::eq(sl[i].ic_name, name) { return true; }
-        i = i + 1 as u32;
+// The row of the constant `init::last` names from module `modpath`, or -1: the
+// walk - the deepest prefix that declares it, the root last - and, for a bare name
+// no module answers, a `use` alias of a constant, whose rows follow every
+// constant's (register #274's reading).
+fn iconst_find(a: Allocator, ar: *Arena, rows: *const Vec<IntConst>, modpath: *const Vec<str>,
+               init: *const Vec<str>, last: str) -> int {
+    let n = modpath.length();
+    let sl = rows.as_slice();
+    for up in 0 as u32..n + 1 as u32 {
+        let want = join_colons(a, ar, &path_concat(a, &path_prefix(a, modpath, n - up), init), last);
+        for i in 0 as u32..rows.length() {
+            if str::eq(sl[i].ic_path, want) { return i as int; }
+        }
     }
-    return false;
-}
-fn iconst_lookup(consts: *const Vec<IntConst>, name: str) -> int {
-    let n = consts.length();
-    let sl = consts.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
-        if str::eq(sl[i].ic_name, name) { return sl[i].ic_val; }
-        i = i + 1 as u32;
-    }
-    return 0 as int;
+    return -1;
 }
 
 fn name_in(names: *const Vec<str>, n: str) -> bool {
@@ -1931,70 +1931,69 @@ fn register_prelude_struct_fields(a: Allocator, ar: *Arena, sc: *const TyScope, 
     register_instance_fields(a, ar, sc, &skel, &binds, ipath);
 }
 
-// Array size is a const expression: a literal, or a reference to a
-// top-level integer constant (folded through the scope's const table).
-// Anything else defers to 0, leaving the sig visibly off rather than
-// crashing.
-// A `[T; 0]` has no values and no C spelling; the size must be positive.
+// An array size, as the reference folds one (`eval_const_size`): an integer
+// literal, a constant the walk finds whose value the evaluator folded to an
+// integer, or an integer expression over those.  A `[T; 0]` has no values and no
+// C spelling; the size must be positive.
 fn checked_array_size(a: Allocator, ar: *Arena, sc: *const TyScope, size: *const Expr, p: Pos) -> int {
-    if array_size_unknown_var(a, ar, sc, size) { return 1 as int; }
-    if array_size_bad_op(a, ar, sc, size) { return 1 as int; }
-    let n = array_size_of(size, sc);
-    if n > 0 as int { return n; }
-    let mut sb = StringBuilder::with_capacity(a, 48 as u32);
+    let n = const_size(a, ar, sc, size);
+    if n > 0 { return n; }
+    let mut sb = StringBuilder::with_capacity(a, 48);
     sb.push_str("array size must be positive, got ");
     sb.push_str(int_to_str_c(a, ar, n));
     tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
     return n;
 }
-// A `let`-bound variable is not a size: only a literal or a `const` folds.
-fn array_size_bad_op(a: Allocator, ar: *Arena, sc: *const TyScope, size: *const Expr) -> bool {
-    return match *size {
-        Expr::BinOp(op, l, r, q) => report_bad_size_op(a, ar, sc, op, q)
-        | _o => false
-    };
-}
-fn report_bad_size_op(_a: Allocator, ar: *Arena, sc: *const TyScope, op: BinOp, q: Pos) -> bool {
-    if size_op_ok(op) { return false; }
-    tc_fail(ar, sc, q, "array size must be a constant integer expression");
-    return true;
-}
-fn array_size_unknown_var(a: Allocator, ar: *Arena, sc: *const TyScope, size: *const Expr) -> bool {
-    return match *size {
-        Expr::Var(nm, q) => report_unknown_size(a, ar, sc, nm, q)
-        | _o => false
-    };
-}
-fn report_unknown_size(a: Allocator, ar: *Arena, sc: *const TyScope, nm: str, p: Pos) -> bool {
-    if iconst_known(sc, nm) { return false; }
-    if name_in(sc.sc_consts, nm) {
-        // Declared, but not an integer the compiler can count with.
-        let mut cb = StringBuilder::with_capacity(a, 144 as u32);
-        cb.push_str("array size '"); cb.push_str(nm);
-        cb.push_str("' is not a known integer at exile time (a bool const, or a `sizeof`/`as`-based value that folds to a C expression)");
-        tc_fail(ar, sc, p, str::from_slice(ar, cb.as_slice()));
-        return true;
-    }
-    let mut sb = StringBuilder::with_capacity(a, 72 as u32);
-    sb.push_str("array size must be an integer literal or `const`, got '");
-    sb.push_str(nm); sb.push_str("'");
-    tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
-    return true;
-}
-fn size_op_ok(op: BinOp) -> bool {
-    return is_arith_op(op) || is_bit_op(op) || is_shift_op(op);
-}
-fn array_size_of(size: *const Expr, sc: *const TyScope) -> int {
-    return match *size {
+// After a refusal the size is 1, so nothing past it reads as a second fault.
+fn const_size(a: Allocator, ar: *Arena, sc: *const TyScope, e: *const Expr) -> int {
+    let root: Vec<str> = empty_strs(a);
+    return match *e {
         Expr::IntLit(n, _q) => n
-        | Expr::Var(nm, _q) => iconst_lookup(sc.sc_iconsts, nm)
-        // `[T; 1 + 2]` folds like any const — the same folder the #define
-        // emission uses, so the two can never disagree on a size.  Only the
-        // ARITHMETIC ops are sizes; `1 < 2` folds to a bool, not a count.
-        | Expr::BinOp(op, l, r, _q) => if size_op_ok(op) { eval_const_c(size, sc.sc_iconsts) } else { 0 as int }
-        | Expr::Neg(x, _q) => eval_const_c(size, sc.sc_iconsts)
-        | _e => 0 as int
+        | Expr::Neg(x, _q) => wrap63(-const_size(a, ar, sc, x))
+        | Expr::BitNot(x, _q) => ~const_size(a, ar, sc, x)
+        | Expr::BinOp(op, l, r, q) => size_binop(a, ar, sc, op, l, r, q)
+        | Expr::Var(n, q) => size_named(a, ar, sc, &root, n, q)
+        | Expr::EnumLit { tname, variant, args, pos } => match args {
+            EnumLitArgs::EATuple(xs) if xs.length() == 0 as u32 && tname.length() > 0 as u32 => size_named(a, ar, sc, &tname, variant, pos)
+            | _o => size_not_constant(ar, sc, pos)
+        }
+        | _o => size_not_constant(ar, sc, expr_pos(e))
     };
+}
+fn size_not_constant(ar: *Arena, sc: *const TyScope, p: Pos) -> int {
+    tc_fail(ar, sc, p, "array size must be a constant integer expression");
+    return 1;
+}
+fn size_binop(a: Allocator, ar: *Arena, sc: *const TyScope, op: BinOp, l: *const Expr, r: *const Expr, q: Pos) -> int {
+    let lv = const_size(a, ar, sc, l);
+    let rv = const_size(a, ar, sc, r);
+    if !(is_arith_op(op) || is_bit_op(op) || is_shift_op(op)) { return size_not_constant(ar, sc, q); }
+    if is_div_or_mod(op) && rv == 0 {
+        if is_mod_op(op) { tc_fail(ar, sc, q, "modulo by zero"); } else { tc_fail(ar, sc, q, "division by zero"); }
+        return 1;
+    }
+    return fold_int_op(op, lv, rv);
+}
+// A name in a size: the constant the walk finds, if its value is an integer.
+// The reference names a bare name in its line and a path not.
+fn size_named(a: Allocator, ar: *Arena, sc: *const TyScope, init: *const Vec<str>, last: str, q: Pos) -> int {
+    let bare = init.length() == 0 as u32;
+    let row = iconst_find(a, ar, sc.sc_iconsts, sc.sc_modpath, init, last);
+    if row >= 0 {
+        let r: *const IntConst = &sc.sc_iconsts.as_slice()[row as u32];
+        if r.ic_known { return r.ic_val; }
+        let mut cb = StringBuilder::with_capacity(a, 160);
+        cb.push_str("array size ");
+        if bare { cb.push_str("'"); cb.push_str(last); cb.push_str("' "); }
+        cb.push_str("is not a known integer at exile time (a bool const, or a `sizeof`/`as`-based value that folds to a C expression)");
+        tc_fail(ar, sc, q, str::from_slice(ar, cb.as_slice()));
+        return 1;
+    }
+    let mut sb = StringBuilder::with_capacity(a, 72);
+    sb.push_str("array size must be an integer literal or `const`");
+    if bare { sb.push_str(", got '"); sb.push_str(last); sb.push_str("'"); }
+    tc_fail(ar, sc, q, str::from_slice(ar, sb.as_slice()));
+    return 1;
 }
 
 fn resolve_sig_ty(a: Allocator, ar: *Arena, sc: *const TyScope, ann: *const TypeAnn, p: Pos) -> *const Typ {
@@ -9125,12 +9124,6 @@ fn check_array_elems(a: Allocator, ar: *Arena, sc: *const TyScope, tes: *const V
     }
     return;
 }
-fn repeat_count_of(count: *const Expr, folded: int) -> int {
-    return match expr_int_lit(count) {
-        Option::Some(k) => k
-        | Option::None => folded
-    };
-}
 // The annotation said how many; the literal / repeat must produce exactly that.
 fn check_array_count(a: Allocator, ar: *Arena, sc: *const TyScope, expected: Option<*const Typ>,
                      n: int, what: str, p: Pos) {
@@ -9185,10 +9178,8 @@ fn elab_array_repeat(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *con
                      expected: Option<*const Typ>, value: *const Expr, count: *const Expr, p: Pos) -> *const Texpr {
     let eexp = array_elem_expected(expected);
     let tv = elab_expr(a, ar, g, sc, env, eexp, value);
-    let n = array_size_of(count, sc);
-    // `array_size_of` folds only what can BE a size; a negative literal comes back
-    // 0, which would report the wrong number.  The message quotes what was written.
-    check_repeat_count(a, ar, sc, repeat_count_of(count, n), p);
+    let n = const_size(a, ar, sc, count);
+    check_repeat_count(a, ar, sc, n, p);
     check_array_count(a, ar, sc, expected, n, "array repeat produces", p);
     let aty = ty_node(ar, Typ::TArray { elem: tv.ty, size: n });
     return te_node(ar, TexprNode::TArrayRepeat { value: tv, count: n }, aty, p);
@@ -13851,94 +13842,10 @@ fn collect_ext_types(items: *const Vec<Item>, xstructs: *Vec<str>, xaliases: *Ve
     }
 }
 
-// Collect top-level integer constants with a literal value so array sizes
-// `[T; N]` and other size expressions can fold `N`.
-fn collect_int_consts_one(it: *const Item, out: *Vec<IntConst>) {
-    match *it {
-        Item::Const(c) => {
-            match *c.kvalue {
-                Expr::IntLit(n, _q) => { out.push(IntConst { ic_name: c.kname, ic_val: n }); }
-                | _e => { }
-            }
-        }
-        | Item::Module(md) => { collect_int_consts(&md.mitems, out); }
-        | _e => { }
-    }
-}
-
-fn collect_int_consts(items: *const Vec<Item>, out: *Vec<IntConst>) {
-    let n = items.length();
-    let sl = items.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
-        collect_int_consts_one(&sl[i], out);
-        i = i + 1 as u32;
-    }
-}
-
-// Compile-time constant folding for `#define` emission (tp_consts).  Each
-// `const NAME = <expr>` folds to an integer (bool -> 0/1); references to
-// earlier consts resolve through the running value table (source order, which
-// the common `const A = ...; const B = A * 2;` idiom follows).  Non-integer
-// forms fall through to 0 — visibly off rather than crashing, matching
-// array_size_of.  Ops mirror the C the value would compile to.
-fn eval_binop_c(op: BinOp, l: int, r: int) -> int {
-    return match op {
-        BinOp::Add => l + r | BinOp::Sub => l - r | BinOp::Mul => l * r
-        | BinOp::Div => if r == 0 as int { 0 as int } else { l / r }
-        | BinOp::Mod => if r == 0 as int { 0 as int } else { l % r }
-        | BinOp::BitAnd => l & r | BinOp::BitOr => { l | r } | BinOp::BitXor => l ^ r
-        | BinOp::Shl => l << r | BinOp::Shr => l >> r
-        | BinOp::And => if l != 0 as int && r != 0 as int { 1 as int } else { 0 as int }
-        | BinOp::Or => if l != 0 as int || r != 0 as int { 1 as int } else { 0 as int }
-        | BinOp::Lt => if l < r { 1 as int } else { 0 as int }
-        | BinOp::Gt => if l > r { 1 as int } else { 0 as int }
-        | BinOp::LtEq => if l <= r { 1 as int } else { 0 as int }
-        | BinOp::GtEq => if l >= r { 1 as int } else { 0 as int }
-        | BinOp::EqEq => if l == r { 1 as int } else { 0 as int }
-        | BinOp::NotEq => if l != r { 1 as int } else { 0 as int }
-        | _o => 0 as int
-    };
-}
-fn eval_const_c(e: *const Expr, table: *const Vec<IntConst>) -> int {
-    return match *e {
-        Expr::IntLit(n, _q) => n
-        | Expr::BoolLit(b, _q) => if b { 1 as int } else { 0 as int }
-        | Expr::Var(nm, _q) => iconst_lookup(table, nm)
-        | Expr::Neg(x, _q) => 0 as int - eval_const_c(x, table)
-        | Expr::BitNot(x, _q) => 0 as int - eval_const_c(x, table) - 1 as int
-        | Expr::Not(x, _q) => if eval_const_c(x, table) == 0 as int { 1 as int } else { 0 as int }
-        | Expr::BinOp(op, l, r, _q) => eval_binop_c(op, eval_const_c(l, table), eval_const_c(r, table))
-        | _o => 0 as int
-    };
-}
 fn int_to_str_c(a: Allocator, ar: *Arena, n: int) -> str {
     let mut sb = StringBuilder::with_capacity(a, 16 as u32);
     push_decimal(&sb, n);
     return str::from_slice(ar, sb.as_slice());
-}
-// Fold every user `const` (recursing into modules, extending the mangle path)
-// into a `(mangled-name, literal)` pair for `#define` emission, threading the
-// running value table so later consts can reference earlier ones.
-fn collect_tp_consts(a: Allocator, ar: *Arena, items: *const Vec<Item>, path: *const Vec<str>, table: *Vec<IntConst>, out: *Vec<StrPair>) {
-    let sl = items.as_slice();
-    let mut i = 0 as u32;
-    while i < items.length() {
-        match sl[i] {
-            Item::Const(c) => {
-                let v = eval_const_c(c.kvalue, table);
-                out.push(StrPair { a: mangle_path(a, ar, path, c.kname), b: int_to_str_c(a, ar, v) });
-                table.push(IntConst { ic_name: c.kname, ic_val: v });
-            }
-            | Item::Module(md) => {
-                let mut sub: Vec<str> = copy_strs(a, path);
-                sub.push(md.mname);
-                collect_tp_consts(a, ar, &md.mitems, &sub, table, out);
-            }
-            | _o => {}
-        }
-        i = i + 1 as u32;
-    }
 }
 
 // Build the struct field-layout index: a flat list of (owning struct path,
@@ -21396,10 +21303,14 @@ fn report_cycle(a: Allocator, ar: *Arena, sc: *const TyScope, decls: *const Vec<
     return;
 }
 
-// ===== Constant expressions =====
+// ===== Constants =====
 //
-// A `const` folds at compile time; the shapes the evaluator accepts are the
-// grammar, and anything else is named at ITS position, not the const's.
+// One evaluator for every `const`, the reference's `eval_consts`: each folds once,
+// by its absolute path, to an integer, a bool or a C expression cc computes - a
+// `size_of`, and anything built from one - and a name in its value is the constant
+// the scope walk finds from its own module.  The `#define`s, the array sizes and
+// the repeat counts all read what it folded, and what it cannot fold it refuses
+// where the reference refuses it.  Its integers are the reference's, 63 bits wide.
 fn collect_const_names(a: Allocator, ar: *Arena, modpath: *const Vec<str>, items: *const Vec<Item>, out: *Vec<str>) {
     let n = items.length();
     let sl = items.as_slice();
@@ -21415,256 +21326,338 @@ fn collect_const_name_one(a: Allocator, ar: *Arena, modpath: *const Vec<str>, it
     }
     return;
 }
-struct ConstDeclInfo {
-    cd_name: str,
-    cd_value: *const Expr,
-    cd_pos: Pos,
+// A constant as the evaluator knows it: its absolute path, joined, the module that
+// declares it, its declaration and its C name.  Read through a pointer only: its
+// module is an owned `Vec`.
+struct ConstEntry {
+    ce_abs: str,
+    ce_mod: Vec<str>,
+    ce_decl: ConstDecl,
+    ce_mangled: str,
 }
-fn check_const_items(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const Vec<Item>) {
-    // Lazy evaluation over the FULL decl list: a forward reference is legal
-    // (the reference memoises), and a cycle reports on RE-ENTRY — one engine
-    // answers both, so there is no separate cycle DFS to keep in agreement.
-    let mut cds: Vec<ConstDeclInfo> = Vec::with_capacity(a, 8 as u32);
-    collect_const_decls(a, items, &cds);
-    let mut ctab: Vec<CTabEntry> = Vec::with_capacity(a, 8 as u32);
-    let mut inprog: Vec<str> = Vec::with_capacity(a, 8 as u32);
-    let n = items.length();
-    let sl = items.as_slice();
-    let mut i = 0 as u32;
-    while i < n { check_const_item(a, ar, sc, &sl[i], &cds, &ctab, &inprog); i = i + 1 as u32; }
-    return;
+// A folded value: an integer, a bool, a C expression, or none where its refusal
+// is already reported.
+enum CVal { CInt(int) | CBool(bool) | CExpr(*const ConstC) | CNone }
+// The walk's table is `ce_rows`: every constant's path in declaration order, then
+// each `use` alias of a constant under its own name.
+struct ConstEval {
+    ce_entries: Vec<ConstEntry>,
+    ce_rows: Vec<IntConst>,
+    ce_types: Vec<*const Typ>,
+    ce_vals: Vec<CVal>,
+    ce_done: Vec<bool>,
+    ce_busy: Vec<bool>,
 }
-fn collect_const_decls(a: Allocator, items: *const Vec<Item>, out: *Vec<ConstDeclInfo>) {
-    let n = items.length();
-    let sl = items.as_slice();
-    let mut i = 0 as u32;
-    while i < n { collect_const_decl_one(a, &sl[i], out); i = i + 1 as u32; }
-    return;
-}
-fn collect_const_decl_one(a: Allocator, it: *const Item, out: *Vec<ConstDeclInfo>) {
-    match *it {
-        Item::Const(c) => { out.push(ConstDeclInfo { cd_name: c.kname, cd_value: c.kvalue, cd_pos: c.kpos }); }
-        | Item::Module(md) => { collect_const_decls(a, &md.mitems, out); }
-        | _e => { }
+impl ConstEval {
+    // Every constant and every `use` alias of one, in the order of the program.
+    pub fn collect(a: Allocator, ar: *Arena, items: *const Vec<Item>) -> ConstEval {
+        let mut entries: Vec<ConstEntry> = Vec::with_capacity(a, 8);
+        let mut aliases: Vec<IntConst> = Vec::with_capacity(a, 8);
+        collect_const_entries(a, ar, &empty_strs(a), items, &entries, &aliases);
+        let mut rows: Vec<IntConst> = Vec::with_capacity(a, 8);
+        let mut vals: Vec<CVal> = Vec::with_capacity(a, 8);
+        let mut done: Vec<bool> = Vec::with_capacity(a, 8);
+        let mut busy: Vec<bool> = Vec::with_capacity(a, 8);
+        let el = entries.as_slice();
+        for i in 0 as u32..entries.length() {
+            rows.push(IntConst { ic_path: el[i].ce_abs, ic_entry: i, ic_val: 0, ic_known: false });
+            vals.push(CVal::CNone);
+            done.push(false);
+            busy.push(false);
+        }
+        for r in aliases.iter() { rows.push(r); }
+        let types: Vec<*const Typ> = Vec::with_capacity(a, 8);
+        return ConstEval { ce_entries: entries, ce_rows: rows, ce_types: types, ce_vals: vals, ce_done: done, ce_busy: busy };
     }
-    return;
-}
-// The reference evaluates consts in declaration order and errors on RE-ENTRY —
-// so the report lands on the const whose evaluation came back to itself.
-fn const_idx(cds: *const Vec<ConstDeclInfo>, name: str) -> int {
-    let n = cds.length();
-    let sl = cds.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
-        if str::eq(sl[i].cd_name, name) { return i as int; }
-        i = i + 1 as u32;
+    // The reference resolves every constant's type first, then folds each in
+    // declaration order.
+    pub fn run(*self, a: Allocator, ar: *Arena, sc: *const TyScope) {
+        let el = self.ce_entries.as_slice();
+        for i in 0 as u32..self.ce_entries.length() {
+            let rsc = scope_with_modpath(sc, &el[i].ce_mod);
+            self.ce_types.push(resolve_sig_ty(a, ar, &rsc, el[i].ce_decl.kty, el[i].ce_decl.kpos));
+        }
+        for i in 0 as u32..self.ce_entries.length() { self.entry(a, ar, sc, i); }
     }
-    return 0 - 1 as int;
+    fn entry(*self, a: Allocator, ar: *Arena, sc: *const TyScope, i: u32) -> CVal {
+        if self.ce_done.as_slice()[i] { return self.ce_vals.as_slice()[i]; }
+        let e: *const ConstEntry = &self.ce_entries.as_slice()[i];
+        if self.ce_busy.as_slice()[i] {
+            let mut cb = StringBuilder::with_capacity(a, 64);
+            cb.push_str("cyclic constant definition involving '"); cb.push_str(e.ce_abs); cb.push_str("'");
+            tc_fail(ar, sc, e.ce_decl.kpos, str::from_slice(ar, cb.as_slice()));
+            return CVal::CNone;
+        }
+        with b in self.ce_busy[i] { *b = true; }
+        let v = self.eval(a, ar, sc, &e.ce_mod, e.ce_decl.kvalue);
+        const_verdict(a, ar, sc, &e.ce_decl, self.ce_types.as_slice()[i], v);
+        with b in self.ce_busy[i] { *b = false; }
+        with d in self.ce_done[i] { *d = true; }
+        with x in self.ce_vals[i] { *x = v; }
+        return v;
+    }
+    fn eval(*self, a: Allocator, ar: *Arena, sc: *const TyScope, scope: *const Vec<str>, e: *const Expr) -> CVal {
+        return match *e {
+            Expr::IntLit(n, _q) => CVal::CInt(n)
+            | Expr::BoolLit(b, _q) => CVal::CBool(b)
+            | Expr::Neg(x, q) => cval_int_unary(ar, sc, self.eval(a, ar, sc, scope, x), "-", q)
+            | Expr::BitNot(x, q) => cval_int_unary(ar, sc, self.eval(a, ar, sc, scope, x), "~", q)
+            | Expr::Not(x, q) => cval_not(ar, sc, self.eval(a, ar, sc, scope, x), q)
+            | Expr::Cast(x, ann, q) => self.cast(a, ar, sc, scope, x, ann, q)
+            | Expr::BinOp(op, l, r, q) => self.binop(a, ar, sc, scope, op, l, r, q)
+            | Expr::Var(n, q) => self.named(a, ar, sc, scope, &empty_strs(a), n, q)
+            | Expr::EnumLit { tname, variant, args, pos } => match args {
+                EnumLitArgs::EATuple(xs) if xs.length() == 0 as u32 && tname.length() > 0 as u32 => self.named(a, ar, sc, scope, &tname, variant, pos)
+                | _o => cval_not_constant(ar, sc, pos)
+            }
+            | Expr::SizeOf(ann, q) => CVal::CExpr(cc_node(ar, ConstC::CcSizeOf(resolve_sig_ty(a, ar, &scope_with_modpath(sc, scope), ann, q))))
+            | _o => cval_not_constant(ar, sc, expr_pos(e))
+        };
+    }
+    // The target is resolved before the value is folded.
+    fn cast(*self, a: Allocator, ar: *Arena, sc: *const TyScope, scope: *const Vec<str>,
+            x: *const Expr, ann: *const TypeAnn, q: Pos) -> CVal {
+        let t = resolve_sig_ty(a, ar, &scope_with_modpath(sc, scope), ann, q);
+        return match self.eval(a, ar, sc, scope, x) {
+            CVal::CInt(n) => CVal::CInt(truncate_to(t, n))
+            | CVal::CExpr(c) => CVal::CExpr(cc_node(ar, ConstC::CcCast(t, c)))
+            | CVal::CBool(_b) => { tc_fail(ar, sc, q, "cannot cast a bool constant"); CVal::CNone }
+            | CVal::CNone => CVal::CNone
+        };
+    }
+    // Both operands are folded, the left first, before the operator is judged.
+    fn binop(*self, a: Allocator, ar: *Arena, sc: *const TyScope, scope: *const Vec<str>,
+             op: BinOp, l: *const Expr, r: *const Expr, q: Pos) -> CVal {
+        let lv = self.eval(a, ar, sc, scope, l);
+        let rv = self.eval(a, ar, sc, scope, r);
+        return cval_binop(a, ar, sc, op, lv, rv, q);
+    }
+    fn named(*self, a: Allocator, ar: *Arena, sc: *const TyScope, scope: *const Vec<str>,
+             init: *const Vec<str>, last: str, q: Pos) -> CVal {
+        let row = iconst_find(a, ar, &self.ce_rows, scope, init, last);
+        if row < 0 {
+            let mut sb = StringBuilder::with_capacity(a, 48);
+            sb.push_str("unknown constant '"); sb.push_str(join_colons(a, ar, init, last)); sb.push_str("'");
+            tc_fail(ar, sc, q, str::from_slice(ar, sb.as_slice()));
+            return CVal::CNone;
+        }
+        return self.entry(a, ar, sc, self.ce_rows.as_slice()[row as u32].ic_entry);
+    }
+    // The table the array sizes read: each row's value where it folded to an
+    // integer.
+    pub fn sizes(*const self, out: *Vec<IntConst>) {
+        let vl = self.ce_vals.as_slice();
+        for r in self.ce_rows.iter() {
+            let (known, n) = match vl[r.ic_entry] { CVal::CInt(k) => (true, k) | _o => (false, 0) };
+            out.push(IntConst { ic_path: r.ic_path, ic_entry: r.ic_entry, ic_val: n, ic_known: known });
+        }
+    }
+    // The `#define`s, in declaration order.
+    pub fn defines(*const self, a: Allocator, ar: *Arena, out: *Vec<ConstDef>) {
+        let el = self.ce_entries.as_slice();
+        let vl = self.ce_vals.as_slice();
+        for i in 0 as u32..self.ce_entries.length() {
+            let lit = match vl[i] {
+                CVal::CInt(n) => cc_node(ar, ConstC::CcLit(int_to_str_c(a, ar, n)))
+                | CVal::CBool(b) => cc_node(ar, ConstC::CcLit(if b { "1" } else { "0" }))
+                | CVal::CExpr(c) => cc_node(ar, ConstC::CcParen(c))
+                | CVal::CNone => cc_node(ar, ConstC::CcLit("0"))
+            };
+            out.push(ConstDef { cd_name: el[i].ce_mangled, cd_val: lit });
+        }
+    }
 }
-fn check_const_item(a: Allocator, ar: *Arena, sc: *const TyScope, it: *const Item,
-                    cds: *const Vec<ConstDeclInfo>, tab: *Vec<CTabEntry>, inprog: *Vec<str>) {
+fn collect_const_entries(a: Allocator, ar: *Arena, modpath: *const Vec<str>, items: *const Vec<Item>,
+                         out: *Vec<ConstEntry>, aliases: *Vec<IntConst>) {
+    let sl = items.as_slice();
+    for i in 0 as u32..items.length() { collect_const_entry(a, ar, modpath, &sl[i], out, aliases); }
+}
+fn collect_const_entry(a: Allocator, ar: *Arena, modpath: *const Vec<str>, it: *const Item,
+                       out: *Vec<ConstEntry>, aliases: *Vec<IntConst>) {
     match *it {
         Item::Const(c) => {
-            check_const_expr(a, ar, sc, c.kvalue);
-            check_const_value(a, ar, sc, &c, cds, tab, inprog);
+            out.push(ConstEntry { ce_abs: join_colons(a, ar, modpath, c.kname), ce_mod: copy_strs(a, modpath),
+                                  ce_decl: c, ce_mangled: mangle_path(a, ar, modpath, c.kname) });
         }
-        | Item::Module(md) => { check_const_subitems(a, ar, sc, &md.mitems, cds, tab, inprog); }
+        | Item::Module(md) => { collect_const_entries(a, ar, &path_push(a, modpath, md.mname), &md.mitems, out, aliases); }
+        | Item::Use { path, is_wildcard, is_pub } => { push_const_alias(a, ar, out, &path, is_wildcard, aliases); }
         | _e => { }
     }
-    return;
 }
-// The evaluated value, with its KIND: 0 = int, 1 = bool, 2 = opaque (sizeof,
-// enum tag — a value cc computes), 3 = an error already reported.
-struct CEval { ck: int, cv: int }
-struct CTabEntry { ct_name: str, ct_kind: int, ct_val: int }
-fn cev(k: int, v: int) -> CEval { return CEval { ck: k, cv: v }; }
-fn ctab_find(tab: *const Vec<CTabEntry>, name: str) -> int {
-    let n = tab.length();
-    let sl = tab.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
-        if str::eq(sl[i].ct_name, name) { return i as int; }
-        i = i + 1 as u32;
+// `use x::K` of a constant declared before it: a root row under `K`, as the
+// port's global table holds every `use` alias (register #269).
+fn push_const_alias(a: Allocator, ar: *Arena, entries: *const Vec<ConstEntry>, path: *const Vec<str>,
+                    is_wildcard: bool, out: *Vec<IntConst>) {
+    if is_wildcard || path.length() < 2 as u32 { return; }
+    let target = join_colons(a, ar, &path_init(a, path), path_last(path));
+    let el = entries.as_slice();
+    for i in 0 as u32..entries.length() {
+        if str::eq(el[i].ce_abs, target) {
+            out.push(IntConst { ic_path: path_last(path), ic_entry: i, ic_val: 0, ic_known: false });
+            return;
+        }
     }
-    return 0 - 1 as int;
 }
-fn ceval(a: Allocator, ar: *Arena, sc: *const TyScope, cds: *const Vec<ConstDeclInfo>,
-         tab: *Vec<CTabEntry>, inprog: *Vec<str>, e: *const Expr) -> CEval {
-    return match *e {
-        Expr::IntLit(n, _q) => cev(0 as int, n)
-        | Expr::BoolLit(b, _q) => cev(1 as int, if b { 1 as int } else { 0 as int })
-        | Expr::Var(nm, q) => ceval_var(a, ar, sc, cds, tab, inprog, nm, q)
-        | Expr::Neg(x, q) => ceval_intop(a, ar, sc, ceval(a, ar, sc, cds, tab, inprog, x), "'-' requires an integer constant", q, 0 as int)
-        | Expr::BitNot(x, q) => ceval_intop(a, ar, sc, ceval(a, ar, sc, cds, tab, inprog, x), "'~' requires an integer constant", q, 1 as int)
-        | Expr::Not(x, q) => ceval_not(a, ar, sc, ceval(a, ar, sc, cds, tab, inprog, x), q)
-        | Expr::Cast(x, ann, q) => ceval_cast(a, ar, sc, ceval(a, ar, sc, cds, tab, inprog, x), q)
-        | Expr::BinOp(op, l, r, q) => ceval_binop(a, ar, sc, op, ceval(a, ar, sc, cds, tab, inprog, l), ceval(a, ar, sc, cds, tab, inprog, r), q)
-        | _o => cev(2 as int, 0 as int)
+fn cc_node(ar: *Arena, c: ConstC) -> *const ConstC {
+    let n: *ConstC = ar.alloc_borrowed();
+    if n == null { arena_oom(); }
+    *n = c;
+    return n as *const ConstC;
+}
+// The reference's verdicts: an integer must fit its declared type, whatever the
+// type, and a bool may only be declared `bool`.
+fn const_verdict(a: Allocator, ar: *Arena, sc: *const TyScope, c: *const ConstDecl, t: *const Typ, v: CVal) {
+    if cval_int(v) && !int_fits(cval_int_of(v), t) { const_does_not_fit(a, ar, sc, c, cval_int_of(v), t); }
+    if cval_bool(v) && !is_bool_ty(t) { const_bool_declared(a, ar, sc, c, t); }
+}
+fn const_does_not_fit(a: Allocator, ar: *Arena, sc: *const TyScope, c: *const ConstDecl, n: int, t: *const Typ) {
+    let mut sb = StringBuilder::with_capacity(a, 64);
+    sb.push_str("constant '"); sb.push_str(c.kname); sb.push_str("' = ");
+    sb.push_str(int_to_str_c(a, ar, n)); sb.push_str(" does not fit in "); sb.push_str(typ_name(a, ar, t));
+    tc_fail(ar, sc, c.kpos, str::from_slice(ar, sb.as_slice()));
+}
+fn const_bool_declared(a: Allocator, ar: *Arena, sc: *const TyScope, c: *const ConstDecl, t: *const Typ) {
+    let mut sb = StringBuilder::with_capacity(a, 64);
+    sb.push_str("constant '"); sb.push_str(c.kname); sb.push_str("' is bool but declared "); sb.push_str(typ_name(a, ar, t));
+    tc_fail(ar, sc, c.kpos, str::from_slice(ar, sb.as_slice()));
+}
+fn cval_not_constant(ar: *Arena, sc: *const TyScope, p: Pos) -> CVal {
+    tc_fail(ar, sc, p, "not a constant expression");
+    return CVal::CNone;
+}
+// `-` and `~` fold an integer and wrap a C expression; a bool is refused.
+fn cval_int_unary(ar: *Arena, sc: *const TyScope, x: CVal, op: str, q: Pos) -> CVal {
+    let neg = str::eq(op, "-");
+    return match x {
+        CVal::CInt(n) => CVal::CInt(if neg { wrap63(-n) } else { ~n })
+        | CVal::CExpr(c) => CVal::CExpr(cc_node(ar, ConstC::CcUnary(op, c)))
+        | CVal::CBool(_b) => {
+            tc_fail(ar, sc, q, if neg { "'-' requires an integer constant" } else { "'~' requires an integer constant" });
+            CVal::CNone
+        }
+        | CVal::CNone => CVal::CNone
     };
 }
-fn ceval_var(a: Allocator, ar: *Arena, sc: *const TyScope, cds: *const Vec<ConstDeclInfo>,
-             tab: *Vec<CTabEntry>, inprog: *Vec<str>, nm: str, q: Pos) -> CEval {
-    let i = ctab_find(tab, nm);
-    if i >= 0 as int {
-        let e: *const CTabEntry = &tab.as_slice()[i as u32];
-        return cev(e.ct_kind, e.ct_val);
-    }
-    let di = const_idx(cds, nm);
-    if di >= 0 as int {
-        if name_in(inprog, nm) {
-            let mut cb = StringBuilder::with_capacity(a, 56 as u32);
-            cb.push_str("cyclic constant definition involving '"); cb.push_str(nm); cb.push_str("'");
-            tc_fail(ar, sc, cds.as_slice()[di as u32].cd_pos, str::from_slice(ar, cb.as_slice()));
-            return cev(3 as int, 0 as int);
-        }
-        return ceval_named(a, ar, sc, nm, cds.as_slice()[di as u32].cd_value, cds, tab, inprog);
-    }
-    let mut sb = StringBuilder::with_capacity(a, 48 as u32);
-    sb.push_str("unknown constant '"); sb.push_str(nm); sb.push_str("'");
-    tc_fail(ar, sc, q, str::from_slice(ar, sb.as_slice()));
-    return cev(3 as int, 0 as int);
+fn cval_not(ar: *Arena, sc: *const TyScope, x: CVal, q: Pos) -> CVal {
+    return match x {
+        CVal::CBool(b) => CVal::CBool(!b)
+        | CVal::CExpr(c) => CVal::CExpr(cc_node(ar, ConstC::CcUnary("!", c)))
+        | CVal::CInt(_n) => { tc_fail(ar, sc, q, "'!' requires a bool constant"); CVal::CNone }
+        | CVal::CNone => CVal::CNone
+    };
 }
-fn ceval_intop(_a: Allocator, ar: *Arena, sc: *const TyScope, x: CEval, msg: str, q: Pos, which: int) -> CEval {
-    if x.ck == 3 as int || x.ck == 2 as int { return cev(x.ck, 0 as int); }
-    if x.ck == 1 as int {
-        tc_fail(ar, sc, q, msg);
-        return cev(3 as int, 0 as int);
-    }
-    if which == 0 as int { return cev(0 as int, 0 as int - x.cv); }
-    return cev(0 as int, 0 as int - x.cv - 1 as int);
-}
-fn ceval_not(_a: Allocator, ar: *Arena, sc: *const TyScope, x: CEval, q: Pos) -> CEval {
-    if x.ck == 3 as int || x.ck == 2 as int { return cev(x.ck, 0 as int); }
-    if x.ck == 0 as int {
-        tc_fail(ar, sc, q, "'!' requires a bool constant");
-        return cev(3 as int, 0 as int);
-    }
-    return cev(1 as int, if x.cv == 0 as int { 1 as int } else { 0 as int });
-}
-// The reference truncates an int cast to the target width; the port returns
-// OPAQUE instead — the fit check abstains rather than judging an approximated
-// value.  A bool cast is rejected either way.
-fn ceval_cast(_a: Allocator, ar: *Arena, sc: *const TyScope, x: CEval, q: Pos) -> CEval {
-    if x.ck == 1 as int {
-        tc_fail(ar, sc, q, "cannot cast a bool constant");
-        return cev(3 as int, 0 as int);
-    }
-    if x.ck == 3 as int { return x; }
-    return cev(2 as int, 0 as int);
-}
-fn ceval_binop(a: Allocator, ar: *Arena, sc: *const TyScope, op: BinOp, l: CEval, r: CEval, q: Pos) -> CEval {
-    if l.ck == 3 as int || r.ck == 3 as int { return cev(3 as int, 0 as int); }
-    if l.ck == 2 as int || r.ck == 2 as int { return cev(2 as int, 0 as int); }
-    if is_logic_op(op) {
-        if l.ck != 1 as int || r.ck != 1 as int {
-            return ceval_op_err(a, ar, sc, "logical '", op, "' requires bool constants", q);
-        }
-        return cev(1 as int, eval_binop_c(op, l.cv, r.cv));
-    }
+// The reference's `eval_binop`: two integers fold, an operand cc computes makes
+// the whole a C expression, and every other pairing is refused in the operator's
+// own words.
+fn cval_binop(a: Allocator, ar: *Arena, sc: *const TyScope, op: BinOp, l: CVal, r: CVal, q: Pos) -> CVal {
+    if cval_none(l) || cval_none(r) { return CVal::CNone; }
+    let ints = cval_int(l) && cval_int(r);
+    let exprs = cval_expr(l) || cval_expr(r);
+    if is_concat(op) { tc_fail(ar, sc, q, "'++' is not a constant expression"); return CVal::CNone; }
     if is_arith_op(op) || is_bit_op(op) || is_shift_op(op) {
-        if l.ck != 0 as int || r.ck != 0 as int {
-            return ceval_op_err(a, ar, sc, "operator '", op, "' requires integer constants", q);
+        if ints {
+            let lv = cval_int_of(l);
+            let rv = cval_int_of(r);
+            if is_div_or_mod(op) && rv == 0 {
+                tc_fail(ar, sc, q, if is_mod_op(op) { "modulo by zero" } else { "division by zero" });
+                return CVal::CNone;
+            }
+            return CVal::CInt(fold_int_op(op, lv, rv));
         }
-        if is_div_or_mod(op) && r.cv == 0 as int {
-            if is_mod_op(op) { tc_fail(ar, sc, q, "modulo by zero"); } else { tc_fail(ar, sc, q, "division by zero"); }
-            return cev(3 as int, 0 as int);
+        if !cval_bool(l) && !cval_bool(r) { return cval_mix(a, ar, op, l, r); }
+        return cval_op_refused(a, ar, sc, "operator '", op, "' requires integer constants", q);
+    }
+    if is_rel_op(op) {
+        if ints { return CVal::CBool(fold_rel(op, cval_int_of(l), cval_int_of(r))); }
+        if exprs { return cval_mix(a, ar, op, l, r); }
+        return cval_op_refused(a, ar, sc, "operator '", op, "' requires integer constants", q);
+    }
+    if is_eq_op(op) {
+        let eq_op = match op { BinOp::EqEq => true | _o => false };
+        if ints {
+            let same = cval_int_of(l) == cval_int_of(r);
+            return CVal::CBool(if eq_op { same } else { !same });
         }
-        return cev(0 as int, eval_binop_c(op, l.cv, r.cv));
+        if cval_bool(l) && cval_bool(r) {
+            let same = cval_bool_of(l) == cval_bool_of(r);
+            return CVal::CBool(if eq_op { same } else { !same });
+        }
+        if exprs { return cval_mix(a, ar, op, l, r); }
+        return cval_op_refused(a, ar, sc, "'", op, "' compares two integers or two bools", q);
     }
-    if is_rel_op(op) || is_eq_op(op) {
-        if l.ck == r.ck { return cev(1 as int, eval_binop_c(op, l.cv, r.cv)); }
-        return cev(2 as int, 0 as int);
+    if cval_bool(l) && cval_bool(r) {
+        let and_op = match op { BinOp::And => true | _o => false };
+        return CVal::CBool(if and_op { cval_bool_of(l) && cval_bool_of(r) } else { cval_bool_of(l) || cval_bool_of(r) });
     }
-    if is_concat(op) {
-        tc_fail(ar, sc, q, "'++' is not a constant expression");
-        return cev(3 as int, 0 as int);
-    }
-    return cev(2 as int, 0 as int);
+    if exprs { return cval_mix(a, ar, op, l, r); }
+    return cval_op_refused(a, ar, sc, "logical '", op, "' requires bool constants", q);
 }
-fn ceval_op_err(a: Allocator, ar: *Arena, sc: *const TyScope, pre: str, op: BinOp, post: str, q: Pos) -> CEval {
-    let mut sb = StringBuilder::with_capacity(a, 56 as u32);
+fn cval_op_refused(a: Allocator, ar: *Arena, sc: *const TyScope, pre: str, op: BinOp, post: str, q: Pos) -> CVal {
+    let mut sb = StringBuilder::with_capacity(a, 56);
     sb.push_str(pre); sb.push_str(binop_sym(op)); sb.push_str(post);
     tc_fail(ar, sc, q, str::from_slice(ar, sb.as_slice()));
-    return cev(3 as int, 0 as int);
+    return CVal::CNone;
 }
-// The verdicts: an int value fit-checks against a declared int width; a bool
-// value against an int declaration names the mismatch.
-fn check_const_value(a: Allocator, ar: *Arena, sc: *const TyScope, c: *const ConstDecl,
-                     cds: *const Vec<ConstDeclInfo>, tab: *Vec<CTabEntry>, inprog: *Vec<str>) {
-    if ctab_find(tab, c.kname) >= 0 as int { return; }
-    let v = ceval_named(a, ar, sc, c.kname, c.kvalue, cds, tab, inprog);
-    let ty = resolve_sig_ty(a, ar, sc, c.kty, c.kpos);
-    if v.ck == 0 as int && is_int_ty_strict(ty) { const_fit_check(a, ar, sc, c.kname, v.cv, ty, c.kpos); }
-    if v.ck == 1 as int && is_int_ty_strict(ty) {
-        let mut sb = StringBuilder::with_capacity(a, 64 as u32);
-        sb.push_str("constant '"); sb.push_str(c.kname);
-        sb.push_str("' is bool but declared "); sb.push_str(typ_name(a, ar, ty));
-        tc_fail(ar, sc, c.kpos, str::from_slice(ar, sb.as_slice()));
-    }
-    return;
+// `(l op r)`, an operand cc computes keeping its own spelling.
+fn cval_mix(a: Allocator, ar: *Arena, op: BinOp, l: CVal, r: CVal) -> CVal {
+    return CVal::CExpr(cc_node(ar, ConstC::CcBin(cval_c(a, ar, l), binop_sym(op), cval_c(a, ar, r))));
 }
-// Evaluate a NAMED const: mark in-progress, evaluate, memoise.
-fn ceval_named(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, value: *const Expr,
-               cds: *const Vec<ConstDeclInfo>, tab: *Vec<CTabEntry>, inprog: *Vec<str>) -> CEval {
-    inprog.push(name);
-    let v = ceval(a, ar, sc, cds, tab, inprog, value);
-    drop_inprog(inprog, name);
-    tab.push(CTabEntry { ct_name: name, ct_kind: v.ck, ct_val: v.cv });
+fn cval_c(a: Allocator, ar: *Arena, v: CVal) -> *const ConstC {
+    return match v {
+        CVal::CInt(n) => cc_node(ar, ConstC::CcLit(int_to_str_c(a, ar, n)))
+        | CVal::CBool(b) => cc_node(ar, ConstC::CcLit(if b { "1" } else { "0" }))
+        | CVal::CExpr(c) => c
+        | CVal::CNone => cc_node(ar, ConstC::CcLit("0"))
+    };
+}
+fn cval_none(v: CVal) -> bool { return match v { CVal::CNone => true | _o => false }; }
+fn cval_int(v: CVal) -> bool { return match v { CVal::CInt(_n) => true | _o => false }; }
+fn cval_bool(v: CVal) -> bool { return match v { CVal::CBool(_b) => true | _o => false }; }
+fn cval_expr(v: CVal) -> bool { return match v { CVal::CExpr(_c) => true | _o => false }; }
+fn cval_int_of(v: CVal) -> int { return match v { CVal::CInt(n) => n | _o => 0 }; }
+fn cval_bool_of(v: CVal) -> bool { return match v { CVal::CBool(b) => b | _o => false }; }
+// An integer operator on two folded integers, wrapped to the reference's 63 bits.
+// The divisor is not zero.
+fn fold_int_op(op: BinOp, l: int, r: int) -> int {
+    return wrap63(match op {
+        BinOp::Add => l + r | BinOp::Sub => l - r | BinOp::Mul => l * r
+        | BinOp::Div => l / r | BinOp::Mod => l % r
+        | BinOp::BitAnd => l & r | BinOp::BitOr => { l | r } | BinOp::BitXor => l ^ r
+        | BinOp::Shl => l << r | BinOp::Shr => l >> r
+        | _o => 0
+    });
+}
+fn fold_rel(op: BinOp, l: int, r: int) -> bool {
+    return match op { BinOp::Lt => l < r | BinOp::Gt => l > r | BinOp::LtEq => l <= r | _o => l >= r };
+}
+// The reference's integers are 63 bits wide: a value past them wraps as it does
+// there.
+fn wrap63(n: int) -> int {
+    return (n << 1) >> 1;
+}
+// The reference's truncation of a cast: to an exile integer's width, sign and
+// all; a `c_*` width is the target's, so its value stays.
+fn truncate_to(t: *const Typ, n: int) -> int {
+    return match *t {
+        Typ::TInt(k) => {
+            let span = pow2(int_bits_of(t));
+            let m = n & (span - 1);
+            if k.is_signed && m >= span / 2 { m - span } else { m }
+        }
+        | _o => n
+    };
+}
+// Computed on an `int`: a literal's shift is a C `int`'s, 32 bits wide.
+fn pow2(bits: int) -> int {
+    let mut v: int = 1;
+    for _k in 0..bits { v = v * 2; }
     return v;
 }
-// The in-progress set has no pop; rebuild without the name (sets are tiny).
-fn drop_inprog(inprog: *Vec<str>, name: str) {
-    let n = inprog.length();
-    let sl = inprog.as_slice();
-    let mut keep: Vec<str> = Vec::with_capacity(default_allocator(), 8 as u32);
-    let mut i = 0 as u32;
-    while i < n {
-        if !str::eq(sl[i], name) { keep.push(sl[i]); }
-        i = i + 1 as u32;
-    }
-    *inprog = keep;
-    return;
-}
-// Module recursion for the per-decl checks only — the cycle pass runs once at
-// the top with the full flattened list.
-fn check_const_subitems(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const Vec<Item>,
-                        cds: *const Vec<ConstDeclInfo>, tab: *Vec<CTabEntry>, inprog: *Vec<str>) {
-    let n = items.length();
-    let sl = items.as_slice();
-    let mut i = 0 as u32;
-    while i < n { check_const_item(a, ar, sc, &sl[i], cds, tab, inprog); i = i + 1 as u32; }
-    return;
-}
-// A LITERAL value is checkable without the evaluator; a folded expression's
-// value would need the arithmetic the port deliberately does not carry yet.
+// A literal's value is checked against an exile integer's width only.
 fn is_int_ty_strict(t: *const Typ) -> bool {
     return match *t { Typ::TInt(_k) => true | _o => false };
 }
-fn const_fit_check(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, n: int, ty: *const Typ, p: Pos) {
-    if int_fits(n, ty) { return; }
-    let mut sb = StringBuilder::with_capacity(a, 64 as u32);
-    sb.push_str("constant '"); sb.push_str(name); sb.push_str("' = ");
-    sb.push_str(int_to_str_c(a, ar, n)); sb.push_str(" does not fit in ");
-    sb.push_str(typ_name(a, ar, ty));
-    tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
-    return;
-}
-fn check_const_expr(a: Allocator, ar: *Arena, sc: *const TyScope, e: *const Expr) {
-    match *e {
-        Expr::IntLit(v, _q) => { }
-        | Expr::BoolLit(b, _q) => { }
-        | Expr::Var(nm, _q) => { }
-        | Expr::Neg(sub, _q) => { check_const_expr(a, ar, sc, sub); }
-        | Expr::BitNot(sub, _q) => { check_const_expr(a, ar, sc, sub); }
-        | Expr::Not(sub, _q) => { check_const_expr(a, ar, sc, sub); }
-        | Expr::Cast(sub, ann, _q) => { check_const_expr(a, ar, sc, sub); }
-        | Expr::BinOp(op, l, r, _q) => { check_const_expr(a, ar, sc, l); check_const_expr(a, ar, sc, r); }
-        | Expr::EnumLit { tname, variant } => { }
-        | Expr::SizeOf(t, _q) => { }
-        | _o => { tc_fail(ar, sc, expr_pos(e), "not a constant expression"); }
-    }
-    return;
-}
+
 fn drain_lifted_at(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *NameCounters, idx: *const ProgIdx,
                    lifted: *const Vec<LiftedLambda>, li: u32, funcs: *Vec<Tfunc>) {
     let lls = lifted.as_slice();
@@ -22108,8 +22101,9 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     let mut xstructs: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let mut xaliases: Vec<str> = Vec::with_capacity(a, 8 as u32);
     collect_ext_types(items, &xstructs, &xaliases);
+    // The array sizes' table, filled once the constants are folded: what is
+    // resolved while they fold sees none, as the reference's does.
     let mut iconsts: Vec<IntConst> = Vec::with_capacity(a, 8 as u32);
-    collect_int_consts(items, &iconsts);
     // Name-scope used to resolve field / signature types (no per-fn tparams,
     // no struct/enum index needed at this stage).
     let empty_tp: Vec<str> = Vec::with_capacity(a, 8 as u32);
@@ -22189,7 +22183,9 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     check_claims_resolve(a, ar, &base_scope);
     check_claim_uniqueness(a, ar, &base_scope);
     check_sigil_overlaps(a, ar, &base_scope);
-    check_const_items(a, ar, &base_scope, items);
+    let mut cev = ConstEval::collect(a, ar, items);
+    cev.run(a, ar, &base_scope);
+    cev.sizes(&iconsts);
     // Struct field index + enum variant/field index + method index, carried
     // in every fn's body scope so `s.field`, struct/enum literals, variant
     // patterns and method calls type-check.  Resolved BEFORE signatures: the
@@ -22651,10 +22647,8 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     let mut econsts: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
     let mut evars: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
     collect_ffi_decls(a, ar, &sinfo_scope, items, &cincludes, &econsts, &evars);
-    let mut consts: Vec<StrPair> = Vec::with_capacity(a, 8 as u32);
-    let mut const_vals: Vec<IntConst> = Vec::with_capacity(a, 8 as u32);
-    let empty_cpath: Vec<str> = Vec::with_capacity(a, 8 as u32);
-    collect_tp_consts(a, ar, items, &empty_cpath, &const_vals, &consts);
+    let mut consts: Vec<ConstDef> = Vec::with_capacity(a, 8 as u32);
+    cev.defines(a, ar, &consts);
 
     // Footer type collection (codegen support): one post-pass over the checked
     // program gathering distinct tuple / fn-ptr / array shapes + include flags.

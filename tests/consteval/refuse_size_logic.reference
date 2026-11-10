@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_size_logic.exl:2:26: error: array size must be a constant integer expression

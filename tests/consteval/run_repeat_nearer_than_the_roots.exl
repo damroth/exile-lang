@@ -1,0 +1,4 @@
+// A repeat count in a module is its module's constant.
+const N: int = 2;
+mod m { const N: int = 3; pub fn go() -> int { let a = [5; N]; return a[2]; } }
+fn main() { println(m::go()); }

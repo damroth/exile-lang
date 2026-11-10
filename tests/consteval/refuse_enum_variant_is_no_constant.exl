@@ -1,0 +1,4 @@
+// A variant is no constant: `unknown constant 'Color::Blue'`.
+enum Color { Red | Blue }
+const A: int = Color::Blue;
+fn main() { println(A); }

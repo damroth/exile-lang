@@ -1,0 +1,3 @@
+// `==` compares two integers or two bools.
+const A: bool = 1 == true;
+fn main() { println(A); }

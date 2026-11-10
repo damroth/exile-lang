@@ -1,0 +1,1 @@
+tests/consteval/refuse_size_cast.exl:2:28: error: array size must be a constant integer expression

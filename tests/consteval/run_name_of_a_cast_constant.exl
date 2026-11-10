@@ -1,0 +1,4 @@
+// A constant read from a cast one sees its truncated value (44 + 1).
+const C: u8 = 300 as u8;
+const D: int = C + 1;
+fn main() { println(D); }

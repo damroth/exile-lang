@@ -1218,7 +1218,7 @@ selfhost-verify: bootstrap-fixpoint selfhost-port-tokens selfhost-port-errors \
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1856,11 +1856,13 @@ fuzz: $(EXILC_BIN)
 # deliberately planted in the port. A fuzzer that has never rediscovered a defect
 # is not a fuzzer; it is a green light.
 #
-# E1: the seed is part of the gate. It selects a STREAM, so when the generator
-# changes the seed must be RE-HUNTED and re-pinned here. A failed hunt — no seed
+# E1: the seed is part of the gate. It selects a STREAM over the corpus the
+# fuzzer harvests - every `.exl` under examples/ and tests/, a round's new
+# fixtures included - so when the generator or that corpus changes the seed must
+# be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 1
+FUZZ_WITNESS_SEED ?= 2
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -3122,6 +3124,139 @@ selfhost-voidvalue: $(EXILC_BIN)
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-voidvalue: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-voidvalue: clean ($$nr run_ fixtures whose C is the reference's byte for byte, built and run to their output, a void call through a fn pointer as a statement; $$nf refuse_ fixtures refused in the reference's own line, a void call through a local's, an extern's or a field's fn pointer used as a value, or its arity or argument first)"
 
+# ===== register #168 - one evaluator folds every constant =====
+#
+# A `const` folds once, by its absolute path, as the reference's `eval_consts`
+# folds it: an integer - a cast truncated to its width, the reference's 63 bits
+# wide - a bool, or a C expression cc computes for a `size_of` and anything built
+# from one; a name in its value is the constant the scope walk finds from its own
+# module, declared before it or after.  Its `#define`, the array sizes and the
+# repeat counts read that one value, and every refusal is the reference's, in its
+# order: every type first, the left operand before the right, a cycle by its
+# path, a fit against any declared type.  The port had three evaluators keyed by
+# the bare name, which answered 0 for what they did not know.  Parity, pinned in
+# both halves:
+#   .reference  the reference's verdict: `runs` and its output, or `refuses` and
+#               its first error line
+#   run_*       the port's C is the reference's byte for byte, builds clean C89
+#               at -O2 and its run prints .expected
+#   refuse_*    the port refuses with the reference's own line (.expected) and
+#               writes no C
+.PHONY: selfhost-consteval
+CONSTEVAL_FIXTURES := refuse_bool_equals_integer refuse_bool_qualified_in_an_int \
+                      refuse_c_short_too_big refuse_c_uchar_too_big refuse_call_is_no_constant \
+                      refuse_cast_type_before_its_value refuse_cycle_in_a_module \
+                      refuse_cycle_in_a_module_beside_a_root_name refuse_cycle_qualified \
+                      refuse_cycle_through_paths refuse_division_by_zero \
+                      refuse_enum_variant_is_no_constant refuse_fit_of_a_cast_sum \
+                      refuse_fit_of_a_module_constant refuse_fit_of_the_modules_constant \
+                      refuse_fit_qualified refuse_fit_through_a_path refuse_integer_equals_bool \
+                      refuse_integer_in_a_bool refuse_left_operand_first refuse_length_of_an_array \
+                      refuse_modulo_by_zero refuse_negative_c_ulong \
+                      refuse_negative_cast_to_c_ulong_does_not_fit refuse_order_of_two_bools \
+                      refuse_repeat_count_negative_constant refuse_repeat_count_of_a_bool \
+                      refuse_repeat_count_unknown_name refuse_shift_past_63_bits \
+                      refuse_size_bool_through_a_path refuse_size_cast \
+                      refuse_size_division_by_zero refuse_size_enum_variant \
+                      refuse_size_in_a_constants_type refuse_size_left_operand_first \
+                      refuse_size_logic refuse_size_modulo_by_a_zero_constant \
+                      refuse_size_negative_constant refuse_size_sizeof \
+                      refuse_size_sizeof_constant_through_a_path refuse_size_unknown_path \
+                      refuse_sizeof_array_sized_by_a_constant refuse_sizeof_plus_a_bool \
+                      refuse_string_is_no_constant refuse_types_before_values \
+                      refuse_unknown_module_path refuse_unknown_path refuse_unknown_qualified \
+                      refuse_variant_as_a_constants_value run_name_absolute_path \
+                      run_name_bool_constant_of_a_module run_name_declared_later \
+                      run_name_in_a_later_module run_name_nearer_than_the_roots \
+                      run_name_of_a_cast_constant run_name_of_a_parents_child \
+                      run_name_of_a_sizeof_constant run_name_private_to_its_module \
+                      run_name_relative_path run_name_two_modules_of_one_name \
+                      run_repeat_absolute_path run_repeat_absolute_path_at_the_root \
+                      run_repeat_bitnot run_repeat_cast_constant run_repeat_childs_constant \
+                      run_repeat_count_declared_later run_repeat_count_expression_of_a_constant \
+                      run_repeat_count_of_the_modules_constant run_repeat_derived_constant \
+                      run_repeat_derived_constant_at_the_root run_repeat_nearer_than_the_roots \
+                      run_shift_to_bit_63_wraps_to_zero run_size_absolute_path \
+                      run_size_absolute_path_at_the_root run_size_bare_name_of_two_modules \
+                      run_size_bitnot run_size_cast_constant run_size_childs_constant \
+                      run_size_derived_constant run_size_in_a_signature_absolute_path \
+                      run_size_in_a_signature_bitnot run_size_in_a_signature_cast_constant \
+                      run_size_in_a_signature_childs_constant \
+                      run_size_in_a_signature_derived_constant run_size_nearer_than_the_roots \
+                      run_size_relative_derived run_size_relative_path \
+                      run_sizeof_and_an_integer_is_a_c_expression run_value_absolute_path_plus_one \
+                      run_value_bare_name_of_two_modules run_value_bitnot_of_a_sizeof \
+                      run_value_bool_declared_later run_value_cast_mask run_value_cast_of_a_sizeof \
+                      run_value_cast_to_a_c_int_keeps_it run_value_cast_truncates_to_u8 \
+                      run_value_cast_truncation run_value_cast_twice run_value_cast_used_in_a_body \
+                      run_value_cast_used_in_an_expression run_value_cast_wraps_to_i32 \
+                      run_value_cast_wraps_to_i8 run_value_child_constant_beside_a_root_fn \
+                      run_value_childs_constant run_value_forward_reference \
+                      run_value_later_modules_constant run_value_module_constant_of_its_own \
+                      run_value_negated_sizeof run_value_negative_cast \
+                      run_value_negative_cast_to_u16 run_value_of_the_modules_constant \
+                      run_value_one_name_in_two_modules run_value_qualified_reference \
+                      run_value_sizeof_a_module_struct run_value_sizeof_a_pointer \
+                      run_value_sizeof_a_pointer_to_a_tuple run_value_sizeof_a_struct \
+                      run_value_sizeof_an_array_the_program_holds run_value_sizeof_compared \
+                      run_value_sizeof_divided run_value_sizeof_int run_value_sizeof_long \
+                      run_value_sizeof_shifted run_value_sizeof_times_a_cast \
+                      run_value_sizeof_times_a_literal
+selfhost-consteval: $(EXILC_BIN)
+	@nr=0; nf=0; fail=0; \
+	for b in $(CONSTEVAL_FIXTURES); do \
+	  test -f tests/consteval/$$b.exl || { echo "selfhost-consteval: MISSING tests/consteval/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/consteval/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(CONSTEVAL_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-consteval: $$b is not in CONSTEVAL_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(CONSTEVAL_FIXTURES); do \
+	  f=tests/consteval/$$b.exl; exp=tests/consteval/$$b.expected; ref=tests/consteval/$$b.reference; \
+	  test -s $$exp || { echo "selfhost-consteval: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-consteval: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  rm -f $(C_OUT)/ce_o.c $(C_OUT)/ce_o.err $(C_OUT)/ce_o.ref $(HOST_OUT)/ce_o \
+	        $(C_OUT)/ce_p.c $(C_OUT)/ce_p.err $(C_OUT)/ce_run.txt $(HOST_OUT)/ce_p; \
+	  $(EXILE) --target c --c-out $(C_OUT)/ce_o.c $$f >/dev/null 2>$(C_OUT)/ce_o.err; \
+	  if [ -s $(C_OUT)/ce_o.c ]; then \
+	    cc -ansi -pedantic -w -I src -o $(HOST_OUT)/ce_o $(C_OUT)/ce_o.c $(SYS_HOST) \
+	      || { echo "selfhost-consteval: $$b - the reference's C does not build"; fail=1; continue; }; \
+	    { echo runs; $(HOST_OUT)/ce_o 2>&1; } > $(C_OUT)/ce_o.ref; \
+	  else \
+	    { echo refuses; grep -m1 'error:' $(C_OUT)/ce_o.err; } > $(C_OUT)/ce_o.ref; \
+	  fi; \
+	  test `wc -l < $(C_OUT)/ce_o.ref` -ge 2 || { echo "selfhost-consteval: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
+	  if ! cmp -s $(C_OUT)/ce_o.ref $$ref; then \
+	    echo "selfhost-consteval: $$b - the reference's half moved; re-measure #168"; diff $$ref $(C_OUT)/ce_o.ref | head -4; fail=1; continue; fi; \
+	  case "$$b" in \
+	    run_*) \
+	      nr=$$((nr+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ce_p.c $$f >/dev/null 2>$(C_OUT)/ce_p.err \
+	        || { echo "selfhost-consteval: $$b - the port REFUSED it or crashed: `grep -m1 'error:' $(C_OUT)/ce_p.err`"; fail=1; continue; }; \
+	      cmp -s $(C_OUT)/ce_p.c $(C_OUT)/ce_o.c || { echo "selfhost-consteval: $$b - the port's C is not the reference's"; diff $(C_OUT)/ce_o.c $(C_OUT)/ce_p.c | head -6; fail=1; continue; }; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/ce_p $(C_OUT)/ce_p.c $(SYS_HOST) \
+	        || { echo "selfhost-consteval: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/ce_p > $(C_OUT)/ce_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/ce_run.txt $$exp || { echo "selfhost-consteval: $$b - OUTPUT"; diff $$exp $(C_OUT)/ce_run.txt | head -4; fail=1; }; \
+	      ;; \
+	    refuse_*) \
+	      nf=$$((nf+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ce_p.c $$f >/dev/null 2>$(C_OUT)/ce_p.err; \
+	      test ! -f $(C_OUT)/ce_p.c || { echo "selfhost-consteval: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/ce_p.err`; want=`cat $$exp`; rline=`sed -n 2p $$ref`; \
+	      if [ "$$want" != "$$rline" ]; then echo "selfhost-consteval: $$b - .expected is not the reference's line"; fail=1; continue; fi; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-consteval: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    *) echo "selfhost-consteval: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/ce_o.c $(C_OUT)/ce_o.err $(C_OUT)/ce_o.ref $(HOST_OUT)/ce_o \
+	      $(C_OUT)/ce_p.c $(C_OUT)/ce_p.err $(C_OUT)/ce_run.txt $(HOST_OUT)/ce_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-consteval: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
+	echo "selfhost-consteval: clean ($$nr run_ fixtures whose C is the reference's byte for byte, built and run to their output, a constant's value, a size or a repeat count folded as the reference folds it; $$nf refuse_ fixtures refused in the reference's own line, in its order)"
+
 # ===== register #252 - a field write is checked as the reference checks it =====
 #
 # `t.f = v` reaches a struct by value or through a `*` or an `own *`, an extern
@@ -3558,8 +3693,9 @@ selfhost-runeelem: $(EXILC_BIN)
 #             .expected - a static method named through a type `pub use`
 #             brought in, where no prefix answers (register #162's reading),
 #             and a constant `pub use` or `use m::*` brought in, reached by
-#             its name before a fn or an extern var of the name (register
-#             #274's reading; `use wild::consts::*` reads tests/pathwalk/wild)
+#             its name before a fn or an extern var of the name, and sizing an
+#             array or counting a repeat (register #274's reading;
+#             `use wild::consts::*` reads tests/pathwalk/wild)
 .PHONY: selfhost-pathwalk
 PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum refuse_extern_var_named_like_a_variant \
                      refuse_missing_module_does_not_reach_a_root_const \
@@ -3583,6 +3719,7 @@ PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum refuse_extern_
                      div_static_head_of_a_type_a_module_brings_in_by_pub_use \
                      div_const_brought_in_by_pub_use div_const_brought_in_by_pub_use_beats_a_nearer_fn \
                      div_const_brought_in_by_pub_use_beats_an_extern_var div_consts_brought_in_by_use_star \
+                     div_const_brought_in_by_pub_use_sizes_an_array div_const_brought_in_by_pub_use_counts_a_repeat \
                      run_bare_const_of_the_root_beats_a_fn_of_the_module \
                      run_bare_const_of_an_ancestor_beats_a_nearer_fn run_bare_root_const_beats_a_nearer_generic_fn \
                      run_bare_const_beats_a_nearer_fn_in_a_let run_bare_const_beats_a_nearer_fn_in_an_operator \

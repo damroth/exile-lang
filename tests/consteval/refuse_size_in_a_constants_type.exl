@@ -1,0 +1,4 @@
+// A constant's type sees no constant: its size is refused.
+const N: int = 3;
+const K: [int; N] = 1;
+fn main() { println(1); }

@@ -1,0 +1,4 @@
+// `&&` over a `size_of` and an integer is a C expression cc computes: the
+// reference judges no operand it cannot fold.
+const A: bool = size_of(int) && 1;
+fn main() { println(A); }

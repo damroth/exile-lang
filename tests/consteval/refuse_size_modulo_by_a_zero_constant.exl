@@ -1,0 +1,3 @@
+// A size modulo a zero constant.
+const Z: int = 0;
+fn main() { let a: [int; 4 % Z] = [5]; println(a[0]); }

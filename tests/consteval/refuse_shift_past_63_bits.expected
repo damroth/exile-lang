@@ -1,0 +1,1 @@
+tests/consteval/refuse_shift_past_63_bits.exl:2:7: error: constant 'A' = -4611686018427387904 does not fit in i32

@@ -1,0 +1,4 @@
+// And counts a repeat (4 copies of 4).
+mod x { pub const N: int = 4; }
+pub use x::N;
+fn main() { let a = [4; N]; println(a[3]); }

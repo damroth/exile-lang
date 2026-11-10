@@ -1,0 +1,2 @@
+// A `size_of` is no size expression.
+fn main() { let a: [int; size_of(int)] = [5]; println(a[0]); }

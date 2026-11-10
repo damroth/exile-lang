@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_size_negative_constant.exl:3:17: error: array size must be positive, got -3

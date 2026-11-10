@@ -1,0 +1,3 @@
+// A constant modulo zero.
+const A: int = 7 % 0;
+fn main() { println(A); }

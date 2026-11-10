@@ -1,0 +1,4 @@
+// A module constant's value is its own module's `M` (300), fit-checked.
+const N: int = 1;
+mod m { pub const N: int = 300; pub const M: u8 = N; }
+fn main() { println(m::M); println(N); }

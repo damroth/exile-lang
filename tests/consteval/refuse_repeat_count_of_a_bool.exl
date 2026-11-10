@@ -1,0 +1,3 @@
+// A bool constant is no repeat count.
+const N: bool = true;
+fn main() { let a = [5; N]; println(1); }

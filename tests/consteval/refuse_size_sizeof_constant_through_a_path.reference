@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_size_sizeof_constant_through_a_path.exl:3:26: error: array size is not a known integer at exile time (a bool const, or a `sizeof`/`as`-based value that folds to a C expression)

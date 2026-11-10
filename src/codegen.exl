@@ -276,6 +276,26 @@ fn concat3(a: Allocator, ar: *Arena, x: str, y: str, z: str) -> str {
     return str::from_slice(ar, sb.as_slice());
 }
 
+// A `#define`'s value as the reference spells it: every C expression around a
+// `sizeof` parenthesised, a cast's type and a `sizeof`'s by `c_type_prefix`.
+fn push_const_c(a: Allocator, ar: *Arena, out: *StringBuilder, c: *const ConstC) {
+    match *c {
+        ConstC::CcLit(s) => { out.push_str(s); }
+        | ConstC::CcSizeOf(t) => { out.push_str("sizeof("); out.push_str(strip_trailing_space(ar, c_type_prefix(a, ar, t))); out.push_str(")"); }
+        | ConstC::CcUnary(op, x) => { out.push_str("("); out.push_str(op); push_const_c(a, ar, out, x); out.push_str(")"); }
+        | ConstC::CcCast(t, x) => {
+            out.push_str("(("); out.push_str(strip_trailing_space(ar, c_type_prefix(a, ar, t))); out.push_str(")");
+            push_const_c(a, ar, out, x); out.push_str(")");
+        }
+        | ConstC::CcBin(l, op, r) => {
+            out.push_str("("); push_const_c(a, ar, out, l);
+            out.push_str(" "); out.push_str(op); out.push_str(" ");
+            push_const_c(a, ar, out, r); out.push_str(")");
+        }
+        | ConstC::CcParen(x) => { out.push_str("("); push_const_c(a, ar, out, x); out.push_str(")"); }
+    }
+}
+
 // `c_decl t name` = the full declarator, `<prefix>name`.
 pub fn c_decl(a: Allocator, ar: *Arena, t: *const Typ, name: str) -> str {
     return concat2(a, ar, c_type_prefix(a, ar, t), name);
@@ -2674,11 +2694,9 @@ pub fn gen_program(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: bool, fs
 
     if tp.tp_consts.length() > 0 as u32 {
         out.push_str("\n");
-        let cs = tp.tp_consts.as_slice();
-        let mut di = 0 as u32;
-        while di < tp.tp_consts.length() {
-            out.push_str("#define "); out.push_str(cs[di].a); out.push_str(" "); out.push_str(cs[di].b); out.push_str("\n");
-            di = di + 1 as u32;
+        for cd in tp.tp_consts.iter() {
+            out.push_str("#define "); out.push_str(cd.cd_name); out.push_str(" ");
+            push_const_c(a, ar, out, cd.cd_val); out.push_str("\n");
         }
     }
     if tp.tp_ext_consts.length() > 0 as u32 {

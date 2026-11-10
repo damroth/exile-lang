@@ -1,0 +1,3 @@
+// Two casts fold in turn: `300 as u8` is 44, `44 as i8` stays 44.
+const K: i8 = (300 as u8) as i8;
+fn main() { println(K); }

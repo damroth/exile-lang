@@ -1,0 +1,4 @@
+// A path to no constant is refused.
+mod x { pub const K: int = 3; }
+const K2: int = x::Q + 1;
+fn main() { println(K2); }

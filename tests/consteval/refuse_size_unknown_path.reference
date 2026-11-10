@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_size_unknown_path.exl:3:26: error: array size must be an integer literal or `const`

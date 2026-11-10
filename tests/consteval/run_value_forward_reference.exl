@@ -1,0 +1,4 @@
+// A constant's value read before its declaration.
+const A: int = B * 2;
+const B: int = 21;
+fn main() { println(A); }

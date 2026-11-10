@@ -1,0 +1,3 @@
+// A size by an absolute path at the root.
+mod x { pub const N: int = 3; }
+fn main() { let xs: [int; x::N] = [1, 2, 3]; println(xs[2]); }

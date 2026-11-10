@@ -1,0 +1,3 @@
+// A cast to `c_int` keeps the value: a `c_*` width is the target's.
+const K: c_int = 70000 as c_int;
+fn main() { println(K); }

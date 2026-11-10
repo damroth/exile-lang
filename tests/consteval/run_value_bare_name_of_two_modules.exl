@@ -1,0 +1,4 @@
+// Each module's constant reads its own `K`.
+mod x { pub const K: int = 1; }
+mod a { pub const K: int = 2; pub const K2: int = K * 10; pub fn go() -> int { return K2; } }
+fn main() { println(a::go()); }

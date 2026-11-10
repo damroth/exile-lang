@@ -1,0 +1,1 @@
+tests/consteval/refuse_sizeof_plus_a_bool.exl:2:29: error: operator '+' requires integer constants

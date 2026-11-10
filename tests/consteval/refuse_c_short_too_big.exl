@@ -1,0 +1,3 @@
+// A `c_short` constant is fit-checked as the reference checks any type.
+const A: c_short = 40000;
+fn main() { println(A); }

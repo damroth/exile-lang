@@ -402,7 +402,7 @@ fn build_ir_program(a: Allocator, ar: *Arena) -> Tprogram {
     let ext_consts: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
     let ext_vars: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
     let array_types: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
-    let consts: Vec<StrPair> = Vec::with_capacity(a, 8 as u32);
+    let consts: Vec<ConstDef> = Vec::with_capacity(a, 8 as u32);
     let pfree: Vec<Tfunc> = Vec::with_capacity(a, 8 as u32);
     let pmeth: Vec<Tfunc> = Vec::with_capacity(a, 8 as u32);
     let runes: Vec<RuneGlobal> = Vec::with_capacity(a, 8 as u32);

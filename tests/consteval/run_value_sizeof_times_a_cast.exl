@@ -1,0 +1,3 @@
+// `size_of(int) * 2 as u32` is a C expression.
+const S: u32 = size_of(int) * 2 as u32;
+fn main() { println(S); }

@@ -1,0 +1,4 @@
+// A cycle through a qualified name is found.
+mod x { pub const K: int = y::K + 1; }
+mod y { pub const K: int = x::K + 1; }
+fn main() { println(x::K); }

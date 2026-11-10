@@ -1,0 +1,4 @@
+// A constant reads another by its absolute path: `x::K * 7` is 42.
+mod x { pub const K: int = 6; }
+const A: int = x::K * 7;
+fn main() { println(A); }

@@ -1,0 +1,3 @@
+// `~size_of(int)` is a C expression: `(~sizeof(long))`.
+const K: int = ~size_of(int);
+fn main() { println(K); }

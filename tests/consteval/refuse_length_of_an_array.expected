@@ -1,0 +1,1 @@
+tests/consteval/refuse_length_of_an_array.exl:3:42: error: method call '.length()' requires a struct or enum value (or a pointer to one), got [i32; 6]

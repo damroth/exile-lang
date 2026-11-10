@@ -1,0 +1,2 @@
+// A size's left operand is folded first.
+fn main() { let a: [int; X + Y] = [5]; println(a[0]); }

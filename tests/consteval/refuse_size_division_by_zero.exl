@@ -1,0 +1,2 @@
+// A size divided by zero.
+fn main() { let a: [int; 4 / 0] = [5]; println(a[0]); }

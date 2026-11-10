@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_fit_of_a_module_constant.exl:3:19: error: constant 'N' = 300 does not fit in u8

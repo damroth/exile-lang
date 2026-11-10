@@ -1,0 +1,4 @@
+// A value read through a path is fit-checked.
+mod x { pub const K: int = 300; }
+const B: u8 = x::K;
+fn main() { println(B); }

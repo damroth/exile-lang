@@ -1,0 +1,4 @@
+// A path to no constant of its module is an unknown constant.
+mod x { pub const K: int = 1; }
+const A: int = x::Q;
+fn main() { println(A); }

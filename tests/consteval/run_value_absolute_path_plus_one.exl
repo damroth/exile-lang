@@ -1,0 +1,4 @@
+// `x::K + 1` is 4, where the port folded the path to 0.
+mod x { pub const K: int = 3; }
+const K2: int = x::K + 1;
+fn main() { println(K2); }

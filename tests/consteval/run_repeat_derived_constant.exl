@@ -1,0 +1,4 @@
+// A repeat count from a derived constant.
+const B: int = 1;
+const N: int = B * 2 + 1;
+fn main() { let a: [int; 3] = [9; N]; println(a[1]); }

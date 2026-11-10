@@ -1,0 +1,4 @@
+// A type inside a constant's value sees no constant.
+const N: int = 4;
+const A: u32 = size_of([u8; N]);
+fn main() { println(A); }

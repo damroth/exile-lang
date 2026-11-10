@@ -1,0 +1,3 @@
+// A repeat count over a derived constant.
+const K: int = 2 + 1;
+fn main() { let a = [7; K]; println(a[2]); }

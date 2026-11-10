@@ -1,0 +1,1 @@
+tests/consteval/refuse_cycle_through_paths.exl:2:19: error: cyclic constant definition involving 'x::K'

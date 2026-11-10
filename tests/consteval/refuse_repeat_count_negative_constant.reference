@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_repeat_count_negative_constant.exl:3:21: error: array repeat count must be positive, got -2

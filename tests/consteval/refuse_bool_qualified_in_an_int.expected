@@ -1,0 +1,1 @@
+tests/consteval/refuse_bool_qualified_in_an_int.exl:3:7: error: constant 'B' is bool but declared i32

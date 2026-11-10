@@ -1,0 +1,3 @@
+// `+` over a `size_of` and a bool is refused.
+const A: u32 = size_of(int) + true;
+fn main() { println(A); }

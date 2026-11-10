@@ -1,0 +1,3 @@
+// A cycle names the constant by its path, `m::A`.
+mod m { pub const A: int = B; pub const B: int = A; }
+fn main() { println(m::A); }

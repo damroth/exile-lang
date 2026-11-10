@@ -1,0 +1,3 @@
+// `4294967295 as i32` is -1: a cast truncates to the width and takes the sign.
+const K: i32 = 4294967295 as i32;
+fn main() { println(K); }

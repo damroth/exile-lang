@@ -1,0 +1,3 @@
+// A repeat count by a child module's constant.
+mod a { pub mod b { pub const N: int = 3; } pub fn go() -> int { let xs = [7; b::N]; return xs[2]; } }
+fn main() { println(a::go()); }

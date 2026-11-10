@@ -1,0 +1,4 @@
+// The size of a module's struct is its C struct's.
+mod m { pub struct Q { x: int } }
+const K: u32 = size_of(m::Q);
+fn main() { println(K); }

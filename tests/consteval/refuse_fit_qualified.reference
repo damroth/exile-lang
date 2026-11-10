@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_fit_qualified.exl:3:7: error: constant 'B' = 300 does not fit in u8

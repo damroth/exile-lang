@@ -1,0 +1,3 @@
+// A `c_uchar` constant is fit-checked.
+const A: c_uchar = 300;
+fn main() { println(A); }

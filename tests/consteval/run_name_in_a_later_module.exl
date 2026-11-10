@@ -1,0 +1,4 @@
+// A constant reads one of a module declared after its own (41).
+mod m { pub const A: int = n::B + 1; }
+mod n { pub const B: int = 40; }
+fn main() { println(m::A); }

@@ -1,0 +1,4 @@
+// A size in a module reads its own `N` (3), not another module's.
+mod x { pub const N: int = 2; }
+mod a { pub const N: int = 3; pub fn go() -> int { let xs: [int; N] = [1, 2, 3]; return xs[2]; } }
+fn main() { println(a::go()); }

@@ -1,0 +1,4 @@
+// Two modules' `J = K + 1` read their own `K` (2 and 6), with no cycle.
+mod x { pub const K: int = 1; pub const J: int = K + 1; }
+mod y { pub const K: int = 5; pub const J: int = K + 1; }
+fn main() { println(x::J); println(y::J); }

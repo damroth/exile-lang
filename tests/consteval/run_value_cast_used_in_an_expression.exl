@@ -1,0 +1,3 @@
+// A cast constant in an expression is 5, where the port wrote 0.
+const X: u32 = 5 as u32;
+fn main() { let v = X + 1 as u32; println(v); }

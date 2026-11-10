@@ -1,0 +1,4 @@
+// `-5 as c_ulong` keeps -5: a cast to a `c_*` type truncates nothing, and -5
+// does not fit a `c_ulong`.
+const K: c_ulong = -5 as c_ulong;
+fn main() { println(K); }

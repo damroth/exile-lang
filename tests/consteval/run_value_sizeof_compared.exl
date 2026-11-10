@@ -1,0 +1,3 @@
+// A comparison with a `size_of` is a C expression cc computes.
+const K: bool = size_of(int) < 8;
+fn main() { println(K); }

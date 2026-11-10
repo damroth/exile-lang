@@ -1,0 +1,4 @@
+// A module cycle is a cycle, though the root has constants of the same names.
+const A: int = 1;
+mod m { pub const A: int = B + 1; pub const B: int = A; }
+fn main() { println(m::A); println(A); }

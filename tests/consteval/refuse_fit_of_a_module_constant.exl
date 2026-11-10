@@ -1,0 +1,4 @@
+// A module constant is fit-checked by its own name.
+const N: u8 = 3;
+mod m { pub const N: u8 = 300; }
+fn main() { println(m::N); println(N); }

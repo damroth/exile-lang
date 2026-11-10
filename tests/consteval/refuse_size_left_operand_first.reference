@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_size_left_operand_first.exl:2:26: error: array size must be an integer literal or `const`, got 'X'

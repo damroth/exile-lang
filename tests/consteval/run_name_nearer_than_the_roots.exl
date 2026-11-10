@@ -1,0 +1,4 @@
+// A bare name in a module is its module's constant before the root's (20).
+const B: int = 1;
+mod m { pub const B: int = 2; pub const A: int = B * 10; }
+fn main() { println(m::A); }

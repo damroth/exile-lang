@@ -1,0 +1,4 @@
+// A parameter's size by an absolute path.
+mod x { pub const N: int = 3; }
+fn pick(a: [int; x::N]) -> int { return a[1]; }
+fn main() { println(pick([4, 5, 6])); }

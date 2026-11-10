@@ -1,0 +1,5 @@
+// Two modules' `J` are two constants (26), not one bare name.
+mod x { pub const J: int = 2; }
+mod y { pub const J: int = 6; }
+const A: int = x::J * 10 + y::J;
+fn main() { println(A); }

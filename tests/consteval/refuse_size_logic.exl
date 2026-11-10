@@ -1,0 +1,2 @@
+// `&&` is no size operator.
+fn main() { let a: [int; true && true] = [5]; println(a[0]); }

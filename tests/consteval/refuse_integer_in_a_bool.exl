@@ -1,0 +1,3 @@
+// An integer does not fit a `bool`.
+const A: bool = 1;
+fn main() { println(A); }

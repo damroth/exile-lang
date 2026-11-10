@@ -1,0 +1,1 @@
+tests/consteval/refuse_repeat_count_unknown_name.exl:2:25: error: array size must be an integer literal or `const`, got 'NOPE'

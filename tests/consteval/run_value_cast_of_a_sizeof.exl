@@ -1,0 +1,3 @@
+// A cast of a `size_of` is a C cast: `((unsigned char)sizeof(long))`.
+const K: u8 = size_of(int) as u8;
+fn main() { println(K); }

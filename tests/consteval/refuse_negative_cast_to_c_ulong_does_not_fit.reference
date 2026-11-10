@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_negative_cast_to_c_ulong_does_not_fit.exl:3:7: error: constant 'K' = -5 does not fit in c_ulong

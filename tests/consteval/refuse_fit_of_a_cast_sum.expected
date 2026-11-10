@@ -1,0 +1,1 @@
+tests/consteval/refuse_fit_of_a_cast_sum.exl:2:7: error: constant 'X' = 256 does not fit in u8

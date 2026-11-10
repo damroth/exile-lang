@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_negative_c_ulong.exl:2:7: error: constant 'A' = -1 does not fit in c_ulong

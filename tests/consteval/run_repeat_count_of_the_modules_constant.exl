@@ -1,0 +1,4 @@
+// A repeat count in a module is its own `K` (5), not the root's.
+const K: int = 2;
+mod m { pub const K: int = 5; pub fn f() -> int { let a = [1; K]; return a[4]; } }
+fn main() { println(m::f()); }

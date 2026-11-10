@@ -1,0 +1,3 @@
+// A negative cast constant.
+const X: i8 = (0 - 1) as i8;
+fn main() { println(X); }
