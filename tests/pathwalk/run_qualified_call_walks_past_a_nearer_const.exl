@@ -1,0 +1,5 @@
+// The walk asks for fns only: `x::K()` inside `mod a` passes the constant
+// `a::x::K` and calls the root's `x::K`.
+mod x { pub fn K() -> int { return 44; } }
+mod a { pub mod x { pub const K: int = 1; } pub fn go() -> int { return x::K() + x::K; } }
+fn main() { println(a::go()); }

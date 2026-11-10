@@ -1,0 +1,7 @@
+// The walk ends at the nearer fn, private or not: `S::make()` inside `mod a::b`
+// is the private `a::S::make`, refused, and the root's public method is not
+// asked.
+struct S { v: int }
+impl S { pub fn make() -> int { return 9; } }
+mod a { mod S { fn make() -> int { return 1; } } pub mod b { pub fn go() -> int { return S::make(); } } }
+fn main() { println(a::b::go()); }

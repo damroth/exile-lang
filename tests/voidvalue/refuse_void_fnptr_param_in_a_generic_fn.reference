@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_fnptr_param_in_a_generic_fn.exl:3:43: error: 'h' returns void, cannot use as a value

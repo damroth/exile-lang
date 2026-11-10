@@ -1,0 +1,3 @@
+// A constant without `pub`, read from the parent of its module.
+mod a { mod b { const K: int = 3; } pub fn go() -> int { return b::K; } }
+fn main() { println(a::go()); }

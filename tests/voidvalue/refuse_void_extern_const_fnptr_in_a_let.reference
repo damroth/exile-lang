@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_extern_const_fnptr_in_a_let.exl:3:21: error: 'hook' returns void, cannot use as a value

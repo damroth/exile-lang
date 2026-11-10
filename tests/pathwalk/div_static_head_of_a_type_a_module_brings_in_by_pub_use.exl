@@ -1,0 +1,5 @@
+// And with the `pub use` inside the module that calls: `S::make()` inside
+// `mod a` is `x::S`'s (9).
+mod x { pub struct S { v: int } impl S { pub fn make() -> int { return 9; } } }
+mod a { pub use x::S; pub fn go() -> int { return S::make(); } }
+fn main() { println(a::go()); }

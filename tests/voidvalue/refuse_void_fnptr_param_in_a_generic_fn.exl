@@ -1,0 +1,4 @@
+// The same in a generic fn's body.
+fn f(x: int) { }
+fn ap<T>(h: fn(int), t: T) -> T { let v = h(3); return t; }
+fn main() { println(ap(f, 2)); }

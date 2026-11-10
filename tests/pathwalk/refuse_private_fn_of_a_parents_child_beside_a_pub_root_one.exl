@@ -1,0 +1,5 @@
+// The walk's module, not the path as written: `c::f()` inside `mod a::b` is the
+// private `a::c::f`, refused, and the root's public `c::f` is not called.
+mod c { pub fn f() -> int { return 9; } }
+mod a { mod c { fn f() -> int { return 4; } } pub mod b { pub fn go() -> int { return c::f(); } } }
+fn main() { println(a::b::go()); }

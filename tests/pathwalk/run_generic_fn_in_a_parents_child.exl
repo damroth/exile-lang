@@ -1,0 +1,3 @@
+// A generic fn by a relative path: `c::f(10)` inside `mod a::b` is `a::c::f`.
+mod a { pub mod c { pub fn f<T>(v: T) -> T { return v; } } pub mod b { pub fn go() -> int { return c::f(10); } } }
+fn main() { println(a::b::go()); }

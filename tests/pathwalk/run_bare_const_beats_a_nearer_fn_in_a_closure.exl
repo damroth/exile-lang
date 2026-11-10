@@ -1,0 +1,5 @@
+// The same order in a closure's body: `x + K` inside `mod a` adds the root's
+// constant (1 + 3).
+const K: int = 3;
+mod a { pub fn K() -> int { return 5; } pub fn go() -> int { let c = |x: int| -> int x + K; return c(1); } }
+fn main() { println(a::go()); }

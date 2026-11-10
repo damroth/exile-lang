@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_void_local_fnptr_as_an_argument.exl:4:43: error: 'h' returns void, cannot use as a value

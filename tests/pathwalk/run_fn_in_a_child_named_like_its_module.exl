@@ -1,0 +1,3 @@
+// `a::f()` inside `mod a` is `a::a::f` (16) when the child exists, not `a::f` (17).
+mod a { pub mod a { pub fn f() -> int { return 16; } } pub fn f() -> int { return 17; } pub fn go() -> int { return a::f(); } }
+fn main() { println(a::go()); println(a::f()); }

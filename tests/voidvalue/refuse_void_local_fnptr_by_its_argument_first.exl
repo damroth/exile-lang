@@ -1,0 +1,4 @@
+// So is each argument: a void call with a `bool` for an `int` is refused for
+// the argument.
+fn f(x: int) { }
+fn main() { let h: fn(int) = f; let v = h(true); println(1); }

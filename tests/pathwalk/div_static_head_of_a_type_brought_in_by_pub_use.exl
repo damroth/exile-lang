@@ -1,0 +1,6 @@
+// Where the walk finds nothing, a type `pub use` brought in still names its
+// static methods: `S::make()` is `x::S`'s (9).  The port's reading (register
+// #162); the reference refuses `unknown function 'S::make'`.
+mod x { pub struct S { v: int } impl S { pub fn make() -> int { return 9; } } }
+pub use x::S;
+fn main() { println(S::make()); }

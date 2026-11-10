@@ -1,0 +1,6 @@
+// A nearer type without the method does not stop the walk: `S::make()` inside
+// `mod a` is the root struct's method (9).
+struct S { v: int }
+impl S { pub fn make() -> int { return 9; } }
+mod a { pub struct S { v: int } impl S { pub fn other() -> int { return 2; } } pub fn go() -> int { return S::make() + S::other(); } }
+fn main() { println(a::go()); }

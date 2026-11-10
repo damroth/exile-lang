@@ -1,0 +1,5 @@
+// `x::K` names no constant on the walk and no extern: a root constant `K` does
+// not answer for it.
+mod x { pub fn f() -> int { return 0; } }
+const K: int = 40;
+fn main() { println(x::K); }

@@ -1,0 +1,4 @@
+// A call through a local fn pointer that returns nothing is no value: `let v =
+// h(3)` is refused at the call.
+fn f(x: int) { }
+fn main() { let h: fn(int) = f; let v = h(3); println(1); }

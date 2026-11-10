@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_void_fnptr_param_in_a_module.exl:3:48: error: 'h' returns void, cannot use as a value

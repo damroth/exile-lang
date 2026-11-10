@@ -1,0 +1,5 @@
+// The arity of a module's type's fn-pointer field names the field by the
+// type's path too.
+fn f(x: int) -> int { return x; }
+mod m { pub struct S { cb: fn(int) -> int } }
+fn main() { let s = m::S { cb: f }; let v = s.cb(3, 4); println(1); }

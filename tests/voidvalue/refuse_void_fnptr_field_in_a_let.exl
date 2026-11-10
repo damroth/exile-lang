@@ -1,0 +1,5 @@
+// A call through a fn-pointer field is checked the same way: its void result
+// is no value, named by the struct and the field.
+fn f(x: int) { }
+struct S { cb: fn(int) }
+fn main() { let s = S { cb: f }; let v = s.cb(3); println(1); }

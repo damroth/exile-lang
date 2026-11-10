@@ -1,0 +1,4 @@
+// A void call through a local fn pointer is no argument of a fn.
+fn f(x: int) { }
+fn g(x: int) -> int { return x; }
+fn main() { let h: fn(int) = f; println(g(h(3))); }

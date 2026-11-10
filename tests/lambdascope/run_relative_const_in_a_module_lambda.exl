@@ -1,0 +1,4 @@
+// A lambda in a module reads a child module's const by a relative path, as a
+// named fn there does: `b::K` inside `mod a` is `a::b::K`.
+mod a { pub mod b { pub const K: int = 3; } pub fn go() -> int { let f = |x: int| -> int x + b::K; return f(1); } }
+fn main() { println(a::go()); }

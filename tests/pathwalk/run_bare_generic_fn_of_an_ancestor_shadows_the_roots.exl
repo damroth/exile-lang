@@ -1,0 +1,4 @@
+// A bare generic call inside `mod a::b` is `a::f` (33), not the root's `f` (1).
+fn f<T>(v: T) -> int { return 1; }
+mod a { pub fn f<T>(v: T) -> int { return 33; } pub mod b { pub fn go() -> int { return f(0); } } }
+fn main() { println(a::b::go()); println(f(0)); }

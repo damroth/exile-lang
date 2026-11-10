@@ -1,0 +1,4 @@
+// The walk asks for constants only: `b::K` inside `mod a::c` passes the fn
+// `a::c::b::K` and reaches the constant `a::b::K`.
+mod a { pub mod b { pub const K: int = 3; } pub mod c { pub mod b { pub fn K() -> int { return 4; } } pub fn go() -> int { return b::K + b::K(); } } }
+fn main() { println(a::c::go()); }

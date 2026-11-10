@@ -1,0 +1,4 @@
+// Inside the module too the field is named by the type's path.
+fn f(x: int) { }
+mod m { pub struct S { cb: fn(int) } pub fn go(s: S) -> int { let v = s.cb(3); return 1; } }
+fn main() { println(m::go(m::S { cb: f })); }

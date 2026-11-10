@@ -1,0 +1,1 @@
+tests/pathwalk/refuse_static_head_module_fn_nearer_than_a_root_type_by_its_type.exl:5:38: error: return: expected i32, got bool

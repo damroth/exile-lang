@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_relative_const_in_a_module_closure.exl:2:115: error: unknown enum 'b'

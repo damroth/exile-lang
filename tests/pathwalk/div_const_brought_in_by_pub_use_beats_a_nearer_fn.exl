@@ -1,0 +1,6 @@
+// The alias answers in the constant step, before any fn: `K` inside `mod a` is
+// `x::K` (6), not the nearer fn `a::K`.
+mod x { pub const K: int = 6; }
+pub use x::K;
+mod a { pub fn K() -> int { return 1; } pub fn go() -> int { return K; } }
+fn main() { println(a::go()); }

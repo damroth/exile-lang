@@ -1,0 +1,5 @@
+// An extern var is asked after the constants: `K` is the root's constant (7),
+// not the extern bool `K`.
+mod raw { extern var K: bool; }
+const K: int = 7;
+fn main() { let x: int = K; println(x); }

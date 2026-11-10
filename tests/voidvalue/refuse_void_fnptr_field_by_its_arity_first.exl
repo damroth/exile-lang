@@ -1,0 +1,4 @@
+// The arity before the void result.
+fn f(x: int) { }
+struct S { cb: fn(int) }
+fn main() { let s = S { cb: f }; let v = s.cb(3, 4); println(1); }

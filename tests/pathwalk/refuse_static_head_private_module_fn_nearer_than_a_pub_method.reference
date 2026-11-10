@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/refuse_static_head_private_module_fn_nearer_than_a_pub_method.exl:6:90: error: function 'S::make' is private to module 'a::S'

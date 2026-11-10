@@ -1,0 +1,4 @@
+// A void call through a fn-pointer parameter is no return value.
+fn f(x: int) { }
+fn go(h: fn(int)) -> int { return h(3); }
+fn main() { println(go(f)); }

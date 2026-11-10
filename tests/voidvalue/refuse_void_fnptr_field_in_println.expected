@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_void_fnptr_field_in_println.exl:4:43: error: 'S.cb' returns void, cannot use as a value

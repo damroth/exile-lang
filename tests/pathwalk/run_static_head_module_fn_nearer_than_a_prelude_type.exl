@@ -1,0 +1,4 @@
+// And a prelude type's: `Vec::with_capacity(1, 2)` inside `mod a` is the fn
+// `a::Vec::with_capacity` (3).
+mod a { pub mod Vec { pub fn with_capacity(x: int, y: int) -> int { return x + y; } } pub fn go() -> int { return Vec::with_capacity(1, 2); } }
+fn main() { println(a::go()); }

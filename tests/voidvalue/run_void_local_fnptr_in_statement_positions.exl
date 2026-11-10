@@ -1,0 +1,18 @@
+// Every statement position of a block allows a void call: an `if`'s body and
+// its last expression, a `match` arm's block and its expression, `defer`,
+// `for`, `while` and `with` (1 to 9, the deferred call last).
+fn f(x: int) { println(x); }
+fn main() {
+    let h: fn(int) = f;
+    if true { h(1); }
+    if true { h(2) }
+    let n = 1;
+    match n { 1 => { h(3); } | _ => { } }
+    match n { 1 => h(4) | _ => h(0) }
+    defer h(9);
+    for i in 5..7 { h(i); }
+    let mut j = 7;
+    while j < 8 { h(j); j = j + 1; }
+    let mut arr = [8, 0];
+    with x in arr[0] { h(*x); }
+}

@@ -1,0 +1,3 @@
+// An operand in statement position, refused at the call.
+mod raw { extern var hook: fn(int); }
+fn main() { hook(3) + 1; println(1); }

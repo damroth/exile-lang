@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_void_fnptr_field_through_a_ptr.exl:4:55: error: 'S.cb' returns void, cannot use as a value

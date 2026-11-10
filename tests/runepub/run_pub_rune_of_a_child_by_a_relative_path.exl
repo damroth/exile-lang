@@ -1,0 +1,4 @@
+// With pub, reached from its parent by a path relative to the parent: `b::x`
+// inside `mod a` is `a::b::x`.
+mod a { pub mod b { pub rune x: u16 at 0xDFF180 write; } pub fn go() { if false { b::x.write(1); } } }
+fn main() { a::go(); println(1); }

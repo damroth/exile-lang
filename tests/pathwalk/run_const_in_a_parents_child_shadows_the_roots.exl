@@ -1,0 +1,4 @@
+// `x::K` inside `mod a::b` is `a::x::K` (2), not the root's `x::K` (1).
+mod x { pub const K: int = 1; }
+mod a { pub mod x { pub const K: int = 2; } pub mod b { pub fn go() -> int { return x::K; } } }
+fn main() { println(a::b::go()); }

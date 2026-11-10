@@ -1,0 +1,4 @@
+// Through a pointer to the struct.
+fn f(x: int) { }
+struct S { cb: fn(int) }
+fn main() { let s = S { cb: f }; let p = &s; let v = p.cb(3); println(1); }

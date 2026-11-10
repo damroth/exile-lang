@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_local_fnptr_by_its_arity_first.exl:4:41: error: function pointer 'h' expects 1 argument(s), got 2

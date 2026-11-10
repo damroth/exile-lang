@@ -1,0 +1,4 @@
+// An operand in statement position, refused at the call.
+fn f(x: int) { }
+struct S { cb: fn(int) }
+fn main() { let s = S { cb: f }; s.cb(3) + 1; println(1); }

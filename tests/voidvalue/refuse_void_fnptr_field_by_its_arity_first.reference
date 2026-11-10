@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_fnptr_field_by_its_arity_first.exl:4:43: error: fn-pointer field 'S.cb' expects 1 argument(s), got 2

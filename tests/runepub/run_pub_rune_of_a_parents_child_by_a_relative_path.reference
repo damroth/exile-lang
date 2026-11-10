@@ -1,0 +1,2 @@
+refuses
+tests/runepub/run_pub_rune_of_a_parents_child_by_a_relative_path.exl:2:25: error: 'rune' is a reserved word (capability model, future syntax) — pick a different name

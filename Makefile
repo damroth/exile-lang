@@ -1218,7 +1218,7 @@ selfhost-verify: bootstrap-fixpoint selfhost-port-tokens selfhost-port-errors \
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -2867,7 +2867,9 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         refuse_body_error_beside_a_module_lambda_naming_a_module_type \
                         run_capturing_closure_calls_a_private_fn_by_its_path \
                         run_capturing_closure_reads_a_private_rune_by_its_path \
-                        refuse_private_fn_from_a_root_closure refuse_private_rune_from_a_root_closure
+                        refuse_private_fn_from_a_root_closure refuse_private_rune_from_a_root_closure \
+                        run_relative_const_in_a_module_lambda run_relative_const_in_a_module_closure \
+                        run_fn_of_a_parents_child_in_a_module_lambda
 selfhost-lambdascope: $(EXILC_BIN)
 	@nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
 	for b in $(LAMBDASCOPE_FIXTURES); do \
@@ -3018,6 +3020,107 @@ selfhost-onederef: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-onederef: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-onederef: clean ($$nr run_ fixtures whose C is the reference's byte for byte, built and run to their output, $$nf refuse_ fixtures refused in the reference's own line)"
+
+# ===== register #250 - a void result of a call through a fn pointer is no value =====
+#
+# A call through a fn pointer - a local's or a parameter's, the one an extern
+# const or an extern var holds, a struct's field - is checked as the reference
+# checks it: the arity, each argument, and only then a void result used as a
+# value, refused `'h' returns void, cannot use as a value`, a field named by its
+# type's path (`m::S.cb`).  As a statement the same call runs, in every statement
+# position of a block.  The port asked none of the three for a void result and
+# wrote C that cc refuses.  Parity, pinned in both halves:
+#   .reference  the reference's verdict: `runs` and its output, or `refuses` and
+#               its first error line
+#   run_*       the port's C is the reference's byte for byte, builds clean C89
+#               at -O2 and its run prints .expected
+#   refuse_*    the port refuses with the reference's own line (.expected) and
+#               writes no C
+.PHONY: selfhost-voidvalue
+VOIDVALUE_FIXTURES := refuse_fnptr_field_of_a_module_type_by_its_arity \
+                      refuse_void_extern_const_fnptr_in_a_let \
+                      refuse_void_extern_fnptr_by_its_arity_first \
+                      refuse_void_extern_fnptr_as_statements_then_a_later_error \
+                      refuse_void_extern_fnptr_in_a_module \
+                      refuse_void_extern_fnptr_in_an_operand_statement \
+                      refuse_void_extern_var_fnptr_in_a_let \
+                      refuse_void_extern_var_fnptr_in_println \
+                      refuse_void_extern_var_fnptr_returned \
+                      refuse_void_fnptr_field_by_its_arity_first refuse_void_fnptr_field_in_a_let \
+                      refuse_void_fnptr_field_in_an_operand_statement \
+                      refuse_void_fnptr_field_in_println refuse_void_fnptr_field_of_a_generic_type \
+                      refuse_void_fnptr_field_of_a_module_type \
+                      refuse_void_fnptr_field_of_a_module_type_in_its_module \
+                      refuse_void_fnptr_field_returned refuse_void_fnptr_field_through_a_ptr \
+                      refuse_void_fnptr_param_in_a_generic_fn \
+                      refuse_void_fnptr_param_in_a_generic_method \
+                      refuse_void_fnptr_param_in_a_module refuse_void_fnptr_param_returned \
+                      refuse_void_local_fnptr_as_a_match_value \
+                      refuse_void_local_fnptr_as_an_argument \
+                      refuse_void_local_fnptr_as_an_if_value \
+                      refuse_void_local_fnptr_by_its_argument_first \
+                      refuse_void_local_fnptr_by_its_arity_first refuse_void_local_fnptr_in_a_let \
+                      refuse_void_local_fnptr_in_a_struct_literal \
+                      refuse_void_local_fnptr_in_an_operand \
+                      refuse_void_local_fnptr_in_an_operand_statement \
+                      refuse_void_local_fnptr_in_println run_void_fnptr_field_as_a_statement \
+                      run_void_fnptr_param_as_a_statement run_void_fnptr_param_in_a_generic_method \
+                      run_void_local_fnptr_as_a_statement \
+                      run_void_local_fnptr_in_statement_positions
+selfhost-voidvalue: $(EXILC_BIN)
+	@nr=0; nf=0; fail=0; \
+	for b in $(VOIDVALUE_FIXTURES); do \
+	  test -f tests/voidvalue/$$b.exl || { echo "selfhost-voidvalue: MISSING tests/voidvalue/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/voidvalue/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(VOIDVALUE_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-voidvalue: $$b is not in VOIDVALUE_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(VOIDVALUE_FIXTURES); do \
+	  f=tests/voidvalue/$$b.exl; exp=tests/voidvalue/$$b.expected; ref=tests/voidvalue/$$b.reference; \
+	  test -s $$exp || { echo "selfhost-voidvalue: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-voidvalue: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  rm -f $(C_OUT)/vv_o.c $(C_OUT)/vv_o.err $(C_OUT)/vv_o.ref $(HOST_OUT)/vv_o \
+	        $(C_OUT)/vv_p.c $(C_OUT)/vv_p.err $(C_OUT)/vv_run.txt $(HOST_OUT)/vv_p; \
+	  $(EXILE) --target c --c-out $(C_OUT)/vv_o.c $$f >/dev/null 2>$(C_OUT)/vv_o.err; \
+	  if [ -s $(C_OUT)/vv_o.c ]; then \
+	    cc -ansi -pedantic -w -I src -o $(HOST_OUT)/vv_o $(C_OUT)/vv_o.c $(SYS_HOST) \
+	      || { echo "selfhost-voidvalue: $$b - the reference's C does not build"; fail=1; continue; }; \
+	    { echo runs; $(HOST_OUT)/vv_o 2>&1; } > $(C_OUT)/vv_o.ref; \
+	  else \
+	    { echo refuses; grep -m1 'error:' $(C_OUT)/vv_o.err; } > $(C_OUT)/vv_o.ref; \
+	  fi; \
+	  test `wc -l < $(C_OUT)/vv_o.ref` -ge 2 || { echo "selfhost-voidvalue: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
+	  if ! cmp -s $(C_OUT)/vv_o.ref $$ref; then \
+	    echo "selfhost-voidvalue: $$b - the reference's half moved; re-measure #250"; diff $$ref $(C_OUT)/vv_o.ref | head -4; fail=1; continue; fi; \
+	  case "$$b" in \
+	    run_*) \
+	      nr=$$((nr+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/vv_p.c $$f >/dev/null 2>$(C_OUT)/vv_p.err \
+	        || { echo "selfhost-voidvalue: $$b - the port REFUSED it or crashed: `grep -m1 'error:' $(C_OUT)/vv_p.err`"; fail=1; continue; }; \
+	      cmp -s $(C_OUT)/vv_p.c $(C_OUT)/vv_o.c || { echo "selfhost-voidvalue: $$b - the port's C is not the reference's"; diff $(C_OUT)/vv_o.c $(C_OUT)/vv_p.c | head -6; fail=1; continue; }; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/vv_p $(C_OUT)/vv_p.c $(SYS_HOST) \
+	        || { echo "selfhost-voidvalue: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/vv_p > $(C_OUT)/vv_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/vv_run.txt $$exp || { echo "selfhost-voidvalue: $$b - OUTPUT"; diff $$exp $(C_OUT)/vv_run.txt | head -4; fail=1; }; \
+	      ;; \
+	    refuse_*) \
+	      nf=$$((nf+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/vv_p.c $$f >/dev/null 2>$(C_OUT)/vv_p.err; \
+	      test ! -f $(C_OUT)/vv_p.c || { echo "selfhost-voidvalue: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/vv_p.err`; want=`cat $$exp`; rline=`sed -n 2p $$ref`; \
+	      if [ "$$want" != "$$rline" ]; then echo "selfhost-voidvalue: $$b - .expected is not the reference's line"; fail=1; continue; fi; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-voidvalue: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    *) echo "selfhost-voidvalue: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/vv_o.c $(C_OUT)/vv_o.err $(C_OUT)/vv_o.ref $(HOST_OUT)/vv_o \
+	      $(C_OUT)/vv_p.c $(C_OUT)/vv_p.err $(C_OUT)/vv_run.txt $(HOST_OUT)/vv_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-voidvalue: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
+	echo "selfhost-voidvalue: clean ($$nr run_ fixtures whose C is the reference's byte for byte, built and run to their output, a void call through a fn pointer as a statement; $$nf refuse_ fixtures refused in the reference's own line, a void call through a local's, an extern's or a field's fn pointer used as a value, or its arity or argument first)"
 
 # ===== register #252 - a field write is checked as the reference checks it =====
 #
@@ -3430,6 +3533,155 @@ selfhost-runeelem: $(EXILC_BIN)
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-runeelem: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-runeelem: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses all $$rr, each pinned)"
 
+# ===== register #250 - a path is resolved by the reference's scope walk =====
+#
+# A path `init::last` written in a module names the item under the deepest
+# prefix of the module's path that declares one of the kind asked - the module
+# itself, then each parent, the root last - so a nearer item shadows an outer
+# one, and an item of another kind does not stop the walk.  A constant's path
+# asks for constants, a call's for functions, generic or not, and a fn found
+# is private to the module the walk found it in; a path without a payload asks
+# for a constant first, then an extern by its C name, and only then for an
+# enum's variant.  A bare name used as a value asks an extern const, the
+# constants, an extern var, then the functions; a bare call asks the fn pointer
+# an extern holds before the functions; and a `Type::method(..)` head is one
+# walk with the module functions - a module's `p::Type::method` or a method of
+# the type declared at `p::Type`, the nearest prefix winning.  Parity: the
+# reference's verdict is pinned in `.reference`, and
+#   refuse_*  the port refuses with the reference's own line (in .expected) and
+#             writes no C
+#   run_*     both write C, the port's the reference's byte for byte, which
+#             builds clean C89 at -O2 and runs to .expected, the reference's
+#             output
+#   div_*     a registered divergence: the reference refuses (its line pinned
+#             in .reference), the port's C builds clean C89 at -O2 and runs to
+#             .expected - a static method named through a type `pub use`
+#             brought in, where no prefix answers (register #162's reading),
+#             and a constant `pub use` or `use m::*` brought in, reached by
+#             its name before a fn or an extern var of the name (register
+#             #274's reading; `use wild::consts::*` reads tests/pathwalk/wild)
+.PHONY: selfhost-pathwalk
+PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum refuse_extern_var_named_like_a_variant \
+                     refuse_missing_module_does_not_reach_a_root_const \
+                     run_const_in_a_child_module run_const_in_a_grandchild_module run_const_in_a_parents_child \
+                     run_const_two_levels_up run_const_nearer_shadows_the_roots \
+                     run_const_in_a_parents_child_shadows_the_roots run_const_nearest_of_three \
+                     run_const_in_a_child_named_like_its_module run_bool_const_in_a_child_module \
+                     run_const_in_a_child_from_a_method run_const_in_a_child_from_a_generic_fn \
+                     run_private_const_of_a_child_from_its_parent run_const_in_a_child_in_a_match_guard \
+                     run_nearer_const_module_beats_a_root_enum run_const_walk_passes_a_nearer_fn_of_its_name \
+                     run_const_absolute_from_a_module \
+                     run_fn_in_a_parents_child run_fn_two_levels_up run_fn_nearer_shadows_the_roots \
+                     run_fn_in_a_child_named_like_its_module run_fn_in_a_parents_child_from_a_method \
+                     run_generic_fn_in_a_parents_child run_generic_fn_nearer_shadows_the_roots \
+                     run_plain_fn_nearer_beats_a_root_generic run_generic_fn_nearer_beats_a_root_fn \
+                     run_bare_generic_fn_of_an_ancestor run_bare_generic_fn_of_an_ancestor_shadows_the_roots \
+                     run_bare_generic_fn_of_an_ancestor_beats_a_root_fn run_bare_fn_of_an_ancestor_beats_a_root_generic \
+                     run_bare_fn_of_an_ancestor_shadows_the_roots run_bare_call_walks_past_a_nearer_const \
+                     run_qualified_call_walks_past_a_nearer_const \
+                     div_static_head_of_a_type_brought_in_by_pub_use div_static_head_of_a_type_brought_in_by_pub_use_from_a_module \
+                     div_static_head_of_a_type_a_module_brings_in_by_pub_use \
+                     div_const_brought_in_by_pub_use div_const_brought_in_by_pub_use_beats_a_nearer_fn \
+                     div_const_brought_in_by_pub_use_beats_an_extern_var div_consts_brought_in_by_use_star \
+                     run_bare_const_of_the_root_beats_a_fn_of_the_module \
+                     run_bare_const_of_an_ancestor_beats_a_nearer_fn run_bare_root_const_beats_a_nearer_generic_fn \
+                     run_bare_const_beats_a_nearer_fn_in_a_let run_bare_const_beats_a_nearer_fn_in_an_operator \
+                     run_bare_const_beats_a_nearer_fn_in_a_closure run_bare_root_const_beats_an_extern_var \
+                     refuse_bare_root_const_is_no_fn_value refuse_bare_extern_const_beats_a_module_const \
+                     refuse_bare_extern_const_beats_a_root_const_declared_first \
+                     refuse_bare_call_through_an_extern_var_before_a_nearer_fn \
+                     refuse_bare_call_through_an_extern_const_before_a_nearer_fn \
+                     refuse_bare_call_through_an_extern_var_before_a_root_fn \
+                     refuse_bare_call_through_an_extern_var_declared_before_a_root_fn \
+                     refuse_bare_call_through_an_extern_var_alone run_bare_call_passes_an_extern_var_of_no_fn_type \
+                     run_bare_call_root_fn_after_an_extern_var_of_no_fn_type \
+                     run_static_head_module_fn_nearer_than_a_root_type \
+                     refuse_static_head_module_fn_nearer_than_a_root_type_by_its_type \
+                     run_static_head_module_fn_nearer_than_a_generic_type \
+                     run_static_head_walks_past_a_nearer_type_without_the_method \
+                     run_static_head_module_fn_nearer_than_a_trait_method \
+                     run_static_head_module_fn_nearer_than_a_prelude_type \
+                     refuse_static_head_private_module_fn_nearer_than_a_pub_method \
+                     run_static_head_relative_module_nearer_than_a_root_type \
+                     run_static_head_module_fn_nearer_than_a_private_method \
+                     \
+                     \
+                     run_static_head_nearer_type_beats_a_root_module_fn \
+                     run_static_head_type_of_the_module_beats_a_parents_module_fn \
+                     run_static_head_root_type_from_a_module run_static_head_nearer_type_beats_a_root_type \
+                     run_static_head_type_of_the_module_beats_a_root_module_fn refuse_private_fn_of_a_parents_child \
+                     refuse_private_generic_fn_of_a_parents_child \
+                     refuse_private_fn_of_a_parents_child_beside_a_pub_root_one
+selfhost-pathwalk: $(EXILC_BIN)
+	@nr=0; nf=0; nd=0; fail=0; \
+	for b in $(PATHWALK_FIXTURES); do \
+	  test -f tests/pathwalk/$$b.exl || { echo "selfhost-pathwalk: MISSING tests/pathwalk/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/pathwalk/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(PATHWALK_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-pathwalk: $$b is not in PATHWALK_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(PATHWALK_FIXTURES); do \
+	  f=tests/pathwalk/$$b.exl; exp=tests/pathwalk/$$b.expected; ref=tests/pathwalk/$$b.reference; \
+	  test -s $$exp || { echo "selfhost-pathwalk: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-pathwalk: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  rm -f $(C_OUT)/pw_o.c $(C_OUT)/pw_o.err $(C_OUT)/pw_o.ref $(HOST_OUT)/pw_o \
+	        $(C_OUT)/pw_p.c $(C_OUT)/pw_p.err $(C_OUT)/pw_run.txt $(HOST_OUT)/pw_p; \
+	  $(EXILE) --target c --c-out $(C_OUT)/pw_o.c $$f >/dev/null 2>$(C_OUT)/pw_o.err; \
+	  if [ ! -s $(C_OUT)/pw_o.c ]; then \
+	    { echo refuses; grep -m1 'error:' $(C_OUT)/pw_o.err; } > $(C_OUT)/pw_o.ref; \
+	  elif cc -ansi -pedantic -w -I src -o $(HOST_OUT)/pw_o $(C_OUT)/pw_o.c $(SYS_HOST); then \
+	    { echo runs; $(HOST_OUT)/pw_o 2>&1; } > $(C_OUT)/pw_o.ref; \
+	  else \
+	    { echo cc-fails; echo "the reference's C does not build"; } > $(C_OUT)/pw_o.ref; \
+	  fi; \
+	  test `wc -l < $(C_OUT)/pw_o.ref` -ge 2 || { echo "selfhost-pathwalk: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
+	  if ! cmp -s $(C_OUT)/pw_o.ref $$ref; then \
+	    echo "selfhost-pathwalk: $$b - the reference's half moved; re-measure #250"; diff $$ref $(C_OUT)/pw_o.ref | head -4; fail=1; continue; fi; \
+	  case "$$b" in \
+	    run_*) \
+	      nr=$$((nr+1)); \
+	      test "`head -1 $$ref`" = runs || { echo "selfhost-pathwalk: $$b - a run_ row the reference does not run"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/pw_p.c $$f >/dev/null 2>$(C_OUT)/pw_p.err \
+	        || { echo "selfhost-pathwalk: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/pw_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/pw_p.c || { echo "selfhost-pathwalk: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      cmp -s $(C_OUT)/pw_p.c $(C_OUT)/pw_o.c || { echo "selfhost-pathwalk: $$b - the port's C is not the reference's"; fail=1; continue; }; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/pw_p $(C_OUT)/pw_p.c $(SYS_HOST) \
+	        || { echo "selfhost-pathwalk: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/pw_p > $(C_OUT)/pw_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/pw_run.txt $$exp || { echo "selfhost-pathwalk: $$b - OUTPUT"; diff $$exp $(C_OUT)/pw_run.txt | head -4; fail=1; continue; }; \
+	      tail -n +2 $$ref | cmp -s - $$exp || { echo "selfhost-pathwalk: $$b - .expected is not the reference's output"; fail=1; }; \
+	      ;; \
+	    refuse_*) \
+	      nf=$$((nf+1)); \
+	      test "`head -1 $$ref`" = refuses || { echo "selfhost-pathwalk: $$b - a refuse_ row the reference does not refuse"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/pw_p.c $$f >/dev/null 2>$(C_OUT)/pw_p.err; \
+	      test ! -f $(C_OUT)/pw_p.c || { echo "selfhost-pathwalk: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/pw_p.err`; want=`cat $$exp`; rline=`sed -n 2p $$ref`; \
+	      test "$$want" = "$$rline" || { echo "selfhost-pathwalk: $$b - .expected is not the reference's line"; fail=1; continue; }; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-pathwalk: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    div_*) \
+	      nd=$$((nd+1)); \
+	      test "`head -1 $$ref`" = refuses || { echo "selfhost-pathwalk: $$b - a div_ row the reference does not refuse"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/pw_p.c $$f >/dev/null 2>$(C_OUT)/pw_p.err \
+	        || { echo "selfhost-pathwalk: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/pw_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/pw_p.c || { echo "selfhost-pathwalk: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/pw_p $(C_OUT)/pw_p.c $(SYS_HOST) \
+	        || { echo "selfhost-pathwalk: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/pw_p > $(C_OUT)/pw_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/pw_run.txt $$exp || { echo "selfhost-pathwalk: $$b - OUTPUT"; diff $$exp $(C_OUT)/pw_run.txt | head -4; fail=1; continue; }; \
+	      ;; \
+	    *) echo "selfhost-pathwalk: $$b has no class prefix (run_, refuse_ or div_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/pw_o.c $(C_OUT)/pw_o.err $(C_OUT)/pw_o.ref $(HOST_OUT)/pw_o \
+	      $(C_OUT)/pw_p.c $(C_OUT)/pw_p.err $(C_OUT)/pw_run.txt $(HOST_OUT)/pw_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ] || [ $$nd -lt 1 ]; then echo "selfhost-pathwalk: $$nr run_, $$nf refuse_ and $$nd div_ fixtures - each class needs one"; exit 1; fi; \
+	echo "selfhost-pathwalk: clean ($$nr run_ fixtures whose C is the reference's byte for byte and runs to its output - a constant and a function, generic or not, bare or by a path, found in the module, a child, a parent's child or two levels up, the nearest of several winning and an item of the other kind passed, a bare value's constant before a fn, a static method's head walked with the module fns; $$nf refuse_ fixtures the port refuses with the reference's line - a constant or an extern asked before an enum, no root constant for a missing module, an extern const before the constants, an extern's fn pointer before a fn, a fn private to the module the walk found; $$nd div_ fixtures the reference refuses and the port runs to its output - a static method through a type a pub use brought in, where no prefix answers, and a constant a pub use or a use m::* brought in, before a fn or an extern var of its name)"
+
 # ===== register #249 - the reference's bound on a generic fn instance =====
 #
 # A generic fn recursing with a growing type argument (`f((x, x))`) mints
@@ -3604,7 +3856,9 @@ selfhost-runeinfer: $(EXILC_BIN)
 # Without it the rune is its module's and its submodules', which reach it bare
 # or by its path; anywhere else its path is refused with the fn's line (`rune
 # 'a::x' is private to module 'a'`), the modules on the way asked first.  `pub`
-# was parsed and dropped, so an owner could not keep a register to itself.  The
+# was parsed and dropped, so an owner could not keep a register to itself.  A
+# rune is reached as a constant is - by the walk of register #250, a bare name
+# asking the constants, a rune among them, before a fn of its name.  The
 # reference refuses every `rune`, so both halves of every fixture are pinned:
 #   .reference  the reference's verdict: `refuses` and its first error line
 #   run_*       the port writes C that builds clean at -O2 -Werror and runs to
@@ -3615,7 +3869,12 @@ RUNEPUB_FIXTURES := refuse_from_the_root_by_its_path refuse_from_a_sibling_modul
                     refuse_register_file_from_the_root refuse_strobed_from_the_root refuse_passed_as_an_argument \
                     refuse_pub_rune_in_a_private_module refuse_standing_delegation_without_pub \
                     run_pub_rune_from_the_root run_from_a_submodule_by_its_path run_bare_in_its_module \
-                    run_bare_in_a_submodule run_root_rune_without_pub
+                    run_bare_in_a_submodule run_root_rune_without_pub \
+                    run_pub_rune_of_a_child_by_a_relative_path refuse_private_rune_of_a_child_by_a_relative_path \
+                    run_pub_rune_of_a_parents_child_by_a_relative_path refuse_private_rune_of_a_parents_child_by_a_relative_path \
+                    run_bare_rune_of_a_parent_beats_a_nearer_fn_written \
+                    run_bare_rune_file_of_a_parent_beats_a_nearer_fn_indexed \
+                    run_bare_rune_of_a_parent_beats_a_nearer_fn_read
 selfhost-runepub: $(EXILC_BIN)
 	@nr=0; nf=0; rr=0; fail=0; \
 	for b in $(RUNEPUB_FIXTURES); do \

@@ -1,0 +1,3 @@
+// A bare call through an extern's fn pointer is checked against its type.
+mod raw { extern var f: fn(int) -> int; }
+fn main() { println(f()); }

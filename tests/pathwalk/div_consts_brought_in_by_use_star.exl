@@ -1,0 +1,5 @@
+// `use m::*` brings in each `pub const` of `m` with its fns, and each is reached
+// by its name (6 + 1 + 3) - the form `tests/kernel` imports its hardware
+// constants in.  The reference refuses the first constant's alias at the `use`.
+use wild::consts::*;
+fn main() { println(K + J + f()); }

@@ -1,0 +1,6 @@
+// The walk asks for a constant first, at every level: the root module `Color`
+// has a constant `Red`, so `Color::Red` inside `mod a` is that int, not the
+// variant of the nearer enum `a::Color`, and the match on it is refused.
+mod Color { pub const Red: int = 5; }
+mod a { pub enum Color { Red | Green } pub fn go() -> int { let c = Color::Red; return match c { Color::Red => 1 | Color::Green => 2 }; } }
+fn main() { println(a::go()); }

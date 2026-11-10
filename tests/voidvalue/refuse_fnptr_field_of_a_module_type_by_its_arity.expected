@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_fnptr_field_of_a_module_type_by_its_arity.exl:5:46: error: fn-pointer field 'm::S.cb' expects 1 argument(s), got 2

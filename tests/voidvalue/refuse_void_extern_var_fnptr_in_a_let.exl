@@ -1,0 +1,4 @@
+// A call through the fn pointer an extern var holds is checked the same way:
+// its void result is no value.
+mod raw { extern var hook: fn(int); }
+fn main() { let v = hook(3); println(1); }

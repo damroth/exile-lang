@@ -1,0 +1,6 @@
+// A fn value asks for a constant first too: `g` inside `mod a` is the root's
+// constant, an int, and the fn-typed `let` refuses it, past the nearer fn `a::g`.
+fn f() -> int { return 6; }
+const g: int = 1;
+mod a { pub fn g() -> int { return 2; } pub fn go() -> int { let p: fn() -> int = g; return p(); } }
+fn main() { println(a::go()); }

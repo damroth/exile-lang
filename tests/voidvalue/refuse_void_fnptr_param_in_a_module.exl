@@ -1,0 +1,4 @@
+// The same inside a module.
+fn f(x: int) { }
+mod a { pub fn go(h: fn(int)) -> int { let v = h(3); return 1; } }
+fn main() { println(a::go(f)); }

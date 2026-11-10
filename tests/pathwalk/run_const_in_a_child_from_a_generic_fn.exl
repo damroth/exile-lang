@@ -1,0 +1,3 @@
+// A generic fn's instance walks from its module.
+mod a { pub mod b { pub const K: int = 3; } pub fn go<T>(v: T) -> int { return b::K; } }
+fn main() { println(a::go(1)); }

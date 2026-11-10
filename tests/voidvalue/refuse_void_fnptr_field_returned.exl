@@ -1,0 +1,5 @@
+// No return value.
+fn f(x: int) { }
+struct S { cb: fn(int) }
+fn go(s: S) -> int { return s.cb(3); }
+fn main() { let s = S { cb: f }; println(go(s)); }

@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/refuse_private_fn_of_a_parents_child_beside_a_pub_root_one.exl:4:87: error: function 'c::f' is private to module 'a::c'

@@ -1,0 +1,2 @@
+refuses
+tests/runepub/run_bare_rune_of_a_parent_beats_a_nearer_fn_read.exl:2:9: error: 'rune' is a reserved word (capability model, future syntax) — pick a different name

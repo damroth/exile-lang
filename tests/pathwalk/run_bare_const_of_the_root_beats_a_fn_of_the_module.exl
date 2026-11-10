@@ -1,0 +1,5 @@
+// A bare name used as a value asks for a constant before a fn: `K` inside
+// `mod a` is the root's constant (3), not the fn `a::K`.
+const K: int = 3;
+mod a { pub fn K() -> int { return 5; } pub fn go() -> int { return K; } }
+fn main() { println(a::go()); }

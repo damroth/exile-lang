@@ -1,0 +1,3 @@
+// With pub, `c::x` inside `mod a::b` is `a::c::x`: the walk goes up to the parent.
+mod a { pub mod c { pub rune x: u16 at 0xDFF180 write; } pub mod b { pub fn go() { if false { c::x.write(1); } } } }
+fn main() { a::b::go(); println(1); }

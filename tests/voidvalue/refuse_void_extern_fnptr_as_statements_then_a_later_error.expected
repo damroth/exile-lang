@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_void_extern_fnptr_as_statements_then_a_later_error.exl:12:9: error: variable 'b' declared as bool but initializer has type i32

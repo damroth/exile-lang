@@ -1,0 +1,7 @@
+// A trait's static method stands in the same walk: `S::mk()` inside `mod a::b`
+// is the fn `a::S::mk` (1), not the root struct's trait method (9).
+trait Mk { fn mk() -> int; }
+struct S { v: int }
+impl Mk for S { fn mk() -> int { return 9; } }
+mod a { pub mod S { pub fn mk() -> int { return 1; } } pub mod b { pub fn go() -> int { return S::mk(); } } }
+fn main() { println(a::b::go()); }

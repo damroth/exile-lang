@@ -1,0 +1,6 @@
+// With nothing nearer, the root type's method: `S::make()` inside `mod a::b`
+// is 9.
+struct S { v: int }
+impl S { pub fn make() -> int { return 9; } }
+mod a { pub mod b { pub fn go() -> int { return S::make(); } } }
+fn main() { println(a::b::go()); }

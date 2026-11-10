@@ -1,0 +1,5 @@
+// The nearer prefix wins whatever it holds: `S::make()` inside `mod a::b` is
+// the method of `a::S` (2), not the root's fn `S::make` (1).
+mod S { pub fn make() -> int { return 1; } }
+mod a { pub struct S { v: int } impl S { pub fn make() -> int { return 2; } } pub mod b { pub fn go() -> int { return S::make(); } } }
+fn main() { println(a::b::go()); }

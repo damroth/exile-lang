@@ -1,0 +1,1 @@
+tests/pathwalk/refuse_private_generic_fn_of_a_parents_child.exl:3:94: error: function 'c::f' is private to module 'a::c'

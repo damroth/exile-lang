@@ -1,0 +1,3 @@
+// As a statement a void call through a local fn pointer runs (3).
+fn f(x: int) { println(x); }
+fn main() { let h: fn(int) = f; h(3); }

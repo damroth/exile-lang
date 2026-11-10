@@ -1,0 +1,7 @@
+// `S::make()` inside `mod a::b` is the method of `a::b::S` (3), not the fn
+// `a::S::make` (1).
+mod a {
+    pub mod S { pub fn make() -> int { return 1; } }
+    pub mod b { pub struct S { v: int } impl S { pub fn make() -> int { return 3; } } pub fn go() -> int { return S::make(); } }
+}
+fn main() { println(a::b::go()); }

@@ -1,0 +1,5 @@
+// The same in a generic type's method.
+fn f(x: int) { }
+struct W<T> { t: T }
+impl<T> W<T> { pub fn run(self: *const W<T>, h: fn(int)) -> int { let v = h(3); return 1; } }
+fn main() { let w = W { t: 1 }; println(w.run(f)); }

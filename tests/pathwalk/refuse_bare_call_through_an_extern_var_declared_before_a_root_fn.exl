@@ -1,0 +1,5 @@
+// Wherever the extern is declared: it stands before the root's fn `f`, and
+// `f()` still calls the extern.
+mod raw { extern var f: fn(int) -> int; }
+fn f() -> int { return 2; }
+fn main() { println(f()); }

@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_fn_of_a_parents_child_in_a_module_lambda.exl:3:116: error: unknown function 'c::f'

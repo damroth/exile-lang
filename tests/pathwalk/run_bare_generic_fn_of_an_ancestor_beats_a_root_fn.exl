@@ -1,0 +1,5 @@
+// Generic or not, the nearer fn wins: a bare `f(0)` inside `mod a::b` is the
+// generic `a::f` (34), not the root's plain `f` (1).
+fn f(v: int) -> int { return 1; }
+mod a { pub fn f<T>(v: T) -> int { return 34; } pub mod b { pub fn go() -> int { return f(0); } } }
+fn main() { println(a::b::go()); println(f(0)); }

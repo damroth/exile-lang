@@ -1,0 +1,3 @@
+// A capturing closure in a module reads a child module's const by a relative path.
+mod a { pub mod b { pub const K: int = 3; } pub fn go() -> int { let base = 1; let f = |x: int| -> int x + base + b::K; return f(1); } }
+fn main() { println(a::go()); }

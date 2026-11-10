@@ -1,0 +1,4 @@
+// Three `x::K` on the way up: inside `mod a::b` the nearest, `a::b::x::K`, wins.
+mod x { pub const K: int = 1; }
+mod a { pub mod x { pub const K: int = 2; } pub mod b { pub mod x { pub const K: int = 3; } pub fn go() -> int { return x::K; } } }
+fn main() { println(a::b::go()); }

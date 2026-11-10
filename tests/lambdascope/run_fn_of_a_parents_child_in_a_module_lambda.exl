@@ -1,0 +1,4 @@
+// A lambda in `mod a::b` calls `c::f`, the parent's child `a::c::f`, as a named
+// fn there does.
+mod a { pub mod c { pub fn f() -> int { return 9; } } pub mod b { pub fn go() -> int { let g = |x: int| -> int x + c::f(); return g(1); } } }
+fn main() { println(a::b::go()); }

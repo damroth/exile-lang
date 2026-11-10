@@ -1,0 +1,1 @@
+tests/pathwalk/refuse_bare_call_through_an_extern_var_alone.exl:3:21: error: function pointer 'f' expects 1 argument(s), got 0

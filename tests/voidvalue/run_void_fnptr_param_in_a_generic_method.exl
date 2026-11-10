@@ -1,0 +1,5 @@
+// A void call as a statement in a generic type's method runs (3, then 1).
+fn f(x: int) { println(x); }
+struct W<T> { t: T }
+impl<T> W<T> { pub fn run(self: *const W<T>, h: fn(int)) -> int { h(3); return 1; } }
+fn main() { let w = W { t: 1 }; println(w.run(f)); }

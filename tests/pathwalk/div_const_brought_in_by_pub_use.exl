@@ -1,0 +1,5 @@
+// A constant a `pub use` brings in is reached by its name (6).  The port's
+// reading (register #274); the reference refuses the alias at the `use`.
+mod x { pub const K: int = 6; }
+pub use x::K;
+fn main() { println(K); }

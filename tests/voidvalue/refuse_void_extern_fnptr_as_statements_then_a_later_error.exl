@@ -1,0 +1,13 @@
+// As a statement a void call through an extern's fn pointer is accepted - an
+// `if`'s last expression, a `match` arm's block, `defer` and `for` - and the
+// program is refused only at its later line (its C is register #272's).
+mod raw { extern var hook: fn(int); }
+fn main() {
+    hook(1);
+    if true { hook(2) }
+    let n = 1;
+    match n { 1 => { hook(3); } | _ => { } }
+    defer hook(4);
+    for i in 5..6 { hook(i); }
+    let b: bool = 1;
+}

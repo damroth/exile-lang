@@ -1,0 +1,4 @@
+// A void call through a local fn pointer is no field value.
+fn f(x: int) { }
+struct P { x: int }
+fn main() { let h: fn(int) = f; let s = P { x: h(3) }; println(s.x); }

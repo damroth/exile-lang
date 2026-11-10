@@ -1,0 +1,3 @@
+// `a::K` inside `mod a` is `a::a::K` (14) when the child exists, not `a::K` (15).
+mod a { pub mod a { pub const K: int = 14; } pub const K: int = 15; pub fn go() -> int { return a::K; } }
+fn main() { println(a::go()); }

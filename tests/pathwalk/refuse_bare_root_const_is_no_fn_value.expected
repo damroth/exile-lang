@@ -1,0 +1,1 @@
+tests/pathwalk/refuse_bare_root_const_is_no_fn_value.exl:5:66: error: variable 'p' declared as fn() -> i32 but initializer has type i32

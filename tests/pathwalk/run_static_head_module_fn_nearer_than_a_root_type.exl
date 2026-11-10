@@ -1,0 +1,9 @@
+// `S::make()` asks one walk for a module's fn and a type's method: inside
+// `mod a::b` it is the fn `a::S::make` (1), not the root struct's method (9).
+mod a {
+    pub mod S { pub fn make() -> int { return 1; } }
+    pub mod b { pub fn go() -> int { return S::make(); } }
+}
+struct S { v: int }
+impl S { pub fn make() -> int { return 9; } }
+fn main() { println(a::b::go()); }

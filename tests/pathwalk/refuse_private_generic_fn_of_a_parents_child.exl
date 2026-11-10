@@ -1,0 +1,4 @@
+// The same for a generic fn: `c::f(1)` inside `mod a::b` is private to
+// `a::c`.
+mod a { mod c { fn f<T>(x: T) -> int { return 4; } } pub mod b { pub fn go() -> int { return c::f(1); } } }
+fn main() { println(a::b::go()); }

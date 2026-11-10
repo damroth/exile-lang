@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_void_fnptr_field_of_a_generic_type.exl:4:49: error: 'S_i32.cb' returns void, cannot use as a value

@@ -1,0 +1,5 @@
+// Nor does it hide the root's fn of its name, wherever it is declared: `f()`
+// is the root's `f` (2).
+mod raw { extern var f: int; }
+fn f() -> int { return 2; }
+fn main() { println(f()); }

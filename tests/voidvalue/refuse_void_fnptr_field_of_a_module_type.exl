@@ -1,0 +1,4 @@
+// A module's type's field, named by the type's path: `m::S.cb`.
+fn f(x: int) { }
+mod m { pub struct S { cb: fn(int) } }
+fn main() { let s = m::S { cb: f }; let v = s.cb(3); println(1); }

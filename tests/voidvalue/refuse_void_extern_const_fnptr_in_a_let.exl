@@ -1,0 +1,3 @@
+// The fn pointer an extern const holds, the same.
+mod raw { extern const hook: fn(int); }
+fn main() { let v = hook(3); println(1); }

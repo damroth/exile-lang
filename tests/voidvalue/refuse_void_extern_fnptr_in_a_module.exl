@@ -1,0 +1,4 @@
+// The same from a module.
+mod raw { extern var hook: fn(int); }
+mod a { pub fn go() -> int { let v = hook(3); return 1; } }
+fn main() { println(a::go()); }

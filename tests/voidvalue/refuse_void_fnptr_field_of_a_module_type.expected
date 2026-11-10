@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_void_fnptr_field_of_a_module_type.exl:4:46: error: 'm::S.cb' returns void, cannot use as a value

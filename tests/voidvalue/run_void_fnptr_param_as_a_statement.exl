@@ -1,0 +1,5 @@
+// So does one through a parameter, a body's last expression too (3, 4).
+fn f(x: int) { println(x); }
+fn run(h: fn(int)) { h(3); }
+fn tail(h: fn(int)) { h(4) }
+fn main() { run(f); tail(f); }

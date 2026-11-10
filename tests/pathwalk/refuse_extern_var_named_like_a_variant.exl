@@ -1,0 +1,5 @@
+// An extern var is asked by its C name before an enum: `Color::Red` is the
+// extern `Red`, an int, and the match on it is refused.
+mod raw { extern var Red: int; }
+enum Color { Red | Green }
+fn main() { let c = Color::Red; let n = match c { Color::Red => 1 | Color::Green => 2 }; println(n); }

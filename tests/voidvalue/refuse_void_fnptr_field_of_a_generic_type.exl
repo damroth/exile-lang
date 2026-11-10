@@ -1,0 +1,4 @@
+// A generic type's field, named by its instance.
+fn f(x: int) { }
+struct S<T> { cb: fn(int), t: T }
+fn main() { let s = S { cb: f, t: 1 }; let v = s.cb(3); println(1); }

@@ -1,0 +1,5 @@
+// A longer head walks the same: `b::S::make()` inside `mod a` is the fn
+// `a::b::S::make` (4), not the method of the root's `b::S` (9).
+mod b { pub struct S { v: int } impl S { pub fn make() -> int { return 9; } } }
+mod a { pub mod b { pub mod S { pub fn make() -> int { return 4; } } } pub fn go() -> int { return b::S::make(); } }
+fn main() { println(a::go()); }

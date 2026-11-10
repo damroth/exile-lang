@@ -1,0 +1,1 @@
+tests/pathwalk/refuse_missing_module_does_not_reach_a_root_const.exl:5:21: error: unknown enum 'x'

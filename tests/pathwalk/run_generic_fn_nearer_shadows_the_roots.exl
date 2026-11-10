@@ -1,0 +1,4 @@
+// `x::f(0)` inside `mod a` is the generic `a::x::f` (2), not the root's (1).
+mod x { pub fn f<T>(v: T) -> int { return 1; } }
+mod a { pub mod x { pub fn f<T>(v: T) -> int { return 2; } } pub fn go() -> int { return x::f(0) * 10 + x::f(0); } }
+fn main() { println(a::go()); println(x::f(0)); }

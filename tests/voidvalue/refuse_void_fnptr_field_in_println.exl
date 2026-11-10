@@ -1,0 +1,4 @@
+// No argument of `println`.
+fn f(x: int) { }
+struct S { cb: fn(int) }
+fn main() { let s = S { cb: f }; println(s.cb(3)); }

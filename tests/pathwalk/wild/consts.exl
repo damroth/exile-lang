@@ -1,0 +1,4 @@
+// The library `div_consts_brought_in_by_use_star` imports by `use wild::consts::*`.
+pub const K: int = 6;
+pub const J: int = 1;
+pub fn f() -> int { return 3; }

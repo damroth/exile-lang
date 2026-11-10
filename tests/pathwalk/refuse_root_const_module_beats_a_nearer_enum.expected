@@ -1,0 +1,1 @@
+tests/pathwalk/refuse_root_const_module_beats_a_nearer_enum.exl:5:98: error: variant pattern 'Red' but the matched value has type i32

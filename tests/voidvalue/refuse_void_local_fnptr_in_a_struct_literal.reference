@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_local_fnptr_in_a_struct_literal.exl:4:48: error: 'h' returns void, cannot use as a value

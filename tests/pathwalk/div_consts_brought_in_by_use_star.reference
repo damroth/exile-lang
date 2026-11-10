@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/div_consts_brought_in_by_use_star.exl:4:1: error: 'pub use consts::K' refers to unknown item — no fn, struct, enum, or type alias with that path is visible from this scope

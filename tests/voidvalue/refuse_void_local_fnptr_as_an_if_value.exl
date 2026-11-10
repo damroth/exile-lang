@@ -1,0 +1,3 @@
+// A void call through a local fn pointer is no branch value of an `if`.
+fn f(x: int) { }
+fn main() { let h: fn(int) = f; let v = if true { h(3) } else { h(4) }; println(1); }

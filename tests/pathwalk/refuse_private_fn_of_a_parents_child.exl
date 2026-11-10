@@ -1,0 +1,4 @@
+// A fn the walk finds is private to the module it is found in: `c::f()` inside
+// `mod a::b` is `a::c::f`, private to `a::c`.
+mod a { mod c { fn f() -> int { return 4; } } pub mod b { pub fn go() -> int { return c::f(); } } }
+fn main() { println(a::b::go()); }

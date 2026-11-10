@@ -1,0 +1,5 @@
+// A bare call asks for an extern's fn pointer before any fn: `f()` inside
+// `mod a` calls the extern `f`, which takes one argument, past the fn `a::f`.
+mod raw { extern var f: fn(int) -> int; }
+mod a { pub fn f() -> int { return 2; } pub fn go() -> int { return f(); } }
+fn main() { println(a::go()); }

@@ -1,0 +1,5 @@
+// The constant walk comes before the fn walk: `K` inside `mod a::b` is the
+// parent's constant `a::K` (4), past the nearer fn `a::b::K`.
+const K: int = 3;
+mod a { pub const K: int = 4; pub mod b { pub fn K() -> int { return 5; } pub fn go() -> int { return K; } } }
+fn main() { println(a::b::go()); }

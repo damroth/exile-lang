@@ -1,0 +1,9 @@
+// The same walk, told by the type: `a::S::make` returns a bool, and the
+// return refuses it.
+mod a {
+    pub mod S { pub fn make() -> bool { return true; } }
+    pub mod b { pub fn go() -> int { return S::make(); } }
+}
+struct S { v: int }
+impl S { pub fn make() -> int { return 9; } }
+fn main() { println(a::b::go()); }

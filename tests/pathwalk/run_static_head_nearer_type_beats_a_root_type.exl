@@ -1,0 +1,6 @@
+// A nearer type's method shadows the root type's: `S::make()` inside
+// `mod a::b` is 2.
+struct S { v: int }
+impl S { pub fn make() -> int { return 9; } }
+mod a { pub struct S { v: int } impl S { pub fn make() -> int { return 2; } } pub mod b { pub fn go() -> int { return S::make(); } } }
+fn main() { println(a::b::go()); }

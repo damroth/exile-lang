@@ -1,0 +1,3 @@
+// `d::K` inside `mod a::b::c` is `a::d::K`, two levels up.
+mod a { pub mod d { pub const K: int = 11; } pub mod b { pub mod c { pub fn go() -> int { return d::K; } } } }
+fn main() { println(a::b::c::go()); }

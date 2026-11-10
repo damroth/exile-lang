@@ -1,0 +1,13 @@
+// As a statement a void call through a field runs, through a pointer too, in
+// an `if`'s last expression and a `match` arm's block (3, 4, 5, 6).
+fn f(x: int) { println(x); }
+struct S { cb: fn(int) }
+fn main() {
+    let s = S { cb: f };
+    s.cb(3);
+    let p = &s;
+    p.cb(4);
+    if true { s.cb(5) }
+    let n = 1;
+    match n { 1 => { s.cb(6); } | _ => { } }
+}

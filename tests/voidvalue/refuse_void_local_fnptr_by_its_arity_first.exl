@@ -1,0 +1,4 @@
+// The arity is checked before the void result: a void call with one argument
+// too many is refused for its arity.
+fn f(x: int) { }
+fn main() { let h: fn(int) = f; let v = h(3, 4); println(1); }

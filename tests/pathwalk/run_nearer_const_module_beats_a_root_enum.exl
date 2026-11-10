@@ -1,0 +1,5 @@
+// `Color::Red` inside `mod a` is the constant `a::Color::Red`, asked before the
+// root enum `Color`.
+enum Color { Red | Green }
+mod a { pub mod Color { pub const Red: int = 5; } pub fn go() -> int { return Color::Red; } }
+fn main() { let c = Color::Green; let n = match c { Color::Red => 1 | Color::Green => 2 }; println(a::go() + n); }

@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_fnptr_field_in_a_let.exl:5:43: error: 'S.cb' returns void, cannot use as a value

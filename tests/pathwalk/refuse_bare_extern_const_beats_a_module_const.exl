@@ -1,0 +1,5 @@
+// An extern const is asked before any constant: `K` inside `mod a` is the
+// extern bool, not `a::K`, and the return refuses it.
+mod raw { extern const K: bool; }
+mod a { pub const K: int = 7; pub fn go() -> int { return K; } }
+fn main() { println(a::go()); }

@@ -1,0 +1,5 @@
+// The same order in an operand: `K + 1` inside `mod a` is the root's constant
+// plus one (4).
+const K: int = 3;
+mod a { pub fn K() -> int { return 5; } pub fn go() -> int { return K + 1; } }
+fn main() { println(a::go()); }

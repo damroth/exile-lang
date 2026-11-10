@@ -1,0 +1,5 @@
+// An extern that holds no fn pointer does not answer a call: `f()` inside
+// `mod a` is the fn `a::f` (2).
+mod raw { extern var f: int; }
+mod a { pub fn f() -> int { return 2; } pub fn go() -> int { return f(); } }
+fn main() { println(a::go()); }

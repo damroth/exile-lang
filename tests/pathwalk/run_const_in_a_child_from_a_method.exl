@@ -1,0 +1,3 @@
+// A method of a type in `mod a` walks from `a`.
+mod a { pub mod b { pub const K: int = 3; } pub struct S { v: int } impl S { pub fn get(*const self) -> int { return self.v + b::K; } } pub fn mk() -> S { return S { v: 1 }; } }
+fn main() { let s = a::mk(); println(s.get()); }

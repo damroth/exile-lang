@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_extern_fnptr_by_its_arity_first.exl:3:21: error: function pointer 'hook' expects 1 argument(s), got 2

@@ -1,0 +1,6 @@
+// And before an extern var of the name, declared first: `K` is `x::K` (6), not
+// the extern's `bool`.
+mod raw { extern var K: bool; }
+mod x { pub const K: int = 6; }
+pub use x::K;
+fn main() { let v: int = K; println(v); }

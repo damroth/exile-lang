@@ -1,0 +1,5 @@
+// The same order in an unannotated `let`: `x` takes the root's constant (3),
+// not the fn `a::K`.
+const K: int = 3;
+mod a { pub fn K() -> int { return 5; } pub fn go() -> int { let x = K; return x; } }
+fn main() { println(a::go()); }

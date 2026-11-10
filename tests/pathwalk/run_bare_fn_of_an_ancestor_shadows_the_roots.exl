@@ -1,0 +1,4 @@
+// A bare call inside `mod a::b` is `a::f` (32), not the root's `f` (1).
+fn f() -> int { return 1; }
+mod a { pub fn f() -> int { return 32; } pub mod b { pub fn go() -> int { return f(); } } }
+fn main() { println(a::b::go()); println(f()); }

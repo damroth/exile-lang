@@ -1,0 +1,7 @@
+// The walk ends at the nearer fn before the root type's private method is
+// asked: `S::make()` inside `mod a::b` is `a::S::make` (1); the method serves
+// its own type (18).
+struct S { v: int }
+impl S { fn make() -> int { return 9; } pub fn twice() -> int { return S::make() * 2; } }
+mod a { pub mod S { pub fn make() -> int { return 1; } } pub mod b { pub fn go() -> int { return S::make(); } } }
+fn main() { println(a::b::go()); println(S::twice()); }

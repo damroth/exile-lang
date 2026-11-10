@@ -1,0 +1,6 @@
+// The same against a generic type: `W::make(5)` inside `mod a::b` is the fn
+// `a::W::make` (1), not the method of the root's `W<T>` (9).
+struct W<T> { v: T }
+impl<T> W<T> { pub fn make(x: T) -> int { return 9; } }
+mod a { pub mod W { pub fn make(x: int) -> int { return 1; } } pub mod b { pub fn go() -> int { return W::make(5); } } }
+fn main() { println(a::b::go()); }

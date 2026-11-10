@@ -1,0 +1,4 @@
+// `x::K` inside `mod a`, where only the root has an `x`: the root level answers.
+mod x { pub const K: int = 6; }
+mod a { pub fn go() -> int { return x::K; } }
+fn main() { println(a::go()); }

@@ -1,0 +1,4 @@
+// No return value.
+mod raw { extern var hook: fn(int); }
+fn go() -> int { return hook(3); }
+fn main() { println(go()); }

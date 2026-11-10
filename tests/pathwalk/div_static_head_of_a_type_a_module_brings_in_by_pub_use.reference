@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/div_static_head_of_a_type_a_module_brings_in_by_pub_use.exl:4:51: error: unknown function 'S::make'
