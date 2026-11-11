@@ -1,0 +1,5 @@
+// An enum payload sized by a derived constant.
+const B: int = 1;
+const N: int = B + 1;
+enum E { A([int; N]) | B }
+fn main() { let e = E::A([3, 4]); match e { E::A(a) => println(a[1]) | E::B => println(0) } }

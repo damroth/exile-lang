@@ -1,0 +1,4 @@
+// An extern const's C declaration takes its module's `N` (2), not the root's (3).
+const N: int = 3;
+mod raw { const N: int = 2; extern const TBL: [c_int; N]; }
+fn main() { println(1); }

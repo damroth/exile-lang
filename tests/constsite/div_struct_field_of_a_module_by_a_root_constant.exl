@@ -1,0 +1,4 @@
+// A module's struct field reads the root's constant through the walk.
+const N: int = 2;
+mod m { pub struct S { a: [int; N] } }
+fn main() { let s = m::S { a: [3, 4] }; println(s.a[1]); }

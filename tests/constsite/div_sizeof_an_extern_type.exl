@@ -1,0 +1,4 @@
+// `size_of` of an `extern type`.
+mod raw { extern type ULONG; }
+const B: c_uint = size_of(ULONG);
+fn main() { println(1); }

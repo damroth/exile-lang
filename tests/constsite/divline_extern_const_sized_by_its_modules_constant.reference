@@ -1,0 +1,2 @@
+refuses
+tests/constsite/divline_extern_const_sized_by_its_modules_constant.exl:2:55: error: array size must be an integer literal or `const`, got 'N'

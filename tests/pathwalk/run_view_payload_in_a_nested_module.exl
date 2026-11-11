@@ -1,0 +1,10 @@
+// A view in `a::b` names the `P` beside it, which the root does not have (3).
+mod a { pub mod b {
+    pub struct P { v: int }
+    pub view V(n: int) -> One(P) | Nothing {
+        if n > 0 { return V::One(P { v: n }); }
+        return V::Nothing;
+    }
+    pub fn f() -> int { return match 3 { V::One(p) => p.v | V::Nothing => 0 }; }
+} }
+fn main() { println(a::b::f()); }

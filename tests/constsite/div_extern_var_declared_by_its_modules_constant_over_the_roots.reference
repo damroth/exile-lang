@@ -1,0 +1,2 @@
+refuses
+tests/constsite/div_extern_var_declared_by_its_modules_constant_over_the_roots.exl:3:53: error: array size must be an integer literal or `const`, got 'N'

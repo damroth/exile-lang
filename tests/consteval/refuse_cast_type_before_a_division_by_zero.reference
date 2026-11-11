@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_cast_type_before_a_division_by_zero.exl:3:24: error: unknown type 'Nope'

@@ -1,0 +1,2 @@
+refuses
+tests/constsite/div_sizeof_an_extern_type.exl:3:19: error: unknown type 'ULONG'

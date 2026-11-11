@@ -1,0 +1,1 @@
+tests/constsite/divline_extern_var_sized_by_an_absolute_path.exl:4:17: error: variable 'a' declared as [c_int; 5] but initializer has type [c_int; 2]

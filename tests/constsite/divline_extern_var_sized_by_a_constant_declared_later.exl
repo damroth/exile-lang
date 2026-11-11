@@ -1,0 +1,4 @@
+// An extern var's array sized by a constant declared after it (2).
+mod raw { extern var buf: [c_int; N]; }
+const N: int = 2;
+fn main() { let a: [c_int; 5] = raw::buf; println(1); }

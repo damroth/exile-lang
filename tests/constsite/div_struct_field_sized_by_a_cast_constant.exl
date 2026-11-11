@@ -1,0 +1,4 @@
+// A struct field sized by a cast constant (`258 as u8` is 2).
+const N: u8 = 258 as u8;
+struct S { a: [int; N] }
+fn main() { let s = S { a: [3, 4] }; println(s.a[1]); }

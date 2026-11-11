@@ -1,0 +1,4 @@
+// A constant typed by an `extern type`, read in a body (5).
+mod raw { extern type ULONG; }
+const K: ULONG = 5;
+fn main() { let v: int = K as int; println(v); }

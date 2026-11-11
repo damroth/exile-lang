@@ -1,0 +1,4 @@
+// A bool constant is no size: the port says so as for a local's type.
+const N: bool = true;
+struct S { a: [int; N] }
+fn main() { println(1); }

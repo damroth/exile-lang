@@ -1,0 +1,2 @@
+refuses
+tests/constsite/divline_extern_type_constant_past_i32.exl:4:7: error: unknown type 'ULONG'

@@ -1,0 +1,4 @@
+// A struct variant's field sized by a constant.
+const N: int = 2;
+enum E { A { a: [int; N] } | B }
+fn main() { let e = E::A { a: [3, 4] }; match e { E::A { a } => println(a[1]) | E::B => println(0) } }

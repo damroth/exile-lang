@@ -1,0 +1,4 @@
+// A field pointing to an array sized by a constant.
+const N: int = 2;
+struct S { p: *[int; N] }
+fn main() { let a: [int; N] = [3, 4]; let s = S { p: &a }; println((*s.p)[1]); }

@@ -1,0 +1,4 @@
+// An extern var reads its module's `N` (2), not the root's (3).
+const N: int = 3;
+mod raw { const N: int = 2; extern var buf: [c_int; N]; }
+fn main() { let a: [c_int; 5] = raw::buf; println(1); }

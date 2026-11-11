@@ -1,0 +1,2 @@
+refuses
+tests/constsite/div_extern_const_declared_by_a_root_constant.exl:4:37: error: array size must be an integer literal or `const`, got 'N'

@@ -1,0 +1,5 @@
+// A struct field sized by a derived constant (`B + 1`).
+const B: int = 1;
+const N: int = B + 1;
+struct S { a: [int; N] }
+fn main() { let s = S { a: [3, 4] }; println(s.a[1]); }

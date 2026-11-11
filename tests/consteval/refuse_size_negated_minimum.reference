@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_size_negated_minimum.exl:2:17: error: array size must be positive, got -4611686018427387904

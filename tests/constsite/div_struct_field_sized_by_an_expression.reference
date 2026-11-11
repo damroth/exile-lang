@@ -1,0 +1,2 @@
+refuses
+tests/constsite/div_struct_field_sized_by_an_expression.exl:3:21: error: array size must be an integer literal or `const`, got 'N'

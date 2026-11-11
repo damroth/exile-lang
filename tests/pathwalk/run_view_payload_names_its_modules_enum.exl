@@ -1,0 +1,11 @@
+// A view's payload names its module's enum `E`, beside a root `E` (3).
+enum E { A | B }
+mod m {
+    pub enum E { X(int) | Y }
+    pub view V(n: int) -> One(E) | Nothing {
+        if n > 0 { return V::One(E::X(n)); }
+        return V::Nothing;
+    }
+    pub fn f() -> int { return match 3 { V::One(e) => match e { E::X(k) => k | E::Y => 0 } | V::Nothing => 0 }; }
+}
+fn main() { println(m::f()); }

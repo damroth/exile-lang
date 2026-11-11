@@ -1,0 +1,1 @@
+tests/constsite/divline_struct_field_size_mismatch.exl:4:21: error: field 'a' of struct 'S': expected [i32; 3], got [i32; 2]

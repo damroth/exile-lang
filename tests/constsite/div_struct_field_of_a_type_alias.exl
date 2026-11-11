@@ -1,0 +1,5 @@
+// A struct field of a type alias sized by a constant.
+const N: int = 2;
+type B = [int; N];
+struct S { b: B }
+fn main() { let s = S { b: [3, 4] }; println(s.b[1]); }

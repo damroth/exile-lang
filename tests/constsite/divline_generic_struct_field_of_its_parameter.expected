@@ -1,0 +1,1 @@
+tests/constsite/divline_generic_struct_field_of_its_parameter.exl:5:21: error: could not infer type parameter 'T' from arguments (add a type annotation on the surrounding let / return)

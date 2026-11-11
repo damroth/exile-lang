@@ -1,0 +1,3 @@
+// `[int; n::N]` in `mod m` is `m::n::N`.
+mod m { pub mod n { pub const N: int = 2; } pub struct S { a: [int; n::N] } }
+fn main() { let s = m::S { a: [3, 4] }; println(s.a[1]); }

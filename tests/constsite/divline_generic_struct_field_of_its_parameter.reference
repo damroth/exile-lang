@@ -1,0 +1,2 @@
+refuses
+tests/constsite/divline_generic_struct_field_of_its_parameter.exl:3:56: error: array size must be an integer literal or `const`, got 'N'

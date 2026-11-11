@@ -1,0 +1,4 @@
+// A negative constant of an `extern type`, within the i32 bound.
+mod raw { extern type ULONG; }
+const K: ULONG = -5;
+fn main() { println(1); }

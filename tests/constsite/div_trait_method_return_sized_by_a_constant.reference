@@ -1,0 +1,2 @@
+refuses
+tests/constsite/div_trait_method_return_sized_by_a_constant.exl:3:38: error: array size must be an integer literal or `const`, got 'N'

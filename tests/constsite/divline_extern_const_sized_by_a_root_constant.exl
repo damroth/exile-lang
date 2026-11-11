@@ -1,0 +1,4 @@
+// An extern const's array sized by a root constant (2).
+const N: int = 2;
+mod raw { extern const TBL: [c_int; N]; }
+fn main() { let a: [c_int; 5] = raw::TBL; println(1); }

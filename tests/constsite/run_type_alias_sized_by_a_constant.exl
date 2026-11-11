@@ -1,0 +1,4 @@
+// A root type alias sized by a constant: both read it.
+const N: int = 2;
+type B = [int; N];
+fn main() { let b: B = [3, 4]; println(b[1]); }

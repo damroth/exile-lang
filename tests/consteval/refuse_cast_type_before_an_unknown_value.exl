@@ -1,0 +1,4 @@
+// A cast's type is resolved before its value: the type is refused, not the
+// unknown constant.
+const A: int = Nope2 as Nope;
+fn main() { println(A); }

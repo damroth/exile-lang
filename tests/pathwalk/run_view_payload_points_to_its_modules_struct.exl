@@ -1,0 +1,11 @@
+// A view's payload is a pointer to its module's `P`, beside a root `P` (5).
+struct P { w: int, z: int }
+mod m {
+    pub struct P { v: int }
+    pub view V(p: *const P) -> One(*const P) | Nothing {
+        if p.v > 0 { return V::One(p); }
+        return V::Nothing;
+    }
+    pub fn f() -> int { let q = P { v: 5 }; return match &q { V::One(r) => r.v | V::Nothing => 0 }; }
+}
+fn main() { println(m::f()); }

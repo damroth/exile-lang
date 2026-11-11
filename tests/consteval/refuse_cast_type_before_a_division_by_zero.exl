@@ -1,0 +1,4 @@
+// A cast's type is resolved before its value: the type is refused, not the
+// division by zero.
+const A: int = (1 / 0) as Nope;
+fn main() { println(A); }

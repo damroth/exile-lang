@@ -1,3 +1,4 @@
-// A cast's type is resolved before its value is folded.
-const A: int = (true as Nope) + 1;
+// A cast's type is resolved before its value is folded: the type is refused,
+// not the `-` on a bool.
+const A: int = (-true) as Nope;
 fn main() { println(A); }

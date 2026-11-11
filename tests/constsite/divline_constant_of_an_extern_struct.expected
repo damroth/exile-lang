@@ -1,0 +1,1 @@
+tests/constsite/divline_constant_of_an_extern_struct.exl:3:7: error: constant 'K' = 1 does not fit in X

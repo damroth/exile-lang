@@ -1,0 +1,4 @@
+// An extern fn's parameter sized by a constant: both read it.
+const N: int = 4;
+mod raw { extern fn fill(p: *[c_int; N]); }
+fn main() { println(1); }

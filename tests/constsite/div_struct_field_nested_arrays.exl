@@ -1,0 +1,5 @@
+// Both sizes of a nested array field name constants.
+const N: int = 2;
+const M: int = 3;
+struct S { a: [[int; M]; N] }
+fn main() { let s = S { a: [[1, 2, 3], [4, 5, 6]] }; println(s.a[1][2]); }

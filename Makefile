@@ -1218,7 +1218,7 @@ selfhost-verify: bootstrap-fixpoint selfhost-port-tokens selfhost-port-errors \
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -3145,22 +3145,23 @@ selfhost-voidvalue: $(EXILC_BIN)
 .PHONY: selfhost-consteval
 CONSTEVAL_FIXTURES := refuse_bool_equals_integer refuse_bool_qualified_in_an_int \
                       refuse_c_short_too_big refuse_c_uchar_too_big refuse_call_is_no_constant \
-                      refuse_cast_type_before_its_value refuse_cycle_in_a_module \
-                      refuse_cycle_in_a_module_beside_a_root_name refuse_cycle_qualified \
-                      refuse_cycle_through_paths refuse_division_by_zero \
+                      refuse_cast_type_before_a_division_by_zero \
+                      refuse_cast_type_before_an_unknown_value refuse_cast_type_before_its_value \
+                      refuse_cycle_in_a_module refuse_cycle_in_a_module_beside_a_root_name \
+                      refuse_cycle_qualified refuse_cycle_through_paths refuse_division_by_zero \
                       refuse_enum_variant_is_no_constant refuse_fit_of_a_cast_sum \
                       refuse_fit_of_a_module_constant refuse_fit_of_the_modules_constant \
                       refuse_fit_qualified refuse_fit_through_a_path refuse_integer_equals_bool \
                       refuse_integer_in_a_bool refuse_left_operand_first refuse_length_of_an_array \
-                      refuse_modulo_by_zero refuse_negative_c_ulong \
-                      refuse_negative_cast_to_c_ulong_does_not_fit refuse_order_of_two_bools \
-                      refuse_repeat_count_negative_constant refuse_repeat_count_of_a_bool \
-                      refuse_repeat_count_unknown_name refuse_shift_past_63_bits \
-                      refuse_size_bool_through_a_path refuse_size_cast \
+                      refuse_modulo_by_zero refuse_negated_minimum_names_its_value \
+                      refuse_negative_c_ulong refuse_negative_cast_to_c_ulong_does_not_fit \
+                      refuse_order_of_two_bools refuse_repeat_count_negative_constant \
+                      refuse_repeat_count_of_a_bool refuse_repeat_count_unknown_name \
+                      refuse_shift_past_63_bits refuse_size_bool_through_a_path refuse_size_cast \
                       refuse_size_division_by_zero refuse_size_enum_variant \
                       refuse_size_in_a_constants_type refuse_size_left_operand_first \
                       refuse_size_logic refuse_size_modulo_by_a_zero_constant \
-                      refuse_size_negative_constant refuse_size_sizeof \
+                      refuse_size_negated_minimum refuse_size_negative_constant refuse_size_sizeof \
                       refuse_size_sizeof_constant_through_a_path refuse_size_unknown_path \
                       refuse_sizeof_array_sized_by_a_constant refuse_sizeof_plus_a_bool \
                       refuse_string_is_no_constant refuse_types_before_values \
@@ -3256,6 +3257,167 @@ selfhost-consteval: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-consteval: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-consteval: clean ($$nr run_ fixtures whose C is the reference's byte for byte, built and run to their output, a constant's value, a size or a repeat count folded as the reference folds it; $$nf refuse_ fixtures refused in the reference's own line, in its order)"
+
+# ===== registers #270 and #283 - a constant where the reference has none yet =====
+#
+# The reference resolves a struct's fields, an enum's and a view's payloads, an
+# extern var's and an extern const's type, an extern struct's fields and a
+# trait's signatures before its constants fold, so a constant named in an array
+# size there is unknown to it; and it resolves a constant's own types without
+# its extern tables, so an `extern type` or an `extern struct` is unknown in a
+# constant.  The port reads both as it reads them anywhere else - the user's
+# decisions (register #270, #283): a size by the one evaluator, as a local array
+# type in the same module reads it - an extern's in its `mod raw`, though its
+# type names are read from the root - and a constant of an `extern type` bounded
+# as an i32 literal there is.  Pinned in both halves:
+#   .reference  the reference's verdict: `runs` and its output, or `refuses` and
+#               its first error line
+#   div_*       the reference refuses; the port's C builds clean C89 at -O2 and
+#               its run prints .expected, which the size it read decides; with a
+#               .cdecl, an extern declared and not used, the port's C holds that
+#               one line, the declaration sized as it read the size
+#   divline_*   both refuse, each in its own line: the port's in .expected - what
+#               its reading refuses where the reference knows no constant, or,
+#               for an extern no program here can link, the type the port gave
+#               it, the size it read written in the line
+#   run_*       both run, the port's C the reference's byte for byte - where the
+#               reference does read the constant
+.PHONY: selfhost-constsite
+CONSTSITE_FIXTURES := div_cast_to_an_extern_type div_constant_of_an_extern_type \
+                      div_constant_of_an_extern_type_used div_enum_payload_of_a_module \
+                      div_enum_payload_sized_by_a_cast_constant \
+                      div_enum_payload_sized_by_a_constant_declared_later \
+                      div_enum_payload_sized_by_a_derived_constant \
+                      div_enum_payload_sized_by_a_root_constant \
+                      div_enum_payload_sized_by_an_absolute_path \
+                      div_enum_payload_sized_by_an_expression div_enum_struct_variant_field \
+                      div_extern_const_declared_by_a_root_constant \
+                      div_extern_const_declared_by_its_modules_constant \
+                      div_extern_const_declared_by_its_modules_constant_over_the_roots \
+                      div_extern_var_declared_by_a_root_constant \
+                      div_extern_var_declared_by_its_modules_constant \
+                      div_extern_var_declared_by_its_modules_constant_over_the_roots \
+                      div_generic_enum_payload div_generic_struct_field_beside_its_parameter \
+                      div_negative_constant_of_an_extern_type div_sizeof_an_extern_struct \
+                      div_sizeof_an_extern_type div_struct_field_by_a_use_alias \
+                      div_struct_field_nested_arrays div_struct_field_never_built \
+                      div_struct_field_of_a_module_by_a_relative_path \
+                      div_struct_field_of_a_module_by_a_root_constant \
+                      div_struct_field_of_a_module_nearer_than_the_roots \
+                      div_struct_field_of_a_module_sized_by_its_constant \
+                      div_struct_field_of_a_type_alias div_struct_field_pointer_to_an_array \
+                      div_struct_field_sized_by_a_cast_constant \
+                      div_struct_field_sized_by_a_constant_declared_later \
+                      div_struct_field_sized_by_a_derived_constant \
+                      div_struct_field_sized_by_a_root_constant \
+                      div_struct_field_sized_by_an_absolute_path \
+                      div_struct_field_sized_by_an_expression div_struct_field_tuple_element \
+                      div_trait_method_return_sized_by_a_constant \
+                      div_trait_signature_sized_by_a_constant \
+                      div_view_payload_its_modules_constant_over_the_roots \
+                      div_view_payload_sized_by_a_root_constant \
+                      div_view_payload_sized_by_its_modules_constant \
+                      divline_constant_of_an_extern_struct \
+                      divline_extern_const_its_modules_constant_over_the_roots \
+                      divline_extern_const_sized_by_a_root_constant \
+                      divline_extern_const_sized_by_its_modules_constant \
+                      divline_extern_struct_field_its_modules_constant_over_the_roots \
+                      divline_extern_struct_field_sized_by_a_root_constant \
+                      divline_extern_struct_field_sized_by_its_modules_constant \
+                      divline_extern_type_constant_past_i32 divline_extern_var_in_a_nested_module \
+                      divline_extern_var_its_modules_constant_over_the_roots \
+                      divline_extern_var_sized_by_a_cast_constant \
+                      divline_extern_var_sized_by_a_constant_declared_later \
+                      divline_extern_var_sized_by_a_derived_constant \
+                      divline_extern_var_sized_by_a_root_constant \
+                      divline_extern_var_sized_by_an_absolute_path \
+                      divline_extern_var_sized_by_an_expression \
+                      divline_extern_var_sized_by_its_modules_constant \
+                      divline_generic_struct_field_of_its_parameter \
+                      divline_struct_field_size_mismatch \
+                      divline_struct_field_sized_by_a_bool_constant \
+                      divline_struct_field_sized_by_a_sizeof_constant \
+                      divline_struct_field_sized_zero run_extern_fn_parameter_sized_by_a_constant \
+                      run_extern_fn_return_sized_by_a_constant \
+                      run_method_signature_sized_by_a_constant run_type_alias_sized_by_a_constant
+selfhost-constsite: $(EXILC_BIN)
+	@nd=0; nl=0; nr=0; fail=0; \
+	for b in $(CONSTSITE_FIXTURES); do \
+	  test -f tests/constsite/$$b.exl || { echo "selfhost-constsite: MISSING tests/constsite/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/constsite/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(CONSTSITE_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-constsite: $$b is not in CONSTSITE_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for c in tests/constsite/*.cdecl; do \
+	  test -f "$$c" || continue; b=`basename $$c .cdecl`; \
+	  case "$$b" in div_*) ;; *) echo "selfhost-constsite: $$c - a .cdecl beside a row that writes no C"; exit 1;; esac; \
+	  test -f tests/constsite/$$b.exl || { echo "selfhost-constsite: $$c has no row - nothing would read it"; exit 1; }; \
+	  test -s $$c && test `wc -l < $$c` -eq 1 || { echo "selfhost-constsite: $$c must hold one line - an empty one matches any C"; exit 1; }; \
+	done; \
+	ncd=0; \
+	for b in $(CONSTSITE_FIXTURES); do \
+	  f=tests/constsite/$$b.exl; exp=tests/constsite/$$b.expected; ref=tests/constsite/$$b.reference; \
+	  test -s $$exp || { echo "selfhost-constsite: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-constsite: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  rm -f $(C_OUT)/cs_o.c $(C_OUT)/cs_o.err $(C_OUT)/cs_o.ref $(HOST_OUT)/cs_o \
+	        $(C_OUT)/cs_p.c $(C_OUT)/cs_p.err $(C_OUT)/cs_run.txt $(HOST_OUT)/cs_p; \
+	  $(EXILE) --target c --c-out $(C_OUT)/cs_o.c $$f >/dev/null 2>$(C_OUT)/cs_o.err; \
+	  if [ -s $(C_OUT)/cs_o.c ]; then \
+	    cc -ansi -pedantic -w -I src -o $(HOST_OUT)/cs_o $(C_OUT)/cs_o.c $(SYS_HOST) \
+	      || { echo "selfhost-constsite: $$b - the reference's C does not build"; fail=1; continue; }; \
+	    { echo runs; $(HOST_OUT)/cs_o 2>&1; } > $(C_OUT)/cs_o.ref; \
+	  else \
+	    { echo refuses; grep -m1 'error:' $(C_OUT)/cs_o.err; } > $(C_OUT)/cs_o.ref; \
+	  fi; \
+	  test `wc -l < $(C_OUT)/cs_o.ref` -ge 2 || { echo "selfhost-constsite: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
+	  if ! cmp -s $(C_OUT)/cs_o.ref $$ref; then \
+	    echo "selfhost-constsite: $$b - the reference's half moved; re-measure #270"; diff $$ref $(C_OUT)/cs_o.ref | head -4; fail=1; continue; fi; \
+	  case "$$b" in \
+	    div_*) \
+	      nd=$$((nd+1)); \
+	      test "`head -1 $$ref`" = refuses || { echo "selfhost-constsite: $$b - a div_ row the reference does not refuse"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/cs_p.c $$f >/dev/null 2>$(C_OUT)/cs_p.err \
+	        || { echo "selfhost-constsite: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/cs_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/cs_p.c || { echo "selfhost-constsite: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/cs_p $(C_OUT)/cs_p.c $(SYS_HOST) \
+	        || { echo "selfhost-constsite: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/cs_p > $(C_OUT)/cs_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/cs_run.txt $$exp || { echo "selfhost-constsite: $$b - OUTPUT"; diff $$exp $(C_OUT)/cs_run.txt | head -4; fail=1; continue; }; \
+	      if [ -f tests/constsite/$$b.cdecl ]; then \
+	        ncd=$$((ncd+1)); \
+	        grep -qxF -f tests/constsite/$$b.cdecl $(C_OUT)/cs_p.c \
+	          || { echo "selfhost-constsite: $$b - the port's C does not declare `cat tests/constsite/$$b.cdecl`"; grep '^extern' $(C_OUT)/cs_p.c | head -3; fail=1; continue; }; \
+	      fi; \
+	      ;; \
+	    divline_*) \
+	      nl=$$((nl+1)); \
+	      test "`head -1 $$ref`" = refuses || { echo "selfhost-constsite: $$b - a divline_ row the reference does not refuse"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/cs_p.c $$f >/dev/null 2>$(C_OUT)/cs_p.err; \
+	      test ! -f $(C_OUT)/cs_p.c || { echo "selfhost-constsite: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/cs_p.err`; want=`cat $$exp`; rline=`sed -n 2p $$ref`; \
+	      if [ "$$want" = "$$rline" ]; then echo "selfhost-constsite: $$b - .expected is the reference's line: no divergence, a refuse_ row elsewhere"; fail=1; continue; fi; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-constsite: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    run_*) \
+	      nr=$$((nr+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/cs_p.c $$f >/dev/null 2>$(C_OUT)/cs_p.err \
+	        || { echo "selfhost-constsite: $$b - the port REFUSED it or crashed: `grep -m1 'error:' $(C_OUT)/cs_p.err`"; fail=1; continue; }; \
+	      cmp -s $(C_OUT)/cs_p.c $(C_OUT)/cs_o.c || { echo "selfhost-constsite: $$b - the port's C is not the reference's"; diff $(C_OUT)/cs_o.c $(C_OUT)/cs_p.c | head -6; fail=1; continue; }; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/cs_p $(C_OUT)/cs_p.c $(SYS_HOST) \
+	        || { echo "selfhost-constsite: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/cs_p > $(C_OUT)/cs_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/cs_run.txt $$exp || { echo "selfhost-constsite: $$b - OUTPUT"; diff $$exp $(C_OUT)/cs_run.txt | head -4; fail=1; }; \
+	      ;; \
+	    *) echo "selfhost-constsite: $$b has no class prefix (div_, divline_ or run_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/cs_o.c $(C_OUT)/cs_o.err $(C_OUT)/cs_o.ref $(HOST_OUT)/cs_o \
+	      $(C_OUT)/cs_p.c $(C_OUT)/cs_p.err $(C_OUT)/cs_run.txt $(HOST_OUT)/cs_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nd -lt 1 ] || [ $$nl -lt 1 ] || [ $$nr -lt 1 ] || [ $$ncd -lt 1 ]; then echo "selfhost-constsite: $$nd div_ ($$ncd with a .cdecl), $$nl divline_ and $$nr run_ fixtures - each needs one"; exit 1; fi; \
+	echo "selfhost-constsite: clean ($$nd div_ fixtures the reference refuses and the port runs to its output, $$ncd of them declaring an extern its .cdecl pins - a constant in a struct field's, an enum or a view payload's or a trait signature's size, an extern type in a constant; $$nl divline_ fixtures both refuse, the port in its own reading's line - an extern var's, an extern const's and an extern struct field's size read in the extern's module; $$nr run_ fixtures where both read the constant, the port's C the reference's)"
 
 # ===== register #252 - a field write is checked as the reference checks it =====
 #
@@ -3696,6 +3858,9 @@ selfhost-runeelem: $(EXILC_BIN)
 #             its name before a fn or an extern var of the name, and sizing an
 #             array or counting a repeat (register #274's reading;
 #             `use wild::consts::*` reads tests/pathwalk/wild)
+# A view's payload is resolved in the view's module, as an enum's payload is
+# (register #286): its `run_` rows name a type the module declares beside a
+# root type of the name, or that only the module declares.
 .PHONY: selfhost-pathwalk
 PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum refuse_extern_var_named_like_a_variant \
                      refuse_missing_module_does_not_reach_a_root_const \
@@ -3748,7 +3913,10 @@ PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum refuse_extern_
                      run_static_head_root_type_from_a_module run_static_head_nearer_type_beats_a_root_type \
                      run_static_head_type_of_the_module_beats_a_root_module_fn refuse_private_fn_of_a_parents_child \
                      refuse_private_generic_fn_of_a_parents_child \
-                     refuse_private_fn_of_a_parents_child_beside_a_pub_root_one
+                     refuse_private_fn_of_a_parents_child_beside_a_pub_root_one \
+                     run_view_payload_in_a_nested_module run_view_payload_names_its_modules_enum \
+                     run_view_payload_names_its_modules_struct \
+                     run_view_payload_points_to_its_modules_struct
 selfhost-pathwalk: $(EXILC_BIN)
 	@nr=0; nf=0; nd=0; fail=0; \
 	for b in $(PATHWALK_FIXTURES); do \

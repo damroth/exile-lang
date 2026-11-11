@@ -1,0 +1,2 @@
+refuses
+tests/constsite/divline_struct_field_size_mismatch.exl:3:21: error: array size must be an integer literal or `const`, got 'N'

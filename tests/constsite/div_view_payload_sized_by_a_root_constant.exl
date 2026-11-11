@@ -1,0 +1,7 @@
+// A view's payload sized by a root constant (4).
+const N: int = 2;
+view V(n: int) -> Pair([int; N]) | Nothing {
+    if n > 0 { return V::Pair([n, n + 1]); }
+    return V::Nothing;
+}
+fn main() { match 3 { V::Pair(a) => println(a[1]) | V::Nothing => println(0) } }

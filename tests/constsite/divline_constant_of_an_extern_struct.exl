@@ -1,0 +1,4 @@
+// An extern struct is no integer: a constant of it does not fit.
+mod raw { extern struct X { a: c_int } }
+const K: X = 1;
+fn main() { println(1); }

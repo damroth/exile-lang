@@ -1,0 +1,4 @@
+// A field sized 3 by its constant does not take a literal of 2.
+const N: int = 3;
+struct S { a: [int; N] }
+fn main() { let s = S { a: [3, 4] }; println(s.a[1]); }

@@ -1,0 +1,4 @@
+// A generic enum's payload sized by a constant.
+const N: int = 2;
+enum G<T> { A([T; N]) | B }
+fn main() { let g: G<int> = G::A([3, 4]); match g { G::A(a) => println(a[1]) | G::B => println(0) } }

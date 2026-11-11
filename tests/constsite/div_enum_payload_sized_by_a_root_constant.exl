@@ -1,0 +1,4 @@
+// An enum payload sized by a root constant.
+const N: int = 2;
+enum E { A([int; N]) | B }
+fn main() { let e = E::A([3, 4]); match e { E::A(a) => println(a[1]) | E::B => println(0) } }

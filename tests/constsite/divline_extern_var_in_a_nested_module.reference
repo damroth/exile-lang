@@ -1,0 +1,2 @@
+refuses
+tests/constsite/divline_extern_var_in_a_nested_module.exl:2:66: error: array size must be an integer literal or `const`, got 'N'

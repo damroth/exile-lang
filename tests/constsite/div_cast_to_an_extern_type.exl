@@ -1,0 +1,4 @@
+// A constant cast to an `extern type` keeps its value (5).
+mod raw { extern type ULONG; }
+const K: int = (5 as ULONG) as int;
+fn main() { println(K); }

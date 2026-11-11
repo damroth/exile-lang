@@ -1,0 +1,1 @@
+tests/constsite/divline_extern_struct_field_its_modules_constant_over_the_roots.exl:4:17: error: variable 'a' declared as [c_int; 5] but initializer has type [c_int; 2]

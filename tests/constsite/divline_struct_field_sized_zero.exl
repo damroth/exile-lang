@@ -1,0 +1,4 @@
+// A field sized by a zero constant is refused for its size.
+const N: int = 0;
+struct S { a: [int; N] }
+fn main() { println(1); }

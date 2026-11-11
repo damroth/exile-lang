@@ -1,0 +1,2 @@
+refuses
+tests/constsite/div_struct_field_of_a_module_by_a_root_constant.exl:3:33: error: array size must be an integer literal or `const`, got 'N'

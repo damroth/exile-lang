@@ -1,0 +1,4 @@
+// An extern struct's field sized by a root constant (2).
+const N: int = 2;
+mod raw { extern struct X { a: [c_int; N] } extern var x: X; }
+fn main() { let a: [c_int; 5] = raw::x.a; println(1); }

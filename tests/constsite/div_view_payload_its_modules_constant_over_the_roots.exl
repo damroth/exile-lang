@@ -1,0 +1,11 @@
+// A view's payload reads its module's `N` (2), not the root's (3).
+const N: int = 3;
+mod m {
+    const N: int = 2;
+    pub view V(n: int) -> Pair([int; N]) | Nothing {
+        if n > 0 { return V::Pair([n, n + 1]); }
+        return V::Nothing;
+    }
+    pub fn f() -> int { return match 3 { V::Pair(a) => a[1] | V::Nothing => 0 }; }
+}
+fn main() { println(m::f()); }

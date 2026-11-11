@@ -1,0 +1,2 @@
+refuses
+tests/constsite/div_sizeof_an_extern_struct.exl:4:19: error: unknown type 'X'

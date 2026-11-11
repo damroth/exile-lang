@@ -1,0 +1,4 @@
+// A struct field sized by an absolute path (`x::N`).
+mod x { pub const N: int = 2; }
+struct S { a: [int; x::N] }
+fn main() { let s = S { a: [3, 4] }; println(s.a[1]); }

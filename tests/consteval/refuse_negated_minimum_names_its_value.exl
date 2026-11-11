@@ -1,0 +1,4 @@
+// `-(1 << 62)` wraps as the reference's 63-bit integers do: the negated
+// minimum is itself, and its value is named in the refusal.
+const N: int = -(1 << 62);
+fn main() { println(N); }

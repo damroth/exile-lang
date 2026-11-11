@@ -1,0 +1,4 @@
+// A tuple field's array element sized by a constant.
+const N: int = 2;
+struct S { t: (int, [int; N]) }
+fn main() { let s = S { t: (1, [7, 8]) }; let (x, y) = s.t; println(x + y[1]); }

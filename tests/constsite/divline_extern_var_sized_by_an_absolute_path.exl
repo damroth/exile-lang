@@ -1,0 +1,4 @@
+// An extern var's array sized by an absolute path (2).
+mod x { pub const N: int = 2; }
+mod raw { extern var buf: [c_int; x::N]; }
+fn main() { let a: [c_int; 5] = raw::buf; println(1); }

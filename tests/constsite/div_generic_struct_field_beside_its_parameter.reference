@@ -1,0 +1,2 @@
+refuses
+tests/constsite/div_generic_struct_field_beside_its_parameter.exl:3:24: error: array size must be an integer literal or `const`, got 'N'

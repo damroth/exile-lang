@@ -1,0 +1,4 @@
+// A struct field sized by a constant declared after it.
+struct S { a: [int; N] }
+const N: int = 2;
+fn main() { let s = S { a: [3, 4] }; println(s.a[1]); }

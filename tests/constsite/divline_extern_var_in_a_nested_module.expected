@@ -1,0 +1,1 @@
+tests/constsite/divline_extern_var_in_a_nested_module.exl:3:17: error: variable 'a' declared as [c_int; 5] but initializer has type [c_int; 2]

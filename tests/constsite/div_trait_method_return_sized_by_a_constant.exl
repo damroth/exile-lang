@@ -1,0 +1,6 @@
+// A trait method's return sized by a constant, in the trait and in the impl (4).
+const N: int = 2;
+trait T { fn f(*const self) -> [int; N]; }
+struct S { v: int }
+impl T for S { fn f(*const self) -> [int; N] { return [self.v, self.v + 1]; } }
+fn main() { let s = S { v: 3 }; let a = s.f(); println(a[1]); }

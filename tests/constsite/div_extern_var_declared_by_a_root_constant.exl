@@ -1,0 +1,5 @@
+// An extern var sized by a root constant, declared and not used: its C declaration
+// is pinned in .cdecl (2).
+const N: int = 2;
+mod raw { extern var buf: [c_int; N]; }
+fn main() { println(1); }

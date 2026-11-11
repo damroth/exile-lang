@@ -1,0 +1,12 @@
+// A view in `mod m` names `P` in its payload: `m::P`, as an enum's payload in the
+// module names it, beside a root `P` of other fields (3).
+struct P { w: int, z: int }
+mod m {
+    pub struct P { v: int }
+    pub view V(n: int) -> One(P) | Nothing {
+        if n > 0 { return V::One(P { v: n }); }
+        return V::Nothing;
+    }
+    pub fn f() -> int { return match 3 { V::One(p) => p.v | V::Nothing => 0 }; }
+}
+fn main() { println(m::f()); }

@@ -1,0 +1,2 @@
+refuses
+tests/constsite/div_enum_payload_sized_by_an_absolute_path.exl:3:18: error: array size must be an integer literal or `const`

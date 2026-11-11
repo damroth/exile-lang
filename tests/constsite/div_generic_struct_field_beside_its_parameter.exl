@@ -1,0 +1,4 @@
+// A generic struct's field sized by a constant, its parameter in another field.
+const N: int = 2;
+struct W<T> { a: [int; N], t: T }
+fn main() { let w = W { a: [1, 2], t: 5 }; println(w.a[1]); }

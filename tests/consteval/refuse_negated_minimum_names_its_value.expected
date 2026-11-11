@@ -1,0 +1,1 @@
+tests/consteval/refuse_negated_minimum_names_its_value.exl:3:7: error: constant 'N' = -4611686018427387904 does not fit in i32

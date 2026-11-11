@@ -1,0 +1,1 @@
+tests/constsite/divline_extern_type_constant_past_i32.exl:4:7: error: constant 'K' = 2147483648 does not fit in ULONG

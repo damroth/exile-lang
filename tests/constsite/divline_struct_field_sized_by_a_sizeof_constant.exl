@@ -1,0 +1,5 @@
+// A `size_of` constant is no known integer: the port says so as for a local's
+// type.
+const N: u32 = size_of(int);
+struct S { a: [int; N] }
+fn main() { println(1); }

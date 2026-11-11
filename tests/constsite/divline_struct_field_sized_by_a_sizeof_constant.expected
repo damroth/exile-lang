@@ -1,0 +1,1 @@
+tests/constsite/divline_struct_field_sized_by_a_sizeof_constant.exl:4:21: error: array size 'N' is not a known integer at exile time (a bool const, or a `sizeof`/`as`-based value that folds to a C expression)

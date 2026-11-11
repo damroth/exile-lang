@@ -1,0 +1,2 @@
+refuses
+tests/constsite/div_struct_field_of_a_module_nearer_than_the_roots.exl:3:51: error: array size must be an integer literal or `const`, got 'N'

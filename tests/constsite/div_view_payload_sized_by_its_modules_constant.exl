@@ -1,0 +1,10 @@
+// A view in a module, its payload sized by the module's constant (4).
+mod m {
+    const N: int = 2;
+    pub view V(n: int) -> Pair([int; N]) | Nothing {
+        if n > 0 { return V::Pair([n, n + 1]); }
+        return V::Nothing;
+    }
+    pub fn f() -> int { return match 3 { V::Pair(a) => a[1] | V::Nothing => 0 }; }
+}
+fn main() { println(m::f()); }

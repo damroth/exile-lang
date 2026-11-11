@@ -1,0 +1,5 @@
+// A struct field's size names a root constant, read as a local array type reads
+// it (4).
+const N: int = 2;
+struct S { a: [int; N] }
+fn main() { let s = S { a: [3, 4] }; println(s.a[1]); }

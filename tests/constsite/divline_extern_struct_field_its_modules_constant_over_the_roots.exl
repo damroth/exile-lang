@@ -1,0 +1,4 @@
+// An extern struct's field reads its module's `N` (2), not the root's (3).
+const N: int = 3;
+mod raw { const N: int = 2; extern struct X { a: [c_int; N] } extern var x: X; }
+fn main() { let a: [c_int; 5] = raw::x.a; println(1); }

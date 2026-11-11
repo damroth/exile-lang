@@ -1,0 +1,1 @@
+tests/consteval/refuse_cast_type_before_an_unknown_value.exl:3:22: error: unknown type 'Nope'

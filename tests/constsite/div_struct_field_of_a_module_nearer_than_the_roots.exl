@@ -1,0 +1,4 @@
+// A module's struct field reads its module's `N` (2), not the root's (3).
+const N: int = 3;
+mod m { const N: int = 2; pub struct S { a: [int; N] } }
+fn main() { let s = m::S { a: [3, 4] }; println(s.a[1]); }

@@ -1,0 +1,5 @@
+// A struct field sized by a constant a `pub use` brings in (register #274).
+mod x { pub const N: int = 2; }
+pub use x::N;
+struct S { a: [int; N] }
+fn main() { let s = S { a: [3, 4] }; println(s.a[1]); }

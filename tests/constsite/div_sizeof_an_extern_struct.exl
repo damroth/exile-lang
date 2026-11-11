@@ -1,0 +1,6 @@
+// `size_of` of an extern struct and of an `extern type`, not expanded in a
+// body.
+mod raw { extern struct X { a: c_int } extern type ULONG; }
+const A: c_uint = size_of(X);
+const B: c_uint = size_of(ULONG);
+fn main() { println(1); }

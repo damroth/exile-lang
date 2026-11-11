@@ -1,0 +1,2 @@
+// A size `-(1 << 62)` wraps the same way, and the line names it.
+fn main() { let a: [u8; -(1 << 62)] = [0; 3]; println(a[0]); }

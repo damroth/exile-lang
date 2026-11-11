@@ -1,0 +1,5 @@
+// An extern const sized by a root constant, declared and not used: its C
+// declaration is pinned in .cdecl (2).
+const N: int = 2;
+mod raw { extern const TBL: [c_int; N]; }
+fn main() { println(1); }

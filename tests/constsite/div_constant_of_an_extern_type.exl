@@ -1,0 +1,4 @@
+// A constant typed by an `extern type` (register #283).
+mod raw { extern type ULONG; }
+const K: ULONG = 5;
+fn main() { println(1); }
