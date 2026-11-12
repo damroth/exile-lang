@@ -1,0 +1,2 @@
+refuses
+tests/declscope/div_trait_signature_constant_of_the_module.exl:5:46: error: array size must be an integer literal or `const`, got 'N'

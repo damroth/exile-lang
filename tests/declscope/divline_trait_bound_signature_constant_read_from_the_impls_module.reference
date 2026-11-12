@@ -1,0 +1,2 @@
+refuses
+tests/declscope/divline_trait_bound_signature_constant_read_from_the_impls_module.exl:4:46: error: array size must be an integer literal or `const`, got 'N'

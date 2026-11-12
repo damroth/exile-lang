@@ -1,0 +1,2 @@
+refuses
+tests/declscope/div_module_impl_private_rune_beside_it_by_its_path.exl:4:9: error: 'rune' is a reserved word (capability model, future syntax) — pick a different name

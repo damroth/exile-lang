@@ -1,0 +1,1 @@
+tests/declscope/divline_root_impl_repeat_count.exl:4:62: error: array repeat produces 3 element(s) but type expects 2

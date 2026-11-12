@@ -1,0 +1,1 @@
+tests/declscope/divline_root_trait_signature_constant_read_from_the_impls_module.exl:7:23: error: method 'f': parameter 'a' type does not match trait 'T' (expected [i32; 3], got [i32; 2])

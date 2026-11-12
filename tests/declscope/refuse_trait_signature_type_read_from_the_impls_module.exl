@@ -1,0 +1,8 @@
+// A trait's signature is read from the impl's module by both: its `A` is `k::A`.
+mod m { pub struct A { v: int } pub trait T { fn f(*const self, a: A) -> int; } }
+mod k {
+    pub struct A { w: int, z: int }
+    pub struct S { v: int }
+    impl m::T for S { fn f(*const self, a: m::A) -> int { return 4; } }
+}
+fn main() { println(1); }

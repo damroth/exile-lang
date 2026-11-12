@@ -1,0 +1,2 @@
+refuses
+tests/declscope/refuse_root_impl_private_fn_of_a_third_module.exl:4:51: error: function 'k::h' is private to module 'k'

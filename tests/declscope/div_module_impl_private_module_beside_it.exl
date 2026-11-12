@@ -1,0 +1,4 @@
+// An impl of `m::S` written in `q` reaches `q`'s private module `hid` (7).
+mod m { pub struct S { x: int } }
+mod q { mod hid { pub fn h() -> int { return 7; } } impl m::S { pub fn f(*const self) -> int { return hid::h(); } } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

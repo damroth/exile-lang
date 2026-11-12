@@ -1,0 +1,4 @@
+// A root impl of `m::S` does not read `m`'s private rune by its path.
+mod m { rune r: u16 at 0xDFF000 read; pub struct S { x: int } }
+impl m::S { pub fn f(*const self) -> int { let k = 1; if k > 5 { return m::r.read() as int; } return 2; } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

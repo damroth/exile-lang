@@ -1,0 +1,2 @@
+refuses
+tests/declscope/div_module_impl_private_fn_beside_it_by_its_path.exl:3:87: error: function 'q::h' is private to module 'q'

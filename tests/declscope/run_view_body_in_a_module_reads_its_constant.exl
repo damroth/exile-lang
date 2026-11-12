@@ -1,0 +1,12 @@
+// A view's body in `m` reads `m`'s `N` (2), not the root's (3): 1.
+const N: int = 3;
+mod m {
+    const N: int = 2;
+    pub view V(a: [int; N]) -> Small | Big {
+        let b: [int; N] = a;
+        if b[1] > 3 { return V::Big; }
+        return V::Small;
+    }
+    pub fn f() -> int { let a: [int; N] = [3, 4]; return match a { V::Big => 1 | V::Small => 0 }; }
+}
+fn main() { println(m::f()); }

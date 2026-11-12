@@ -1,0 +1,8 @@
+// A trait's `[int; N]` read from the impl's module `k` is `k`'s `N`, which the impl writes.
+mod m { pub const N: int = 2; pub trait T { fn f(*const self, a: [int; N]) -> int; } }
+mod k {
+    const N: int = 3;
+    pub struct S { v: int }
+    impl m::T for S { fn f(*const self, a: [int; N]) -> int { return a[1]; } }
+}
+fn main() { println(1); }

@@ -1,0 +1,1 @@
+tests/declscope/refuse_trait_signature_type_read_from_the_impls_module.exl:6:26: error: method 'f': parameter 'a' type does not match trait 'm::T' (expected k::A, got m::A)

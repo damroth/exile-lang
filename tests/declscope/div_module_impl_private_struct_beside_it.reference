@@ -1,0 +1,2 @@
+refuses
+tests/declscope/div_module_impl_private_struct_beside_it.exl:3:80: error: unknown struct 'H'

@@ -1218,7 +1218,7 @@ selfhost-verify: bootstrap-fixpoint selfhost-port-tokens selfhost-port-errors \
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -2871,7 +2871,8 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         run_capturing_closure_reads_a_private_rune_by_its_path \
                         refuse_private_fn_from_a_root_closure refuse_private_rune_from_a_root_closure \
                         run_relative_const_in_a_module_lambda run_relative_const_in_a_module_closure \
-                        run_fn_of_a_parents_child_in_a_module_lambda
+                        run_fn_of_a_parents_child_in_a_module_lambda \
+                        run_module_lambda_parameter_sized_by_its_modules_constant
 selfhost-lambdascope: $(EXILC_BIN)
 	@nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
 	for b in $(LAMBDASCOPE_FIXTURES); do \
@@ -3418,6 +3419,151 @@ selfhost-constsite: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nd -lt 1 ] || [ $$nl -lt 1 ] || [ $$nr -lt 1 ] || [ $$ncd -lt 1 ]; then echo "selfhost-constsite: $$nd div_ ($$ncd with a .cdecl), $$nl divline_ and $$nr run_ fixtures - each needs one"; exit 1; fi; \
 	echo "selfhost-constsite: clean ($$nd div_ fixtures the reference refuses and the port runs to its output, $$ncd of them declaring an extern its .cdecl pins - a constant in a struct field's, an enum or a view payload's or a trait signature's size, an extern type in a constant; $$nl divline_ fixtures both refuse, the port in its own reading's line - an extern var's, an extern const's and an extern struct field's size read in the extern's module; $$nr run_ fixtures where both read the constant, the port's C the reference's)"
+
+# ===== registers #281 and #289 - where a declaration's names resolve =====
+#
+# The reference flattens an impl's methods into a module at the type's path, so
+# a method written anywhere resolves its names from its type's module.  The
+# port resolves them where the impl is written, as a fn written there does - a
+# call, a constant's value, a type, a size, and what is private to a module; the
+# type's own private methods stay its impls' (the user's decisions, register
+# #281).  An impl inside its type's module is the reference's, and so is what
+# both read from the impl's module: a trait's signature.  Beside them, what the
+# port reads from where without a divergence (register #289): an extern's type
+# names from the root, a method's signature and a view's parameter and body from
+# their module.  Both halves of every fixture are pinned:
+#   .reference  the reference's verdict: `runs` and its output, `refuses` and its
+#               first error line, or `cc-fails` and its C's first cc error
+#   div_*       the port's C builds clean C89 at -O2 and its run prints
+#               .expected, where the reference refuses or prints another output
+#   divline_*   the port refuses with the line in .expected and writes no C,
+#               where the reference runs or refuses with another line
+#   run_*       both run, the port's C the reference's byte for byte, and its run
+#               prints .expected, the reference's output
+#   refuse_*    both refuse, the port with the reference's line, and no C
+.PHONY: selfhost-declscope
+DECLSCOPE_FIXTURES := div_generic_root_impl_value div_module_impl_calls_the_helper_beside_it \
+                      div_module_impl_lambda_value div_module_impl_of_a_root_type_value \
+                      div_module_impl_private_fn_beside_it_by_its_path \
+                      div_module_impl_private_module_beside_it \
+                      div_module_impl_private_rune_beside_it_by_its_path \
+                      div_module_impl_private_struct_beside_it \
+                      div_module_impl_static_method_through_its_private_module \
+                      div_root_impl_bare_call_finds_the_roots_fn div_root_impl_relative_call \
+                      div_root_impl_relative_module_path div_root_impl_relative_path_value \
+                      div_root_impl_static_call_by_a_bare_type div_root_impl_static_method_value \
+                      div_root_impl_value_read div_trait_default_in_the_traits_module_size \
+                      div_trait_default_in_the_traits_module_value \
+                      div_trait_signature_constant_of_the_module \
+                      div_trait_signature_constant_read_from_the_impls_module \
+                      divline_generic_root_impl_private_struct divline_generic_root_impl_size \
+                      divline_module_impl_private_struct_of_the_types_module \
+                      divline_module_impl_size divline_root_impl_bare_fn_of_the_types_module \
+                      divline_root_impl_constant_only_the_types_module_has \
+                      divline_root_impl_enum_variant_of_the_types_module \
+                      divline_root_impl_of_an_enum_size \
+                      divline_root_impl_private_module_of_the_types_module \
+                      divline_root_impl_private_rune_of_the_types_module \
+                      divline_root_impl_private_struct_of_the_types_module \
+                      divline_root_impl_relative_path_size divline_root_impl_repeat_count \
+                      divline_root_impl_signature_type_of_the_types_module \
+                      divline_root_impl_size_constant_only_the_types_module_has \
+                      divline_root_impl_size_in_the_signature divline_root_impl_static_method_size \
+                      divline_root_impl_static_method_through_a_private_module \
+                      divline_root_impl_struct_literal_of_the_types_module \
+                      divline_root_impl_typed_let divline_root_trait_impl_size \
+                      divline_root_trait_signature_constant_read_from_the_impls_module \
+                      divline_trait_bound_signature_constant_read_from_the_impls_module \
+                      divline_trait_signature_constant_by_its_path \
+                      refuse_extern_var_type_of_its_module \
+                      refuse_module_impl_private_fn_of_its_module_by_its_path \
+                      refuse_module_impl_private_fn_of_the_types_module \
+                      refuse_root_impl_private_fn_of_a_third_module \
+                      refuse_root_impl_private_fn_of_the_types_module_by_its_path \
+                      refuse_trait_signature_constant_the_impls_module_does_not_see \
+                      refuse_trait_signature_type_read_from_the_impls_module \
+                      run_generic_method_of_a_module_type_size \
+                      run_generic_module_impl_private_struct \
+                      run_generic_struct_method_of_a_module_size \
+                      run_method_signature_in_a_module_reads_its_constant \
+                      run_module_impl_method_size run_module_impl_of_its_type_size \
+                      run_root_impl_private_method_of_the_type \
+                      run_root_impl_private_static_method_of_the_type \
+                      run_trait_signature_type_read_from_the_impls_module \
+                      run_view_body_in_a_module_reads_its_constant \
+                      run_view_parameter_in_a_module_reads_its_constant
+selfhost-declscope: $(EXILC_BIN)
+	@nd=0; nl=0; nr=0; nf=0; fail=0; \
+	for b in $(DECLSCOPE_FIXTURES); do \
+	  test -f tests/declscope/$$b.exl || { echo "selfhost-declscope: MISSING tests/declscope/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/declscope/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(DECLSCOPE_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-declscope: $$b is not in DECLSCOPE_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(DECLSCOPE_FIXTURES); do \
+	  f=tests/declscope/$$b.exl; exp=tests/declscope/$$b.expected; ref=tests/declscope/$$b.reference; \
+	  test -s $$exp || { echo "selfhost-declscope: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-declscope: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  rm -f $(C_OUT)/ds_o.c $(C_OUT)/ds_o.err $(C_OUT)/ds_o.cc $(C_OUT)/ds_o.ref $(HOST_OUT)/ds_o \
+	        $(C_OUT)/ds_p.c $(C_OUT)/ds_p.err $(C_OUT)/ds_run.txt $(HOST_OUT)/ds_p; \
+	  $(EXILE) --target c --c-out $(C_OUT)/ds_o.c $$f >/dev/null 2>$(C_OUT)/ds_o.err; \
+	  if [ ! -s $(C_OUT)/ds_o.c ]; then \
+	    { echo refuses; grep -m1 'error:' $(C_OUT)/ds_o.err; } > $(C_OUT)/ds_o.ref; \
+	  elif LC_ALL=C cc -ansi -pedantic -w -I src -o $(HOST_OUT)/ds_o $(C_OUT)/ds_o.c $(SYS_HOST) 2>$(C_OUT)/ds_o.cc; then \
+	    { echo runs; $(HOST_OUT)/ds_o 2>&1; } > $(C_OUT)/ds_o.ref; \
+	  else \
+	    { echo cc-fails; grep -m1 'error:' $(C_OUT)/ds_o.cc | sed 's/^.*error: //'; } > $(C_OUT)/ds_o.ref; \
+	  fi; \
+	  test `wc -l < $(C_OUT)/ds_o.ref` -ge 2 || { echo "selfhost-declscope: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
+	  if ! cmp -s $(C_OUT)/ds_o.ref $$ref; then \
+	    echo "selfhost-declscope: $$b - the reference's half moved; re-measure #281"; diff $$ref $(C_OUT)/ds_o.ref | head -4; fail=1; continue; fi; \
+	  rv=`head -1 $$ref`; \
+	  case "$$b" in \
+	    div_*|run_*) \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ds_p.c $$f >/dev/null 2>$(C_OUT)/ds_p.err \
+	        || { echo "selfhost-declscope: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/ds_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/ds_p.c || { echo "selfhost-declscope: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/ds_p $(C_OUT)/ds_p.c $(SYS_HOST) \
+	        || { echo "selfhost-declscope: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/ds_p > $(C_OUT)/ds_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/ds_run.txt $$exp || { echo "selfhost-declscope: $$b - OUTPUT"; diff $$exp $(C_OUT)/ds_run.txt | head -4; fail=1; continue; }; \
+	      case "$$b" in \
+	        div_*) \
+	          nd=$$((nd+1)); \
+	          if [ "$$rv" = runs ] && tail -n +2 $$ref | cmp -s - $$exp; then \
+	            echo "selfhost-declscope: $$b - the reference runs to the same output: no divergence, a run_ row"; fail=1; fi;; \
+	        run_*) \
+	          nr=$$((nr+1)); \
+	          test "$$rv" = runs || { echo "selfhost-declscope: $$b - a run_ row the reference does not run"; fail=1; continue; }; \
+	          cmp -s $(C_OUT)/ds_p.c $(C_OUT)/ds_o.c || { echo "selfhost-declscope: $$b - the port's C is not the reference's"; diff $(C_OUT)/ds_o.c $(C_OUT)/ds_p.c | head -6; fail=1; };; \
+	      esac; \
+	      ;; \
+	    divline_*|refuse_*) \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ds_p.c $$f >/dev/null 2>$(C_OUT)/ds_p.err; \
+	      test ! -f $(C_OUT)/ds_p.c || { echo "selfhost-declscope: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/ds_p.err`; want=`cat $$exp`; rline=`sed -n 2p $$ref`; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-declscope: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; continue; fi; \
+	      case "$$b" in \
+	        divline_*) \
+	          nl=$$((nl+1)); \
+	          if [ "$$rv" = refuses ] && [ "$$want" = "$$rline" ]; then \
+	            echo "selfhost-declscope: $$b - .expected is the reference's line: no divergence, a refuse_ row"; fail=1; fi;; \
+	        refuse_*) \
+	          nf=$$((nf+1)); \
+	          if [ "$$rv" != refuses ] || [ "$$want" != "$$rline" ]; then \
+	            echo "selfhost-declscope: $$b - a refuse_ row whose line is not the reference's"; fail=1; fi;; \
+	      esac; \
+	      ;; \
+	    *) echo "selfhost-declscope: $$b has no class prefix (div_, divline_, run_ or refuse_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/ds_o.c $(C_OUT)/ds_o.err $(C_OUT)/ds_o.cc $(C_OUT)/ds_o.ref $(HOST_OUT)/ds_o \
+	      $(C_OUT)/ds_p.c $(C_OUT)/ds_p.err $(C_OUT)/ds_run.txt $(HOST_OUT)/ds_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nd -lt 1 ] || [ $$nl -lt 1 ] || [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-declscope: $$nd div_, $$nl divline_, $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
+	echo "selfhost-declscope: clean ($$nd div_ fixtures the port runs to its output where the reference refuses or prints another - an impl's names, sizes and privates read where the impl is written; $$nl divline_ fixtures the port refuses in its own line; $$nr run_ fixtures whose C is the reference's - an impl inside its type's module, a trait's signature, a module's method signature and view; $$nf refuse_ fixtures both refuse in the reference's line)"
 
 # ===== register #252 - a field write is checked as the reference checks it =====
 #

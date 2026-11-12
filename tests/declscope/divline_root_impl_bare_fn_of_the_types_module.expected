@@ -1,0 +1,1 @@
+tests/declscope/divline_root_impl_bare_fn_of_the_types_module.exl:3:51: error: unknown function 'g'

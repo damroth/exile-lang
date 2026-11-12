@@ -1,0 +1,8 @@
+// A method's signature in `m` reads `m`'s `N` (2), not the root's (3): 4 + 1.
+const N: int = 3;
+mod m {
+    const N: int = 2;
+    pub struct S { v: int }
+    impl S { pub fn f(*const self, a: [int; N]) -> int { return a[1] + self.v; } }
+}
+fn main() { let s = m::S { v: 1 }; println(s.f([3, 4])); }

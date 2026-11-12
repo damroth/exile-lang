@@ -1,0 +1,5 @@
+// A trait default implemented in `t` for `m::S` reads `t`'s `N` (1).
+mod m { pub const N: int = 2; pub struct S { x: int } }
+mod t { pub const N: int = 1; pub trait T { fn f(*const self) -> int { return N; } } impl T for m::S { } }
+const N: int = 3;
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

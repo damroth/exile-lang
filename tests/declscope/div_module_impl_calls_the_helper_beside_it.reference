@@ -1,0 +1,2 @@
+refuses
+tests/declscope/div_module_impl_calls_the_helper_beside_it.exl:3:96: error: unknown function 'helper'

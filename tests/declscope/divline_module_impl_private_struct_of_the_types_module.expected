@@ -1,0 +1,1 @@
+tests/declscope/divline_module_impl_private_struct_of_the_types_module.exl:3:60: error: struct 'm::P' is private to module 'm'

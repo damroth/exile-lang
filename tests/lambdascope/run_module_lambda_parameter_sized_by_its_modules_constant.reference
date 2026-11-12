@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_module_lambda_parameter_sized_by_its_modules_constant.exl:3:89: error: argument 1 of 'g': expected [i32; 3], got [i32; 2]

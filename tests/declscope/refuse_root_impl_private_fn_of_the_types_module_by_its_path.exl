@@ -1,0 +1,4 @@
+// A root impl of `m::S` does not call `m`'s private `g` by its path.
+mod m { fn g() -> int { return 2; } pub struct S { x: int } }
+impl m::S { pub fn f(*const self) -> int { return m::g(); } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

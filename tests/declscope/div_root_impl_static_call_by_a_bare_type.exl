@@ -1,0 +1,6 @@
+// `S::k()` in a root impl of `m::S` names the root's `S` (3).
+mod m { pub struct S { x: int } impl S { pub fn k() -> int { return 2; } } }
+struct S { x: int }
+impl S { pub fn k() -> int { return 3; } }
+impl m::S { pub fn f(*const self) -> int { return S::k(); } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

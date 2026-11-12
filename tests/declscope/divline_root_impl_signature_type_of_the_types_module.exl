@@ -1,0 +1,4 @@
+// A root impl of `m::S` does not see `m`'s `P` in its signature.
+mod m { pub struct P { v: int } pub struct S { x: int } }
+impl m::S { pub fn f(*const self, p: P) -> int { return p.v; } }
+fn main() { let s = m::S { x: 1 }; println(s.f(m::P { v: 6 })); }

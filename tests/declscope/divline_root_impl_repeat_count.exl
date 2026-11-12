@@ -1,0 +1,5 @@
+// `[4; N]` in a root impl of `m::S` repeats the root's `N` (3), not `m`'s (2).
+const N: int = 3;
+mod m { pub const N: int = 2; pub struct S { x: int } }
+impl m::S { pub fn f(*const self) -> int { let a: [int; 2] = [4; N]; return a[1]; } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

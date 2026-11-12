@@ -1,0 +1,1 @@
+tests/declscope/divline_root_impl_private_rune_of_the_types_module.exl:3:73: error: rune 'm::r' is private to module 'm'

@@ -1,0 +1,4 @@
+// A root impl of `m::S` does not reach `m`'s private module `hid` on a static call's path.
+mod m { mod hid { pub struct T { v: int } impl T { pub fn k() -> int { return 7; } } } pub struct S { x: int } }
+impl m::S { pub fn f(*const self) -> int { return m::hid::T::k(); } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

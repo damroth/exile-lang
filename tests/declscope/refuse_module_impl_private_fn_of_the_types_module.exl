@@ -1,0 +1,4 @@
+// An impl of `m::S` written in `q` does not call `m`'s private `g`.
+mod m { fn g() -> int { return 2; } pub struct S { x: int } }
+mod q { impl m::S { pub fn f(*const self) -> int { return m::g(); } } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

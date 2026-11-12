@@ -1,0 +1,4 @@
+// An impl inside its type's module sizes by the module's `N` (8).
+mod m { pub const N: int = 2; pub struct S { x: int } impl S { pub fn f(*const self, a: [int; N]) -> int { let b: [int; N] = a; return b[1]; } } }
+const N: int = 3;
+fn main() { let s = m::S { x: 1 }; println(s.f([7, 8])); }

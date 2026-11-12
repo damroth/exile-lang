@@ -1,0 +1,5 @@
+// `k::g()` in a root impl of `m::S` is the root's `k::g` (3), not `m::k::g`.
+mod m { pub mod k { pub fn g() -> int { return 2; } } pub struct S { x: int } }
+mod k { pub fn g() -> int { return 3; } }
+impl m::S { pub fn f(*const self) -> int { return k::g(); } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

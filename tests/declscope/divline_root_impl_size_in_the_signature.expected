@@ -1,0 +1,1 @@
+tests/declscope/divline_root_impl_size_in_the_signature.exl:5:45: error: argument 1 of 'S::f': expected [i32; 3], got [i32; 2]

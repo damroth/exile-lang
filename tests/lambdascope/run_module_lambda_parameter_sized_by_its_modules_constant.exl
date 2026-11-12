@@ -1,0 +1,4 @@
+// A lambda's `[int; N]` in `m` is `m`'s `N` (2), not the root's (3): 4.
+const N: int = 3;
+mod m { const N: int = 2; pub fn f() -> int { let g = |a: [int; N]| -> int a[1]; return g([3, 4]); } }
+fn main() { println(m::f()); }

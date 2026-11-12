@@ -1,0 +1,4 @@
+// An impl of `m::S` written in `q` calls `q`'s own helper (4).
+mod m { pub struct S { x: int } }
+mod q { pub fn helper() -> int { return 4; } impl m::S { pub fn f(*const self) -> int { return helper(); } } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

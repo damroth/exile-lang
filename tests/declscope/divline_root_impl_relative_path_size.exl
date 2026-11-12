@@ -1,0 +1,5 @@
+// `[int; k::N]` in a root impl of `m::S` is the root's `k::N` (3).
+mod m { pub mod k { pub const N: int = 2; } pub struct S { x: int } }
+mod k { pub const N: int = 3; }
+impl m::S { pub fn f(*const self) -> int { let a: [int; k::N] = [7, 8]; return a[1]; } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

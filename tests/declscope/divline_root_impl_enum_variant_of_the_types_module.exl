@@ -1,0 +1,5 @@
+// `E::A(5)` in a root impl of `m::S` is the root's `E`, whose `A` takes two.
+mod m { pub enum E { A(int) | B } pub struct S { x: int } }
+enum E { A(int, int) | B }
+impl m::S { pub fn f(*const self) -> int { return match E::A(5) { E::A(k) => k | E::B => 0 }; } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

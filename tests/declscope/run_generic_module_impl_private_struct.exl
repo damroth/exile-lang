@@ -1,0 +1,5 @@
+// A generic method of an impl inside `m` builds `m`'s private `P`, its instance minted
+// from `z` (4).
+mod m { pub struct S { x: int } struct P { v: int } pub fn mk() -> S { return S { x: 1 }; } impl S { pub fn f<T>(*const self, t: T) -> int { let p = P { v: 4 }; return p.v; } } }
+mod z { pub fn go() -> int { let s = m::mk(); return s.f(1); } }
+fn main() { println(z::go()); }

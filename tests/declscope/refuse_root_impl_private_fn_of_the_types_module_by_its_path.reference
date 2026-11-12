@@ -1,0 +1,2 @@
+refuses
+tests/declscope/refuse_root_impl_private_fn_of_the_types_module_by_its_path.exl:3:51: error: function 'm::g' is private to module 'm'

@@ -1,0 +1,1 @@
+tests/declscope/divline_trait_signature_constant_by_its_path.exl:6:26: error: method 'f': parameter 'a' type does not match trait 'm::T' (expected [i32; 3], got [i32; 2])

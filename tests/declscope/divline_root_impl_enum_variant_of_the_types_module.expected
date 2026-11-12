@@ -1,0 +1,1 @@
+tests/declscope/divline_root_impl_enum_variant_of_the_types_module.exl:4:57: error: variant 'E::A' takes 2 argument(s), got 1

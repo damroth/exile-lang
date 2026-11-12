@@ -1,0 +1,6 @@
+// A generic method of a root impl of `m::S` does not build `m`'s private `P`, its instance
+// minted from `z`.
+mod m { pub struct S { x: int } struct P { v: int } pub fn mk() -> S { return S { x: 1 }; } }
+impl m::S { pub fn f<T>(*const self, t: T) -> int { let p = m::P { v: 4 }; return p.v; } }
+mod z { pub fn go() -> int { let s = m::mk(); return s.f(1); } }
+fn main() { println(z::go()); }

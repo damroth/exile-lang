@@ -1,0 +1,1 @@
+tests/declscope/divline_generic_root_impl_size.exl:4:68: error: array literal has 2 element(s) but type expects 3

@@ -1,0 +1,5 @@
+// `q::h()` in a root impl of `m::S` is the root's `q::h` (8), not `m::q::h`.
+mod m { pub struct S { x: int } pub mod q { pub fn h() -> int { return 7; } } }
+mod q { pub fn h() -> int { return 8; } }
+impl m::S { pub fn f(*const self) -> int { return q::h(); } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

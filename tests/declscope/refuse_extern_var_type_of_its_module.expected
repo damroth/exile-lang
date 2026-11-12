@@ -1,0 +1,1 @@
+tests/declscope/refuse_extern_var_type_of_its_module.exl:3:48: error: unknown type 'P'

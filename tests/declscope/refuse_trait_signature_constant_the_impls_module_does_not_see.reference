@@ -1,0 +1,2 @@
+refuses
+tests/declscope/refuse_trait_signature_constant_the_impls_module_does_not_see.exl:2:72: error: array size must be an integer literal or `const`, got 'N'

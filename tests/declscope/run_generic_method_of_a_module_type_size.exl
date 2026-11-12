@@ -1,0 +1,4 @@
+// A generic method of an impl inside its type's module sizes by the module's `N` (8).
+mod m { pub const N: int = 2; pub struct S { x: int } impl S { pub fn f<T>(*const self, t: T) -> T { let a: [T; N] = [t, t]; return a[1]; } } }
+const N: int = 3;
+fn main() { let s = m::S { x: 1 }; println(s.f(8)); }

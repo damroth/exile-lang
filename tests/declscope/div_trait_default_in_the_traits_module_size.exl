@@ -1,0 +1,5 @@
+// A trait default implemented in `t` for `m::S` sizes by `t`'s `N` (1 + 5).
+mod m { pub const N: int = 2; pub struct S { x: int } }
+mod t { pub const N: int = 1; pub trait T { fn f(*const self) -> int { let a = [5; N]; return (size_of([int; N]) / size_of(int)) as int + a[0]; } } impl T for m::S { } }
+const N: int = 3;
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

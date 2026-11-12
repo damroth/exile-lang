@@ -1,0 +1,4 @@
+// An impl of `m::S` written in `q` calls `q`'s private `h` by its path (5).
+mod m { pub struct S { x: int } }
+mod q { fn h() -> int { return 5; } impl m::S { pub fn f(*const self) -> int { return q::h(); } } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

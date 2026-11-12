@@ -1,0 +1,5 @@
+// `N` in a static method of a root impl of `m::S` is the root's (3).
+mod m { pub const N: int = 2; pub struct S { x: int } }
+const N: int = 3;
+impl m::S { pub fn g() -> int { return N; } }
+fn main() { println(m::S::g()); }

@@ -1,0 +1,5 @@
+// `P { .. }` in a root impl of `m::S` is the root's `P`, which has another field.
+mod m { pub struct P { v: int } pub struct S { x: int } }
+struct P { v: int, w: int }
+impl m::S { pub fn f(*const self) -> int { let p = P { v: 5 }; return p.v; } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

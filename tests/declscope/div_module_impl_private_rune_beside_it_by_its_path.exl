@@ -1,0 +1,5 @@
+// An impl of `m::S` written in `q` reads `q`'s private rune by its path (the read is never
+// run: 2).
+mod m { pub struct S { x: int } }
+mod q { rune r: u16 at 0xDFF000 read; impl m::S { pub fn f(*const self) -> int { let k = 1; if k > 5 { return q::r.read() as int; } return 2; } } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

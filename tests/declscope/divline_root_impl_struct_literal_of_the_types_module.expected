@@ -1,0 +1,1 @@
+tests/declscope/divline_root_impl_struct_literal_of_the_types_module.exl:4:52: error: struct literal 'P' missing field(s): w

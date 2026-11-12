@@ -1,0 +1,1 @@
+tests/declscope/divline_root_impl_static_method_through_a_private_module.exl:3:51: error: module 'm::hid' is private (not visible from '<root>')

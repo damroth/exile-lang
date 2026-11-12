@@ -1,0 +1,2 @@
+refuses
+tests/declscope/div_module_impl_lambda_value.exl:4:78: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

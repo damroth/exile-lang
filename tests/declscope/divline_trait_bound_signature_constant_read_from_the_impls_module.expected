@@ -1,0 +1,1 @@
+tests/declscope/divline_trait_bound_signature_constant_read_from_the_impls_module.exl:5:53: error: argument 1 of 'S::f': expected [i32; 3], got [i32; 2]

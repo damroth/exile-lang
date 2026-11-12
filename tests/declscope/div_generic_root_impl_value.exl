@@ -1,0 +1,6 @@
+// A generic method of a root impl of `m::S`, instantiated from `z`, reads the root's `N` (3).
+const N: int = 3;
+mod m { pub const N: int = 2; pub struct S { x: int } pub fn mk() -> S { return S { x: 1 }; } }
+impl m::S { pub fn f<T>(*const self, t: T) -> int { return N; } }
+mod z { const N: int = 7; pub fn go() -> int { let s = m::mk(); return s.f(1); } }
+fn main() { println(z::go()); }

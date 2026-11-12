@@ -1,0 +1,1 @@
+tests/declscope/divline_root_impl_size_constant_only_the_types_module_has.exl:3:56: error: array size must be an integer literal or `const`, got 'N'

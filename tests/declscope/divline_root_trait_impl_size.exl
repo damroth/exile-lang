@@ -1,0 +1,6 @@
+// A root trait impl for `m::S` sizes its local by the root's `N` (3).
+mod m { pub const N: int = 2; pub struct S { x: int } }
+const N: int = 3;
+trait T { fn f(*const self) -> int; }
+impl T for m::S { fn f(*const self) -> int { let a: [int; N] = [7, 8]; return a[1]; } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

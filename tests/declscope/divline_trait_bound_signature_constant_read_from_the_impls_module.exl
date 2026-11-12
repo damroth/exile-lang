@@ -1,0 +1,12 @@
+// A trait's `[int; N]` read from the impl's module `k` is 3 at the generic call too.
+mod m {
+    pub const N: int = 2;
+    pub trait T { fn f(*const self, a: [int; N]) -> int; }
+    pub fn call<X: T>(x: *const X) -> int { return x.f([3, 4]); }
+}
+mod k {
+    const N: int = 3;
+    pub struct S { v: int }
+    impl m::T for S { fn f(*const self, a: [int; N]) -> int { return a[2]; } }
+}
+fn main() { let s = k::S { v: 1 }; println(m::call(&s)); }

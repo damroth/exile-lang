@@ -1,0 +1,2 @@
+refuses
+tests/declscope/div_module_impl_static_method_through_its_private_module.exl:4:138: error: module 'q::hid' is private (not visible from 'm::S')

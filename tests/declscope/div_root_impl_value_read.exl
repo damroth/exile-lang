@@ -1,0 +1,5 @@
+// `N` in a root impl of `m::S` is the root's (3).
+mod m { pub const N: int = 2; pub struct S { x: int } }
+const N: int = 3;
+impl m::S { pub fn f(*const self) -> int { return N; } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

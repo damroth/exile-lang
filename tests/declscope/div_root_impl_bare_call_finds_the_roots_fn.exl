@@ -1,0 +1,5 @@
+// An impl of `m::S` written at the root calls `g()`: the root's (3), as a fn there would.
+mod m { pub fn g() -> int { return 2; } pub struct S { x: int } }
+fn g() -> int { return 3; }
+impl m::S { pub fn f(*const self) -> int { return g(); } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

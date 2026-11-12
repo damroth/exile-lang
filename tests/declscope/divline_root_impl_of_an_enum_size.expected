@@ -1,0 +1,1 @@
+tests/declscope/divline_root_impl_of_an_enum_size.exl:4:62: error: array literal has 2 element(s) but type expects 3
