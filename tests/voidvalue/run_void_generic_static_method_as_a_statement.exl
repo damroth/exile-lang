@@ -1,0 +1,4 @@
+// A generic struct's void static method as a statement runs (5 1).
+struct W<T> { v: T }
+impl<T> W<T> { pub fn mk(t: T) { println(5); } }
+fn main() { W::mk(1); println(1); }

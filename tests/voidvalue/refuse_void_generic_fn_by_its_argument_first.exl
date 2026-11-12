@@ -1,0 +1,3 @@
+// A void generic fn given a wrong argument: the argument first.
+fn g<T>(t: T, n: int) { }
+fn main() { let x = g(1, true); println(1); }

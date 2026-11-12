@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_relative_generic_fn_argument_by_its_written_path.exl:3:97: error: argument 2 of 'b::g': expected i32, got bool

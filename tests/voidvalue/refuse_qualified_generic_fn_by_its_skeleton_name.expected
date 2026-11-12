@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_qualified_generic_fn_by_its_skeleton_name.exl:3:21: error: 'm__g' expects 1 argument(s), got 2

@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_static_method_by_its_arity_first.exl:4:21: error: function 'S::mk' expects 0 argument(s), got 1

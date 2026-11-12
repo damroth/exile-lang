@@ -1,0 +1,3 @@
+// A module's void fn given a wrong argument: the argument first.
+mod m { pub fn g(t: int) { } }
+fn main() { let v = m::g(true); println(1); }

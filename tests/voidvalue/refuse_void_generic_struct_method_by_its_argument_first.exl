@@ -1,0 +1,4 @@
+// A generic struct's void method given a wrong argument: the argument first.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn set(*const self, n: int) { } }
+fn main() { let w = W { v: 1 }; let x = w.set(true); println(1); }

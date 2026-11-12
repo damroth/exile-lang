@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_fn_by_its_argument_first.exl:3:21: error: argument 1 of 'f': expected i32, got bool

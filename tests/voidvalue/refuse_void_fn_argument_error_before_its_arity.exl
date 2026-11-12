@@ -1,0 +1,3 @@
+// An argument's own error comes before the call's arity and its void result.
+fn f(x: int) { }
+fn main() { let v = f(zz, 2); println(1); }

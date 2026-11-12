@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_method_by_its_arity_first.exl:4:42: error: method 'S::poke' expects 0 argument(s), got 1

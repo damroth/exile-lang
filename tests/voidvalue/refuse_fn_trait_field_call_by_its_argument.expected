@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_fn_trait_field_call_by_its_argument.exl:6:50: error: argument 1 of 'Logger::call': expected i32, got bool

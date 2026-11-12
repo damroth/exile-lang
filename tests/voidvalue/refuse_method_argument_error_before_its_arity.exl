@@ -1,0 +1,4 @@
+// A method's argument is elaborated before its arity is counted.
+struct S { v: int }
+impl S { pub fn f(*const self, a: int) -> int { return a; } }
+fn main() { let s = S { v: 1 }; println(s.f(zz, 2)); }

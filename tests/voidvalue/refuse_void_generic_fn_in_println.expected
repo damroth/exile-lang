@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_void_generic_fn_in_println.exl:3:21: error: 'g' returns void, cannot use as a value

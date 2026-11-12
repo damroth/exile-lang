@@ -1,0 +1,6 @@
+// The same as a statement match's arm (4 5).
+trait FnSink { fn call(*const self, x: int); }
+struct Logger { _t: int }
+impl FnSink for Logger { fn call(*const self, x: int) { println(x); } }
+struct S { cb: Logger }
+fn main() { let s = S { cb: Logger { _t: 0 } }; let n = 1; match n { 1 => s.cb(4) | _ => s.cb(0) } println(5); }

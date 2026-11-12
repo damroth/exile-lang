@@ -1,0 +1,3 @@
+// A void fn given a wrong argument, used as a value: the argument first.
+fn f(x: int) { }
+fn main() { let v = f(true); println(1); }

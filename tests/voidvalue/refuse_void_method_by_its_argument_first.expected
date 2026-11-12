@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_void_method_by_its_argument_first.exl:4:46: error: argument 1 of 'S::set': expected i32, got bool

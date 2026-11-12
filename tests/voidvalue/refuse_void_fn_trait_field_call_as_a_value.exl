@@ -1,0 +1,6 @@
+// The same call used as a value is refused.
+trait FnSink { fn call(*const self, x: int); }
+struct Logger { _t: int }
+impl FnSink for Logger { fn call(*const self, x: int) { println(x); } }
+struct S { cb: Logger }
+fn main() { let s = S { cb: Logger { _t: 0 } }; let v = s.cb(7); println(v); }

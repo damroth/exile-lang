@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_fn_trait_field_call_by_its_arity.exl:6:50: error: method 'Logger::call' expects 1 argument(s), got 2

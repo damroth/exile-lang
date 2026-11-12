@@ -1,0 +1,4 @@
+// A generic fn's void result returned.
+fn g<T>(t: T) { }
+fn h() -> int { return g(1); }
+fn main() { println(h()); }

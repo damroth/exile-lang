@@ -1,0 +1,3 @@
+// A generic fn's void call as a statement runs (1).
+fn g<T>(t: T) { }
+fn main() { g(1); println(1); }

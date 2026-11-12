@@ -1,0 +1,4 @@
+// A void generic method as a statement runs (5 1).
+struct S { v: int }
+impl S { pub fn poke<U>(*const self, u: U) { println(5); } }
+fn main() { let s = S { v: 1 }; s.poke(2); println(1); }

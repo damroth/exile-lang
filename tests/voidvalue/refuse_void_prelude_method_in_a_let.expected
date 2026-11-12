@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_void_prelude_method_in_a_let.exl:3:110: error: 'Vec::push' returns void, cannot use as a value

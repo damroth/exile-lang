@@ -1,0 +1,3 @@
+// A module's private void fn by its path: the privacy first.
+mod m { fn g() { } }
+fn main() { let v = m::g(); println(1); }

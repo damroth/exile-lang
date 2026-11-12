@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_fn_trait_field_call_as_a_value.exl:6:58: error: 'Logger::call' returns void, cannot use as a value

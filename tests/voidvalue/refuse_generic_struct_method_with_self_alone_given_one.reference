@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_generic_struct_method_with_self_alone_given_one.exl:4:42: error: 'W__get' expects 1 argument(s), got 2

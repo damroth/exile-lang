@@ -1,0 +1,4 @@
+// A generic struct's method with `self` alone, given an argument.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn get(*const self) -> int { return 5; } }
+fn main() { let w = W { v: 1 }; println(w.get(7)); }

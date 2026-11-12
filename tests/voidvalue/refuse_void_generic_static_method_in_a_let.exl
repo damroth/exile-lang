@@ -1,0 +1,4 @@
+// A generic struct's static method's void result.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn mk(t: T) { } }
+fn main() { let x = W::mk(1); println(1); }

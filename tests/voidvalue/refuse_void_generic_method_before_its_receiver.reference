@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_generic_method_before_its_receiver.exl:4:42: error: 'S::poke' returns void, cannot use as a value

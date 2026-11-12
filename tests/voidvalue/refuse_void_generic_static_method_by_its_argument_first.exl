@@ -1,0 +1,4 @@
+// A generic struct's void static method given a wrong argument: the argument first.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn mk(t: T, n: int) { } }
+fn main() { let x = W::mk(1, true); println(1); }

@@ -1,0 +1,4 @@
+// A void static method given a wrong argument: the argument first.
+struct S { v: int }
+impl S { pub fn mk(n: int) { } }
+fn main() { let x = S::mk(true); println(1); }

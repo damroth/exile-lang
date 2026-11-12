@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_void_fn_by_its_arity_first.exl:3:21: error: function 'f' expects 1 argument(s), got 2

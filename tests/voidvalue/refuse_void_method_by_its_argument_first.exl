@@ -1,0 +1,4 @@
+// A void method given a wrong argument: the argument first.
+struct S { v: int }
+impl S { pub fn set(*self, x: int) { self.v = x; } }
+fn main() { let mut s = S { v: 1 }; let v = s.set(true); println(1); }

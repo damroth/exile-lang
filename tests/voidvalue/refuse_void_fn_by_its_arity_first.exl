@@ -1,0 +1,3 @@
+// A void fn with too many arguments, used as a value: the arity first.
+fn f(x: int) { }
+fn main() { let v = f(1, 2); println(1); }

@@ -1,0 +1,4 @@
+// A generic fn called by a path relative to its caller's module, given a wrong
+// argument: the refusal names it as the call writes it, `b::g`.
+mod a { pub mod b { pub fn g<T>(t: T, n: int) -> int { return 1; } } pub fn k() -> int { return b::g(1, true); } }
+fn main() { println(a::k()); }

@@ -1,0 +1,3 @@
+// A module's void generic fn called by its path as a statement runs (5 1).
+mod m { pub fn g<T>(t: T) { println(5); } }
+fn main() { m::g(1); println(1); }

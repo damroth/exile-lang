@@ -1,0 +1,7 @@
+// `self.sink(x);` in a concrete adapter (7 1).
+trait FnSink { fn call(*const self, x: int); }
+struct Logger { _t: int }
+impl FnSink for Logger { fn call(*const self, x: int) { println(x); } }
+struct A { sink: Logger }
+impl A { pub fn go(*const self, x: int) { self.sink(x); } }
+fn main() { let a = A { sink: Logger { _t: 0 } }; a.go(7); println(1); }

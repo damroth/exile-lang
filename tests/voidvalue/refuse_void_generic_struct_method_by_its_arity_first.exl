@@ -1,0 +1,4 @@
+// A generic struct's void method given an argument: the arity first.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn poke(self: *W<T>) { } }
+fn main() { let mut w = W { v: 1 }; let x = w.poke(1); println(1); }

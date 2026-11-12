@@ -1,0 +1,4 @@
+// A void method with too many arguments: the arity first.
+struct S { v: int }
+impl S { pub fn poke(self: *const S) { } }
+fn main() { let s = S { v: 1 }; let x = s.poke(1); println(1); }

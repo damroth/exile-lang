@@ -1,0 +1,3 @@
+// A generic fn's void result as an operand.
+fn g<T>(t: T) { }
+fn main() { let x = g(1) + 1; println(x); }

@@ -1,0 +1,4 @@
+// A void static method that declares no parameter, given one: the arity first.
+struct S { v: int }
+impl S { pub fn mk() { } }
+fn main() { let x = S::mk(1); println(1); }

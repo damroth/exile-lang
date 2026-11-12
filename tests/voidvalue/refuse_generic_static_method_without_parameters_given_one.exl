@@ -1,0 +1,4 @@
+// A generic struct's static method that declares no parameter, given one.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn mk0() -> W<T> { return W { v: 0 as T }; } }
+fn main() { let w: W<int> = W::mk0(1); println(w.v); }

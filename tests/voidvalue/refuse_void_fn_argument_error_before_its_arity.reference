@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_fn_argument_error_before_its_arity.exl:3:23: error: undefined variable 'zz'

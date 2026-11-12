@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_void_generic_fn_returned.exl:3:24: error: 'g' returns void, cannot use as a value

@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_private_generic_fn_by_its_privacy_first.exl:3:21: error: function 'm::g' is private to module 'm'

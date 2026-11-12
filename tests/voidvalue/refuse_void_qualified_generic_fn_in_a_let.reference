@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_qualified_generic_fn_in_a_let.exl:3:21: error: 'm::g' returns void, cannot use as a value

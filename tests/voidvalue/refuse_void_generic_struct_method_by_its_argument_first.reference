@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_void_generic_struct_method_by_its_argument_first.exl:4:42: error: argument 1 of 'W::set': expected i32, got bool

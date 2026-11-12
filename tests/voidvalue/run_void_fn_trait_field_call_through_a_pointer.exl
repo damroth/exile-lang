@@ -1,0 +1,6 @@
+// The same through a pointer (7 1).
+trait FnSink { fn call(*const self, x: int); }
+struct Logger { _t: int }
+impl FnSink for Logger { fn call(*const self, x: int) { println(x); } }
+struct S { cb: Logger }
+fn main() { let s = S { cb: Logger { _t: 0 } }; let p = &s; p.cb(7); println(1); }

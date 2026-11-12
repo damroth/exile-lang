@@ -1,0 +1,3 @@
+// A module's generic struct's private void static method: the privacy first.
+mod m { pub struct W<T> { v: T } impl<T> W<T> { fn mk(t: T) { } } }
+fn main() { let x = m::W::mk(1); println(1); }

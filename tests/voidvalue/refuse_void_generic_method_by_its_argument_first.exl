@@ -1,0 +1,4 @@
+// A void generic method given a wrong argument: the argument first.
+struct S { v: int }
+impl S { pub fn poke<U>(*const self, u: U, n: int) { } }
+fn main() { let s = S { v: 1 }; let x = s.poke(1, true); println(1); }

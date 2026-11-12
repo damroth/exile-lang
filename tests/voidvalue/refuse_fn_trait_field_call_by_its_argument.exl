@@ -1,0 +1,6 @@
+// A field implementing `call` given a wrong argument, as a statement.
+trait FnSink { fn call(*const self, x: int); }
+struct Logger { _t: int }
+impl FnSink for Logger { fn call(*const self, x: int) { println(x); } }
+struct S { cb: Logger }
+fn main() { let s = S { cb: Logger { _t: 0 } }; s.cb(true); println(1); }

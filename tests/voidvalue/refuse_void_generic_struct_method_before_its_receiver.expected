@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_void_generic_struct_method_before_its_receiver.exl:5:42: error: 'W::poke' returns void, cannot use as a value

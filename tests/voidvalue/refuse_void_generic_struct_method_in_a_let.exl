@@ -1,0 +1,4 @@
+// A generic struct's method's void result.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn poke(self: *W<T>) { } }
+fn main() { let w = W { v: 1 }; let x = w.poke(); println(1); }

@@ -1,0 +1,4 @@
+// A generic method with `self` alone, given an argument.
+struct S { v: int }
+impl S { pub fn g<U>(*const self) -> int { return 4; } }
+fn main() { let s = S { v: 1 }; println(s.g(1)); }

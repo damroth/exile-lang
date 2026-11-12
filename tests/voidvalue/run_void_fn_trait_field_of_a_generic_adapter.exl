@@ -1,0 +1,7 @@
+// `self.f(x);` in a generic adapter (7 1).
+trait FnSink { fn call(*const self, x: int); }
+struct Logger { _t: int }
+impl FnSink for Logger { fn call(*const self, x: int) { println(x); } }
+struct W<F> { f: F }
+impl<F: FnSink> W<F> { pub fn go(*const self, x: int) { self.f(x); } }
+fn main() { let w = W { f: Logger { _t: 0 } }; w.go(7); println(1); }

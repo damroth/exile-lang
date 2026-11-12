@@ -3024,15 +3024,22 @@ selfhost-onederef: $(EXILC_BIN)
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-onederef: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-onederef: clean ($$nr run_ fixtures whose C is the reference's byte for byte, built and run to their output, $$nf refuse_ fixtures refused in the reference's own line)"
 
-# ===== register #250 - a void result of a call through a fn pointer is no value =====
+# ===== registers #250, #275-#277 and #291 - a call is checked as the reference checks it =====
 #
-# A call through a fn pointer - a local's or a parameter's, the one an extern
-# const or an extern var holds, a struct's field - is checked as the reference
-# checks it: the arity, each argument, and only then a void result used as a
-# value, refused `'h' returns void, cannot use as a value`, a field named by its
-# type's path (`m::S.cb`).  As a statement the same call runs, in every statement
-# position of a block.  The port asked none of the three for a void result and
-# wrote C that cc refuses.  Parity, pinned in both halves:
+# Every call - a fn, bare or by its path, a method, a static method, each of them
+# generic or not, a call through a fn pointer (a local's or a parameter's, the
+# one an extern const or an extern var holds, a struct's field) and through a
+# field whose type implements an Fn* trait - is checked as the reference's
+# check_call_args checks it: its arguments elaborated, its privacy and its
+# arity - a callable that declares no parameter included - each argument, and
+# only then a void result used as a value, refused `'h' returns void, cannot
+# use as a value`, a fn named as the call writes it (`b::g`) and a field by its
+# type's path (`m::S.cb`).  As a statement the same call
+# runs, in every statement position of a block.  The port asked no generic arm
+# and no fn pointer for a void result and wrote C that cc refuses, asked the
+# others before their arity and their arguments, never counted the arguments of
+# a callable that declares none, and refused a void Fn* field call as a
+# statement.  Parity, pinned in both halves:
 #   .reference  the reference's verdict: `runs` and its output, or `refuses` and
 #               its first error line
 #   run_*       the port's C is the reference's byte for byte, builds clean C89
@@ -3069,7 +3076,54 @@ VOIDVALUE_FIXTURES := refuse_fnptr_field_of_a_module_type_by_its_arity \
                       refuse_void_local_fnptr_in_println run_void_fnptr_field_as_a_statement \
                       run_void_fnptr_param_as_a_statement run_void_fnptr_param_in_a_generic_method \
                       run_void_local_fnptr_as_a_statement \
-                      run_void_local_fnptr_in_statement_positions
+                      run_void_local_fnptr_in_statement_positions \
+                      refuse_void_generic_fn_in_a_let refuse_void_qualified_generic_fn_in_a_let \
+                      refuse_void_generic_struct_method_in_a_let \
+                      refuse_void_generic_method_in_a_let \
+                      refuse_void_generic_static_method_in_a_let refuse_void_generic_fn_in_println \
+                      refuse_void_generic_fn_returned refuse_void_generic_fn_in_a_sum \
+                      refuse_void_prelude_method_in_a_let \
+                      refuse_void_generic_struct_method_before_its_receiver \
+                      refuse_void_generic_method_before_its_receiver \
+                      run_void_generic_fn_as_a_statement \
+                      run_void_generic_struct_method_as_a_statement \
+                      run_void_generic_fn_in_match_arms run_void_generic_fn_in_if_branches \
+                      refuse_void_fn_by_its_arity_first refuse_void_fn_by_its_argument_first \
+                      refuse_void_qualified_fn_by_its_argument_first \
+                      refuse_void_method_by_its_arity_first \
+                      refuse_void_method_by_its_argument_first \
+                      refuse_void_static_method_by_its_arity_first \
+                      refuse_void_private_fn_by_its_privacy_first \
+                      refuse_void_fn_argument_error_before_its_arity \
+                      refuse_method_argument_error_before_its_arity \
+                      run_void_fn_trait_field_call_as_a_statement \
+                      run_void_fn_trait_field_call_through_a_pointer \
+                      run_void_fn_trait_field_call_in_an_if_body \
+                      run_void_fn_trait_field_call_as_a_match_arm \
+                      run_void_fn_trait_field_of_a_generic_adapter \
+                      run_void_fn_trait_field_of_a_concrete_adapter \
+                      refuse_void_fn_trait_field_call_as_a_value \
+                      refuse_fn_trait_field_call_by_its_arity \
+                      refuse_fn_trait_field_call_by_its_argument \
+                      refuse_generic_fn_without_parameters_given_one \
+                      refuse_generic_method_with_self_alone_given_one \
+                      refuse_generic_struct_method_with_self_alone_given_one \
+                      refuse_generic_struct_mut_method_with_self_alone_given_one \
+                      refuse_generic_static_method_without_parameters_given_one \
+                      refuse_void_generic_struct_method_by_its_arity_first \
+                      refuse_qualified_generic_fn_by_its_skeleton_name \
+                      run_static_method_without_parameters \
+                      refuse_void_static_method_by_its_argument_first \
+                      refuse_void_generic_fn_by_its_argument_first \
+                      refuse_void_generic_struct_method_by_its_argument_first \
+                      refuse_void_generic_method_by_its_argument_first \
+                      refuse_void_generic_static_method_by_its_argument_first \
+                      refuse_void_private_generic_fn_by_its_privacy_first \
+                      refuse_void_private_generic_static_method_by_its_privacy_first \
+                      run_void_qualified_generic_fn_as_a_statement \
+                      run_void_generic_static_method_as_a_statement \
+                      run_void_generic_method_as_a_statement \
+                      refuse_relative_generic_fn_argument_by_its_written_path
 selfhost-voidvalue: $(EXILC_BIN)
 	@nr=0; nf=0; fail=0; \
 	for b in $(VOIDVALUE_FIXTURES); do \
@@ -3123,7 +3177,7 @@ selfhost-voidvalue: $(EXILC_BIN)
 	      $(C_OUT)/vv_p.c $(C_OUT)/vv_p.err $(C_OUT)/vv_run.txt $(HOST_OUT)/vv_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-voidvalue: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
-	echo "selfhost-voidvalue: clean ($$nr run_ fixtures whose C is the reference's byte for byte, built and run to their output, a void call through a fn pointer as a statement; $$nf refuse_ fixtures refused in the reference's own line, a void call through a local's, an extern's or a field's fn pointer used as a value, or its arity or argument first)"
+	echo "selfhost-voidvalue: clean ($$nr run_ fixtures whose C is the reference's byte for byte, built and run to their output, a void call through a fn pointer, a generic arm or a field implementing an Fn* trait as a statement; $$nf refuse_ fixtures refused in the reference's own line, a void result of any call arm used as a value after its arguments, its privacy and its arity, an argument naming its callee as the call writes it, a callable that declares no parameter given one, and a void call through a local's, an extern's or a field's fn pointer used as a value, or its arity or argument first)"
 
 # ===== register #168 - one evaluator folds every constant =====
 #

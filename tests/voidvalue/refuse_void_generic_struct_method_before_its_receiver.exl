@@ -1,0 +1,5 @@
+// A generic struct's `*self` method on an immutable binding: the void result is
+// refused before the receiver.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn poke(self: *W<T>) { } }
+fn main() { let w = W { v: 1 }; let x = w.poke(); println(1); }

@@ -1,0 +1,4 @@
+// A static method that declares no parameter, called with none (3).
+struct S { v: int }
+impl S { pub fn mk() -> int { return 3; } }
+fn main() { println(S::mk()); }

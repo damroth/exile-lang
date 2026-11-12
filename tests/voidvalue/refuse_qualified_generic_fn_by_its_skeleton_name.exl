@@ -1,0 +1,3 @@
+// A module's generic fn's arity names it `m__g`, as the reference's dispatch does.
+mod m { pub fn g<T>(t: T) { } }
+fn main() { let v = m::g(1, 2); println(1); }

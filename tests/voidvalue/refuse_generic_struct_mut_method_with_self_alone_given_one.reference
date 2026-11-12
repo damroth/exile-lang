@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_generic_struct_mut_method_with_self_alone_given_one.exl:4:38: error: 'W__poke' expects 1 argument(s), got 2
