@@ -1862,7 +1862,7 @@ fuzz: $(EXILC_BIN)
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 2
+FUZZ_WITNESS_SEED ?= 3
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -2838,7 +2838,7 @@ selfhost-polyrec: $(EXILC_BIN)
 	if [ $$rr -lt 1 ] || [ $$rx -lt 1 ] || [ $$rh -lt 1 ]; then echo "selfhost-polyrec: the reference refuses $$rr, runs $$rx and hangs on $$rh - each verdict needs one"; exit 1; fi; \
 	echo "selfhost-polyrec: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rcc, runs $$rx and hangs on $$rh, each pinned)"
 
-# ===== registers #210, #290, #297 and #300 - a lambda sees its module's scope and its fn's =====
+# ===== registers #210, #290, #297, #299, #300 and #301 - a lambda sees its module's scope and its fn's =====
 #
 # The user's decisions (2026-10-29, 2026-11-06): a lambda written in a module
 # resolves as a named fn in the same place does - the module's enums, fns,
@@ -2853,8 +2853,13 @@ selfhost-polyrec: $(EXILC_BIN)
 # which the method is refused too; the reference stops on a lambda in a
 # method.  A lambda in a trait's default or a generic method is lifted once
 # for each module and owner its body is read in (#297, #300): each
-# implementor's instance and each generic instance has its own, which reads
-# that instance's names and privates and is emitted.  Both halves of every
+# implementor's instance of a default has its own, which reads that
+# instance's names and privates; the instances of one generic impl or method
+# share one; each is emitted.  A lambda or a closure names no type parameter
+# of the fn, the impl or the trait it stands in, `T` or `Self` (the user's
+# decision for #299 and #301): its lifted fn has none, as a generic fn's has
+# none in both compilers.  A closure in a method nothing instantiates is
+# refused too, where the reference never reads it.  Both halves of every
 # fixture are pinned:
 #   .reference  the reference's verdict: `refuses` and its first error line,
 #               `cc-fails` and its C's first cc error (in the C locale), or
@@ -2928,7 +2933,12 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         run_trait_default_lambda_parameter_type_in_each_implementors_module \
                         run_trait_default_nested_lambda_reads_a_bare_name_in_each_implementors_module \
                         run_trait_default_lambda_for_a_module_implementor_and_a_generic_one \
-                        run_trait_default_lambda_for_a_generic_implementor_in_a_module
+                        run_trait_default_lambda_for_a_generic_implementor_in_a_module \
+                        refuse_generic_impl_closure_naming_its_type_parameter \
+                        refuse_never_instantiated_generic_impl_closure_naming_its_type_parameter \
+                        refuse_generic_impl_lambda_naming_its_type_parameter \
+                        refuse_trait_default_lambda_naming_self_for_two_implementors \
+                        refuse_trait_default_lambda_naming_self_for_a_generic_implementor
 selfhost-lambdascope: $(EXILC_BIN)
 	@nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
 	for b in $(LAMBDASCOPE_FIXTURES); do \

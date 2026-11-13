@@ -1,0 +1,5 @@
+// A lambda in a generic impl's method names the impl's `T`: refused where the
+// method's instance lifts it, its lifted fn having no type parameter.
+struct W<T> { v: T }
+impl<T> W<T> { fn k(*const self) -> int { return 6; } pub fn f(*const self) -> int { let g = |t: *const W<T>| -> int t.k(); return g(self); } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

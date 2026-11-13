@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_trait_default_lambda_naming_self_for_two_implementors.exl:4:73: error: bare 'self' is only allowed as the receiver of an 'impl' method

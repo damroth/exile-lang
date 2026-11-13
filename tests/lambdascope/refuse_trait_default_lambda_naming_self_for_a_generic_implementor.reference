@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_trait_default_lambda_naming_self_for_a_generic_implementor.exl:2:73: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_generic_impl_lambda_naming_its_type_parameter.exl:4:94: error: unknown type 'T'

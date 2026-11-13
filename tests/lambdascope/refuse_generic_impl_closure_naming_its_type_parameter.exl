@@ -1,0 +1,6 @@
+// A closure in a generic impl's method names the impl's `T`. A lambda or a
+// closure names no type parameter of the fn or the impl it stands in: its
+// lifted fn has none, as a generic fn's has none.
+struct W<T> { v: T }
+impl<T> W<T> { fn k(*const self) -> int { return 6; } pub fn f(*const self) -> int { let n = 1; let g = |t: *const W<T>| -> int t.k() + n; return g(self); } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

@@ -1,0 +1,9 @@
+// A trait default's lambda names `Self`, and the trait has two implementors.
+// The default's own body reads `Self`; its lambda does not, `Self` being the
+// trait's type parameter in all but name.
+trait Tr { fn k(*const self) -> int; fn f(*const self) -> int { let g = |p: *const Self| -> int p.k(); return self.k(); } }
+struct A { x: int }
+struct B { y: int }
+impl Tr for A { fn k(*const self) -> int { return 6; } }
+impl Tr for B { fn k(*const self) -> int { return 8; } }
+fn main() { let a = A { x: 1 }; let b = B { y: 1 }; println(a.f()); println(b.f()); }
