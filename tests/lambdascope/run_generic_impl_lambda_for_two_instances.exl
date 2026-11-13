@@ -1,0 +1,5 @@
+// A lambda in a generic impl's method, the impl instantiated twice: each
+// instance's lambda is emitted (14).
+struct W<T> { v: T }
+impl<T> W<T> { fn k(*const self) -> int { return 6; } pub fn f(*const self) -> int { let g = |j: int| -> int j + 1; return g(self.k()); } }
+fn main() { let w = W { v: 1 }; let b = W { v: true }; println(w.f() + b.f()); }

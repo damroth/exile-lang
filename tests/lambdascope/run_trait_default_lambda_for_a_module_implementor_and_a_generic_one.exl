@@ -1,0 +1,15 @@
+// A trait default's lambda calls `th()`; `a::S` implements the trait in `a`,
+// which has its own `th`, and the generic `W<T>` at the root, whose instance
+// comes last: each lambda calls its module's (8, 6).
+fn th() -> int { return 5; }
+trait Tr { fn f(*const self) -> int { let g = |j: int| -> int j + th(); return g(1); } }
+struct W<T> { v: T }
+impl<T> Tr for W<T> { }
+mod a {
+    fn th() -> int { return 7; }
+    pub fn open() -> int { return th(); }
+    pub struct S { x: int }
+    impl Tr for S { }
+    pub fn mk() -> S { return S { x: 1 }; }
+}
+fn main() { let s = a::mk(); let w = W { v: 1 }; println(s.f()); println(w.f()); println(a::open()); }

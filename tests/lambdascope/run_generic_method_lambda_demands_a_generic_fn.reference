@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_generic_method_lambda_demands_a_generic_fn.exl:5:58: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

@@ -1,0 +1,6 @@
+// A lambda inside a lambda in a generic method: the inner one is lifted while
+// the outer one is drained, and is drained too (12).
+fn ap(f: fn(int) -> int, j: int) -> int { return f(j); }
+struct S { x: int }
+impl S { fn k(*const self) -> int { return 6; } pub fn f<V>(*const self, v: V) -> int { let g = |t: *const S| -> int ap(|i: int| -> int i * 2, t.k()); return g(self); } }
+fn main() { let s = S { x: 1 }; println(s.f(true)); }

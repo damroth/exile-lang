@@ -1,5 +1,5 @@
 // A trait default's lambda calls `S`'s private method, and `U` implements the
-// trait too: `U`'s instance does not reach it, so the lambda does not.
+// trait too: `U`'s instance does not reach it, nor does its lambda.
 struct S { x: int }
 struct U { y: int }
 impl S { fn k(*const self) -> int { return 6; } }

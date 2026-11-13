@@ -1,5 +1,5 @@
-// The same where the other implementor is generic, its instance made after the
-// lambda is checked.
+// The same where the other implementor is generic: `W<T>`'s instance does not
+// reach `k`, nor does its lambda.
 struct S { x: int }
 struct W<T> { v: T }
 impl S { fn k(*const self) -> int { return 6; } }

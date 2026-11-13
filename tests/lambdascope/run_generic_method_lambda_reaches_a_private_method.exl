@@ -1,0 +1,6 @@
+// A lambda in a generic method of `S` calls `S`'s private method. It is lifted
+// where the method's instance is elaborated, after every other lambda, and is
+// emitted too (6).
+struct S { x: int }
+impl S { fn k(*const self) -> int { return 6; } pub fn f<U>(*const self, u: U) -> int { let g = |t: *const S| -> int t.k(); return g(self); } }
+fn main() { let s = S { x: 1 }; println(s.f(true)); }

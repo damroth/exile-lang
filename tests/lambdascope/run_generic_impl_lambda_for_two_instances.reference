@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_generic_impl_lambda_for_two_instances.exl:4:94: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

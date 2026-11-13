@@ -1,0 +1,10 @@
+// A lambda in a method of `m`'s generic impl calls `m::hid()` by its path. The
+// method's instance is refused that call, and so is its lambda.
+mod m {
+    fn hid() -> int { return 4; }
+    pub fn open() -> int { return hid(); }
+    pub struct W<T> { v: T }
+    impl<T> W<T> { pub fn f(*const self) -> int { let g = |j: int| -> int j + m::hid(); return g(1); } }
+    pub fn mk() -> W<int> { return W { v: 1 }; }
+}
+fn main() { let w = m::mk(); println(w.f() + m::open()); }

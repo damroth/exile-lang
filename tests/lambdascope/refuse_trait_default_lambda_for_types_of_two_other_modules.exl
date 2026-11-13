@@ -1,7 +1,7 @@
 // The trait is implemented at the root for `a::S` and `b::U`, and its
-// default's lambda calls `a::S`'s private method `k`. The two instances differ
-// in their scope and share their privacy module: neither reaches `k`, and
-// neither does the lambda.
+// default's lambda calls `a::S`'s private method `k`. `a::S`'s instance
+// reaches `k` and `b::U`'s does not: the lambda lifted for `b::U`'s instance
+// does not either.
 trait Tr { fn f(*const self) -> int { let s = a::mk(); let g = |t: *const a::S| -> int t.k(); return g(&s); } }
 mod a {
     pub struct S { x: int }

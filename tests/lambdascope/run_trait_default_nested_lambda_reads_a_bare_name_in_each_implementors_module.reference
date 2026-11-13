@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_trait_default_nested_lambda_reads_a_bare_name_in_each_implementors_module.exl:8:55: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

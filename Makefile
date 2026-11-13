@@ -2838,7 +2838,7 @@ selfhost-polyrec: $(EXILC_BIN)
 	if [ $$rr -lt 1 ] || [ $$rx -lt 1 ] || [ $$rh -lt 1 ]; then echo "selfhost-polyrec: the reference refuses $$rr, runs $$rx and hangs on $$rh - each verdict needs one"; exit 1; fi; \
 	echo "selfhost-polyrec: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rcc, runs $$rx and hangs on $$rh, each pinned)"
 
-# ===== registers #210 and #290 - a lambda sees its module's scope and its fn's =====
+# ===== registers #210, #290, #297 and #300 - a lambda sees its module's scope and its fn's =====
 #
 # The user's decisions (2026-10-29, 2026-11-06): a lambda written in a module
 # resolves as a named fn in the same place does - the module's enums, fns,
@@ -2851,9 +2851,11 @@ selfhost-polyrec: $(EXILC_BIN)
 # private methods, plain or static, from every impl, a trait impl's and a
 # trait's default included, and not its module's private fn by its path,
 # which the method is refused too; the reference stops on a lambda in a
-# method.  A trait default's lambda reaches the privates every implementor's
-# instance reaches, an instance made after its body was checked included.
-# Both halves of every fixture are pinned:
+# method.  A lambda in a trait's default or a generic method is lifted once
+# for each module and owner its body is read in (#297, #300): each
+# implementor's instance and each generic instance has its own, which reads
+# that instance's names and privates and is emitted.  Both halves of every
+# fixture are pinned:
 #   .reference  the reference's verdict: `refuses` and its first error line,
 #               `cc-fails` and its C's first cc error (in the C locale), or
 #               `runs` and its output
@@ -2899,7 +2901,7 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         run_generic_impl_closure_reaches_a_private_method \
                         run_outside_impl_closure_reaches_a_private_struct_beside_it \
                         run_trait_default_lambda_for_two_implementors_reaches_their_modules_private_struct \
-                        run_trait_default_lambda_rechecked_for_a_generic_implementor \
+                        run_trait_default_lambda_for_a_generic_implementor_reaches_a_private_fn \
                         refuse_other_types_method_lambda_calling_a_private_method \
                         refuse_other_types_method_closure_calling_a_private_method \
                         refuse_outside_impl_closure_calling_a_private_fn_of_the_types_module \
@@ -2914,7 +2916,19 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         refuse_trait_default_lambda_calling_its_implementors_modules_private_fn \
                         refuse_trait_default_lambda_calling_its_traits_modules_private_fn \
                         refuse_trait_default_lambda_calling_a_private_fn_then_a_generic_implementor \
-                        refuse_trait_default_lambda_for_types_of_two_other_modules
+                        refuse_trait_default_lambda_for_types_of_two_other_modules \
+                        run_generic_method_lambda_reaches_a_private_method \
+                        run_generic_impl_lambda_for_two_instances \
+                        refuse_trait_default_lambda_for_a_generic_implementor_alone \
+                        run_generic_method_lambda_demands_a_generic_fn \
+                        run_generic_method_nested_lambda \
+                        refuse_generic_impl_lambda_calling_its_modules_private_fn_by_path \
+                        run_trait_default_lambda_reads_a_bare_name_in_each_implementors_module \
+                        refuse_trait_default_lambda_bare_name_only_in_the_traits_module \
+                        run_trait_default_lambda_parameter_type_in_each_implementors_module \
+                        run_trait_default_nested_lambda_reads_a_bare_name_in_each_implementors_module \
+                        run_trait_default_lambda_for_a_module_implementor_and_a_generic_one \
+                        run_trait_default_lambda_for_a_generic_implementor_in_a_module
 selfhost-lambdascope: $(EXILC_BIN)
 	@nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
 	for b in $(LAMBDASCOPE_FIXTURES); do \

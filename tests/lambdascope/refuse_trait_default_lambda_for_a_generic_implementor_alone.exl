@@ -1,0 +1,9 @@
+// A trait default's lambda calls `S`'s private method, and the trait's one
+// implementor is the generic `W<T>`: its instance does not reach `k`, and the
+// lambda lifted for it does not.
+struct S { x: int }
+struct W<T> { v: T }
+impl S { fn k(*const self) -> int { return 6; } }
+trait Tr { fn f(*const self) -> int { let s = S { x: 1 }; let g = |t: *const S| -> int t.k(); return g(&s); } }
+impl<T> Tr for W<T> { }
+fn main() { let w = W { v: 1 }; println(w.f()); }

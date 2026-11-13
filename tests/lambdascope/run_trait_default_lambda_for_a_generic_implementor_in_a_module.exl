@@ -1,0 +1,12 @@
+// A trait default's lambda calls `h()`, and the trait's one implementor is a
+// generic type in `a`, whose `h` its lambda calls, not the root's (8).
+fn h() -> int { return 5; }
+trait Tr { fn f(*const self) -> int { let g = |j: int| -> int j + h(); return g(1); } }
+mod a {
+    fn h() -> int { return 7; }
+    pub fn open() -> int { return h(); }
+    pub struct W<T> { v: T }
+    impl<T> Tr for W<T> { }
+    pub fn mk() -> W<int> { return W { v: 1 }; }
+}
+fn main() { let w = a::mk(); println(w.f()); println(a::open() + h()); }

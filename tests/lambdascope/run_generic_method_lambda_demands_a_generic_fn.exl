@@ -1,0 +1,6 @@
+// A lambda in a generic method calls `id`, which nothing else instantiates:
+// draining the lambda queues `id`'s instance, and it is drained after (6).
+fn id<U>(x: U) -> U { return x; }
+struct S { x: int }
+impl S { pub fn f<V>(*const self, v: V) -> int { let g = |j: int| -> int id(j) + 1; return g(5); } }
+fn main() { let s = S { x: 1 }; println(s.f(true)); }

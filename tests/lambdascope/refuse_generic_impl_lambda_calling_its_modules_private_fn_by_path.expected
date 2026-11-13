@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_generic_impl_lambda_calling_its_modules_private_fn_by_path.exl:7:79: error: function 'm::hid' is private to module 'm'

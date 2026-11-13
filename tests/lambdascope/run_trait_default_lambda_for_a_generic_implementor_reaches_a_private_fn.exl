@@ -1,5 +1,5 @@
-// The same with a generic implementor, whose instance comes after the lambda
-// is checked: checked again, it still reaches the root's private fn (12).
+// A trait default's lambda calls the root's private `h`; the implementors are
+// `S` and the generic `W<T>`, and each instance's lambda reaches `h` (12).
 fn h() -> int { return 5; }
 struct S { x: int }
 struct W<T> { v: T }

@@ -1,6 +1,6 @@
 // A trait default's lambda calls `a::h()`, private to `a`; `a::S` implements
-// the trait, then the generic `W<T>`, whose instance comes after the lambda is
-// checked. Neither instance reaches `a::h`, and the lambda does not.
+// the trait, then the generic `W<T>`. Neither instance reaches `a::h`, and
+// neither instance's lambda does.
 trait Tr { fn f(*const self) -> int { let g = |j: int| -> int j + a::h(); return g(1); } }
 struct W<T> { v: T }
 mod a {
