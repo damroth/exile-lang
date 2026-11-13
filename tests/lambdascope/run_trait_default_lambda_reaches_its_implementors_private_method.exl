@@ -1,0 +1,7 @@
+// A lambda in a trait's default, whose one implementor is `S`, calls `S`'s
+// private method, as the default does (6).
+struct S { x: int }
+impl S { fn k(*const self) -> int { return 6; } }
+trait Tr { fn f(*const self) -> int { let s = S { x: 1 }; let g = |t: *const S| -> int t.k(); return g(&s); } }
+impl Tr for S { }
+fn main() { let s = S { x: 1 }; println(s.f()); }

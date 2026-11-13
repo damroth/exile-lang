@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_outside_impl_lambda_calling_a_private_fn_of_the_types_module.exl:4:72: error: function 'm::h' is private to module 'm'

@@ -1,0 +1,4 @@
+// A lambda in a method calls its type's private method (6).
+struct S { x: int }
+impl S { fn k(*const self) -> int { return 6; } pub fn f(*const self) -> int { let g = |t: *const S| -> int t.k(); return g(self); } }
+fn main() { let s = S { x: 1 }; println(s.f()); }

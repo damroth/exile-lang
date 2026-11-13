@@ -354,6 +354,23 @@ struct LiftedLambda {
     ll_brefs: Vec<str>,        // subset of ll_caps captured by-ref (`[&name]`)
     ll_lambda: *const Expr,    // A2: the original `Lambda` node, matched at elab time
     ll_modpath: Vec<str>,      // the module the lambda is written in: its scope
+    ll_owner: Vec<str>,        // the fn it is written in: that fn's `sc_owner`
+    ll_privmod: Vec<str>,      // and its `sc_privmod`
+    ll_drained: bool,          // its body has been checked
+    ll_recheck: bool,          // and is to be checked again, its scope narrowed since
+}
+impl LiftedLambda {
+    // Elaborated in one more fn - a trait's default, in another implementor - a
+    // lambda reads only what every such fn reads: the common prefix of their
+    // scopes. A body checked already is checked again under the narrower one.
+    pub fn narrow_to(*self, a: Allocator, owner: *const Vec<str>, privmod: *const Vec<str>) {
+        let o = common_prefix(a, &self.ll_owner, owner);
+        let m = common_prefix(a, &self.ll_privmod, privmod);
+        if paths_eq(&o, &self.ll_owner) && paths_eq(&m, &self.ll_privmod) { return; }
+        self.ll_owner = o;
+        self.ll_privmod = m;
+        self.ll_recheck = self.ll_drained;
+    }
 }
 struct AssocBind {
     ab_pos: Pos,
@@ -2877,6 +2894,17 @@ fn typ_head_path_of(a: Allocator, t: *const Typ) -> Vec<str> {
 // one: a method merely NAMED `eq` in a bare impl is not an Eq impl.
 fn impls_eq(a: Allocator, ar: *Arena, sc: *const TyScope, path: *const Vec<str>) -> bool {
     return type_impls_trait(a, ar, sc, "Eq", path);
+}
+// The longest path both begin with: what a body read in either scope may reach.
+fn common_prefix(a: Allocator, x: *const Vec<str>, y: *const Vec<str>) -> Vec<str> {
+    let mut out: Vec<str> = Vec::with_capacity(a, 8);
+    let xs = x.as_slice();
+    let ys = y.as_slice();
+    for i in 0 as u32..x.length() {
+        if i >= y.length() || !str::eq(xs[i], ys[i]) { return out; }
+        out.push(xs[i]);
+    }
+    return out;
 }
 fn paths_eq(x: *const Vec<str>, y: *const Vec<str>) -> bool {
     if x.length() != y.length() { return false; }
@@ -10086,19 +10114,22 @@ fn elab_lambda(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyS
     let ci = find_lifted(sc.sc_lifted, e, 1);
     if ci >= 0 as int { return elab_closure_lit(a, ar, g, sc, env, ci as u32, p); }
     let li = find_lifted(sc.sc_lifted, e, 0);
-    let sym = if li >= 0 { sc.sc_lifted.as_slice()[li as u32].ll_mangled } else { lift_lambda(a, ar, sc.sc_lifted, e, sc.sc_modpath) };
+    if li >= 0 { with l in sc.sc_lifted[li as u32] { l.narrow_to(a, sc.sc_owner, sc.sc_privmod); } }
+    let sym = if li >= 0 { sc.sc_lifted.as_slice()[li as u32].ll_mangled } else { lift_lambda(a, ar, sc.sc_lifted, e, sc.sc_modpath, sc.sc_owner, sc.sc_privmod) };
     return te_node(ar, TexprNode::TFnRef(sym), lambda_fnptr_ty(a, ar, sc, params, ret_ty, p), p);
 }
-// The next `__lambda_N`, for the lambda `e`; its C name.
-fn lift_lambda(a: Allocator, ar: *Arena, lifted: *Vec<LiftedLambda>, e: *const Expr, modpath: *const Vec<str>) -> str {
+// The next `__lambda_N`, for the lambda `e` written in a fn of that scope; its C name.
+fn lift_lambda(a: Allocator, ar: *Arena, lifted: *Vec<LiftedLambda>, e: *const Expr, modpath: *const Vec<str>,
+               owner: *const Vec<str>, privmod: *const Vec<str>) -> str {
     let name = gensym_name(a, ar, "__lambda_", count_a1(lifted));
-    let empty_path: Vec<str> = Vec::with_capacity(a, 8 as u32);
+    let empty_path: Vec<str> = Vec::with_capacity(a, 8);
     let sym = mangle_path(a, ar, &empty_path, name);
-    let no_params: Vec<FieldDef> = Vec::with_capacity(a, 8 as u32);
+    let no_params: Vec<FieldDef> = Vec::with_capacity(a, 8);
     let no_ret: Option<*const TypeAnn> = Option::None;
-    let no_caps: Vec<str> = Vec::with_capacity(a, 8 as u32);
-    let no_brefs: Vec<str> = Vec::with_capacity(a, 8 as u32);
-    lifted.push(LiftedLambda { ll_mangled: sym, ll_name: name, ll_expr: e, ll_kind: 0, ll_closure: "", ll_params: no_params, ll_ret: no_ret, ll_caps: no_caps, ll_brefs: no_brefs, ll_lambda: e, ll_modpath: copy_strs(a, modpath) });
+    let no_caps: Vec<str> = Vec::with_capacity(a, 8);
+    let no_brefs: Vec<str> = Vec::with_capacity(a, 8);
+    lifted.push(LiftedLambda { ll_mangled: sym, ll_name: name, ll_expr: e, ll_kind: 0, ll_closure: "", ll_params: no_params, ll_ret: no_ret, ll_caps: no_caps, ll_brefs: no_brefs, ll_lambda: e, ll_modpath: copy_strs(a, modpath),
+                                ll_owner: copy_strs(a, owner), ll_privmod: copy_strs(a, privmod), ll_drained: false, ll_recheck: false });
     return sym;
 }
 // The reference lifts every captureless lambda of a function to `__lambda_N`
@@ -10107,7 +10138,7 @@ fn lift_lambda(a: Allocator, ar: *Arena, lifted: *Vec<LiftedLambda>, e: *const E
 fn prelift_lambdas(a: Allocator, ar: *Arena, sites: *const Vec<LambdaSite>, lifted: *Vec<LiftedLambda>) {
     let sl = sites.as_slice();
     for i in 0 as u32..sites.length() {
-        if !sl[i].ls_in_impl && !site_is_closure(a, &sl[i]) { lift_lambda(a, ar, lifted, sl[i].ls_lambda, sl[i].ls_modpath); }
+        if !sl[i].ls_in_impl && !site_is_closure(a, &sl[i]) { lift_lambda(a, ar, lifted, sl[i].ls_lambda, sl[i].ls_modpath, sl[i].ls_modpath, sl[i].ls_modpath); }
     }
 }
 // Elaborate a lifted lambda directly into a `Tfunc` (no intermediate `Func` —
@@ -10117,14 +10148,14 @@ fn prelift_lambdas(a: Allocator, ar: *Arena, sites: *const Vec<LambdaSite>, lift
 fn prelude_file_pos() -> Pos { return pos::Pos::prelude(); }
 fn elaborate_lifted(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *NameCounters, idx: *const ProgIdx,
                     mangled: str, name: str, params_fd: *const Vec<FieldDef>, ret_ty: Option<*const TypeAnn>, body_expr: *const Expr, funcs: *Vec<Tfunc>, is_pub: bool, fpos: Pos,
-                    modpath: *const Vec<str>, owner: *const Vec<str>) {
+                    modpath: *const Vec<str>, owner: *const Vec<str>, privmod: *const Vec<str>) {
     let lparams = lam_to_params(a, params_fd);
     let params = copy_params(a, &lparams);
     let empty_tp: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let sc = TyScope { sc_runes: idx.pi_runes, sc_wards: idx.pi_wards, sc_wardinsts: idx.pi_wardinsts, sc_sigils: idx.pi_sigils, sc_claims: idx.pi_claims, sc_structs: idx.pi_snames, sc_fstructs: idx.pi_fstructs, sc_fenums: idx.pi_fenums, sc_dbg: idx.pi_dbg, sc_consts: idx.pi_consts, sc_xfields: idx.pi_xfields, sc_loops: idx.pi_loops, sc_enums: idx.pi_enames, sc_tparams: &empty_tp,
                        sc_iconsts: idx.pi_iconsts, sc_sinfo: idx.pi_sinfo, sc_etags: idx.pi_etags, sc_efields: idx.pi_efields, sc_methods: idx.pi_methods, sc_impls: idx.pi_impls,
                        sc_mono_structs: idx.pi_mono_structs, sc_mono_sargs: idx.pi_mono_sargs, sc_mono_enums: idx.pi_mono_enums, sc_mono_eargs: idx.pi_mono_eargs, sc_mono_fields: idx.pi_mono_fields, sc_mono_efields: idx.pi_mono_efields,
-                       sc_tbinds: idx.pi_tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: none_ty(), sc_gsigs: idx.pi_gsigs, sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: owner, sc_vis: idx.pi_vis, sc_is_main: false, sc_prelude: false, };
+                       sc_tbinds: idx.pi_tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: none_ty(), sc_gsigs: idx.pi_gsigs, sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: privmod, sc_vis: idx.pi_vis, sc_is_main: false, sc_prelude: false, };
     let param_tys = resolve_param_tys(a, ar, &sc, &lparams, fpos);
     let ret = resolve_sig_ret(a, ar, &sc, ret_ty, fpos);
     let mut env: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
@@ -10163,9 +10194,9 @@ fn elaborate_lifted(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *
     });
 }
 fn drain_one_lifted(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *NameCounters, idx: *const ProgIdx,
-                    mangled: str, name: str, e: *const Expr, modpath: *const Vec<str>, funcs: *Vec<Tfunc>) {
+                    mangled: str, name: str, e: *const Expr, modpath: *const Vec<str>, owner: *const Vec<str>, privmod: *const Vec<str>, funcs: *Vec<Tfunc>) {
     match *e {
-        Expr::Lambda { params, ret_ty, body, captures, pos } => elaborate_lifted(a, ar, g, gensym, idx, mangled, name, &params, ret_ty, body, funcs, false, pos, modpath, modpath)
+        Expr::Lambda { params, ret_ty, body, captures, pos } => elaborate_lifted(a, ar, g, gensym, idx, mangled, name, &params, ret_ty, body, funcs, false, pos, modpath, owner, privmod)
         | _o => { }
     }
 }
@@ -16297,7 +16328,7 @@ fn push_closure_assoc(a: Allocator, ar: *Arena, trname: str, cn: str, params: *c
     let ret_ann = match ret_ty { Option::Some(t) => t | Option::None => cvoid_ann(ar) };
     push_one_assoc(a, trname, &cnp, "Output", ret_ann, &empty_tp, out, prelude_file_pos(), false);
 }
-fn synth_closure(a: Allocator, ar: *Arena, sc: *const TyScope, num: u32,
+fn synth_closure(a: Allocator, ar: *Arena, sc: *const TyScope, owner: *const Vec<str>, privmod: *const Vec<str>, num: u32,
                  caps_names: *const Vec<str>, caps_anns: *const Vec<*const TypeAnn>, caps_brefs: *const Vec<str>,
                  params: *const Vec<FieldDef>, ret_ty: Option<*const TypeAnn>, subst_body: *const Expr, lambda: *const Expr,
                  sinfo: *Vec<StructField>, methods: *Vec<MethodInfo>, assoc: *Vec<AssocBind>, stps: *Vec<StructTP>, lifted: *Vec<LiftedLambda>, p: Pos) {
@@ -16325,7 +16356,8 @@ fn synth_closure(a: Allocator, ar: *Arena, sc: *const TyScope, num: u32,
         ll_mangled: mangled, ll_name: mangled, ll_expr: subst_body, ll_kind: 1 as int,
         ll_closure: cn, ll_params: copy_fielddefs(a, params), ll_ret: ret_ty,
         ll_caps: copy_strs(a, caps_names), ll_brefs: copy_strs(a, caps_brefs), ll_lambda: lambda,
-        ll_modpath: copy_strs(a, sc.sc_modpath)
+        ll_modpath: copy_strs(a, sc.sc_modpath), ll_owner: copy_strs(a, owner), ll_privmod: copy_strs(a, privmod),
+        ll_drained: false, ll_recheck: false
     });
 }
 
@@ -16384,6 +16416,16 @@ struct LambdaSite {
     ls_in_impl: bool,
     // The module it is written in.
     ls_modpath: *const Vec<str>,
+    // In an impl's method: the impl's target as written; empty elsewhere.
+    ls_target: *const Vec<str>,
+}
+impl LambdaSite {
+    // The path the fn it is written in calls its scope: a method's impl target,
+    // found as `elaborate_impl` finds it, and a free fn's module.
+    pub fn owner(*const self, a: Allocator, ar: *Arena, sc: *const TyScope) -> Vec<str> {
+        if self.ls_in_impl { return impl_target_in(a, ar, sc.sc_fstructs, sc.sc_fenums, self.ls_modpath, self.ls_target); }
+        return copy_strs(a, self.ls_modpath);
+    }
 }
 struct LamWalk {
     lw_rets: *const Vec<FnRet>,
@@ -16391,6 +16433,7 @@ struct LamWalk {
     lw_in_impl: bool,
     lw_sites: *Vec<LambdaSite>,
     lw_modpath: *const Vec<str>,
+    lw_target: *const Vec<str>,
 }
 fn arena_strs(a: Allocator, ar: *Arena, v: *const Vec<str>) -> *const Vec<str> {
     let p: *Vec<str> = ar.alloc_borrowed();
@@ -16405,9 +16448,10 @@ fn arena_anns(a: Allocator, ar: *Arena, v: *const Vec<*const TypeAnn>) -> *const
     return p as *const Vec<*const TypeAnn>;
 }
 impl LamWalk {
-    fn impl_funcs(*const self, a: Allocator, ar: *Arena, funcs: *const Vec<Func>) {
-        let w = LamWalk { lw_rets: self.lw_rets, lw_methods: self.lw_methods, lw_in_impl: true, lw_sites: self.lw_sites, lw_modpath: self.lw_modpath };
-        w.funcs(a, ar, funcs);
+    fn impl_funcs(*const self, a: Allocator, ar: *Arena, ib: *const ImplBlock) {
+        let w = LamWalk { lw_rets: self.lw_rets, lw_methods: self.lw_methods, lw_in_impl: true, lw_sites: self.lw_sites, lw_modpath: self.lw_modpath,
+                          lw_target: arena_strs(a, ar, &ib.itarget) };
+        w.funcs(a, ar, &ib.iitems);
     }
     pub fn items(*const self, a: Allocator, ar: *Arena, items: *const Vec<Item>) {
         let sl = items.as_slice();
@@ -16416,7 +16460,7 @@ impl LamWalk {
     fn item(*const self, a: Allocator, ar: *Arena, it: *const Item) {
         match *it {
             Item::Function(f) => self.func(a, ar, &f)
-            | Item::Impl(ib) => self.impl_funcs(a, ar, &ib.iitems)
+            | Item::Impl(ib) => self.impl_funcs(a, ar, &ib)
             | Item::Module(md) => self.module(a, ar, &md)
             | Item::View(vd) => self.view_body(a, ar, &vd)
             | _other => {}
@@ -16425,7 +16469,7 @@ impl LamWalk {
     fn module(*const self, a: Allocator, ar: *Arena, md: *const ModuleDecl) {
         let inner = path_push(a, self.lw_modpath, md.mname);
         let w = LamWalk { lw_rets: self.lw_rets, lw_methods: self.lw_methods, lw_in_impl: self.lw_in_impl, lw_sites: self.lw_sites,
-                          lw_modpath: arena_strs(a, ar, &inner) };
+                          lw_modpath: arena_strs(a, ar, &inner), lw_target: self.lw_target };
         w.items(a, ar, &md.mitems);
     }
     fn view_body(*const self, a: Allocator, ar: *Arena, vd: *const ViewDecl) {
@@ -16456,7 +16500,7 @@ impl LamWalk {
         for f in params.iter() { inner_n.push(f.name); inner_a.push(f.ty); }
         self.expr(a, ar, &inner_n, &inner_a, body, false);
         self.lw_sites.push(LambdaSite { ls_lambda: lambda, ls_scn: arena_strs(a, ar, scn), ls_sca: arena_anns(a, ar, sca),
-                                        ls_marg: marg, ls_in_impl: self.lw_in_impl, ls_modpath: self.lw_modpath });
+                                        ls_marg: marg, ls_in_impl: self.lw_in_impl, ls_modpath: self.lw_modpath, ls_target: self.lw_target });
     }
     fn exprs(*const self, a: Allocator, ar: *Arena, scn: *const Vec<str>, sca: *const Vec<*const TypeAnn>, es: *const Vec<*const Expr>, marg: bool) {
         for e in es.iter() { self.expr(a, ar, scn, sca, e, marg); }
@@ -16561,8 +16605,8 @@ fn lambda_sites(a: Allocator, ar: *Arena, items: *const Vec<Item>, methods: *con
     let mut rets: Vec<FnRet> = Vec::with_capacity(a, 16);
     collect_fn_rets(items, &rets);
     let mut sites: Vec<LambdaSite> = Vec::with_capacity(a, 8);
-    let root = empty_strs(a);
-    let walk = LamWalk { lw_rets: &rets, lw_methods: methods, lw_in_impl: false, lw_sites: &sites, lw_modpath: arena_strs(a, ar, &root) };
+    let root = arena_strs(a, ar, &empty_strs(a));
+    let walk = LamWalk { lw_rets: &rets, lw_methods: methods, lw_in_impl: false, lw_sites: &sites, lw_modpath: root, lw_target: root };
     walk.items(a, ar, items);
     return sites;
 }
@@ -16737,9 +16781,11 @@ fn closure_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const Lambd
     if cnames.length() == 0 as u32 { return; }
     let cs = CapSubst { cs_caps: &cnames, cs_brn: &brn, cs_lifted: lifted };
     let sbody = cs.expr(a, ar, &pnames, body);
-    // The captures' and the parameters' types are the lambda's module's.
+    // The captures' and the parameters' types are the lambda's module's; its
+    // body reads what its fn reads.
     let msc = scope_with_modpath(sc, s.ls_modpath);
-    synth_closure(a, ar, &msc, *ctr, &cnames, &canns, &brn, params, ret_ty, sbody, s.ls_lambda, sinfo, methods, assoc, stps, lifted, p);
+    let owner = s.owner(a, ar, sc);
+    synth_closure(a, ar, &msc, &owner, privacy_module(a, s.ls_modpath, &owner), *ctr, &cnames, &canns, &brn, params, ret_ty, sbody, s.ls_lambda, sinfo, methods, assoc, stps, lifted, p);
     *ctr = *ctr + 1 as u32;
 }
 // ===== The lifted lambdas' phases =====
@@ -17513,7 +17559,7 @@ fn push_drop_method(a: Allocator, ar: *Arena, sname: str, body: *const Expr, met
     lifted.push(LiftedLambda {
         ll_mangled: mangled, ll_name: mangled, ll_expr: body, ll_kind: 3 as int,
         ll_closure: sname, ll_params: params, ll_ret: nr, ll_caps: ec, ll_brefs: eb, ll_lambda: body,
-        ll_modpath: empty_strs(a)
+        ll_modpath: empty_strs(a), ll_owner: single_str(a, sname), ll_privmod: single_str(a, sname), ll_drained: false, ll_recheck: false
     });
 }
 fn collect_drops_struct(a: Allocator, ar: *Arena, sd: *const StructDecl, methods: *Vec<MethodInfo>, lifted: *Vec<LiftedLambda>) {
@@ -21684,22 +21730,25 @@ fn is_int_ty_strict(t: *const Typ) -> bool {
 }
 
 fn drain_lifted_at(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *NameCounters, idx: *const ProgIdx,
-                   lifted: *const Vec<LiftedLambda>, li: u32, funcs: *Vec<Tfunc>) {
+                   lifted: *Vec<LiftedLambda>, li: u32, funcs: *Vec<Tfunc>) {
+    with l in lifted[li] { l.ll_drained = true; }
     let lls = lifted.as_slice();
     // A copy: draining a body lifts the lambdas inside it, and the table grows.
     let modpath = copy_strs(a, &lls[li].ll_modpath);
+    let owner = copy_strs(a, &lls[li].ll_owner);
+    let privmod = copy_strs(a, &lls[li].ll_privmod);
     if lls[li].ll_kind == 0 as int {
-        drain_one_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, lls[li].ll_expr, &modpath, funcs);
+        drain_one_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, lls[li].ll_expr, &modpath, &owner, &privmod, funcs);
         return;
     }
     if lls[li].ll_kind == 3 as int {
         // Drop method: `ll_params` already carries the full `*self`.
-        elaborate_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, &lls[li].ll_params, lls[li].ll_ret, lls[li].ll_expr, funcs, true, zero_pos(), idx.pi_modpath, &single_str(a, lls[li].ll_closure));
+        elaborate_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, &lls[li].ll_params, lls[li].ll_ret, lls[li].ll_expr, funcs, true, zero_pos(), idx.pi_modpath, &owner, &privmod);
         return;
     }
     let cps = closure_call_params(a, ar, lls[li].ll_closure, &lls[li].ll_params);
-    // A closure's `call` is its lambda's body, in its lambda's module.
-    elaborate_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, &cps, lls[li].ll_ret, lls[li].ll_expr, funcs, true, expr_pos(lls[li].ll_lambda), &modpath, &modpath);
+    // A closure's `call` is its lambda's body, in its lambda's module and its fn's scope.
+    elaborate_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, &cps, lls[li].ll_ret, lls[li].ll_expr, funcs, true, expr_pos(lls[li].ll_lambda), &modpath, &owner, &privmod);
     return;
 }
 // ===== Visibility =====
@@ -22465,6 +22514,15 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     let mut pfree: Vec<Tfunc> = Vec::with_capacity(a, 8 as u32);
     let mut pmeth: Vec<Tfunc> = Vec::with_capacity(a, 8 as u32);
     prelude_materialize(a, ar, &globals, &gensym, &idx, &prelude_items, &prelude_reg, &pmeth, &pfree, &funcs);
+    // A lambda an instance narrowed after its body was checked - a trait's default
+    // reached by a generic implementor - is checked again under its narrower
+    // scope, after every other body: its body is emitted once, and what this
+    // writes is dropped. A lambda inside it that this narrows was lifted when it
+    // was drained, so it stands after it and is reached in the same pass.
+    let mut rechecked: Vec<Tfunc> = Vec::with_capacity(a, 8);
+    for rl in 0 as u32..lifted_lambdas.length() {
+        if lifted_lambdas.as_slice()[rl].ll_recheck { drain_lifted_at(a, ar, &globals, &gensym, &idx, &lifted_lambdas, rl, &rechecked); }
+    }
     // Same DCE exemption as the footprint window: these are ghosts of DCE'd
     // prelude methods, so no surviving fn mentions them.
     let mut sv_fp: Vec<bool> = Vec::with_capacity(a, 8 as u32);

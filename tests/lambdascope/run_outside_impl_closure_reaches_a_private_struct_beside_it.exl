@@ -1,0 +1,5 @@
+// A closure in an impl written outside its type's module builds a private
+// struct beside the impl, as the method does (6).
+mod m { pub struct S { x: int } }
+mod q { struct H { v: int } fn get(h: H) -> int { return h.v; } impl m::S { pub fn f(*const self) -> int { let n = 1; let g = |j: int| -> int get(H { v: j }) + n; return g(5); } } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

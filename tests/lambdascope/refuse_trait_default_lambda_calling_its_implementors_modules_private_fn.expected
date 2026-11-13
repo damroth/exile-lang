@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_trait_default_lambda_calling_its_implementors_modules_private_fn.exl:4:67: error: function 'a::h' is private to module 'a'

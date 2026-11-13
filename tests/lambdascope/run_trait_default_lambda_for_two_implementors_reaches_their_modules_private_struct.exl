@@ -1,0 +1,4 @@
+// A trait default's lambda, the trait and its two implementors in one module:
+// both instances reach the module's private struct, so the lambda does (10).
+mod a { struct P { v: int } fn get(p: P) -> int { return p.v; } pub trait Tr { fn f(*const self) -> int { let g = |j: int| -> int get(P { v: j }); return g(5); } } pub struct S { x: int } pub struct U { y: int } impl Tr for S { } impl Tr for U { } }
+fn main() { let s = a::S { x: 1 }; let u = a::U { y: 1 }; println(s.f() + u.f()); }

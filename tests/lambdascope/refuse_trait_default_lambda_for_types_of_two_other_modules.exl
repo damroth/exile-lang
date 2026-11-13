@@ -1,0 +1,14 @@
+// The trait is implemented at the root for `a::S` and `b::U`, and its
+// default's lambda calls `a::S`'s private method `k`. The two instances differ
+// in their scope and share their privacy module: neither reaches `k`, and
+// neither does the lambda.
+trait Tr { fn f(*const self) -> int { let s = a::mk(); let g = |t: *const a::S| -> int t.k(); return g(&s); } }
+mod a {
+    pub struct S { x: int }
+    impl S { fn k(*const self) -> int { return 6; } pub fn z(*const self) -> int { return self.k(); } }
+    pub fn mk() -> S { return S { x: 1 }; }
+}
+mod b { pub struct U { y: int } pub fn mk() -> U { return U { y: 1 }; } }
+impl Tr for a::S { }
+impl Tr for b::U { }
+fn main() { let s = a::mk(); let u = b::mk(); println(s.f() + u.f() + s.z()); }

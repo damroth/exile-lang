@@ -1,0 +1,9 @@
+// The same for a lambda inside the default's lambda.
+struct S { x: int }
+struct W<T> { v: T }
+fn apply(f: fn(*const S) -> int, t: *const S) -> int { return f(t); }
+impl S { fn k(*const self) -> int { return 6; } }
+trait Tr { fn f(*const self) -> int { let s = S { x: 1 }; let g = |t: *const S| -> int apply(|u: *const S| -> int u.k(), t); return g(&s); } }
+impl Tr for S { }
+impl<T> Tr for W<T> { }
+fn main() { let s = S { x: 1 }; let w = W { v: 1 }; println(s.f() + w.f()); }

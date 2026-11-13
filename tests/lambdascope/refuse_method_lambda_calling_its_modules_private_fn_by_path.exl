@@ -1,0 +1,10 @@
+// A lambda in `m::S`'s method calls `m::hid()` by its path. The method itself
+// is refused that call, `hid` being private to `m`, and so is its lambda.
+mod m {
+    fn hid() -> int { return 4; }
+    pub fn open() -> int { return hid(); }
+    pub struct S { x: int }
+    impl S { pub fn f(*const self) -> int { let n = 1; let g = |j: int| -> int j + m::hid(); return g(1) + n; } }
+    pub fn mk() -> S { return S { x: 1 }; }
+}
+fn main() { let s = m::mk(); println(s.f() + m::open()); }

@@ -1,0 +1,6 @@
+// Nor does a closure there.
+struct S { x: int }
+struct T { y: int }
+impl S { fn k(*const self) -> int { return 6; } }
+impl T { pub fn f(*const self, s: *const S) -> int { let n = 1; let g = |u: *const S| -> int u.k() + n; return g(s); } }
+fn main() { let s = S { x: 1 }; let t = T { y: 1 }; println(t.f(&s)); }

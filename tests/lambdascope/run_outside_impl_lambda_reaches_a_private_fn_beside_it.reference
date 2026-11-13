@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_outside_impl_lambda_reaches_a_private_fn_beside_it.exl:4:116: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

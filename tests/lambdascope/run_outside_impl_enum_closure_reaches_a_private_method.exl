@@ -1,0 +1,4 @@
+// The same in an impl written outside the enum's module (7).
+mod m { pub enum E { A | B } impl E { fn k(*const self) -> int { return 6; } } }
+impl m::E { pub fn f(*const self) -> int { let n = 1; let g = |t: *const m::E| -> int t.k() + n; return g(self); } }
+fn main() { let e = m::E::A; println(e.f()); }

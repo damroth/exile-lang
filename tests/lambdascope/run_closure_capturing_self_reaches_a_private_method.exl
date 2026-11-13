@@ -1,0 +1,4 @@
+// A closure capturing `self` calls the type's private method (7).
+struct S { x: int }
+impl S { fn k(*const self) -> int { return 6; } pub fn f(*const self) -> int { let g = |j: int| -> int j + self.k(); return g(1); } }
+fn main() { let s = S { x: 1 }; println(s.f()); }

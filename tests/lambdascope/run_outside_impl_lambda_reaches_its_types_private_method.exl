@@ -1,0 +1,4 @@
+// The same in an impl written outside the type's module (6).
+mod m { pub struct S { x: int } impl S { fn k(*const self) -> int { return 6; } } }
+impl m::S { pub fn f(*const self) -> int { let g = |t: *const m::S| -> int t.k(); return g(self); } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

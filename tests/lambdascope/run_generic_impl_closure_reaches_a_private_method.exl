@@ -1,0 +1,4 @@
+// A closure in a generic impl's method calls the type's private method (7).
+struct W<T> { v: T }
+impl<T> W<T> { fn k(*const self) -> int { return 6; } pub fn f(*const self) -> int { let n = 1; let w = W { v: 2 }; let g = |t: *const W<int>| -> int t.k() + n; return g(&w); } }
+fn main() { let w = W { v: true }; println(w.f()); }

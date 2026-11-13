@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_trait_default_lambda_for_two_implementors.exl:6:89: error: method 'k' is private to 'S'

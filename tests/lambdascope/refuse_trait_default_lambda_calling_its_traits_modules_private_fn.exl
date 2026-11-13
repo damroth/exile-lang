@@ -1,0 +1,12 @@
+// A trait default's lambda calls `t::th()`, private to the trait's own module,
+// where its one implementor stands. The default's instance is refused that
+// call, and so is its lambda.
+mod t {
+    fn th() -> int { return 5; }
+    pub fn open() -> int { return th(); }
+    pub trait Tr { fn f(*const self) -> int { let g = |j: int| -> int j + t::th(); return g(1); } }
+    pub struct U { y: int }
+    impl Tr for U { }
+    pub fn mu() -> U { return U { y: 1 }; }
+}
+fn main() { let u = t::mu(); println(u.f() + t::open()); }

@@ -1,0 +1,9 @@
+// A trait default's lambda calls `S`'s private method, and `U` implements the
+// trait too: `U`'s instance does not reach it, so the lambda does not.
+struct S { x: int }
+struct U { y: int }
+impl S { fn k(*const self) -> int { return 6; } }
+trait Tr { fn f(*const self) -> int { let s = S { x: 1 }; let g = |t: *const S| -> int t.k(); return g(&s); } }
+impl Tr for S { }
+impl Tr for U { }
+fn main() { let s = S { x: 1 }; let u = U { y: 1 }; println(s.f() + u.f()); }

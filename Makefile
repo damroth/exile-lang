@@ -2838,7 +2838,7 @@ selfhost-polyrec: $(EXILC_BIN)
 	if [ $$rr -lt 1 ] || [ $$rx -lt 1 ] || [ $$rh -lt 1 ]; then echo "selfhost-polyrec: the reference refuses $$rr, runs $$rx and hangs on $$rh - each verdict needs one"; exit 1; fi; \
 	echo "selfhost-polyrec: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rcc, runs $$rx and hangs on $$rh, each pinned)"
 
-# ===== register #210 - a lambda sees its module's scope =====
+# ===== registers #210 and #290 - a lambda sees its module's scope and its fn's =====
 #
 # The user's decisions (2026-10-29, 2026-11-06): a lambda written in a module
 # resolves as a named fn in the same place does - the module's enums, fns,
@@ -2846,8 +2846,14 @@ selfhost-polyrec: $(EXILC_BIN)
 # parameters included.  Both compilers lifted it to the root: the reference
 # refuses what the module names, or gives a bare name the root's meaning where
 # the module has its own (the root's `g`, not the module's), and the port did
-# the same.  The port lifts the limit as a deliberate divergence.  Both halves
-# of every fixture are pinned:
+# the same.  The port lifts the limit as a deliberate divergence.  A lambda or
+# a closure written in a method reads what the method reads (#290): its type's
+# private methods, plain or static, from every impl, a trait impl's and a
+# trait's default included, and not its module's private fn by its path,
+# which the method is refused too; the reference stops on a lambda in a
+# method.  A trait default's lambda reaches the privates every implementor's
+# instance reaches, an instance made after its body was checked included.
+# Both halves of every fixture are pinned:
 #   .reference  the reference's verdict: `refuses` and its first error line,
 #               `cc-fails` and its C's first cc error (in the C locale), or
 #               `runs` and its output
@@ -2872,7 +2878,43 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         refuse_private_fn_from_a_root_closure refuse_private_rune_from_a_root_closure \
                         run_relative_const_in_a_module_lambda run_relative_const_in_a_module_closure \
                         run_fn_of_a_parents_child_in_a_module_lambda \
-                        run_module_lambda_parameter_sized_by_its_modules_constant
+                        run_module_lambda_parameter_sized_by_its_modules_constant \
+                        run_method_lambda_reaches_its_types_private_method \
+                        run_module_method_lambda_reaches_its_types_private_method \
+                        run_outside_impl_lambda_reaches_its_types_private_method \
+                        run_method_lambda_reaches_its_types_private_static_method \
+                        run_outside_impl_lambda_reaches_its_types_private_static_method \
+                        run_static_method_lambda_reaches_a_private_static_method \
+                        run_nested_lambda_in_a_method_reaches_a_private_method \
+                        run_trait_impl_lambda_reaches_its_types_private_method \
+                        run_trait_default_lambda_reaches_its_implementors_private_method \
+                        run_method_closure_reaches_its_types_private_method \
+                        run_module_method_closure_reaches_its_types_private_method \
+                        run_outside_impl_closure_reaches_its_types_private_method \
+                        run_method_closure_reaches_its_types_private_static_method \
+                        run_closure_capturing_self_reaches_a_private_method \
+                        run_trait_impl_closure_reaches_its_types_private_method \
+                        run_enum_method_closure_reaches_a_private_method \
+                        run_outside_impl_enum_closure_reaches_a_private_method \
+                        run_generic_impl_closure_reaches_a_private_method \
+                        run_outside_impl_closure_reaches_a_private_struct_beside_it \
+                        run_trait_default_lambda_for_two_implementors_reaches_their_modules_private_struct \
+                        run_trait_default_lambda_rechecked_for_a_generic_implementor \
+                        refuse_other_types_method_lambda_calling_a_private_method \
+                        refuse_other_types_method_closure_calling_a_private_method \
+                        refuse_outside_impl_closure_calling_a_private_fn_of_the_types_module \
+                        refuse_trait_default_lambda_for_two_implementors \
+                        refuse_trait_default_lambda_then_a_generic_implementor \
+                        refuse_trait_default_nested_lambda_then_a_generic_implementor \
+                        run_module_enum_closure_reaches_a_private_method \
+                        run_outside_impl_lambda_reaches_a_private_fn_beside_it \
+                        refuse_outside_impl_lambda_calling_a_private_fn_of_the_types_module \
+                        refuse_method_lambda_calling_its_modules_private_fn_by_path \
+                        refuse_method_closure_calling_its_modules_private_fn_by_path \
+                        refuse_trait_default_lambda_calling_its_implementors_modules_private_fn \
+                        refuse_trait_default_lambda_calling_its_traits_modules_private_fn \
+                        refuse_trait_default_lambda_calling_a_private_fn_then_a_generic_implementor \
+                        refuse_trait_default_lambda_for_types_of_two_other_modules
 selfhost-lambdascope: $(EXILC_BIN)
 	@nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
 	for b in $(LAMBDASCOPE_FIXTURES); do \

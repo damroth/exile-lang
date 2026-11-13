@@ -1,0 +1,6 @@
+// A closure in a trait impl's method calls the type's private method (7).
+trait Tr { fn f(*const self) -> int; }
+struct S { x: int }
+impl S { fn k(*const self) -> int { return 6; } }
+impl Tr for S { fn f(*const self) -> int { let n = 1; let g = |t: *const S| -> int t.k() + n; return g(self); } }
+fn main() { let s = S { x: 1 }; println(s.f()); }

@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_trait_default_lambda_calling_its_traits_modules_private_fn.exl:7:75: error: function 't::th' is private to module 't'

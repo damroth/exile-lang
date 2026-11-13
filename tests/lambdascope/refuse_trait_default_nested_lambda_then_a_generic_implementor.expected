@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_trait_default_nested_lambda_then_a_generic_implementor.exl:6:116: error: method 'k' is private to 'S'

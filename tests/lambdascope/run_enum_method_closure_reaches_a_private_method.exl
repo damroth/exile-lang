@@ -1,0 +1,4 @@
+// A closure in an enum's method calls the enum's private method (7).
+enum E { A | B }
+impl E { fn k(*const self) -> int { return 6; } pub fn f(*const self) -> int { let n = 1; let g = |t: *const E| -> int t.k() + n; return g(self); } }
+fn main() { let e = E::A; println(e.f()); }

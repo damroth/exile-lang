@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_nested_lambda_in_a_method_reaches_a_private_method.exl:4:88: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

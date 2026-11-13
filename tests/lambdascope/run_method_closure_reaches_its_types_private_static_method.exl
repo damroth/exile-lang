@@ -1,0 +1,4 @@
+// A capturing closure in a method calls its type's private static method (9).
+struct S { x: int }
+impl S { fn mk() -> int { return 7; } pub fn f(*const self) -> int { let n = 1; let g = |j: int| -> int j + n + S::mk(); return g(1); } }
+fn main() { let s = S { x: 1 }; println(s.f()); }

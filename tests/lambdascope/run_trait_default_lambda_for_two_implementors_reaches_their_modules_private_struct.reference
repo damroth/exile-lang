@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_trait_default_lambda_for_two_implementors_reaches_their_modules_private_struct.exl:3:115: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

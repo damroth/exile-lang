@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_trait_default_lambda_for_types_of_two_other_modules.exl:5:64: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

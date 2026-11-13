@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_generic_impl_closure_reaches_a_private_method.exl:3:125: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

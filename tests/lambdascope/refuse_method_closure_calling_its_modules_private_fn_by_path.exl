@@ -1,0 +1,10 @@
+// A closure in `m::S`'s method calls `m::hid()` by its path. The method itself
+// is refused that call, `hid` being private to `m`, and so is its closure.
+mod m {
+    fn hid() -> int { return 4; }
+    pub fn open() -> int { return hid(); }
+    pub struct S { x: int }
+    impl S { pub fn f(*const self) -> int { let n = 1; let g = |j: int| -> int j + m::hid() + n; return g(1); } }
+    pub fn mk() -> S { return S { x: 1 }; }
+}
+fn main() { let s = m::mk(); println(s.f() + m::open()); }

@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_other_types_method_lambda_calling_a_private_method.exl:6:84: error: method 'k' is private to 'S'

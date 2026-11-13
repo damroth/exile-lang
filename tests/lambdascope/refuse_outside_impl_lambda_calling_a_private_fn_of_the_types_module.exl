@@ -1,0 +1,5 @@
+// A lambda in an impl written outside its type's module does not reach the
+// type's module's private fn, as the method does not.
+mod m { pub struct S { x: int } fn h() -> int { return 5; } }
+impl m::S { pub fn f(*const self) -> int { let g = |j: int| -> int j + m::h(); return g(0); } }
+fn main() { let s = m::S { x: 1 }; println(s.f()); }

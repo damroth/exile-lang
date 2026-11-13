@@ -1,0 +1,4 @@
+// A lambda in a static method calls the type's private static method (9).
+struct S { x: int }
+impl S { fn mk() -> int { return 7; } pub fn st() -> int { let g = |j: int| -> int j + S::mk(); return g(2); } }
+fn main() { println(S::st()); }
