@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_fn_closure_naming_its_type_parameter_beside_a_module_type.exl:4:85: error: argument 1 of '__closure_0::call': expected *const T, got *const i32

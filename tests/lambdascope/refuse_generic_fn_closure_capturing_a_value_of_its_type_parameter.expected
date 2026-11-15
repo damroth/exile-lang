@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_generic_fn_closure_capturing_a_value_of_its_type_parameter.exl:2:49: error: closure cannot capture 'x': its type names type parameter 'T'

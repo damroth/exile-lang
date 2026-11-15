@@ -1,0 +1,6 @@
+// The generic impl instantiated with the module's struct `T` itself: the lambda
+// naming `T` is refused all the same.
+struct T { x: int }
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let g = |t: *const T| -> int t.x; return g(&self.v); } }
+fn main() { let w = W { v: T { x: 4 } }; println(w.f()); }

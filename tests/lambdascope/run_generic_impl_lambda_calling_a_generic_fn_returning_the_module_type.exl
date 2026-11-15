@@ -1,0 +1,7 @@
+// A generic impl's lambda calls `mk<U>`, whose signature returns the module's
+// struct `T` (9).
+struct T { x: int }
+struct W<T> { v: T }
+fn mk<U>(u: U) -> T { return T { x: 9 }; }
+impl<T> W<T> { pub fn f(*const self) -> int { let g = |j: int| -> int mk(j).x; return g(1); } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

@@ -1,0 +1,3 @@
+// A generic fn's closure captures an `Option<Option<*const T>>`: refused.
+fn f<T>(x: Option<Option<*const T>>) -> int { let g = |j: int| -> int match x { Option::Some(q) => j | Option::None => 0 }; return g(5); }
+fn main() { println(3); }

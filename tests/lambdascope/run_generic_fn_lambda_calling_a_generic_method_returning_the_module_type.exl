@@ -1,0 +1,7 @@
+// A generic fn's lambda calls a plain type's generic method returning the
+// module's struct `T` (7).
+struct T { x: int }
+struct P { y: int }
+impl P { pub fn m<U>(*const self, u: U) -> T { return T { x: self.y }; } }
+fn f<T>(a: *const T) -> int { let g = |p: *const P| -> int p.m(1).x; let q = P { y: 7 }; return g(&q); }
+fn main() { let a = true; println(f(&a)); }

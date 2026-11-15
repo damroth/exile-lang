@@ -1,0 +1,4 @@
+// `fn f<T>` and a struct `T` in one module: the lambda naming `T` is refused. The
+// reference, lifting it to the root, does not see `m::T`.
+mod m { pub struct T { x: int } pub fn f<T>(a: *const T) -> int { let g = |t: *const T| -> int 5; return g(a); } }
+fn main() { let a = 1; println(m::f(&a)); }

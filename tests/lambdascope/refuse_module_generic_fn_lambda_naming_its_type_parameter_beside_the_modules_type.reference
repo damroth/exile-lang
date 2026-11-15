@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_module_generic_fn_lambda_naming_its_type_parameter_beside_the_modules_type.exl:3:75: error: unknown type 'T'

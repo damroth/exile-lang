@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_method_closure_capturing_a_pointer_to_its_type_parameter.exl:3:65: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

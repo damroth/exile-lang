@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_fn_lambda_casting_to_its_type_parameter_beside_a_module_type.exl:4:57: error: cannot cast i32 to T (supported: int↔int, int↔float, float↔float, ptr↔ptr, int→ptr)

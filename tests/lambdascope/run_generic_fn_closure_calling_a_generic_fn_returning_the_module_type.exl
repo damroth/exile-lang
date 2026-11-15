@@ -1,0 +1,5 @@
+// The same call from a generic fn's closure (10).
+struct T { x: int }
+fn mk<U>(u: U) -> T { return T { x: 9 }; }
+fn f<T>(a: *const T) -> int { let n = 1; let g = |j: int| -> int mk(j).x + n; return g(1); }
+fn main() { let a = true; println(f(&a)); }

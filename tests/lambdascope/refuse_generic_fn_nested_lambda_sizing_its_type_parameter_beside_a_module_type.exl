@@ -1,0 +1,6 @@
+// A lambda inside a generic fn's lambda sizes `T`, a struct `T` in the module:
+// refused. The reference sizes the struct and runs it.
+struct T { x: int }
+fn ap(h: fn(int) -> int, v: int) -> int { return h(v); }
+fn f<T>(a: *const T) -> int { let g = |j: int| -> int ap(|i: int| -> int i + size_of(T) as int, j); return g(2); }
+fn main() { let a = 1; println(f(&a)); }

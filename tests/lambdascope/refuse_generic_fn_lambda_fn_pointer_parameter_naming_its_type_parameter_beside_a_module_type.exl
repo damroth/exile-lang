@@ -1,0 +1,5 @@
+// `T` inside a lambda's fn-pointer parameter, a struct `T` in the module: refused.
+struct T { x: int }
+fn k(p: *const int) -> int { return 4; }
+fn f<T>(a: *const T) -> int { let g = |h: fn(*const T) -> int| -> int 5; return g(k); }
+fn main() { let a = 1; println(f(&a)); }

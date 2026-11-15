@@ -1,0 +1,5 @@
+// `size_of(T)` in a generic fn's lambda, a struct `T` in the module: refused.
+// The reference sizes the struct in the lambda and the parameter in the fn's body.
+struct T { x: int, y: int, z: int }
+fn f<T>(a: *const T) -> int { let g = |j: int| -> int size_of(T) as int + j; return g(0); }
+fn main() { let a = 1; println(f(&a)); }

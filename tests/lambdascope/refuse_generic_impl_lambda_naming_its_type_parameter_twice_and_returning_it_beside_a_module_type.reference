@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_impl_lambda_naming_its_type_parameter_twice_and_returning_it_beside_a_module_type.exl:5:55: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

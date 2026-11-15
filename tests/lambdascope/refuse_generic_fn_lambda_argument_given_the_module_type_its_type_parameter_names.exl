@@ -1,0 +1,6 @@
+// A lambda written as a call's argument names `T`, a struct `T` in the module:
+// refused. The reference reads the struct and runs it.
+struct T { x: int }
+fn ap(h: fn(*const T) -> int, v: *const T) -> int { return h(v); }
+fn f<T>(a: *const T) -> int { let z = T { x: 6 }; return ap(|t: *const T| -> int t.x, &z); }
+fn main() { let a = 1; println(f(&a)); }

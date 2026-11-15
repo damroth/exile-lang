@@ -1,0 +1,8 @@
+// A trait default's lambda names `T`, a struct `T` in the module, the implementor
+// `impl<T> Tr for W<T>`: the default's body reads the implementor's `T` there,
+// so the lambda is refused.
+struct T { x: int }
+trait Tr { fn k(*const self) -> int; fn f(*const self) -> int { let g = |t: *const T| -> int t.x; let z = T { x: 3 }; return g(&z) + self.k(); } }
+struct W<T> { v: T }
+impl<T> Tr for W<T> { fn k(*const self) -> int { return 6; } }
+fn main() { let w = W { v: 1 }; let b = W { v: true }; println(w.f() + b.f()); }

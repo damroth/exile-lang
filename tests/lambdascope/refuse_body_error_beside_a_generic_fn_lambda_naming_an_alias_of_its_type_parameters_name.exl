@@ -1,0 +1,5 @@
+// An alias `Q` beside `fn f<Q>`: `Q` is the alias in the fn and in its lambda
+// alike, so the lambda is not refused and `main`'s error is the first.
+type Q = int;
+fn f<Q>(x: int) -> int { let g = |j: Q| -> int j + 7; return g(x); }
+fn main() { let y: int = true; println(3); }

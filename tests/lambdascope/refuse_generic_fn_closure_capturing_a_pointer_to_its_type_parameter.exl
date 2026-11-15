@@ -1,0 +1,4 @@
+// A generic fn's closure captures its `*const T` parameter: refused, naming the
+// capture. The reference says `unknown type 'T'`.
+fn f<T>(x: *const T) -> int { let g = |j: int| -> int if x == null { 0 } else { j }; return g(5); }
+fn main() { let a = 1; let b = true; println(f(&a) + f(&b)); }

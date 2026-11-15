@@ -1,0 +1,6 @@
+// A generic method of a generic impl: its lambda names the method's `U`, a struct
+// `U` in the module: refused.
+struct U { x: int }
+struct W<T> { v: T }
+impl<T> W<T> { pub fn m<U>(*const self, u: *const U) -> int { let g = |p: *const U| -> int 7; return g(u); } }
+fn main() { let w = W { v: 1 }; let a = true; println(w.m(&a)); }

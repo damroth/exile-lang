@@ -1,0 +1,4 @@
+// A generic fn's closure captures `let p = x`, `x` a `*const T`: refused, the
+// local's type inferred.
+fn f<T>(x: *const T) -> int { let p = x; let g = |j: int| -> int if p == null { 0 } else { j }; return g(5); }
+fn main() { let a = 1; println(f(&a)); }

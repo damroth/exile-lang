@@ -1,0 +1,4 @@
+// A generic fn's closure captures a `(*const T, int)` local: refused.
+fn sec<A>(t: (*const A, int)) -> int { let (q, r) = t; return r; }
+fn f<T>(x: *const T) -> int { let p: (*const T, int) = (x, 1); let g = |j: int| -> int sec(p) + j; return g(2); }
+fn main() { let a = 1; println(f(&a)); }

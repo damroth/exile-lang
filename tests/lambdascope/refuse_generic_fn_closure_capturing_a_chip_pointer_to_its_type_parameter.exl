@@ -1,0 +1,4 @@
+// A generic fn's closure captures its `*chip T` parameter: refused. The
+// reference has no `*chip`.
+fn f<T>(x: *chip T) -> int { let g = |j: int| -> int if x == null { 0 } else { j }; return g(1); }
+fn main() { println(3); }

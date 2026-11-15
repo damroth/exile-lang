@@ -1,0 +1,5 @@
+// A lambda naming `T` in a generic impl's method nothing instantiates: never
+// lifted, so never refused, as the reference never reads it (3).
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let g = |t: *const W<T>| -> int 6; return g(self); } }
+fn main() { println(3); }

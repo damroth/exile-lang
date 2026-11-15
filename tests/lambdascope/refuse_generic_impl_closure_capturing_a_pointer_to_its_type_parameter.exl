@@ -1,0 +1,4 @@
+// A generic impl's closure captures a `*const T` local: refused.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let p: *const T = &self.v; let g = |j: int| -> int if p == null { 0 } else { j }; return g(5); } }
+fn main() { let w = W { v: 1 }; let b = W { v: true }; println(w.f() + b.f()); }

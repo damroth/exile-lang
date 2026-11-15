@@ -1,0 +1,7 @@
+// A lambda inside a generic impl's lambda sizes the impl's `T`, a struct `T` in
+// the module: refused, what is hidden from the outer lambda hidden from it too.
+struct T { x: int }
+struct W<T> { v: T }
+fn ap(h: fn(int) -> int, v: int) -> int { return h(v); }
+impl<T> W<T> { pub fn f(*const self) -> int { let g = |j: int| -> int ap(|i: int| -> int i + size_of(T) as int, j); return g(2); } }
+fn main() { let w = W { v: 1 }; println(w.f() > 0); }

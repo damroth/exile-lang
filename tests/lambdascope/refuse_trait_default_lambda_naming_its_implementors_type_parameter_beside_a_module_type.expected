@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_trait_default_lambda_naming_its_implementors_type_parameter_beside_a_module_type.exl:5:73: error: type parameter 'T' cannot be named in a lambda

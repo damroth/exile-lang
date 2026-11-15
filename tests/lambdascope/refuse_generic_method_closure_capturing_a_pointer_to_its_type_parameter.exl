@@ -1,0 +1,4 @@
+// A generic method's closure captures its `*const U` parameter: refused.
+struct P { y: int }
+impl P { pub fn m<U>(*const self, u: *const U) -> int { let g = |j: int| -> int if u == null { 0 } else { j }; return g(5); } }
+fn main() { let p = P { y: 1 }; let a = 1; println(p.m(&a)); }

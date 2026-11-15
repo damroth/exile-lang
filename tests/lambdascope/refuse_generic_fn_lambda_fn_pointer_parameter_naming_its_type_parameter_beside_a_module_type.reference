@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_fn_lambda_fn_pointer_parameter_naming_its_type_parameter_beside_a_module_type.exl:4:81: error: argument 1 of 'g': expected fn(*const T) -> i32, got fn(*const i32) -> i32

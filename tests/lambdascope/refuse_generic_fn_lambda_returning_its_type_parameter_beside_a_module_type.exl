@@ -1,0 +1,4 @@
+// `T` in a lambda's return type, a struct `T` in the module: refused.
+struct T { x: int }
+fn f<T>(a: *const T) -> int { let g = |j: int| -> *const T null; return if g(0) == null { 5 } else { 6 }; }
+fn main() { let a = 1; println(f(&a)); }

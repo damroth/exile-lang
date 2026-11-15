@@ -1,0 +1,6 @@
+// The second of a generic impl's two lambdas names `T`, a struct `T` in the
+// module: refused, at the second.
+struct T { x: int }
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let g = |j: int| -> int j; let h = |t: *const T| -> int 5; return g(1); } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

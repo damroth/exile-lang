@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_generic_impl_lambda_naming_its_type_parameter_twice_and_returning_it_beside_a_module_type.exl:5:55: error: type parameter 'T' cannot be named in a lambda

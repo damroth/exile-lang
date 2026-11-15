@@ -2838,7 +2838,7 @@ selfhost-polyrec: $(EXILC_BIN)
 	if [ $$rr -lt 1 ] || [ $$rx -lt 1 ] || [ $$rh -lt 1 ]; then echo "selfhost-polyrec: the reference refuses $$rr, runs $$rx and hangs on $$rh - each verdict needs one"; exit 1; fi; \
 	echo "selfhost-polyrec: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rcc, runs $$rx and hangs on $$rh, each pinned)"
 
-# ===== registers #210, #290, #297, #299, #300 and #301 - a lambda sees its module's scope and its fn's =====
+# ===== registers #210, #290, #297, #299, #300, #301 and #302 - a lambda sees its module's scope and its fn's =====
 #
 # The user's decisions (2026-10-29, 2026-11-06): a lambda written in a module
 # resolves as a named fn in the same place does - the module's enums, fns,
@@ -2859,8 +2859,12 @@ selfhost-polyrec: $(EXILC_BIN)
 # of the fn, the impl or the trait it stands in, `T` or `Self` (the user's
 # decision for #299 and #301): its lifted fn has none, as a generic fn's has
 # none in both compilers.  A closure in a method nothing instantiates is
-# refused too, where the reference never reads it.  Both halves of every
-# fixture are pinned:
+# refused too, where the reference never reads it.  The rule is a check, not
+# a lookup that fails (the user's decision for #302): where a type of the
+# parameter's name stands in the module, the name is still the parameter's,
+# and the lambda is refused with a line naming it; a closure capturing a value
+# whose type names a parameter is refused naming the capture; `Self::Item` is
+# refused as `Self` is.  Both halves of every fixture are pinned:
 #   .reference  the reference's verdict: `refuses` and its first error line,
 #               `cc-fails` and its C's first cc error (in the C locale), or
 #               `runs` and its output
@@ -2938,7 +2942,72 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         refuse_never_instantiated_generic_impl_closure_naming_its_type_parameter \
                         refuse_generic_impl_lambda_naming_its_type_parameter \
                         refuse_trait_default_lambda_naming_self_for_two_implementors \
-                        refuse_trait_default_lambda_naming_self_for_a_generic_implementor
+                        refuse_trait_default_lambda_naming_self_for_a_generic_implementor \
+                        refuse_generic_fn_lambda_naming_its_type_parameter_beside_a_module_type \
+                        refuse_generic_fn_lambda_given_the_module_type_its_type_parameter_names \
+                        refuse_generic_fn_lambda_sizing_its_type_parameter_beside_a_module_type \
+                        refuse_never_called_generic_fn_lambda_naming_its_type_parameter_beside_a_module_type \
+                        refuse_generic_fn_lambda_returning_its_type_parameter_beside_a_module_type \
+                        refuse_generic_fn_lambda_fn_pointer_parameter_naming_its_type_parameter_beside_a_module_type \
+                        refuse_generic_impl_lambda_given_the_module_type_its_type_parameter_names \
+                        refuse_generic_impl_lambda_naming_its_type_parameter_beside_a_module_type \
+                        refuse_generic_impl_lambda_reading_its_type_parameter_beside_a_module_type \
+                        refuse_generic_impl_lambda_for_two_instances_naming_its_type_parameter_beside_a_module_type \
+                        refuse_generic_impl_lambda_naming_its_type_parameter_instantiated_with_the_module_type \
+                        refuse_generic_impl_lambda_naming_its_type_parameter_beside_a_module_enum \
+                        refuse_generic_impl_lambda_naming_its_type_parameter_in_an_application_beside_a_module_type \
+                        refuse_generic_method_lambda_naming_its_type_parameter_beside_a_module_type \
+                        refuse_generic_impl_generic_method_lambda_naming_the_methods_type_parameter_beside_a_module_type \
+                        refuse_generic_trait_impl_lambda_naming_its_type_parameter_beside_a_module_type \
+                        refuse_generic_impl_nested_lambda_sizing_its_type_parameter_beside_a_module_type \
+                        refuse_generic_fn_closure_given_the_module_type_its_type_parameter_names \
+                        refuse_generic_fn_closure_naming_its_type_parameter_beside_a_module_type \
+                        refuse_generic_fn_closure_sizing_its_type_parameter_beside_a_module_type \
+                        refuse_generic_impl_closure_given_the_module_type_its_type_parameter_names \
+                        refuse_generic_impl_closure_naming_its_type_parameter_beside_a_module_type \
+                        refuse_never_instantiated_generic_impl_closure_naming_its_type_parameter_beside_a_module_type \
+                        refuse_generic_impl_closure_capturing_self \
+                        refuse_generic_impl_closure_capturing_a_pointer_to_its_type_parameter \
+                        refuse_generic_impl_closure_capturing_self_beside_a_module_type \
+                        refuse_generic_impl_closure_capturing_a_pointer_to_its_type_parameter_beside_a_module_type \
+                        refuse_generic_fn_closure_capturing_a_pointer_to_its_type_parameter \
+                        refuse_generic_fn_closure_capturing_a_value_of_its_type_parameter \
+                        refuse_generic_fn_closure_capturing_a_fn_pointer_naming_its_type_parameter \
+                        refuse_generic_fn_closure_capturing_a_tuple_naming_its_type_parameter \
+                        refuse_generic_fn_closure_capturing_an_array_naming_its_type_parameter \
+                        refuse_body_error_beside_a_generic_fn_lambda_naming_an_alias_of_its_type_parameters_name \
+                        refuse_body_error_beside_a_generic_fn_closure_capturing_an_alias_of_its_type_parameters_name \
+                        refuse_generic_impl_lambda_naming_its_type_parameter_before_a_later_error \
+                        refuse_trait_default_lambda_naming_a_projection_through_self \
+                        refuse_trait_default_lambda_naming_a_projection_through_self_never_called \
+                        refuse_trait_impl_closure_naming_a_projection_through_self \
+                        run_never_instantiated_generic_impl_lambda_naming_its_type_parameter \
+                        refuse_generic_fn_closure_capturing_a_mutable_pointer_to_its_type_parameter \
+                        refuse_generic_fn_closure_capturing_an_owning_pointer_to_its_type_parameter \
+                        refuse_generic_fn_closure_capturing_a_chip_pointer_to_its_type_parameter \
+                        refuse_generic_fn_closure_capturing_a_rune_of_its_type_parameter \
+                        run_generic_fn_lambda_calling_a_generic_fn_returning_the_module_type \
+                        run_generic_fn_closure_calling_a_generic_fn_returning_the_module_type \
+                        run_generic_fn_lambda_calling_a_generic_fn_taking_the_module_type \
+                        run_generic_fn_lambda_calling_a_generic_method_returning_the_module_type \
+                        run_generic_fn_lambda_calling_a_static_generic_method_returning_the_module_type \
+                        run_generic_impl_lambda_calling_a_generic_fn_returning_the_module_type \
+                        run_generic_impl_closure_calling_a_generic_fn_returning_the_module_type \
+                        run_generic_impl_lambda_calling_a_generic_impls_method_returning_the_module_type \
+                        refuse_generic_method_closure_capturing_a_pointer_to_its_type_parameter \
+                        refuse_generic_fn_closure_capturing_an_unannotated_local_of_its_type_parameter \
+                        refuse_generic_fn_lambda_argument_given_the_module_type_its_type_parameter_names \
+                        refuse_module_generic_fn_lambda_naming_its_type_parameter_beside_the_modules_type \
+                        refuse_trait_default_lambda_naming_its_implementors_type_parameter_beside_a_module_type \
+                        refuse_generic_fn_lambda_casting_to_its_type_parameter_beside_a_module_type \
+                        refuse_generic_fn_closure_capturing_an_option_of_a_pointer_to_its_type_parameter \
+                        refuse_generic_fn_closure_capturing_a_nested_option_naming_its_type_parameter \
+                        refuse_trait_default_closure_naming_its_implementors_type_parameter_beside_a_module_type \
+                        refuse_generic_fn_nested_lambda_sizing_its_type_parameter_beside_a_module_type \
+                        refuse_generic_impl_lambda_naming_its_type_parameter_twice_and_returning_it_beside_a_module_type \
+                        refuse_generic_impl_second_lambda_naming_its_type_parameter_beside_a_module_type \
+                        refuse_generic_fn_lambda_naming_an_alias_of_the_module_type_its_type_parameter_names \
+                        refuse_generic_impl_lambda_naming_an_alias_of_the_module_type_its_type_parameter_names
 selfhost-lambdascope: $(EXILC_BIN)
 	@nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
 	for b in $(LAMBDASCOPE_FIXTURES); do \

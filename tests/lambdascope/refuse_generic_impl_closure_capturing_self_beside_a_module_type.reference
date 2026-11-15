@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_impl_closure_capturing_self_beside_a_module_type.exl:4:94: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

@@ -1,0 +1,5 @@
+// A trait impl method's closure names `Self::Item`: refused as a `Self` is.
+trait Tr { type Item; fn get(*const self) -> Self::Item; fn f(*const self) -> int; }
+struct S { x: int }
+impl Tr for S { type Item = int; fn get(*const self) -> int { return self.x; } fn f(*const self) -> int { let n = 1; let g = |x: Self::Item| -> int x + n; return g(self.get()); } }
+fn main() { let s = S { x: 1 }; println(s.f()); }

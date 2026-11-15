@@ -1,0 +1,6 @@
+// A generic impl's closure names `T`, given a struct `T` of the module: refused.
+struct T { x: int }
+struct W<T> { v: T }
+fn mk() -> T { return T { x: 9 }; }
+impl<T> W<T> { pub fn f(*const self) -> int { let n = 1; let z = mk(); let g = |t: *const T| -> int t.x + n; return g(&z); } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

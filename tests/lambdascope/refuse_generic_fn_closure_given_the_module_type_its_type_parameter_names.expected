@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_generic_fn_closure_given_the_module_type_its_type_parameter_names.exl:5:64: error: type parameter 'T' cannot be named in a lambda

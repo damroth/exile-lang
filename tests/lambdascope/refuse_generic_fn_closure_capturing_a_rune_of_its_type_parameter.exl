@@ -1,0 +1,5 @@
+// A generic fn's closure captures its `read rune<T>` parameter: refused. The
+// reference reserves `rune`.
+fn rd<A>(r: read rune<A>, j: int) -> int { return j; }
+fn f<T>(x: read rune<T>) -> int { let g = |j: int| -> int rd(x, j); return g(1); }
+fn main() { println(3); }

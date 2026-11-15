@@ -1,0 +1,6 @@
+// A generic impl's lambda names `T`, given `&self.v`, a struct `T` in the module:
+// refused where the instance lifts it.
+struct T { x: int }
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let g = |t: *const T| -> int 5; return g(&self.v); } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

@@ -1,0 +1,5 @@
+// `j as T` in a generic fn's lambda, a struct `T` in the module: refused. The
+// reference refuses the cast to the struct.
+struct T { x: int }
+fn f<T>(a: *const T) -> int { let g = |j: int| -> int j as T; return 1; }
+fn main() { let a = 1; println(f(&a)); }

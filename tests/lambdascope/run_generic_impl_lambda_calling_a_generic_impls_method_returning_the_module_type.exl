@@ -1,0 +1,8 @@
+// A generic impl's lambda calls a method of another generic impl that returns
+// the module's struct `T` (5).
+struct T { x: int }
+struct W<T> { v: T }
+struct V<U> { u: U }
+impl<U> V<U> { pub fn get(*const self) -> T { return T { x: 5 }; } }
+impl<T> W<T> { pub fn f(*const self) -> int { let g = |p: *const V<int>| -> int p.get().x; let q = V { u: 7 }; return g(&q); } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

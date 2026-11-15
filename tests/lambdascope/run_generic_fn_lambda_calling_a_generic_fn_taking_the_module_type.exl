@@ -1,0 +1,6 @@
+// A generic fn's lambda calls `take<U>`, whose parameter is a `*const T` of the
+// module's struct (8).
+struct T { x: int }
+fn take<U>(u: U, t: *const T) -> int { return t.x; }
+fn f<T>(a: *const T) -> int { let g = |j: int| -> int take(j, &T { x: 8 }); return g(1); }
+fn main() { let a = true; println(f(&a)); }

@@ -1,0 +1,5 @@
+// The same lambda in a generic impl instantiated twice: refused.
+struct T { x: int }
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let g = |t: *const T| -> int 5; return g(&self.v); } }
+fn main() { let w = W { v: 1 }; let b = W { v: true }; println(w.f() + b.f()); }

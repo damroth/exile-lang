@@ -1,0 +1,6 @@
+// A generic fn's lambda names `T`, and a struct `T` stands in the module: the
+// name is still the fn's parameter, so the lambda is refused. The reference
+// reads the struct there and refuses the call.
+struct T { x: int }
+fn f<T>(a: *const T) -> int { let g = |t: *const T| -> int 5; return g(a); }
+fn main() { let a = 1; println(f(&a)); }

@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_fn_closure_capturing_a_mutable_pointer_to_its_type_parameter.exl:2:33: error: unknown type 'T'

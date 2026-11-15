@@ -1,0 +1,7 @@
+// A generic fn's lambda names an alias `Pt = *const T`, a struct `T` in the
+// module: the alias is read where it is named, its `T` the fn's parameter as in
+// the fn's body, so the lambda is refused. The reference runs it.
+struct T { x: int }
+type Pt = *const T;
+fn f<T>(a: *const T) -> int { let g = |p: Pt| -> int p.x; let z = T { x: 4 }; return g(&z); }
+fn main() { let a = true; println(f(&a)); }

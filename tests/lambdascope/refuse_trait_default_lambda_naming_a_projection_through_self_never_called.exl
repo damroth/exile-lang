@@ -1,0 +1,5 @@
+// The same lambda, never called: refused the same.
+trait Tr { type Item; fn get(*const self) -> Self::Item; fn f(*const self) -> int { let g = |x: Self::Item| -> int 5; return 3; } }
+struct S { x: int }
+impl Tr for S { type Item = int; fn get(*const self) -> int { return self.x; } }
+fn main() { let s = S { x: 1 }; println(s.f()); }

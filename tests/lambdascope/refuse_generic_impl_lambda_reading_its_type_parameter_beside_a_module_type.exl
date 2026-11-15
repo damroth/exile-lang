@@ -1,0 +1,5 @@
+// The same lambda reading a field through its `T`: refused.
+struct T { x: int }
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let g = |t: *const T| -> int t.x; return g(&self.v); } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

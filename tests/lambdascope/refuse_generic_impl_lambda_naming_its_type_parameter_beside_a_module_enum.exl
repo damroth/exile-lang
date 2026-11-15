@@ -1,0 +1,5 @@
+// An enum `T` in the module: the lambda naming the impl's `T` is refused.
+enum T { A | B }
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let g = |t: *const T| -> int 5; return g(&self.v); } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

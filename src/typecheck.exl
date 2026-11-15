@@ -356,6 +356,7 @@ struct LiftedLambda {
     ll_modpath: Vec<str>,      // the module the lambda is written in: its scope
     ll_owner: Vec<str>,        // the fn it is written in: that fn's `sc_owner`
     ll_privmod: Vec<str>,      // and its `sc_privmod`
+    ll_hidden: Vec<str>,       // and the type parameters it may not name
 }
 struct AssocBind {
     ab_pos: Pos,
@@ -462,6 +463,11 @@ struct TyScope {
     sc_loops: *u32,
     sc_enums: *const Vec<str>,
     sc_tparams: *const Vec<str>,
+    // What a lifted lambda may not name of the fn it is written in: its type
+    // parameters, and `Self` in a method.  It follows `sc_tparams`: a scope given
+    // another declaration's type parameters, to read that declaration, hides
+    // nothing.
+    sc_hidden: Option<*const Vec<str>>,
     sc_iconsts: *const Vec<IntConst>,
     sc_sinfo: *const Vec<StructField>,
     sc_etags: *const Vec<EnumVariantTag>,
@@ -1177,7 +1183,10 @@ fn expand_type_alias(a: Allocator, ar: *Arena, sc: *const TyScope, ti: u32, name
     if expected != args.length() { return alias_arity(a, ar, sc, name, expected, args.length(), p); }
     sc.sc_tyvisited.push(name);
     *sc.sc_tydepth = *sc.sc_tydepth + 1 as u32;
-    let inner = scope_with_tparams(sc, &sl[ti].tatparams);
+    // An alias is substituted where it is named, its body read in the reader's
+    // scope: what is hidden from a lambda naming it stays hidden.
+    let mut inner = scope_with_tparams(sc, &sl[ti].tatparams);
+    inner.sc_hidden = sc.sc_hidden;
     let body = resolve_sig_ty(a, ar, &inner, sl[ti].tatarget, p);
     *sc.sc_tydepth = *sc.sc_tydepth - 1 as u32;
     let mut binds: Vec<TVarBind> = Vec::with_capacity(a, 8 as u32);
@@ -1778,6 +1787,7 @@ fn resolve_named_ty(a: Allocator, ar: *Arena, sc: *const TyScope,
         if nargs == 0 as u32 {
             if has_tbind(sc, last) { return get_tbind(ar, sc, last); }
             if name_in(sc.sc_tparams, last) { return ty_node(ar, Typ::TVar(last)); }
+            if sc.hides(last) { return sc.hidden_ty(a, ar, path, args, p); }
         }
     }
     if nargs == 0 as u32 {
@@ -1813,6 +1823,8 @@ fn resolve_named_ty(a: Allocator, ar: *Arena, sc: *const TyScope,
         // reference compiles, and nothing noticed: a default method is only ever
         // elaborated INSTANTIATED, where `Self` is already concrete, so the
         // declaration was never asked to stand on its own.
+        // A lambda's lifted fn has no `Self` to project through.
+        if str::eq(head, "Self") && sc.hides("Self") { free_fn_self_err(ar, sc, p); }
         if str::eq(head, "Self") { return ty_node(ar, Typ::TAssocProj { head: ty_node(ar, Typ::TVar("Self")), assoc: last }); }
         if has_tbind(sc, head) { return project_assoc(a, ar, sc, get_tbind(ar, sc, head), last, p); }
         if name_in(sc.sc_tparams, head) { return ty_node(ar, Typ::TAssocProj { head: ty_node(ar, Typ::TVar(head)), assoc: last }); }
@@ -10083,17 +10095,21 @@ fn elab_closure_lit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *cons
 // `find_lifted` routes it to the env struct-literal.  A captureless one outside
 // an impl was lifted before elaboration (`prelift_lambdas`), so every instance
 // of a generic fn names the one fn; one in a method is lifted where it is
-// elaborated, once for each scope its body is read in.
+// elaborated, once for each scope its body is read in.  Its type is its lifted
+// fn's signature, read as that fn reads it.
 fn elab_lambda(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>, e: *const Expr, params: *const Vec<FieldDef>, ret_ty: Option<*const TypeAnn>, p: Pos) -> *const Texpr {
     let ci = find_lifted(sc.sc_lifted, e, 1);
     if ci >= 0 as int { return elab_closure_lit(a, ar, g, sc, env, ci as u32, p); }
+    let hidden = sc.lambda_hidden(a);
     let li = sc.lifted_lambda(e);
-    let sym = if li >= 0 { sc.sc_lifted.as_slice()[li as u32].ll_mangled } else { lift_lambda(a, ar, sc.sc_lifted, e, sc.sc_modpath, sc.sc_owner, sc.sc_privmod) };
-    return te_node(ar, TexprNode::TFnRef(sym), lambda_fnptr_ty(a, ar, sc, params, ret_ty, p), p);
+    let sym = if li >= 0 { sc.sc_lifted.as_slice()[li as u32].ll_mangled } else { lift_lambda(a, ar, sc.sc_lifted, e, sc.sc_modpath, sc.sc_owner, sc.sc_privmod, &hidden) };
+    let none: Vec<str> = Vec::with_capacity(a, 8);
+    let nobinds: Vec<TVarBind> = Vec::with_capacity(a, 8);
+    return te_node(ar, TexprNode::TFnRef(sym), lambda_fnptr_ty(a, ar, &sc.lifted(&none, &nobinds, &hidden), params, ret_ty, p), p);
 }
 // The next `__lambda_N`, for the lambda `e` written in a fn of that scope; its C name.
 fn lift_lambda(a: Allocator, ar: *Arena, lifted: *Vec<LiftedLambda>, e: *const Expr, modpath: *const Vec<str>,
-               owner: *const Vec<str>, privmod: *const Vec<str>) -> str {
+               owner: *const Vec<str>, privmod: *const Vec<str>, hidden: *const Vec<str>) -> str {
     let name = gensym_name(a, ar, "__lambda_", count_a1(lifted));
     let empty_path: Vec<str> = Vec::with_capacity(a, 8);
     let sym = mangle_path(a, ar, &empty_path, name);
@@ -10102,7 +10118,7 @@ fn lift_lambda(a: Allocator, ar: *Arena, lifted: *Vec<LiftedLambda>, e: *const E
     let no_caps: Vec<str> = Vec::with_capacity(a, 8);
     let no_brefs: Vec<str> = Vec::with_capacity(a, 8);
     lifted.push(LiftedLambda { ll_mangled: sym, ll_name: name, ll_expr: e, ll_kind: 0, ll_closure: "", ll_params: no_params, ll_ret: no_ret, ll_caps: no_caps, ll_brefs: no_brefs, ll_lambda: e, ll_modpath: copy_strs(a, modpath),
-                                ll_owner: copy_strs(a, owner), ll_privmod: copy_strs(a, privmod) });
+                                ll_owner: copy_strs(a, owner), ll_privmod: copy_strs(a, privmod), ll_hidden: copy_strs(a, hidden) });
     return sym;
 }
 // The reference lifts every captureless lambda of a function to `__lambda_N`
@@ -10111,7 +10127,7 @@ fn lift_lambda(a: Allocator, ar: *Arena, lifted: *Vec<LiftedLambda>, e: *const E
 fn prelift_lambdas(a: Allocator, ar: *Arena, sites: *const Vec<LambdaSite>, lifted: *Vec<LiftedLambda>) {
     let sl = sites.as_slice();
     for i in 0 as u32..sites.length() {
-        if !sl[i].ls_in_impl && !site_is_closure(a, &sl[i]) { lift_lambda(a, ar, lifted, sl[i].ls_lambda, sl[i].ls_modpath, sl[i].ls_modpath, sl[i].ls_modpath); }
+        if !sl[i].ls_in_impl && !site_is_closure(a, &sl[i]) { lift_lambda(a, ar, lifted, sl[i].ls_lambda, sl[i].ls_modpath, sl[i].ls_modpath, sl[i].ls_modpath, sl[i].ls_hidden); }
     }
 }
 // Elaborate a lifted lambda directly into a `Tfunc` (no intermediate `Func` —
@@ -10121,11 +10137,11 @@ fn prelift_lambdas(a: Allocator, ar: *Arena, sites: *const Vec<LambdaSite>, lift
 fn prelude_file_pos() -> Pos { return pos::Pos::prelude(); }
 fn elaborate_lifted(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *NameCounters, idx: *const ProgIdx,
                     mangled: str, name: str, params_fd: *const Vec<FieldDef>, ret_ty: Option<*const TypeAnn>, body_expr: *const Expr, funcs: *Vec<Tfunc>, is_pub: bool, fpos: Pos,
-                    modpath: *const Vec<str>, owner: *const Vec<str>, privmod: *const Vec<str>) {
+                    modpath: *const Vec<str>, owner: *const Vec<str>, privmod: *const Vec<str>, hidden: *const Vec<str>) {
     let lparams = lam_to_params(a, params_fd);
     let params = copy_params(a, &lparams);
     let empty_tp: Vec<str> = Vec::with_capacity(a, 8 as u32);
-    let sc = TyScope { sc_runes: idx.pi_runes, sc_wards: idx.pi_wards, sc_wardinsts: idx.pi_wardinsts, sc_sigils: idx.pi_sigils, sc_claims: idx.pi_claims, sc_structs: idx.pi_snames, sc_fstructs: idx.pi_fstructs, sc_fenums: idx.pi_fenums, sc_dbg: idx.pi_dbg, sc_consts: idx.pi_consts, sc_xfields: idx.pi_xfields, sc_loops: idx.pi_loops, sc_enums: idx.pi_enames, sc_tparams: &empty_tp,
+    let sc = TyScope { sc_runes: idx.pi_runes, sc_wards: idx.pi_wards, sc_wardinsts: idx.pi_wardinsts, sc_sigils: idx.pi_sigils, sc_claims: idx.pi_claims, sc_structs: idx.pi_snames, sc_fstructs: idx.pi_fstructs, sc_fenums: idx.pi_fenums, sc_dbg: idx.pi_dbg, sc_consts: idx.pi_consts, sc_xfields: idx.pi_xfields, sc_loops: idx.pi_loops, sc_enums: idx.pi_enames, sc_tparams: &empty_tp, sc_hidden: Option::Some(hidden),
                        sc_iconsts: idx.pi_iconsts, sc_sinfo: idx.pi_sinfo, sc_etags: idx.pi_etags, sc_efields: idx.pi_efields, sc_methods: idx.pi_methods, sc_impls: idx.pi_impls,
                        sc_mono_structs: idx.pi_mono_structs, sc_mono_sargs: idx.pi_mono_sargs, sc_mono_enums: idx.pi_mono_enums, sc_mono_eargs: idx.pi_mono_eargs, sc_mono_fields: idx.pi_mono_fields, sc_mono_efields: idx.pi_mono_efields,
                        sc_tbinds: idx.pi_tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: none_ty(), sc_gsigs: idx.pi_gsigs, sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: privmod, sc_vis: idx.pi_vis, sc_is_main: false, sc_prelude: false, };
@@ -10167,9 +10183,9 @@ fn elaborate_lifted(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *
     });
 }
 fn drain_one_lifted(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *NameCounters, idx: *const ProgIdx,
-                    mangled: str, name: str, e: *const Expr, modpath: *const Vec<str>, owner: *const Vec<str>, privmod: *const Vec<str>, funcs: *Vec<Tfunc>) {
+                    mangled: str, name: str, e: *const Expr, modpath: *const Vec<str>, owner: *const Vec<str>, privmod: *const Vec<str>, hidden: *const Vec<str>, funcs: *Vec<Tfunc>) {
     match *e {
-        Expr::Lambda { params, ret_ty, body, captures, pos } => elaborate_lifted(a, ar, g, gensym, idx, mangled, name, &params, ret_ty, body, funcs, false, pos, modpath, owner, privmod)
+        Expr::Lambda { params, ret_ty, body, captures, pos } => elaborate_lifted(a, ar, g, gensym, idx, mangled, name, &params, ret_ty, body, funcs, false, pos, modpath, owner, privmod, hidden)
         | _o => { }
     }
 }
@@ -13347,7 +13363,7 @@ fn elaborate_fn(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Name
     // to disagree in the first place.
     let eff_tparams = xtparams;
     latch_main_method(idx.pi_main_method, f.name, mangled, f.pos);
-    let sc = TyScope { sc_runes: idx.pi_runes, sc_wards: idx.pi_wards, sc_wardinsts: idx.pi_wardinsts, sc_sigils: idx.pi_sigils, sc_claims: idx.pi_claims, sc_structs: idx.pi_snames, sc_fstructs: idx.pi_fstructs, sc_fenums: idx.pi_fenums, sc_dbg: idx.pi_dbg, sc_consts: idx.pi_consts, sc_xfields: idx.pi_xfields, sc_loops: idx.pi_loops, sc_enums: idx.pi_enames, sc_tparams: eff_tparams,
+    let sc = TyScope { sc_runes: idx.pi_runes, sc_wards: idx.pi_wards, sc_wardinsts: idx.pi_wardinsts, sc_sigils: idx.pi_sigils, sc_claims: idx.pi_claims, sc_structs: idx.pi_snames, sc_fstructs: idx.pi_fstructs, sc_fenums: idx.pi_fenums, sc_dbg: idx.pi_dbg, sc_consts: idx.pi_consts, sc_xfields: idx.pi_xfields, sc_loops: idx.pi_loops, sc_enums: idx.pi_enames, sc_tparams: eff_tparams, sc_hidden: TyScope::none_hidden(),
                        sc_iconsts: idx.pi_iconsts, sc_sinfo: idx.pi_sinfo, sc_etags: idx.pi_etags, sc_efields: idx.pi_efields, sc_methods: idx.pi_methods, sc_impls: idx.pi_impls,
                        sc_mono_structs: idx.pi_mono_structs, sc_mono_sargs: idx.pi_mono_sargs, sc_mono_enums: idx.pi_mono_enums, sc_mono_eargs: idx.pi_mono_eargs, sc_mono_fields: idx.pi_mono_fields, sc_mono_efields: idx.pi_mono_efields,
                        sc_tbinds: tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: self_ty , sc_gsigs: idx.pi_gsigs , sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: privacy_module(a, modpath, owner), sc_vis: idx.pi_vis, sc_is_main: str::eq(mangled, "main"), sc_prelude: str::eq(f.pos.file, "<prelude>"), };
@@ -14034,7 +14050,7 @@ fn slot_kv_ty(a: Allocator, ar: *Arena) -> *const Typ {
 // resolves to `m::Pos`).  Used by the collectors + the method-body elaborator.
 fn scope_with_modpath(base: *const TyScope, modpath: *const Vec<str>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14060,6 +14076,86 @@ impl TyScope {
         }
         return -1;
     }
+    // What a lambda written here may not name: its fn's and its impl's type
+    // parameters, those an instance binds, `Self` in a method, and what is hidden
+    // from the lambda it is in.
+    pub fn lambda_hidden(*const self, a: Allocator) -> Vec<str> {
+        let mut out = copy_strs(a, self.sc_tparams);
+        for b in self.sc_tbinds.iter() { out.push(b.tvb_name); }
+        match self.sc_hidden { Option::Some(hs) => { for h in hs.iter() { out.push(h); } } | Option::None => {} }
+        if has_self_ty(self) { out.push("Self"); }
+        return out;
+    }
+    // A scope that hides nothing: a fn's own, or one given another declaration's
+    // type parameters, whose names are that declaration's whoever reads it.
+    pub fn none_hidden() -> Option<*const Vec<str>> {
+        let n: Option<*const Vec<str>> = Option::None;
+        return n;
+    }
+    // Whether a lambda's lifted fn reading in this scope may not name `n`.
+    pub fn hides(*const self, n: str) -> bool {
+        return match self.sc_hidden { Option::Some(hs) => name_in(hs, n) | Option::None => false };
+    }
+    // This scope as a lambda's lifted fn reads its types: no type parameter and
+    // no `Self`, the names in `hidden` the lambda's own fn's.
+    pub fn lifted(*const self, none: *const Vec<str>, nobinds: *const Vec<TVarBind>, hidden: *const Vec<str>) -> TyScope {
+        let mut x = scope_with_tparams_binds(self, none, nobinds);
+        x.sc_self = none_ty();
+        x.sc_hidden = Option::Some(hidden);
+        return x;
+    }
+    // A type parameter of the fn a lambda is written in, named in the lambda:
+    // unknown where no type answers to its name, as the reference says - that
+    // line is the first - and refused where one does, the name being the
+    // parameter's all the same.
+    pub fn hidden_ty(*const self, a: Allocator, ar: *Arena, path: *const Vec<str>, args: *const Vec<*const TypeAnn>, p: Pos) -> *const Typ {
+        let mut x = scope_with_modpath(self, self.sc_modpath);
+        x.sc_hidden = TyScope::none_hidden();
+        let t = resolve_named_ty(a, ar, &x, path, args, p);
+        tc_fail(ar, self, p, msg2(a, ar, "type parameter '", path.get(0) orelse "", "' cannot be named in a lambda"));
+        return t;
+    }
+    // The first type parameter `t` names that this scope hides, or "": written
+    // bare, with no alias of its name, as a fn's body reads its parameter.
+    pub fn hidden_in(*const self, t: *const TypeAnn) -> str {
+        return match *t {
+            TypeAnn::TyStruct { path, args } => match args.get(0) { Option::None => self.hidden_name(&path) | Option::Some(_x) => self.hidden_in_list(&args) }
+            | TypeAnn::TyPtr(e) => self.hidden_in(e)
+            | TypeAnn::TyOwnPtr(e) => self.hidden_in(e)
+            | TypeAnn::TyConstPtr(e) => self.hidden_in(e)
+            | TypeAnn::TyChip(e) => self.hidden_in(e)
+            | TypeAnn::TyTuple(ts) => self.hidden_in_list(&ts)
+            | TypeAnn::TyArray { elem, size } => self.hidden_in(elem)
+            | TypeAnn::TyRune { elem, dir } => self.hidden_in(elem)
+            | TypeAnn::TyFnPtr { params, ret } => self.hidden_in_fnptr(&params, ret)
+            | _o => ""
+        };
+    }
+    fn hidden_name(*const self, path: *const Vec<str>) -> str {
+        let n = path.get(0) orelse "";
+        return match path.get(1) {
+            Option::None => if self.hides(n) && tydef_idx(self, n) < 0 { n } else { "" }
+            | Option::Some(_m) => ""
+        };
+    }
+    fn hidden_in_list(*const self, ts: *const Vec<*const TypeAnn>) -> str {
+        let mut h = "";
+        for t in ts.iter() { h = if str::eq(h, "") { self.hidden_in(t) } else { h }; }
+        return h;
+    }
+    fn hidden_in_fnptr(*const self, params: *const Vec<*const TypeAnn>, ret: Option<*const TypeAnn>) -> str {
+        let h = self.hidden_in_list(params);
+        if !str::eq(h, "") { return h; }
+        let Option::Some(r) = ret else { return ""; };
+        return self.hidden_in(r);
+    }
+    // A closure's capture's type, a field of its env struct: refused where it
+    // names a type parameter of the fn the closure is written in.
+    pub fn capture_ty(*const self, a: Allocator, ar: *Arena, name: str, t: *const TypeAnn, p: Pos) -> *const Typ {
+        let h = self.hidden_in(t);
+        if !str::eq(h, "") { tc_fail(ar, self, p, msg3(a, ar, "closure cannot capture '", name, "': its type names type parameter '", h, "'")); }
+        return resolve_sig_ty(a, ar, self, t, p);
+    }
     // An extern's annotation: its names read where this scope stands, its sizes
     // in the module the extern is written in.
     pub fn sizes_from(*const self, modpath: *const Vec<str>) -> TyScope {
@@ -14074,7 +14170,7 @@ impl TyScope {
 // recovery works regardless of construction order.
 fn scope_with_sinfo(base: *const TyScope, sinfo: *const Vec<StructField>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14094,7 +14190,7 @@ fn scope_with_sinfo(base: *const TyScope, sinfo: *const Vec<StructField>) -> TyS
 // PAYLOADS land as `c_void`.
 fn scope_with_skeleton(base: *const TyScope, sinfo: *const Vec<StructField>, etags: *const Vec<EnumVariantTag>, efields: *const Vec<EnumFieldE>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: sinfo, sc_etags: etags,
         sc_efields: efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14115,7 +14211,7 @@ fn scope_with_tparams_binds(base: *const TyScope, tparams: *const Vec<str>, bind
 }
 fn scope_with_tparams(base: *const TyScope, tparams: *const Vec<str>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: tparams,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: tparams, sc_hidden: TyScope::none_hidden(),
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14237,7 +14333,7 @@ fn report_bad_assoc_pos(a: Allocator, ar: *Arena, sc: *const TyScope, path: *con
 // the marker and the call site was handed a type no `match` could read.
 fn scope_with_tparams_self(base: *const TyScope, tparams: *const Vec<str>, self_ty: Option<*const Typ>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: tparams,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: tparams, sc_hidden: TyScope::none_hidden(),
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14262,7 +14358,7 @@ fn scope_with_tparams_self(base: *const TyScope, tparams: *const Vec<str>, self_
 // `c_void` in the emitted C.
 fn scope_with_self(base: *const TyScope, self_ty: Option<*const Typ>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14282,7 +14378,7 @@ fn scope_with_self(base: *const TyScope, self_ty: Option<*const Typ>) -> TyScope
 // field of pointer-to-incomplete-struct is legal C89 and declares its own tag.
 fn scope_in_field_pos(base: *const TyScope, mode: FieldPos) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14302,7 +14398,7 @@ fn scope_in_field_pos(base: *const TyScope, mode: FieldPos) -> TyScope {
 // the monomorphic instance directly (no post-hoc substitution).
 fn scope_with_tbinds(base: *const TyScope, tparams: *const Vec<str>, tbinds: *const Vec<TVarBind>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: tparams,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: tparams, sc_hidden: TyScope::none_hidden(),
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14320,7 +14416,7 @@ fn scope_with_tbinds(base: *const TyScope, tparams: *const Vec<str>, tbinds: *co
 // A copy of the scope carrying the enclosing fn's resolved return type.
 fn scope_with_ret(base: *const TyScope, ret: Option<*const Typ>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14338,7 +14434,7 @@ fn scope_with_ret(base: *const TyScope, ret: Option<*const Typ>) -> TyScope {
 // no user alias (see `sc_prelude`).
 fn scope_with_prelude(base: *const TyScope, prelude: bool) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14355,7 +14451,7 @@ fn scope_with_prelude(base: *const TyScope, prelude: bool) -> TyScope {
 // A method's signature, read where its declaration lives.
 fn decl_scope(base: *const TyScope, modpath: *const Vec<str>, prelude: bool) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -16323,7 +16419,7 @@ fn synth_closure(a: Allocator, ar: *Arena, sc: *const TyScope, owner: *const Vec
     let asl = caps_anns.as_slice();
     let mut i = 0 as u32;
     while i < ncap {
-        let fty0 = resolve_sig_ty(a, ar, sc, asl[i], p);
+        let fty0 = sc.capture_ty(a, ar, nsl[i], asl[i], p);
         let fty = if name_in(caps_brefs, nsl[i]) { ty_node(ar, Typ::TConstPtr(fty0)) } else { fty0 };
         push_closure_field(a, cn, nsl[i], fty, sinfo);
         i = i + 1 as u32;
@@ -16340,7 +16436,8 @@ fn synth_closure(a: Allocator, ar: *Arena, sc: *const TyScope, owner: *const Vec
         ll_mangled: mangled, ll_name: mangled, ll_expr: subst_body, ll_kind: 1 as int,
         ll_closure: cn, ll_params: copy_fielddefs(a, params), ll_ret: ret_ty,
         ll_caps: copy_strs(a, caps_names), ll_brefs: copy_strs(a, caps_brefs), ll_lambda: lambda,
-        ll_modpath: copy_strs(a, sc.sc_modpath), ll_owner: copy_strs(a, owner), ll_privmod: copy_strs(a, privmod)
+        ll_modpath: copy_strs(a, sc.sc_modpath), ll_owner: copy_strs(a, owner), ll_privmod: copy_strs(a, privmod),
+        ll_hidden: sc.lambda_hidden(a)
     });
 }
 
@@ -16401,8 +16498,18 @@ struct LambdaSite {
     ls_modpath: *const Vec<str>,
     // In an impl's method: the impl's target as written; empty elsewhere.
     ls_target: *const Vec<str>,
+    // What its lifted fn may not name: the type parameters of the fn it is
+    // written in, its impl's, and `Self` in an impl.
+    ls_hidden: *const Vec<str>,
 }
 impl LambdaSite {
+    // The scope its lifted fn reads its types in: its module's, with what it may
+    // not name of the fn it is written in hidden.
+    pub fn scope(*const self, sc: *const TyScope) -> TyScope {
+        let mut x = scope_with_modpath(sc, self.ls_modpath);
+        x.sc_hidden = Option::Some(self.ls_hidden);
+        return x;
+    }
     // The path the fn it is written in calls its scope: a method's impl target,
     // found as `elaborate_impl` finds it, and a free fn's module.
     pub fn owner(*const self, a: Allocator, ar: *Arena, sc: *const TyScope) -> Vec<str> {
@@ -16417,6 +16524,7 @@ struct LamWalk {
     lw_sites: *Vec<LambdaSite>,
     lw_modpath: *const Vec<str>,
     lw_target: *const Vec<str>,
+    lw_hidden: *const Vec<str>,
 }
 fn arena_strs(a: Allocator, ar: *Arena, v: *const Vec<str>) -> *const Vec<str> {
     let p: *Vec<str> = ar.alloc_borrowed();
@@ -16433,7 +16541,7 @@ fn arena_anns(a: Allocator, ar: *Arena, v: *const Vec<*const TypeAnn>) -> *const
 impl LamWalk {
     fn impl_funcs(*const self, a: Allocator, ar: *Arena, ib: *const ImplBlock) {
         let w = LamWalk { lw_rets: self.lw_rets, lw_methods: self.lw_methods, lw_in_impl: true, lw_sites: self.lw_sites, lw_modpath: self.lw_modpath,
-                          lw_target: arena_strs(a, ar, &ib.itarget) };
+                          lw_target: arena_strs(a, ar, &ib.itarget), lw_hidden: arena_strs(a, ar, &path_push(a, &ib.itparams, "Self")) };
         w.funcs(a, ar, &ib.iitems);
     }
     pub fn items(*const self, a: Allocator, ar: *Arena, items: *const Vec<Item>) {
@@ -16452,7 +16560,7 @@ impl LamWalk {
     fn module(*const self, a: Allocator, ar: *Arena, md: *const ModuleDecl) {
         let inner = path_push(a, self.lw_modpath, md.mname);
         let w = LamWalk { lw_rets: self.lw_rets, lw_methods: self.lw_methods, lw_in_impl: self.lw_in_impl, lw_sites: self.lw_sites,
-                          lw_modpath: arena_strs(a, ar, &inner), lw_target: self.lw_target };
+                          lw_modpath: arena_strs(a, ar, &inner), lw_target: self.lw_target, lw_hidden: self.lw_hidden };
         w.items(a, ar, &md.mitems);
     }
     fn view_body(*const self, a: Allocator, ar: *Arena, vd: *const ViewDecl) {
@@ -16467,10 +16575,14 @@ impl LamWalk {
         for i in 0 as u32..funcs.length() { self.func(a, ar, &sl[i]); }
     }
     fn func(*const self, a: Allocator, ar: *Arena, f: *const Func) {
+        let mut tps = copy_strs(a, self.lw_hidden);
+        for t in f.tparams.iter() { tps.push(t); }
+        let w = LamWalk { lw_rets: self.lw_rets, lw_methods: self.lw_methods, lw_in_impl: self.lw_in_impl, lw_sites: self.lw_sites,
+                          lw_modpath: self.lw_modpath, lw_target: self.lw_target, lw_hidden: arena_strs(a, ar, &tps) };
         let mut names: Vec<str> = Vec::with_capacity(a, 8);
         let mut anns: Vec<*const TypeAnn> = Vec::with_capacity(a, 8);
         for p in f.params.iter() { names.push(p.pname); anns.push(p.pty); }
-        self.stmts(a, ar, &names, &anns, &f.body);
+        w.stmts(a, ar, &names, &anns, &f.body);
     }
     // The body first, with the lambda's parameters in scope, as the reference's
     // `lift_e` does: a capturing lambda inside is synthesised and numbered before
@@ -16483,7 +16595,8 @@ impl LamWalk {
         for f in params.iter() { inner_n.push(f.name); inner_a.push(f.ty); }
         self.expr(a, ar, &inner_n, &inner_a, body, false);
         self.lw_sites.push(LambdaSite { ls_lambda: lambda, ls_scn: arena_strs(a, ar, scn), ls_sca: arena_anns(a, ar, sca),
-                                        ls_marg: marg, ls_in_impl: self.lw_in_impl, ls_modpath: self.lw_modpath, ls_target: self.lw_target });
+                                        ls_marg: marg, ls_in_impl: self.lw_in_impl, ls_modpath: self.lw_modpath, ls_target: self.lw_target,
+                                        ls_hidden: self.lw_hidden });
     }
     fn exprs(*const self, a: Allocator, ar: *Arena, scn: *const Vec<str>, sca: *const Vec<*const TypeAnn>, es: *const Vec<*const Expr>, marg: bool) {
         for e in es.iter() { self.expr(a, ar, scn, sca, e, marg); }
@@ -16589,7 +16702,7 @@ fn lambda_sites(a: Allocator, ar: *Arena, items: *const Vec<Item>, methods: *con
     collect_fn_rets(items, &rets);
     let mut sites: Vec<LambdaSite> = Vec::with_capacity(a, 8);
     let root = arena_strs(a, ar, &empty_strs(a));
-    let walk = LamWalk { lw_rets: &rets, lw_methods: methods, lw_in_impl: false, lw_sites: &sites, lw_modpath: root, lw_target: root };
+    let walk = LamWalk { lw_rets: &rets, lw_methods: methods, lw_in_impl: false, lw_sites: &sites, lw_modpath: root, lw_target: root, lw_hidden: root };
     walk.items(a, ar, items);
     return sites;
 }
@@ -16764,9 +16877,9 @@ fn closure_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const Lambd
     if cnames.length() == 0 as u32 { return; }
     let cs = CapSubst { cs_caps: &cnames, cs_brn: &brn, cs_lifted: lifted };
     let sbody = cs.expr(a, ar, &pnames, body);
-    // The captures' and the parameters' types are the lambda's module's; its
-    // body reads what its fn reads.
-    let msc = scope_with_modpath(sc, s.ls_modpath);
+    // The captures' and the parameters' types are the lambda's module's, its
+    // fn's type parameters hidden; its body reads what its fn reads.
+    let msc = s.scope(sc);
     let owner = s.owner(a, ar, sc);
     synth_closure(a, ar, &msc, &owner, privacy_module(a, s.ls_modpath, &owner), *ctr, &cnames, &canns, &brn, params, ret_ty, sbody, s.ls_lambda, sinfo, methods, assoc, stps, lifted, p);
     *ctr = *ctr + 1 as u32;
@@ -16866,7 +16979,7 @@ impl DryTables {
     // `base` with these tables and no `Self`.
     pub fn scope(*self, base: *const TyScope) -> TyScope {
         return TyScope {
-            sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams,
+            sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
             sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
             sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
             sc_mono_structs: &self.dt_mono_structs, sc_mono_sargs: &self.dt_mono_sargs, sc_mono_enums: &self.dt_mono_enums, sc_mono_eargs: &self.dt_mono_eargs,
@@ -16883,7 +16996,7 @@ impl DryTables {
 }
 // A closure's captured types, resolved as the env struct's fields.
 fn check_closure_envs(a: Allocator, ar: *Arena, sc: *const TyScope, sites: *const Vec<LambdaSite>) {
-    for s in sites.iter() { closure_env_at_site(a, ar, &scope_with_modpath(sc, s.ls_modpath), &s); }
+    for s in sites.iter() { closure_env_at_site(a, ar, &s.scope(sc), &s); }
 }
 fn closure_env_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const LambdaSite) {
     if s.ls_in_impl || !site_is_closure(a, s) { return; }
@@ -16892,7 +17005,7 @@ fn closure_env_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const L
             let mut names: Vec<str> = Vec::with_capacity(a, 8);
             let mut anns: Vec<*const TypeAnn> = Vec::with_capacity(a, 8);
             site_captures(a, s, &params, body, &names, &anns);
-            for t in anns.iter() { resolve_sig_ty(a, ar, sc, t, expr_pos(s.ls_lambda)); }
+            for n in names.iter() { sc.capture_ty(a, ar, n, s.ls_sca.as_slice()[scope_index(s.ls_scn, n) as u32], expr_pos(s.ls_lambda)); }
         }
         | _o => {}
     }
@@ -16900,7 +17013,7 @@ fn closure_env_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const L
 // A closure's `Arg`s, then its `Output`, minting the instances they name where
 // the reference mints them.
 fn check_closure_sigs(a: Allocator, ar: *Arena, sc: *const TyScope, sites: *const Vec<LambdaSite>) {
-    for s in sites.iter() { closure_sig_at_site(a, ar, &scope_with_modpath(sc, s.ls_modpath), &s); }
+    for s in sites.iter() { closure_sig_at_site(a, ar, &s.scope(sc), &s); }
 }
 fn closure_sig_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const LambdaSite) {
     if s.ls_in_impl || !site_is_closure(a, s) { return; }
@@ -16916,7 +17029,7 @@ fn closure_sig_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const L
 // A lifted fn's signature, after every other free fn's as the reference
 // resolves it.
 fn check_lifted_fn_sigs(a: Allocator, ar: *Arena, sc: *const TyScope, sites: *const Vec<LambdaSite>) {
-    for s in sites.iter() { lifted_sig_at_site(a, ar, &scope_with_modpath(sc, s.ls_modpath), &s); }
+    for s in sites.iter() { lifted_sig_at_site(a, ar, &s.scope(sc), &s); }
 }
 fn lifted_sig_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const LambdaSite) {
     if s.ls_in_impl || site_is_closure(a, s) { return; }
@@ -17542,7 +17655,7 @@ fn push_drop_method(a: Allocator, ar: *Arena, sname: str, body: *const Expr, met
     lifted.push(LiftedLambda {
         ll_mangled: mangled, ll_name: mangled, ll_expr: body, ll_kind: 3 as int,
         ll_closure: sname, ll_params: params, ll_ret: nr, ll_caps: ec, ll_brefs: eb, ll_lambda: body,
-        ll_modpath: empty_strs(a), ll_owner: single_str(a, sname), ll_privmod: single_str(a, sname)
+        ll_modpath: empty_strs(a), ll_owner: single_str(a, sname), ll_privmod: single_str(a, sname), ll_hidden: empty_strs(a)
     });
 }
 fn collect_drops_struct(a: Allocator, ar: *Arena, sd: *const StructDecl, methods: *Vec<MethodInfo>, lifted: *Vec<LiftedLambda>) {
@@ -17615,7 +17728,7 @@ fn elaborate_view(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Na
     let params = copy_params(a, &lparams);
     let empty_tp: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let ret_ann: Option<*const TypeAnn> = Option::Some(closure_struct_ann(a, ar, vd.vname));
-    let sc = TyScope { sc_runes: idx.pi_runes, sc_wards: idx.pi_wards, sc_wardinsts: idx.pi_wardinsts, sc_sigils: idx.pi_sigils, sc_claims: idx.pi_claims, sc_structs: idx.pi_snames, sc_fstructs: idx.pi_fstructs, sc_fenums: idx.pi_fenums, sc_dbg: idx.pi_dbg, sc_consts: idx.pi_consts, sc_xfields: idx.pi_xfields, sc_loops: idx.pi_loops, sc_enums: idx.pi_enames, sc_tparams: &empty_tp,
+    let sc = TyScope { sc_runes: idx.pi_runes, sc_wards: idx.pi_wards, sc_wardinsts: idx.pi_wardinsts, sc_sigils: idx.pi_sigils, sc_claims: idx.pi_claims, sc_structs: idx.pi_snames, sc_fstructs: idx.pi_fstructs, sc_fenums: idx.pi_fenums, sc_dbg: idx.pi_dbg, sc_consts: idx.pi_consts, sc_xfields: idx.pi_xfields, sc_loops: idx.pi_loops, sc_enums: idx.pi_enames, sc_tparams: &empty_tp, sc_hidden: TyScope::none_hidden(),
                        sc_iconsts: idx.pi_iconsts, sc_sinfo: idx.pi_sinfo, sc_etags: idx.pi_etags, sc_efields: idx.pi_efields, sc_methods: idx.pi_methods, sc_impls: idx.pi_impls,
                        sc_mono_structs: idx.pi_mono_structs, sc_mono_sargs: idx.pi_mono_sargs, sc_mono_enums: idx.pi_mono_enums, sc_mono_eargs: idx.pi_mono_eargs, sc_mono_fields: idx.pi_mono_fields, sc_mono_efields: idx.pi_mono_efields,
                        sc_tbinds: idx.pi_tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: none_ty(), sc_gsigs: idx.pi_gsigs, sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: owner, sc_vis: idx.pi_vis, sc_is_main: false, sc_prelude: false, };
@@ -21719,18 +21832,19 @@ fn drain_lifted_at(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *N
     let modpath = copy_strs(a, &lls[li].ll_modpath);
     let owner = copy_strs(a, &lls[li].ll_owner);
     let privmod = copy_strs(a, &lls[li].ll_privmod);
+    let hidden = copy_strs(a, &lls[li].ll_hidden);
     if lls[li].ll_kind == 0 as int {
-        drain_one_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, lls[li].ll_expr, &modpath, &owner, &privmod, funcs);
+        drain_one_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, lls[li].ll_expr, &modpath, &owner, &privmod, &hidden, funcs);
         return;
     }
     if lls[li].ll_kind == 3 as int {
         // Drop method: `ll_params` already carries the full `*self`.
-        elaborate_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, &lls[li].ll_params, lls[li].ll_ret, lls[li].ll_expr, funcs, true, zero_pos(), idx.pi_modpath, &owner, &privmod);
+        elaborate_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, &lls[li].ll_params, lls[li].ll_ret, lls[li].ll_expr, funcs, true, zero_pos(), idx.pi_modpath, &owner, &privmod, &hidden);
         return;
     }
     let cps = closure_call_params(a, ar, lls[li].ll_closure, &lls[li].ll_params);
     // A closure's `call` is its lambda's body, in its lambda's module and its fn's scope.
-    elaborate_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, &cps, lls[li].ll_ret, lls[li].ll_expr, funcs, true, expr_pos(lls[li].ll_lambda), &modpath, &owner, &privmod);
+    elaborate_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, &cps, lls[li].ll_ret, lls[li].ll_expr, funcs, true, expr_pos(lls[li].ll_lambda), &modpath, &owner, &privmod, &hidden);
     return;
 }
 // ===== Visibility =====
@@ -22232,7 +22346,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     let mut sigils: Vec<SigilRangeEntry> = Vec::with_capacity(a, 8 as u32);
     let mut claims: Vec<ClaimEntry> = Vec::with_capacity(a, 8 as u32);
     collect_claims(a, ar, items, "", &claims);
-    let base_scope = TyScope { sc_runes: &toprunes, sc_wards: &topwards, sc_wardinsts: &topwardinsts, sc_sigils: &sigils, sc_claims: &claims, sc_structs: &snames, sc_fstructs: &fstructs, sc_fenums: &fenums, sc_dbg: &dbgnames, sc_consts: &constnames, sc_xfields: &xfields, sc_loops: &loopdepth, sc_enums: &enames, sc_tparams: &empty_tp,
+    let base_scope = TyScope { sc_runes: &toprunes, sc_wards: &topwards, sc_wardinsts: &topwardinsts, sc_sigils: &sigils, sc_claims: &claims, sc_structs: &snames, sc_fstructs: &fstructs, sc_fenums: &fenums, sc_dbg: &dbgnames, sc_consts: &constnames, sc_xfields: &xfields, sc_loops: &loopdepth, sc_enums: &enames, sc_tparams: &empty_tp, sc_hidden: TyScope::none_hidden(),
                                sc_iconsts: &iconsts, sc_sinfo: &empty_sinfo,
                                sc_etags: &empty_etags, sc_efields: &empty_efields, sc_methods: &empty_methods, sc_impls: &empty_impls,
                                sc_mono_structs: &mono_structs, sc_mono_sargs: &mono_sargs, sc_mono_enums: &mono_enums, sc_mono_eargs: &mono_eargs, sc_mono_fields: &mono_fields, sc_mono_efields: &mono_efields,

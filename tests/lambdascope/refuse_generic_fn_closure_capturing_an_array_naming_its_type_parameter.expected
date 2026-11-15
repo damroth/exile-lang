@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_generic_fn_closure_capturing_an_array_naming_its_type_parameter.exl:2:72: error: closure cannot capture 'arr': its type names type parameter 'T'

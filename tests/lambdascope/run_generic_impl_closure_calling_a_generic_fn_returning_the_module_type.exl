@@ -1,0 +1,6 @@
+// The same call from a generic impl's closure (10).
+struct T { x: int }
+struct W<T> { v: T }
+fn mk<U>(u: U) -> T { return T { x: 9 }; }
+impl<T> W<T> { pub fn f(*const self) -> int { let n = 1; let g = |j: int| -> int mk(j).x + n; return g(1); } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

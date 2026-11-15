@@ -1,0 +1,5 @@
+// The closure capturing `self`, a struct `T` in the module: refused the same.
+struct T { x: int }
+struct W<T> { v: T }
+impl<T> W<T> { fn k(*const self) -> int { return 6; } pub fn f(*const self) -> int { let g = |j: int| -> int self.k() + j; return g(1); } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

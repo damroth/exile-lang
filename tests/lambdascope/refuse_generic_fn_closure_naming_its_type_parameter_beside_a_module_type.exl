@@ -1,0 +1,5 @@
+// The closure given the fn's `*const T`, a struct `T` in the module: refused at
+// the closure. The reference refuses the call.
+struct T { x: int }
+fn f<T>(a: *const T) -> int { let n = 1; let g = |t: *const T| -> int 5 + n; return g(a); }
+fn main() { let a = 1; println(f(&a)); }

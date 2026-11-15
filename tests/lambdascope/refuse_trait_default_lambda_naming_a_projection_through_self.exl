@@ -1,0 +1,6 @@
+// A trait default's lambda names `Self::Item`: refused as a `Self` is, its lifted
+// fn having none.
+trait Tr { type Item; fn get(*const self) -> Self::Item; fn f(*const self) -> int { let g = |x: Self::Item| -> int 5; return g(self.get()); } }
+struct S { x: int }
+impl Tr for S { type Item = int; fn get(*const self) -> int { return self.x; } }
+fn main() { let s = S { x: 1 }; println(s.f()); }

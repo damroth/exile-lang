@@ -1,0 +1,7 @@
+// A generic trait impl's method: its lambda names the impl's `T`, a struct `T` in
+// the module: refused.
+struct T { x: int }
+trait Tr { fn f(*const self) -> int; }
+struct W<T> { v: T }
+impl<T> Tr for W<T> { fn f(*const self) -> int { let g = |t: *const T| -> int 5; return g(&self.v); } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

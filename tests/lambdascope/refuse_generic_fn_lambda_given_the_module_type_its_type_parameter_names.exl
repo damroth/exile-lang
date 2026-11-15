@@ -1,0 +1,6 @@
+// The same lambda given a struct `T`: refused, the name being the parameter's.
+// The reference reads the struct in the lambda and runs it.
+struct T { x: int }
+fn mk() -> T { return T { x: 9 }; }
+fn f<T>(a: *const T) -> int { let z = mk(); let g = |t: *const T| -> int t.x; return g(&z); }
+fn main() { let a = 1; println(f(&a)); }

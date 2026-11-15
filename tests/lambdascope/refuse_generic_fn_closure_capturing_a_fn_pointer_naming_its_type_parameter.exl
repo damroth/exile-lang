@@ -1,0 +1,5 @@
+// A generic fn's closure captures an `fn(T) -> int` parameter: refused.
+fn ap2<A>(h: fn(A) -> int, j: int) -> int { return j; }
+fn f<T>(x: T, h: fn(T) -> int) -> int { let g = |j: int| -> int ap2(h, j); return g(1); }
+fn k(v: int) -> int { return v; }
+fn main() { println(f(4, k)); }

@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_impl_nested_lambda_sizing_its_type_parameter_beside_a_module_type.exl:6:55: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

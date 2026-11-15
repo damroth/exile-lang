@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_body_error_beside_a_generic_fn_closure_capturing_an_alias_of_its_type_parameters_name.exl:5:17: error: variable 'y' declared as i32 but initializer has type bool

@@ -1,0 +1,5 @@
+// A generic impl's lambda naming `T`, an error after it in the method: the
+// lambda's is the first, its type read where it stands.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let g = |t: *const W<T>| -> int 6; let x: int = true; return g(self); } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

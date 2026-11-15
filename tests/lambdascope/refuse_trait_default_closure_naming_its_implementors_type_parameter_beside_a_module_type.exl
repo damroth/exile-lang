@@ -1,0 +1,7 @@
+// A trait default's closure names `T`, a struct `T` in the module, the
+// implementor `impl<T> Tr for W<T>`: refused, as its lambda is.
+struct T { x: int }
+trait Tr { fn k(*const self) -> int; fn f(*const self) -> int { let n = 1; let g = |t: *const T| -> int t.x + n; let z = T { x: 3 }; return g(&z) + self.k(); } }
+struct W<T> { v: T }
+impl<T> Tr for W<T> { fn k(*const self) -> int { return 6; } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

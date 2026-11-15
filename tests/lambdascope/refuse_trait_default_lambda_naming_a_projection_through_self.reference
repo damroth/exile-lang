@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_trait_default_lambda_naming_a_projection_through_self.exl:3:93: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

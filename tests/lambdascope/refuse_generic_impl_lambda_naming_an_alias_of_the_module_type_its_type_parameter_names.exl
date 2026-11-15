@@ -1,0 +1,6 @@
+// The same alias named by a generic impl's lambda: refused.
+struct T { x: int }
+type Pt = *const T;
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let g = |p: Pt| -> int p.x; let z = T { x: 4 }; return g(&z); } }
+fn main() { let w = W { v: true }; println(w.f()); }

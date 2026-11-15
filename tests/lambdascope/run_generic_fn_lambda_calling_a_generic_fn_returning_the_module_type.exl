@@ -1,0 +1,7 @@
+// A generic fn's lambda calls `mk<U>`, whose signature returns the module's
+// struct `T`: the lambda names no parameter, and `mk`'s signature is `mk`'s own
+// text, read with nothing hidden (9).
+struct T { x: int }
+fn mk<U>(u: U) -> T { return T { x: 9 }; }
+fn f<T>(a: *const T) -> int { let g = |j: int| -> int mk(j).x; return g(1); }
+fn main() { let a = true; println(f(&a)); }
