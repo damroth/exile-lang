@@ -1,0 +1,6 @@
+// A default's closure capturing `self`, its implementor `impl<T> Tr for W<T>`:
+// refused naming the capture.
+trait Tr { fn k(*const self) -> int; fn f(*const self) -> int { let n = 1; let g = |j: int| -> int self.k() + n + j; return g(1); } }
+struct W<T> { v: T }
+impl<T> Tr for W<T> { fn k(*const self) -> int { return 6; } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

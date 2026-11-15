@@ -1,0 +1,6 @@
+// A default's closure calls a bare `th` for implementors in two modules, each
+// with its own: each implementor's closure calls its module's (6 8).
+fn run<F: |int|->int>(f: F, x: int) -> int { return f(x); }
+mod t { fn th() -> int { return 5; } pub fn open() -> int { return th(); } pub trait Tr { fn f(*const self) -> int { let n = 0; return run(|j: int| -> int j + n + th(), 1); } } pub struct U { y: int } impl Tr for U { } pub fn mu() -> U { return U { y: 1 }; } }
+mod a { fn th() -> int { return 7; } pub fn open() -> int { return th(); } pub struct S { x: int } impl t::Tr for S { } pub fn mk() -> S { return S { x: 1 }; } }
+fn main() { let u = t::mu(); let s = a::mk(); println(u.f()); println(s.f()); println(t::open() + a::open()); }

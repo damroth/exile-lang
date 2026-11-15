@@ -1,0 +1,5 @@
+// A closure in a generic impl's method nothing instantiates: never read, as the
+// reference never reads it - no struct and no `call` in the C.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let n = 1; let g = |j: int| -> int j + n; return g(1); } }
+fn main() { println(3); }

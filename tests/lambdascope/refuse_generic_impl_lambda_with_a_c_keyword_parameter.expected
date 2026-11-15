@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_generic_impl_lambda_with_a_c_keyword_parameter.exl:4:55: error: parameter 'auto' is a reserved C keyword

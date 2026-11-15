@@ -1,0 +1,5 @@
+// The same beside a struct `T` in the module: never read.
+struct T { x: int }
+struct W<T> { v: T }
+impl<T> W<T> { fn k(*const self) -> int { return 6; } pub fn f(*const self) -> int { let n = 1; let g = |t: *const W<T>| -> int t.k() + n; return g(self); } }
+fn main() { println(3); }

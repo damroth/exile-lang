@@ -1,0 +1,6 @@
+// A closure in a plain type's generic method nothing instantiates, and a fn's
+// closure: the fn's is the only one emitted, `__closure_0`.
+struct P { y: int }
+impl P { pub fn m<U>(*const self, u: *const U) -> int { let n = 2; let g = |j: int| -> int j + n; return g(1); } }
+fn h(k: int) -> int { let m = 2; let c = |j: int| -> int j + m; return c(k); }
+fn main() { println(h(3)); }

@@ -1,0 +1,7 @@
+// A default's closure captures `self`, and `main`'s body has an error: the
+// closure is checked where the implementor's instance reads it, after `main`,
+// so `main`'s error is the first, as the reference's.
+trait Tr { fn k(*const self) -> int; fn f(*const self) -> int { let n = 1; let g = |j: int| -> int self.k() + n + j; return g(1); } }
+struct A { x: int }
+impl Tr for A { fn k(*const self) -> int { return 6; } }
+fn main() { let y: int = true; let a = A { x: 1 }; println(a.f()); }

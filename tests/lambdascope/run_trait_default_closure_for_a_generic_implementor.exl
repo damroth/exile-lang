@@ -1,0 +1,6 @@
+// A default's closure for `impl<T> Tr for W<T>`, instantiated twice: the
+// instances share the implementor's closure (8).
+trait Tr { fn f(*const self) -> int { let n = 3; let g = |j: int| -> int j + n; return g(1); } }
+struct W<T> { v: T }
+impl<T> Tr for W<T> { }
+fn main() { let w = W { v: 1 }; let b = W { v: true }; println(w.f() + b.f()); }

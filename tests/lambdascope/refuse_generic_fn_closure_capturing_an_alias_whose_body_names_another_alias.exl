@@ -1,0 +1,7 @@
+// `type X = *const T; type A<X> = *const X;`, a captured `A<int>` in `fn f<T>`:
+// in `A`'s body `X` is the alias before it is `A`'s parameter, as the resolver
+// reads it, so the capture names `T` and is refused.
+type X = *const T;
+type A<X> = *const X;
+fn f<T>(t: *const T) -> int { let z = 8; let p: A<int> = &z; let g = |j: int| -> int *p + j; return g(1); }
+fn main() { let a = true; println(f(&a)); }

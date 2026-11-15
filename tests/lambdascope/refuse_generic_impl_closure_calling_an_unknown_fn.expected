@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_generic_impl_closure_calling_an_unknown_fn.exl:4:82: error: unknown function 'nosuch'

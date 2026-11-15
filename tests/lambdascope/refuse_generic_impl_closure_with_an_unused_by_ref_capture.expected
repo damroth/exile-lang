@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_generic_impl_closure_with_an_unused_by_ref_capture.exl:4:82: error: by-ref capture `&q` has no reference in lambda body

@@ -1,0 +1,7 @@
+// `type A<T> = *const T;` named `A<int>` in `fn f<T>`'s lambda: the alias's `T` is
+// its own parameter, bound to `int`, not the fn's - asked before what is hidden
+// (8).
+struct T { x: int }
+type A<T> = *const T;
+fn f<T>(a: *const T) -> int { let g = |p: A<int>| -> int *p; let z = 8; return g(&z); }
+fn main() { let a = true; println(f(&a)); }

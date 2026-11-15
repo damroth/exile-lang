@@ -1,0 +1,5 @@
+// The same two generic implementors written in the other order (7 13).
+mod t { pub trait Tr { fn f(*const self) -> int { let n = 1; let g = |j: int| -> int j + n + th(); return g(1); } } }
+mod c { fn th() -> int { return 11; } pub struct V<T> { v: T } impl<T> t::Tr for V<T> { } pub fn mk() -> V<int> { return V { v: 1 }; } }
+mod a { fn th() -> int { return 5; } pub struct W<T> { v: T } impl<T> t::Tr for W<T> { } pub fn mk() -> W<int> { return W { v: 1 }; } pub fn mb() -> W<bool> { return W { v: true }; } }
+fn main() { let w = a::mk(); let v = c::mk(); println(w.f()); println(v.f()); }

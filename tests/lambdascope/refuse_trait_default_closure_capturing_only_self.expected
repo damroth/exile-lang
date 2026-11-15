@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_trait_default_closure_capturing_only_self.exl:2:73: error: closure cannot capture 'self': its type names type parameter 'Self'

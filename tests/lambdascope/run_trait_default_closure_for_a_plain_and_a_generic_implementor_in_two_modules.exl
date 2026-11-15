@@ -1,0 +1,7 @@
+// A default's closure calls a bare `th`: `S` in `b`, then `W<T>` in `a`, each
+// module with its own. `W`'s instances read the closure synthesised for `impl<T>`,
+// found by the declaration their owner is made from, and call `a::th` (9 7 7).
+mod t { pub trait Tr { fn f(*const self) -> int { let n = 1; let g = |j: int| -> int j + n + th(); return g(1); } } }
+mod b { fn th() -> int { return 7; } pub struct S { x: int } impl t::Tr for S { } pub fn mk() -> S { return S { x: 1 }; } }
+mod a { fn th() -> int { return 5; } pub struct W<T> { v: T } impl<T> t::Tr for W<T> { } pub fn mk() -> W<int> { return W { v: 1 }; } pub fn mb() -> W<bool> { return W { v: true }; } }
+fn main() { let s = b::mk(); let w = a::mk(); let v = a::mb(); println(s.f()); println(w.f()); println(v.f()); }

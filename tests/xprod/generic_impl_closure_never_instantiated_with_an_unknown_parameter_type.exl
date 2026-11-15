@@ -1,0 +1,4 @@
+// The same closure with a parameter of a type nothing declares: never read.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let n = 1; let g = |j: Nosuch| -> int 1 + n; return 1; } }
+fn main() { println(3); }

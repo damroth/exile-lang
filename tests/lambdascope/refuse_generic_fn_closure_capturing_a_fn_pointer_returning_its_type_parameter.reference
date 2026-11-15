@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_fn_closure_capturing_a_fn_pointer_returning_its_type_parameter.exl:5:63: error: field 'h' of struct '__closure_0': expected fn(i32) -> *const T, got fn(i32) -> *const bool

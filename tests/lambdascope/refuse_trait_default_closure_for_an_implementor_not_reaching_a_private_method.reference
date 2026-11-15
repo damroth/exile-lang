@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_trait_default_closure_for_an_implementor_not_reaching_a_private_method.exl:6:78: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

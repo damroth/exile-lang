@@ -1,0 +1,5 @@
+// A generic fn nothing calls, its lambda never called, naming `T` beside a struct
+// `T`: refused where the lambda is lifted. The reference runs the program.
+struct T { x: int }
+fn f<T>(a: *const T) -> int { let g = |t: *const T| -> int 3; return 1; }
+fn main() { println(3); }

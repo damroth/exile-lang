@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_trait_default_closure_capturing_a_parameter_of_type_self.exl:2:63: error: closure cannot capture 'o': its type names type parameter 'Self'

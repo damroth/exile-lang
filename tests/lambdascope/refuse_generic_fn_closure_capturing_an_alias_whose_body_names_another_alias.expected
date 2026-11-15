@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_generic_fn_closure_capturing_an_alias_whose_body_names_another_alias.exl:6:70: error: closure cannot capture 'p': its type names type parameter 'T'

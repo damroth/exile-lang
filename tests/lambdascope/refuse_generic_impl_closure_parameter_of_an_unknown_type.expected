@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_generic_impl_closure_parameter_of_an_unknown_type.exl:4:66: error: unknown type 'Nosuch'

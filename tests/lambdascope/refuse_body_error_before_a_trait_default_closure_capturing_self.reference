@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_body_error_before_a_trait_default_closure_capturing_self.exl:7:17: error: variable 'y' declared as i32 but initializer has type bool

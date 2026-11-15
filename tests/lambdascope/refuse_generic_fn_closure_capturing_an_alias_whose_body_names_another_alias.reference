@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_fn_closure_capturing_an_alias_whose_body_names_another_alias.exl:6:70: error: unknown type 'T'

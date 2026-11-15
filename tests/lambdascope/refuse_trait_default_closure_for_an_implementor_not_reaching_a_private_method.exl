@@ -1,0 +1,9 @@
+// The same default for two implementors, each with its own closure: `U`'s
+// reaches no `S::k`, which is private to `S`.
+struct S { x: int }
+struct U { y: int }
+impl S { fn k(*const self) -> int { return 6; } }
+trait Tr { fn f(*const self) -> int { let n = 1; let s = S { x: 1 }; let g = |t: *const S| -> int t.k() + n; return g(&s); } }
+impl Tr for S { }
+impl Tr for U { }
+fn main() { let s = S { x: 1 }; let u = U { y: 1 }; println(s.f() + u.f()); }

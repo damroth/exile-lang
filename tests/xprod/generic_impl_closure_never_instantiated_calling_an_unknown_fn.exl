@@ -1,0 +1,5 @@
+// A closure in a generic impl's method nothing instantiates calls a fn nothing
+// declares: never read, so not refused, as the method's own body is not.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let n = 1; let g = |j: int| -> int nosuch(j) + n; return g(1); } }
+fn main() { println(3); }

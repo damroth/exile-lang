@@ -1,0 +1,5 @@
+// A lambda in a generic impl's method nothing instantiates names a parameter
+// `auto`: never read, so its check is not reported.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let g = |auto: int| -> int auto + 1; return g(1); } }
+fn main() { println(3); }

@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_impl_closure_calling_an_unknown_fn.exl:4:66: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

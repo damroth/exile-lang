@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_fn_lambda_naming_its_type_parameter_beside_a_module_type_before_an_earlier_fns_error.exl:5:25: error: variable 'x' declared as i32 but initializer has type bool

@@ -1,0 +1,7 @@
+// A closure in a trait's default, one implementor: synthesised for it, its
+// body reaching the implementor's private method (7).
+struct S { x: int }
+impl S { fn k(*const self) -> int { return 6; } }
+trait Tr { fn f(*const self) -> int { let n = 1; let s = S { x: 1 }; let g = |t: *const S| -> int t.k() + n; return g(&s); } }
+impl Tr for S { }
+fn main() { let s = S { x: 1 }; println(s.f()); }

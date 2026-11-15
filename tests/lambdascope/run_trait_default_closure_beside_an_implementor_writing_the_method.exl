@@ -1,0 +1,8 @@
+// A default's closure, one implementor taking the default and one writing the
+// method: only the first has a closure (13).
+trait Tr { fn f(*const self) -> int { let n = 3; let g = |j: int| -> int j + n; return g(1); } }
+struct A { x: int }
+struct B { y: int }
+impl Tr for A { }
+impl Tr for B { fn f(*const self) -> int { return 9; } }
+fn main() { let a = A { x: 1 }; let b = B { y: 1 }; println(a.f() + b.f()); }

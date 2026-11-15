@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_fn_closure_capturing_a_cyclic_alias.exl:5:61: error: type alias cycle through 'A' — alias resolution would loop

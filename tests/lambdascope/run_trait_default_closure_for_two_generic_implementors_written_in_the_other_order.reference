@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_trait_default_closure_for_two_generic_implementors_written_in_the_other_order.exl:2:70: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

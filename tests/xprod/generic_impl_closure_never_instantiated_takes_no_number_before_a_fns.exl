@@ -1,0 +1,6 @@
+// A closure in a generic impl's method nothing instantiates, written before a fn's
+// closure: it takes no number, so the fn's is `__closure_0` as in the reference.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let n = 1; let g = |j: int| -> int j + n; return g(1); } }
+fn h(k: int) -> int { let m = 2; let c = |j: int| -> int j + m; return c(k); }
+fn main() { println(h(3)); }

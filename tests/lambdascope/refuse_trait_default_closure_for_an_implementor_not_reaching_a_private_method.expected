@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_trait_default_closure_for_an_implementor_not_reaching_a_private_method.exl:6:100: error: method 'k' is private to 'S'

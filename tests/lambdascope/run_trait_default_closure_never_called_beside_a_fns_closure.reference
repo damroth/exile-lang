@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_trait_default_closure_never_called_beside_a_fns_closure.exl:4:58: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

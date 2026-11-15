@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_trait_default_closure_capturing_a_parameter_of_type_self.exl:2:63: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_trait_default_closure_bare_name_only_in_the_traits_module.exl:3:164: error: unknown function 'th'

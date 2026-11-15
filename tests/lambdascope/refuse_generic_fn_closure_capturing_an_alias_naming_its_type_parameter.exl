@@ -1,0 +1,6 @@
+// A generic fn's closure captures a `p: Pt`, `type Pt = *const T;`: the alias
+// is read through, its `T` the fn's parameter, so the capture is refused.
+struct T { x: int }
+type Pt = *const T;
+fn f<T>(a: *const T) -> int { let p: Pt = a; let g = |j: int| -> int if p == null { 0 } else { j }; return g(5); }
+fn main() { let a = true; println(f(&a)); }

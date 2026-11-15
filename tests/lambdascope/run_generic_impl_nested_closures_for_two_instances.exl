@@ -1,0 +1,6 @@
+// A closure inside a closure in a generic impl's method, instantiated twice:
+// building the outer one builds the inner one, each emitted once (6).
+fn run<F: |int|->int>(f: F, x: int) -> int { return f(x); }
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let n = 1; let g = |j: int| -> int run(|i: int| -> int i + n, j) + n; return g(1); } }
+fn main() { let w = W { v: 1 }; let b = W { v: true }; println(w.f() + b.f()); }

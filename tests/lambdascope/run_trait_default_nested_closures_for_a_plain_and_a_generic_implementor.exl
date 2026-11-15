@@ -1,0 +1,7 @@
+// F01 with a closure inside the default's closure: the inner one too is the
+// generic implementor's own (8 6 6).
+fn run<F: |int|->int>(f: F, x: int) -> int { return f(x); }
+mod t { pub trait Tr { fn f(*const self) -> int { let n = 0; let g = |j: int| -> int run(|i: int| -> int i + n + th(), j); return g(1); } } }
+mod b { fn th() -> int { return 7; } pub struct S { x: int } impl t::Tr for S { } pub fn mk() -> S { return S { x: 1 }; } }
+mod a { fn th() -> int { return 5; } pub struct W<T> { v: T } impl<T> t::Tr for W<T> { } pub fn mk() -> W<int> { return W { v: 1 }; } pub fn mb() -> W<bool> { return W { v: true }; } }
+fn main() { let s = b::mk(); let w = a::mk(); let v = a::mb(); println(s.f()); println(w.f()); println(v.f()); }

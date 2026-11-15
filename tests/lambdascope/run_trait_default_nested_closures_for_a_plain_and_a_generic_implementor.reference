@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_trait_default_nested_closures_for_a_plain_and_a_generic_implementor.exl:4:70: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

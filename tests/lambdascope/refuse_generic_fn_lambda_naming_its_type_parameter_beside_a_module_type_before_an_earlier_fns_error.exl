@@ -1,0 +1,7 @@
+// A generic fn's lambda names `T` beside a struct `T`, and an earlier fn's body
+// has an error: the lambda's signature is checked first, with the fn's names
+// hidden. The reference reads the struct there and reports the body's error.
+struct T { x: int }
+fn early() -> int { let x: int = true; return x; }
+fn f<T>(a: *const T) -> int { let g = |t: *const T| -> int 3; return 1; }
+fn main() { let a = true; println(f(&a) + early()); }

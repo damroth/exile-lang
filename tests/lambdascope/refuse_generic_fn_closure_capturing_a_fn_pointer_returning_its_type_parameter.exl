@@ -1,0 +1,7 @@
+// A generic fn's closure captures an `fn(int) -> *const T`: refused, the walk
+// reading the fn pointer's return.
+struct T { x: int }
+fn sz<X>(x: X) -> int { return 1; }
+fn f<T>(a: *const T, h: fn(int) -> *const T) -> int { let g = |j: int| -> int sz(h) + j; return g(5); }
+fn mk(j: int) -> *const bool { return null; }
+fn main() { let a = true; println(f(&a, mk)); }

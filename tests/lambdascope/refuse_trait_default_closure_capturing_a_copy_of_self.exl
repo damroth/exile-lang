@@ -1,0 +1,5 @@
+// A trait default's closure captures `let s = self;`: refused naming the capture.
+trait Tr { fn f(*const self) -> int { let s = self; let g = |j: int| -> int if s == null { 0 } else { j }; return g(1); } }
+struct A { x: int }
+impl Tr for A { }
+fn main() { let a = A { x: 1 }; println(a.f()); }

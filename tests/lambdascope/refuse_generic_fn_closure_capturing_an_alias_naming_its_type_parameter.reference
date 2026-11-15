@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_fn_closure_capturing_an_alias_naming_its_type_parameter.exl:5:54: error: field 'p' of struct '__closure_0': expected *const T, got *const bool

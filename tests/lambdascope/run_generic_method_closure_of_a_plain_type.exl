@@ -1,0 +1,5 @@
+// A closure in a plain type's generic method, instantiated: built and emitted
+// where the instance builds it (3).
+struct P { y: int }
+impl P { pub fn m<U>(*const self, u: *const U) -> int { let n = 2; let g = |j: int| -> int j + n; return g(1); } }
+fn main() { let p = P { y: 1 }; let a = true; println(p.m(&a)); }

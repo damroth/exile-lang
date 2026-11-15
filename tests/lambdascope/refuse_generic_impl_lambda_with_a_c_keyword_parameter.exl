@@ -1,0 +1,5 @@
+// A lambda in an instantiated generic impl's method names a parameter `auto`:
+// the error its site's check kept stands where the instance lifts it.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let g = |auto: int| -> int auto + 1; return g(1); } }
+fn main() { let w = W { v: 1 }; println(w.f()); }

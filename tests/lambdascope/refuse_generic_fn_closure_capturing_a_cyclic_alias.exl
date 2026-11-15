@@ -1,0 +1,6 @@
+// A generic fn's closure captures a `p: A`, `type A = B; type B = A;`: the walk
+// through aliases stops, and the cycle is refused as everywhere.
+type A = B;
+type B = A;
+fn f<T>(t: *const T, x: int) -> int { let p: A = x; let g = |j: int| -> int p + j; return g(1); }
+fn main() { let a = true; println(f(&a, 1)); }

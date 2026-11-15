@@ -1,0 +1,5 @@
+// A closure in a generic impl's method nothing instantiates captures `[&q]`
+// without reading it: never read.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let n = 1; let q = 2; let g = [&q] |j: int| -> int j + n; return g(1); } }
+fn main() { println(3); }

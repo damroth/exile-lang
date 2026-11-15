@@ -357,6 +357,31 @@ struct LiftedLambda {
     ll_owner: Vec<str>,        // the fn it is written in: that fn's `sc_owner`
     ll_privmod: Vec<str>,      // and its `sc_privmod`
     ll_hidden: Vec<str>,       // and the type parameters it may not name
+    // A closure whose site is gated (`LambdaSite::ls_gated`), and the first error
+    // its synthesis met, kept for where an instance builds it.  ll_kind 5 is a
+    // gated captureless lambda's record of that error alone.
+    ll_gated: bool,
+    ll_err: Option<*const CompileError>,
+}
+impl LiftedLambda {
+    // A gated lambda that captures nothing, kept with the first error its site's
+    // checks met.
+    pub fn kept_error(a: Allocator, lambda: *const Expr, err: Option<*const CompileError>) -> LiftedLambda {
+        let no_params: Vec<FieldDef> = Vec::with_capacity(a, 8);
+        let no_ret: Option<*const TypeAnn> = Option::None;
+        return LiftedLambda { ll_mangled: "", ll_name: "", ll_expr: lambda, ll_kind: 5, ll_closure: "", ll_params: no_params, ll_ret: no_ret,
+                              ll_caps: empty_strs(a), ll_brefs: empty_strs(a), ll_lambda: lambda, ll_modpath: empty_strs(a),
+                              ll_owner: empty_strs(a), ll_privmod: empty_strs(a), ll_hidden: empty_strs(a), ll_gated: true, ll_err: err };
+    }
+    // This gated closure ungated, queued so that its `call` is drained.
+    pub fn active_copy(*const self, a: Allocator) -> LiftedLambda {
+        return LiftedLambda { ll_mangled: self.ll_mangled, ll_name: self.ll_name, ll_expr: self.ll_expr, ll_kind: self.ll_kind,
+                              ll_closure: self.ll_closure, ll_params: copy_fielddefs(a, &self.ll_params), ll_ret: self.ll_ret,
+                              ll_caps: copy_strs(a, &self.ll_caps), ll_brefs: copy_strs(a, &self.ll_brefs), ll_lambda: self.ll_lambda,
+                              ll_modpath: copy_strs(a, &self.ll_modpath), ll_owner: copy_strs(a, &self.ll_owner),
+                              ll_privmod: copy_strs(a, &self.ll_privmod), ll_hidden: copy_strs(a, &self.ll_hidden),
+                              ll_gated: false, ll_err: no_err() };
+    }
 }
 struct AssocBind {
     ab_pos: Pos,
@@ -8206,6 +8231,7 @@ fn struct_lit_unknown(a: Allocator, ar: *Arena, sc: *const TyScope, tname: *cons
 fn elab_struct_lit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
                    env: *const Vec<FieldTy>, tname: *const Vec<str>, fields: *const Vec<Field>,
                    base: Option<*const Expr>, expected: Option<*const Typ>, p: Pos) -> *const Texpr {
+    sc.activate_closure(a, tname);
     // `Enum::Variant { .. }` — a struct-variant constructor when the index
     // knows the (enum-path, variant) split of `tname`.
     if tname.length() >= 2 as u32 {
@@ -9886,6 +9912,10 @@ struct CapSubst {
     cs_caps: *const Vec<str>,
     cs_brn: *const Vec<str>,
     cs_lifted: *const Vec<LiftedLambda>,
+    // The module and owner the closure is synthesised for, where its own
+    // closures are found.
+    cs_modpath: *const Vec<str>,
+    cs_owner: *const Vec<str>,
 }
 impl CapSubst {
     fn read(*const self, ar: *Arena, bound: *const Vec<str>, n: str, p: Pos, orig: *const Expr) -> *const Expr {
@@ -9975,7 +10005,7 @@ impl CapSubst {
     // through this substitution.  A captureless one reads no captured name - it
     // would capture it otherwise - so it stays as it is.
     fn lambda(*const self, a: Allocator, ar: *Arena, bound: *const Vec<str>, e: *const Expr, p: Pos) -> *const Expr {
-        let ci = find_lifted(self.cs_lifted, e, 1);
+        let ci = closure_at(self.cs_lifted, e, self.cs_modpath, self.cs_owner);
         if ci < 0 as int { return e; }
         return self.closure_lit(a, ar, bound, &self.cs_lifted.as_slice()[ci as u32], p);
     }
@@ -10061,6 +10091,24 @@ fn find_lifted(lifted: *const Vec<LiftedLambda>, e: *const Expr, kind: int) -> i
     }
     return -1;
 }
+// Whether a fn named `name` stands in `fs`.
+fn func_named(fs: *const Vec<Func>, name: str) -> bool {
+    let sl = fs.as_slice();
+    let mut found = false;
+    for i in 0..fs.length() as int { found = found || str::eq(sl[i as u32].name, name); }
+    return found;
+}
+// The closure of the lambda `e` synthesised for this module and owner - a
+// default's, one for each implementor - or -1.
+fn closure_at(lifted: *const Vec<LiftedLambda>, e: *const Expr, modpath: *const Vec<str>, owner: *const Vec<str>) -> int {
+    let sl = lifted.as_slice();
+    let n = lifted.length() as int;
+    for i in 0..n {
+        if sl[i as u32].ll_kind == 1 && same_lambda(sl[i as u32].ll_lambda, e) && paths_eq(&sl[i as u32].ll_modpath, modpath)
+           && paths_eq(&sl[i as u32].ll_owner, owner) { return i; }
+    }
+    return -1;
+}
 fn count_a1(lifted: *const Vec<LiftedLambda>) -> u32 {
     let sl = lifted.as_slice();
     let mut c = 0 as u32;
@@ -10098,8 +10146,10 @@ fn elab_closure_lit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *cons
 // elaborated, once for each scope its body is read in.  Its type is its lifted
 // fn's signature, read as that fn reads it.
 fn elab_lambda(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>, e: *const Expr, params: *const Vec<FieldDef>, ret_ty: Option<*const TypeAnn>, p: Pos) -> *const Texpr {
-    let ci = find_lifted(sc.sc_lifted, e, 1);
+    let ci = sc.closure_for(a, ar, e);
     if ci >= 0 as int { return elab_closure_lit(a, ar, g, sc, env, ci as u32, p); }
+    let ki = find_lifted(sc.sc_lifted, e, 5);
+    if ki >= 0 { latch_first(sc.sc_err, sc.sc_lifted.as_slice()[ki as u32].ll_err); }
     let hidden = sc.lambda_hidden(a);
     let li = sc.lifted_lambda(e);
     let sym = if li >= 0 { sc.sc_lifted.as_slice()[li as u32].ll_mangled } else { lift_lambda(a, ar, sc.sc_lifted, e, sc.sc_modpath, sc.sc_owner, sc.sc_privmod, &hidden) };
@@ -10118,7 +10168,8 @@ fn lift_lambda(a: Allocator, ar: *Arena, lifted: *Vec<LiftedLambda>, e: *const E
     let no_caps: Vec<str> = Vec::with_capacity(a, 8);
     let no_brefs: Vec<str> = Vec::with_capacity(a, 8);
     lifted.push(LiftedLambda { ll_mangled: sym, ll_name: name, ll_expr: e, ll_kind: 0, ll_closure: "", ll_params: no_params, ll_ret: no_ret, ll_caps: no_caps, ll_brefs: no_brefs, ll_lambda: e, ll_modpath: copy_strs(a, modpath),
-                                ll_owner: copy_strs(a, owner), ll_privmod: copy_strs(a, privmod), ll_hidden: copy_strs(a, hidden) });
+                                ll_owner: copy_strs(a, owner), ll_privmod: copy_strs(a, privmod), ll_hidden: copy_strs(a, hidden),
+                                ll_gated: false, ll_err: no_err() });
     return sym;
 }
 // The reference lifts every captureless lambda of a function to `__lambda_N`
@@ -14076,6 +14127,42 @@ impl TyScope {
         }
         return -1;
     }
+    // A gated closure is checked and emitted once an instance builds it: the
+    // first error its synthesis kept stands here, its struct is registered, and
+    // its ungated copy is queued for its `call`.
+    pub fn activate_closure(*const self, a: Allocator, tname: *const Vec<str>) {
+        let gi = self.gated_closure(tname.get(0) orelse "");
+        if gi < 0 { return; }
+        latch_first(self.sc_err, self.sc_lifted.as_slice()[gi as u32].ll_err);
+        register_mono_struct(a, self, tname);
+        let copy = self.sc_lifted.as_slice()[gi as u32].active_copy(a);
+        self.sc_lifted.push(copy);
+    }
+    // The closure of the lambda `e` synthesised for this scope's module and its
+    // owner's declaration - a generic implementor's instance reads the closure
+    // synthesised for its impl - or -1.
+    pub fn closure_for(*const self, a: Allocator, ar: *Arena, e: *const Expr) -> int {
+        let sl = self.sc_lifted.as_slice();
+        let n = self.sc_lifted.length() as int;
+        for i in 0..n {
+            if sl[i as u32].ll_kind == 1 && same_lambda(sl[i as u32].ll_lambda, e) && paths_eq(&sl[i as u32].ll_modpath, self.sc_modpath)
+               && made_from(a, ar, self, self.sc_owner, &sl[i as u32].ll_owner) { return i; }
+        }
+        return -1;
+    }
+    // The gated closure named `name` no instance has built yet, or -1.
+    fn gated_closure(*const self, name: str) -> int {
+        let sl = self.sc_lifted.as_slice();
+        let n = self.sc_lifted.length() as int;
+        let mut gi = -1;
+        for i in 0..n {
+            if sl[i as u32].ll_kind == 1 && str::eq(sl[i as u32].ll_closure, name) {
+                if !sl[i as u32].ll_gated { return -1; }
+                gi = i;
+            }
+        }
+        return gi;
+    }
     // What a lambda written here may not name: its fn's and its impl's type
     // parameters, those an instance binds, `Self` in a method, and what is hidden
     // from the lambda it is in.
@@ -14115,44 +14202,64 @@ impl TyScope {
         tc_fail(ar, self, p, msg2(a, ar, "type parameter '", path.get(0) orelse "", "' cannot be named in a lambda"));
         return t;
     }
-    // The first type parameter `t` names that this scope hides, or "": written
-    // bare, with no alias of its name, as a fn's body reads its parameter.
-    pub fn hidden_in(*const self, t: *const TypeAnn) -> str {
+    // The first type parameter `t` names that this scope hides, or "": a bare
+    // name with no arguments, read as a fn's body reads its parameter - an alias
+    // of the name first, then `tps`, the type parameters of the scope the name is
+    // read in.  An alias is read through, being substituted where it is named,
+    // with its own parameters; a chain of them is no longer than the aliases are
+    // many.
+    pub fn hidden_in(*const self, t: *const TypeAnn, tps: *const Vec<str>, depth: int) -> str {
         return match *t {
-            TypeAnn::TyStruct { path, args } => match args.get(0) { Option::None => self.hidden_name(&path) | Option::Some(_x) => self.hidden_in_list(&args) }
-            | TypeAnn::TyPtr(e) => self.hidden_in(e)
-            | TypeAnn::TyOwnPtr(e) => self.hidden_in(e)
-            | TypeAnn::TyConstPtr(e) => self.hidden_in(e)
-            | TypeAnn::TyChip(e) => self.hidden_in(e)
-            | TypeAnn::TyTuple(ts) => self.hidden_in_list(&ts)
-            | TypeAnn::TyArray { elem, size } => self.hidden_in(elem)
-            | TypeAnn::TyRune { elem, dir } => self.hidden_in(elem)
-            | TypeAnn::TyFnPtr { params, ret } => self.hidden_in_fnptr(&params, ret)
+            TypeAnn::TyStruct { path, args } => self.hidden_named(&path, &args, tps, depth)
+            | TypeAnn::TyPtr(e) => self.hidden_in(e, tps, depth)
+            | TypeAnn::TyOwnPtr(e) => self.hidden_in(e, tps, depth)
+            | TypeAnn::TyConstPtr(e) => self.hidden_in(e, tps, depth)
+            | TypeAnn::TyChip(e) => self.hidden_in(e, tps, depth)
+            | TypeAnn::TyTuple(ts) => self.hidden_in_list(&ts, tps, depth)
+            | TypeAnn::TyArray { elem, size } => self.hidden_in(elem, tps, depth)
+            | TypeAnn::TyRune { elem, dir } => self.hidden_in(elem, tps, depth)
+            | TypeAnn::TyFnPtr { params, ret } => self.hidden_in_fnptr(&params, ret, tps, depth)
+            | TypeAnn::TySelf => if self.hides("Self") { "Self" } else { "" }
             | _o => ""
         };
     }
-    fn hidden_name(*const self, path: *const Vec<str>) -> str {
-        let n = path.get(0) orelse "";
+    fn hidden_named(*const self, path: *const Vec<str>, args: *const Vec<*const TypeAnn>, tps: *const Vec<str>, depth: int) -> str {
+        let h = self.hidden_in_list(args, tps, depth);
+        if !str::eq(h, "") { return h; }
         return match path.get(1) {
-            Option::None => if self.hides(n) && tydef_idx(self, n) < 0 { n } else { "" }
+            Option::None => self.hidden_bare(path.get(0) orelse "", args, tps, depth)
             | Option::Some(_m) => ""
         };
     }
-    fn hidden_in_list(*const self, ts: *const Vec<*const TypeAnn>) -> str {
+    fn hidden_bare(*const self, n: str, args: *const Vec<*const TypeAnn>, tps: *const Vec<str>, depth: int) -> str {
+        let adx = tydef_idx(self, n);
+        if adx >= 0 { return self.hidden_in_alias(adx as u32, depth); }
+        if name_in(tps, n) { return ""; }
+        return match args.get(0) {
+            Option::None => if self.hides(n) { n } else { "" }
+            | Option::Some(_x) => ""
+        };
+    }
+    fn hidden_in_alias(*const self, adx: u32, depth: int) -> str {
+        if depth > self.sc_tydefs.length() as int { return ""; }
+        let sl = self.sc_tydefs.as_slice();
+        return self.hidden_in(sl[adx].tatarget, &sl[adx].tatparams, depth + 1);
+    }
+    fn hidden_in_list(*const self, ts: *const Vec<*const TypeAnn>, tps: *const Vec<str>, depth: int) -> str {
         let mut h = "";
-        for t in ts.iter() { h = if str::eq(h, "") { self.hidden_in(t) } else { h }; }
+        for t in ts.iter() { h = if str::eq(h, "") { self.hidden_in(t, tps, depth) } else { h }; }
         return h;
     }
-    fn hidden_in_fnptr(*const self, params: *const Vec<*const TypeAnn>, ret: Option<*const TypeAnn>) -> str {
-        let h = self.hidden_in_list(params);
+    fn hidden_in_fnptr(*const self, params: *const Vec<*const TypeAnn>, ret: Option<*const TypeAnn>, tps: *const Vec<str>, depth: int) -> str {
+        let h = self.hidden_in_list(params, tps, depth);
         if !str::eq(h, "") { return h; }
         let Option::Some(r) = ret else { return ""; };
-        return self.hidden_in(r);
+        return self.hidden_in(r, tps, depth);
     }
     // A closure's capture's type, a field of its env struct: refused where it
     // names a type parameter of the fn the closure is written in.
     pub fn capture_ty(*const self, a: Allocator, ar: *Arena, name: str, t: *const TypeAnn, p: Pos) -> *const Typ {
-        let h = self.hidden_in(t);
+        let h = self.hidden_in(t, self.sc_tparams, 0);
         if !str::eq(h, "") { tc_fail(ar, self, p, msg3(a, ar, "closure cannot capture '", name, "': its type names type parameter '", h, "'")); }
         return resolve_sig_ty(a, ar, self, t, p);
     }
@@ -16411,7 +16518,7 @@ fn push_closure_assoc(a: Allocator, ar: *Arena, trname: str, cn: str, params: *c
 fn synth_closure(a: Allocator, ar: *Arena, sc: *const TyScope, owner: *const Vec<str>, privmod: *const Vec<str>, num: u32,
                  caps_names: *const Vec<str>, caps_anns: *const Vec<*const TypeAnn>, caps_brefs: *const Vec<str>,
                  params: *const Vec<FieldDef>, ret_ty: Option<*const TypeAnn>, subst_body: *const Expr, lambda: *const Expr,
-                 sinfo: *Vec<StructField>, methods: *Vec<MethodInfo>, assoc: *Vec<AssocBind>, stps: *Vec<StructTP>, lifted: *Vec<LiftedLambda>, p: Pos) {
+                 sinfo: *Vec<StructField>, methods: *Vec<MethodInfo>, assoc: *Vec<AssocBind>, stps: *Vec<StructTP>, lifted: *Vec<LiftedLambda>, gated: bool, p: Pos) {
     let cn = gensym_name(a, ar, "__closure_", num);
     let cnpath = single_str(a, cn);
     let ncap = caps_names.length();
@@ -16427,7 +16534,7 @@ fn synth_closure(a: Allocator, ar: *Arena, sc: *const TyScope, owner: *const Vec
     if ncap == 0 as u32 { push_closure_field(a, cn, "_pad", t_u8(ar), sinfo); }
     let empty_tp: Vec<str> = Vec::with_capacity(a, 8 as u32);
     push_struct_tp(a, cn, &empty_tp, stps);
-    register_mono_struct(a, sc, &cnpath);
+    if !gated { register_mono_struct(a, sc, &cnpath); }
     let trname = gensym_name(a, ar, "Fn", params.length());
     push_call_method(a, ar, sc, cn, &cnpath, params, ret_ty, trname, methods, p);
     push_closure_assoc(a, ar, trname, cn, params, ret_ty, assoc);
@@ -16437,7 +16544,8 @@ fn synth_closure(a: Allocator, ar: *Arena, sc: *const TyScope, owner: *const Vec
         ll_closure: cn, ll_params: copy_fielddefs(a, params), ll_ret: ret_ty,
         ll_caps: copy_strs(a, caps_names), ll_brefs: copy_strs(a, caps_brefs), ll_lambda: lambda,
         ll_modpath: copy_strs(a, sc.sc_modpath), ll_owner: copy_strs(a, owner), ll_privmod: copy_strs(a, privmod),
-        ll_hidden: sc.lambda_hidden(a)
+        ll_hidden: sc.lambda_hidden(a),
+        ll_gated: gated, ll_err: if gated { *sc.sc_err } else { no_err() }
     });
 }
 
@@ -16501,6 +16609,9 @@ struct LambdaSite {
     // What its lifted fn may not name: the type parameters of the fn it is
     // written in, its impl's, and `Self` in an impl.
     ls_hidden: *const Vec<str>,
+    // In a method elaborated only for an instance - a generic impl's, a generic
+    // method: checked and emitted where an instance builds it.
+    ls_gated: bool,
 }
 impl LambdaSite {
     // The scope its lifted fn reads its types in: its module's, with what it may
@@ -16525,6 +16636,9 @@ struct LamWalk {
     lw_modpath: *const Vec<str>,
     lw_target: *const Vec<str>,
     lw_hidden: *const Vec<str>,
+    lw_gated: bool,
+    // The program's items, where an implemented trait's defaults are found.
+    lw_root: *const Vec<Item>,
 }
 fn arena_strs(a: Allocator, ar: *Arena, v: *const Vec<str>) -> *const Vec<str> {
     let p: *Vec<str> = ar.alloc_borrowed();
@@ -16541,8 +16655,50 @@ fn arena_anns(a: Allocator, ar: *Arena, v: *const Vec<*const TypeAnn>) -> *const
 impl LamWalk {
     fn impl_funcs(*const self, a: Allocator, ar: *Arena, ib: *const ImplBlock) {
         let w = LamWalk { lw_rets: self.lw_rets, lw_methods: self.lw_methods, lw_in_impl: true, lw_sites: self.lw_sites, lw_modpath: self.lw_modpath,
-                          lw_target: arena_strs(a, ar, &ib.itarget), lw_hidden: arena_strs(a, ar, &path_push(a, &ib.itparams, "Self")) };
+                          lw_target: arena_strs(a, ar, &ib.itarget), lw_hidden: arena_strs(a, ar, &path_push(a, &ib.itparams, "Self")),
+                          lw_gated: ib.itparams.length() > 0, lw_root: self.lw_root };
         w.funcs(a, ar, &ib.iitems);
+        // The defaults of the trait it implements that it does not write are read
+        // for this implementor as if written here, each implementor's for itself.
+        let d = LamWalk { lw_rets: w.lw_rets, lw_methods: w.lw_methods, lw_in_impl: true, lw_sites: w.lw_sites, lw_modpath: w.lw_modpath,
+                          lw_target: w.lw_target, lw_hidden: w.lw_hidden, lw_gated: true, lw_root: w.lw_root };
+        d.trait_defaults(a, ar, ib);
+    }
+    fn trait_defaults(*const self, a: Allocator, ar: *Arena, ib: *const ImplBlock) {
+        let written = impl_trait_written(a, ib);
+        if written.length() == 0 { return; }
+        let loc = locate_trait(a, self.lw_root, &written);
+        if loc.tl_idx < 0 { return; }
+        self.defaults_at(a, ar, self.lw_root, &loc.tl_mod, 0, loc.tl_idx as u32, ib);
+    }
+    fn defaults_at(*const self, a: Allocator, ar: *Arena, items: *const Vec<Item>, tmod: *const Vec<str>, depth: u32, tidx: u32, ib: *const ImplBlock) {
+        let sl = items.as_slice();
+        if depth == tmod.length() { self.defaults_of_item(a, ar, &sl[tidx], ib); return; }
+        for i in 0..items.length() as int { self.defaults_in_module(a, ar, &sl[i as u32], tmod, depth, tidx, ib); }
+    }
+    fn defaults_in_module(*const self, a: Allocator, ar: *Arena, it: *const Item, tmod: *const Vec<str>, depth: u32, tidx: u32, ib: *const ImplBlock) {
+        match *it {
+            Item::Module(md) => self.defaults_in_named(a, ar, &md, tmod, depth, tidx, ib)
+            | _o => {}
+        }
+    }
+    fn defaults_in_named(*const self, a: Allocator, ar: *Arena, md: *const ModuleDecl, tmod: *const Vec<str>, depth: u32, tidx: u32, ib: *const ImplBlock) {
+        if !str::eq(md.mname, tmod.get(depth) orelse "") { return; }
+        self.defaults_at(a, ar, &md.mitems, tmod, depth + 1, tidx, ib);
+    }
+    fn defaults_of_item(*const self, a: Allocator, ar: *Arena, it: *const Item, ib: *const ImplBlock) {
+        match *it {
+            Item::Trait(td) => self.defaults_of(a, ar, &td, ib)
+            | _o => {}
+        }
+    }
+    fn defaults_of(*const self, a: Allocator, ar: *Arena, td: *const TraitDecl, ib: *const ImplBlock) {
+        let sl = td.trmethods.as_slice();
+        for i in 0..td.trmethods.length() as int { self.default_unwritten(a, ar, td, &sl[i as u32], ib); }
+    }
+    fn default_unwritten(*const self, a: Allocator, ar: *Arena, td: *const TraitDecl, f: *const Func, ib: *const ImplBlock) {
+        if !name_in(&td.trdefaults, f.name) || func_named(&ib.iitems, f.name) { return; }
+        self.func(a, ar, f);
     }
     pub fn items(*const self, a: Allocator, ar: *Arena, items: *const Vec<Item>) {
         let sl = items.as_slice();
@@ -16560,7 +16716,8 @@ impl LamWalk {
     fn module(*const self, a: Allocator, ar: *Arena, md: *const ModuleDecl) {
         let inner = path_push(a, self.lw_modpath, md.mname);
         let w = LamWalk { lw_rets: self.lw_rets, lw_methods: self.lw_methods, lw_in_impl: self.lw_in_impl, lw_sites: self.lw_sites,
-                          lw_modpath: arena_strs(a, ar, &inner), lw_target: self.lw_target, lw_hidden: self.lw_hidden };
+                          lw_modpath: arena_strs(a, ar, &inner), lw_target: self.lw_target, lw_hidden: self.lw_hidden, lw_gated: self.lw_gated,
+                          lw_root: self.lw_root };
         w.items(a, ar, &md.mitems);
     }
     fn view_body(*const self, a: Allocator, ar: *Arena, vd: *const ViewDecl) {
@@ -16578,7 +16735,8 @@ impl LamWalk {
         let mut tps = copy_strs(a, self.lw_hidden);
         for t in f.tparams.iter() { tps.push(t); }
         let w = LamWalk { lw_rets: self.lw_rets, lw_methods: self.lw_methods, lw_in_impl: self.lw_in_impl, lw_sites: self.lw_sites,
-                          lw_modpath: self.lw_modpath, lw_target: self.lw_target, lw_hidden: arena_strs(a, ar, &tps) };
+                          lw_modpath: self.lw_modpath, lw_target: self.lw_target, lw_hidden: arena_strs(a, ar, &tps),
+                          lw_gated: self.lw_gated || (self.lw_in_impl && f.tparams.length() > 0), lw_root: self.lw_root };
         let mut names: Vec<str> = Vec::with_capacity(a, 8);
         let mut anns: Vec<*const TypeAnn> = Vec::with_capacity(a, 8);
         for p in f.params.iter() { names.push(p.pname); anns.push(p.pty); }
@@ -16596,7 +16754,7 @@ impl LamWalk {
         self.expr(a, ar, &inner_n, &inner_a, body, false);
         self.lw_sites.push(LambdaSite { ls_lambda: lambda, ls_scn: arena_strs(a, ar, scn), ls_sca: arena_anns(a, ar, sca),
                                         ls_marg: marg, ls_in_impl: self.lw_in_impl, ls_modpath: self.lw_modpath, ls_target: self.lw_target,
-                                        ls_hidden: self.lw_hidden });
+                                        ls_hidden: self.lw_hidden, ls_gated: self.lw_gated });
     }
     fn exprs(*const self, a: Allocator, ar: *Arena, scn: *const Vec<str>, sca: *const Vec<*const TypeAnn>, es: *const Vec<*const Expr>, marg: bool) {
         for e in es.iter() { self.expr(a, ar, scn, sca, e, marg); }
@@ -16702,7 +16860,7 @@ fn lambda_sites(a: Allocator, ar: *Arena, items: *const Vec<Item>, methods: *con
     collect_fn_rets(items, &rets);
     let mut sites: Vec<LambdaSite> = Vec::with_capacity(a, 8);
     let root = arena_strs(a, ar, &empty_strs(a));
-    let walk = LamWalk { lw_rets: &rets, lw_methods: methods, lw_in_impl: false, lw_sites: &sites, lw_modpath: root, lw_target: root, lw_hidden: root };
+    let walk = LamWalk { lw_rets: &rets, lw_methods: methods, lw_in_impl: false, lw_sites: &sites, lw_modpath: root, lw_target: root, lw_hidden: root, lw_gated: false, lw_root: items };
     walk.items(a, ar, items);
     return sites;
 }
@@ -16853,35 +17011,46 @@ fn lambda_param_names(a: Allocator, params: *const Vec<FieldDef>) -> Vec<str> {
 // A2 capturing closures: synthesise env struct / Fn impl / assoc bindings into
 // the (still mutable) registries, one per capturing site, numbered in the sites'
 // order; lambda exprs are matched at elab.
+// The gated sites after the others: a closure the reference would never read
+// takes no number before one it does.
 fn prepass_closures(a: Allocator, ar: *Arena, sc: *const TyScope, sites: *const Vec<LambdaSite>, sinfo: *Vec<StructField>, methods: *Vec<MethodInfo>, assoc: *Vec<AssocBind>, stps: *Vec<StructTP>, lifted: *Vec<LiftedLambda>) {
     let mut ctr: u32 = 0 as u32;
-    for s in sites.iter() {
-        match *s.ls_lambda {
-            Expr::Lambda { params, ret_ty, body, captures } => closure_at_site(a, ar, sc, &s, &params, ret_ty, body, &captures, &ctr, sinfo, methods, assoc, stps, lifted)
-            | _o => {}
-        }
+    for s in sites.iter() { closures_at_site(a, ar, sc, &s, false, &ctr, sinfo, methods, assoc, stps, lifted); }
+    for s in sites.iter() { closures_at_site(a, ar, sc, &s, true, &ctr, sinfo, methods, assoc, stps, lifted); }
+}
+fn closures_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const LambdaSite, gated: bool, ctr: *u32, sinfo: *Vec<StructField>, methods: *Vec<MethodInfo>, assoc: *Vec<AssocBind>, stps: *Vec<StructTP>, lifted: *Vec<LiftedLambda>) {
+    if s.ls_gated != gated { return; }
+    match *s.ls_lambda {
+        Expr::Lambda { params, ret_ty, body, captures } => closure_at_site(a, ar, sc, s, &params, ret_ty, body, &captures, ctr, sinfo, methods, assoc, stps, lifted)
+        | _o => {}
     }
 }
 fn closure_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const LambdaSite, params: *const Vec<FieldDef>, ret_ty: Option<*const TypeAnn>,
                    body: *const Expr, ecaps: *const Vec<Capture>, ctr: *u32, sinfo: *Vec<StructField>, methods: *Vec<MethodInfo>, assoc: *Vec<AssocBind>, stps: *Vec<StructTP>, lifted: *Vec<LiftedLambda>) {
     let p = expr_pos(s.ls_lambda);
+    // The captures' and the parameters' types are the lambda's module's, its
+    // fn's type parameters hidden; its body reads what its fn reads.  A gated
+    // site's errors are kept, not reported, until an instance reads it.
+    let mut kept = no_err();
+    let mut msc = s.scope(sc);
+    if s.ls_gated { msc.sc_err = &kept; }
     let pnames = lambda_param_names(a, params);
     let mut free: Vec<str> = Vec::with_capacity(a, 8);
     fv_expr(a, &pnames, body, &free);
     let brn = byref_names(a, ecaps);
-    check_byref_caps(a, ar, sc.sc_err, ecaps, s.ls_scn, &free, p);
-    for f in params.iter() { check_c_ident(a, ar, sc.sc_err, "parameter", f.name, p); }
+    check_byref_caps(a, ar, msc.sc_err, ecaps, s.ls_scn, &free, p);
+    for f in params.iter() { check_c_ident(a, ar, msc.sc_err, "parameter", f.name, p); }
     let mut cnames: Vec<str> = Vec::with_capacity(a, 8);
     let mut canns: Vec<*const TypeAnn> = Vec::with_capacity(a, 8);
     site_captures(a, s, params, body, &cnames, &canns);
-    if cnames.length() == 0 as u32 { return; }
-    let cs = CapSubst { cs_caps: &cnames, cs_brn: &brn, cs_lifted: lifted };
-    let sbody = cs.expr(a, ar, &pnames, body);
-    // The captures' and the parameters' types are the lambda's module's, its
-    // fn's type parameters hidden; its body reads what its fn reads.
-    let msc = s.scope(sc);
+    if cnames.length() == 0 as u32 {
+        if err_latched(&kept) { lifted.push(LiftedLambda::kept_error(a, s.ls_lambda, kept)); }
+        return;
+    }
     let owner = s.owner(a, ar, sc);
-    synth_closure(a, ar, &msc, &owner, privacy_module(a, s.ls_modpath, &owner), *ctr, &cnames, &canns, &brn, params, ret_ty, sbody, s.ls_lambda, sinfo, methods, assoc, stps, lifted, p);
+    let cs = CapSubst { cs_caps: &cnames, cs_brn: &brn, cs_lifted: lifted, cs_modpath: s.ls_modpath, cs_owner: &owner };
+    let sbody = cs.expr(a, ar, &pnames, body);
+    synth_closure(a, ar, &msc, &owner, privacy_module(a, s.ls_modpath, &owner), *ctr, &cnames, &canns, &brn, params, ret_ty, sbody, s.ls_lambda, sinfo, methods, assoc, stps, lifted, s.ls_gated, p);
     *ctr = *ctr + 1 as u32;
 }
 // ===== The lifted lambdas' phases =====
@@ -17655,7 +17824,8 @@ fn push_drop_method(a: Allocator, ar: *Arena, sname: str, body: *const Expr, met
     lifted.push(LiftedLambda {
         ll_mangled: mangled, ll_name: mangled, ll_expr: body, ll_kind: 3 as int,
         ll_closure: sname, ll_params: params, ll_ret: nr, ll_caps: ec, ll_brefs: eb, ll_lambda: body,
-        ll_modpath: empty_strs(a), ll_owner: single_str(a, sname), ll_privmod: single_str(a, sname), ll_hidden: empty_strs(a)
+        ll_modpath: empty_strs(a), ll_owner: single_str(a, sname), ll_privmod: single_str(a, sname), ll_hidden: empty_strs(a),
+        ll_gated: false, ll_err: no_err()
     });
 }
 fn collect_drops_struct(a: Allocator, ar: *Arena, sd: *const StructDecl, methods: *Vec<MethodInfo>, lifted: *Vec<LiftedLambda>) {
@@ -20693,6 +20863,10 @@ pub fn sc_src_name(sc: *const TyScope, n: str) -> str {
     }
     return n;
 }
+fn no_err() -> Option<*const CompileError> {
+    let n: Option<*const CompileError> = Option::None;
+    return n;
+}
 fn err_latched(e: *const Option<*const CompileError>) -> bool {
     return match *e { Option::Some(_x) => true | Option::None => false };
 }
@@ -21833,6 +22007,7 @@ fn drain_lifted_at(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *N
     let owner = copy_strs(a, &lls[li].ll_owner);
     let privmod = copy_strs(a, &lls[li].ll_privmod);
     let hidden = copy_strs(a, &lls[li].ll_hidden);
+    if lls[li].ll_gated || lls[li].ll_kind == 5 { return; }
     if lls[li].ll_kind == 0 as int {
         drain_one_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, lls[li].ll_expr, &modpath, &owner, &privmod, &hidden, funcs);
         return;

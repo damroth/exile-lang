@@ -1862,7 +1862,7 @@ fuzz: $(EXILC_BIN)
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 3
+FUZZ_WITNESS_SEED ?= 1
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -2838,7 +2838,7 @@ selfhost-polyrec: $(EXILC_BIN)
 	if [ $$rr -lt 1 ] || [ $$rx -lt 1 ] || [ $$rh -lt 1 ]; then echo "selfhost-polyrec: the reference refuses $$rr, runs $$rx and hangs on $$rh - each verdict needs one"; exit 1; fi; \
 	echo "selfhost-polyrec: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rcc, runs $$rx and hangs on $$rh, each pinned)"
 
-# ===== registers #210, #290, #297, #299, #300, #301 and #302 - a lambda sees its module's scope and its fn's =====
+# ===== registers #210, #290, #297-#303 - a lambda sees its module's scope and its fn's =====
 #
 # The user's decisions (2026-10-29, 2026-11-06): a lambda written in a module
 # resolves as a named fn in the same place does - the module's enums, fns,
@@ -2858,8 +2858,12 @@ selfhost-polyrec: $(EXILC_BIN)
 # share one; each is emitted.  A lambda or a closure names no type parameter
 # of the fn, the impl or the trait it stands in, `T` or `Self` (the user's
 # decision for #299 and #301): its lifted fn has none, as a generic fn's has
-# none in both compilers.  A closure in a method nothing instantiates is
-# refused too, where the reference never reads it.  The rule is a check, not
+# none in both compilers.  A lambda or a closure in a method elaborated only
+# for an instance - a generic impl's, a generic method, a trait's default - is
+# checked and emitted where an instance reads it (#303), so one in a method
+# nothing instantiates is never read, as in the reference; a default's closure
+# is synthesised for each implementor, reading its names (#298).  Byte-equal C
+# for those the reference runs is pinned in selfhost-xprod.  The rule is a check, not
 # a lookup that fails (the user's decision for #302): where a type of the
 # parameter's name stands in the module, the name is still the parameter's,
 # and the lambda is refused with a line naming it; a closure capturing a value
@@ -2939,7 +2943,7 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         run_trait_default_lambda_for_a_module_implementor_and_a_generic_one \
                         run_trait_default_lambda_for_a_generic_implementor_in_a_module \
                         refuse_generic_impl_closure_naming_its_type_parameter \
-                        refuse_never_instantiated_generic_impl_closure_naming_its_type_parameter \
+                        run_never_instantiated_generic_impl_closure_naming_its_type_parameter \
                         refuse_generic_impl_lambda_naming_its_type_parameter \
                         refuse_trait_default_lambda_naming_self_for_two_implementors \
                         refuse_trait_default_lambda_naming_self_for_a_generic_implementor \
@@ -2965,7 +2969,7 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         refuse_generic_fn_closure_sizing_its_type_parameter_beside_a_module_type \
                         refuse_generic_impl_closure_given_the_module_type_its_type_parameter_names \
                         refuse_generic_impl_closure_naming_its_type_parameter_beside_a_module_type \
-                        refuse_never_instantiated_generic_impl_closure_naming_its_type_parameter_beside_a_module_type \
+                        run_never_instantiated_generic_impl_closure_naming_its_type_parameter_beside_a_module_type \
                         refuse_generic_impl_closure_capturing_self \
                         refuse_generic_impl_closure_capturing_a_pointer_to_its_type_parameter \
                         refuse_generic_impl_closure_capturing_self_beside_a_module_type \
@@ -3007,7 +3011,40 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         refuse_generic_impl_lambda_naming_its_type_parameter_twice_and_returning_it_beside_a_module_type \
                         refuse_generic_impl_second_lambda_naming_its_type_parameter_beside_a_module_type \
                         refuse_generic_fn_lambda_naming_an_alias_of_the_module_type_its_type_parameter_names \
-                        refuse_generic_impl_lambda_naming_an_alias_of_the_module_type_its_type_parameter_names
+                        refuse_generic_impl_lambda_naming_an_alias_of_the_module_type_its_type_parameter_names \
+                        run_generic_fn_lambda_naming_an_alias_application_whose_parameter_is_named_like_the_fns \
+                        refuse_generic_fn_closure_capturing_a_fn_pointer_returning_its_type_parameter \
+                        refuse_generic_fn_closure_capturing_a_tuple_whose_second_element_names_its_type_parameter \
+                        refuse_generic_fn_lambda_naming_its_type_parameter_beside_a_module_type_before_an_earlier_fns_error \
+                        refuse_never_called_generic_fn_unused_lambda_naming_its_type_parameter_beside_a_module_type \
+                        refuse_generic_fn_closure_capturing_an_alias_naming_its_type_parameter \
+                        refuse_generic_impl_lambda_with_a_c_keyword_parameter \
+                        refuse_generic_impl_closure_with_an_unused_by_ref_capture \
+                        run_generic_impl_nested_closures_for_two_instances \
+                        refuse_generic_impl_closure_calling_an_unknown_fn \
+                        refuse_generic_impl_closure_parameter_of_an_unknown_type \
+                        run_generic_method_closure_of_a_plain_type \
+                        run_trait_default_closure_for_one_implementor \
+                        refuse_trait_default_closure_for_an_implementor_not_reaching_a_private_method \
+                        run_trait_default_closure_reads_a_bare_name_in_each_implementors_module \
+                        refuse_trait_default_closure_bare_name_only_in_the_traits_module \
+                        refuse_trait_default_closure_capturing_self \
+                        run_trait_default_closure_for_a_generic_implementor \
+                        run_trait_default_nested_closures_in_each_implementors_module \
+                        run_trait_default_closure_beside_an_implementor_writing_the_method \
+                        refuse_body_error_before_a_trait_default_closure_capturing_self \
+                        refuse_generic_fn_closure_capturing_a_cyclic_alias \
+                        run_trait_default_closure_never_called_beside_a_fns_closure \
+                        refuse_trait_default_closure_capturing_only_self \
+                        run_trait_default_closure_for_a_plain_and_a_generic_implementor_in_two_modules \
+                        run_trait_default_closure_for_two_generic_implementors_in_two_modules \
+                        run_trait_default_closure_for_two_generic_implementors_written_in_the_other_order \
+                        run_trait_default_nested_closures_for_a_plain_and_a_generic_implementor \
+                        refuse_trait_default_closure_of_a_generic_implementor_calling_another_types_private_method \
+                        refuse_generic_fn_closure_capturing_an_alias_whose_body_names_another_alias \
+                        refuse_trait_default_closure_capturing_a_parameter_of_type_self \
+                        refuse_trait_default_closure_capturing_a_copy_of_self \
+                        refuse_trait_default_closure_capturing_self_for_a_generic_implementor
 selfhost-lambdascope: $(EXILC_BIN)
 	@nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
 	for b in $(LAMBDASCOPE_FIXTURES); do \
@@ -6924,7 +6961,18 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                    closure_output_names_an_instance_first closure_output_names_an_instance_before_a_methods \
                    closure_output_names_a_nested_instance_first lifted_fn_output_names_an_instance_before_a_methods \
                    extern_fn_named_auto_renamed_to_abs \
-                   plain_recursion_behind_a_pointer
+                   plain_recursion_behind_a_pointer \
+                   generic_impl_closure_in_a_method_nothing_instantiates_is_not_emitted \
+                   generic_impl_closure_never_instantiated_takes_no_number_before_a_fns \
+                   fn_closure_before_a_never_instantiated_generic_impl_closure \
+                   generic_impl_closure_never_instantiated_calling_an_unknown_fn \
+                   generic_impl_closure_never_instantiated_with_an_unknown_parameter_type \
+                   generic_impl_closure_never_instantiated_naming_its_type_parameter \
+                   generic_impl_closure_never_instantiated_naming_its_type_parameter_beside_a_module_type \
+                   generic_method_closure_never_instantiated_beside_a_fns_closure \
+                   generic_impl_lambda_never_instantiated_with_a_c_keyword_parameter \
+                   generic_impl_closure_never_instantiated_with_an_unused_by_ref_capture \
+                   generic_impl_nested_closures_never_instantiated
 
 selfhost-xprod: $(EXILC_BIN)
 	@fail=0; n=0; \

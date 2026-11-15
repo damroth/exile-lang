@@ -1,0 +1,5 @@
+// A closure in an instantiated generic impl's method, a parameter of a type
+// nothing declares: refused where the instance builds it.
+struct W<T> { v: T }
+impl<T> W<T> { pub fn f(*const self) -> int { let n = 1; let g = |j: Nosuch| -> int n; return 2; } }
+fn main() { let w = W { v: 1 }; println(w.f()); }
