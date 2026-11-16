@@ -1218,7 +1218,7 @@ selfhost-verify: bootstrap-fixpoint selfhost-port-tokens selfhost-port-errors \
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-letview selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1238,7 +1238,7 @@ selfhost-verify: bootstrap-fixpoint selfhost-port-tokens selfhost-port-errors \
 EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port-tc-errors \
   selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
-  selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run probe-control
+  selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview probe-control
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -2379,6 +2379,135 @@ selfhost-ckeyword: $(EXILC_BIN)
 	if [ $$nf -lt 1 ]; then echo "selfhost-ckeyword: no refuse_ fixture walked"; exit 1; fi; \
 	if [ $$rr -lt 1 ] || [ $$rc -lt 1 ] || [ $$rx -lt 1 ]; then echo "selfhost-ckeyword: the reference refuses $$rr, fails cc on $$rc and runs $$rx - each verdict needs one"; exit 1; fi; \
 	echo "selfhost-ckeyword: clean ($$nf refuse_ fixtures the port refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rc and runs $$rx, each pinned)"
+
+# ===== register #306 - a let-else binding handed no owner is a view =====
+#
+# The user's decision (2026-11-15), its property as the review put it: a
+# `let ... else` binding owns only where its scrutinee hands over an owner this
+# frame holds - a by-value local or parameter, a field or an array's element of
+# one - or a value nothing else holds - a call's result, a literal.  Anything a
+# place still holds hands over a view, which reads the value, is not dropped,
+# as a `match` arm's binding is not: a deref of any pointer (`*const`, `*`,
+# `own *`, `*self` - an `own *`'s box still releases its payload, so a binding
+# of `*t` freed it twice even read once), a field or an index reached through a
+# pointer, a slice's or a Vec's element (its `ptr` reaches it), a variable that
+# owns nothing, and a branch, a `match` or a block any of whose values may be
+# one of these.  A `match` arm's binding - a lowered `try`'s or `orelse`'s too
+# - hands over what its scrutinee does, inside the arm and as its value; owning
+# nothing is a fact about one binding where it is in scope (a let-else view,
+# such an arm's binding), never about a name: a later local, an earlier
+# parameter or a `let mut` of the same name owns and stays mutable.  A
+# closure's capture is its `self`'s field.  A second let-else on a by-value
+# local frees it again in both compilers: #311, out of this gate.  Both
+# compilers freed a view's binding at its scope's end, so a second run freed
+# the place's block again; the port is fixed as a deliberate divergence.  Every
+# program runs with an allocator that writes its blocks down and never gives
+# one back (tests/letview/ledger_stub.c): a second release of a block prints
+# `second free of a block` and exits 3, and at exit it prints how many blocks
+# are still out (an enum held by value that owns a block is not dropped by
+# either compiler, #128, so a row's count can be one).
+#   free_twice_*  each red on the binary before #306: it freed the block twice;
+#                 .reference pins the reference's run - it frees twice too, but
+#                 for free_twice_letelse_with_two_bindings, whose bindings the
+#                 reference never dropped and the port's lowering did
+#   keep_*        a scrutinee that hands over an owner, whose binding frees it
+#                 once, and a Copy payload, which owns nothing to free; the
+#                 reference refuses keep_letelse_on_a_match_with_a_leaving_arm's
+#                 arm block in a value position, the port runs it
+#   run_*         a `let mut` named as an earlier arm's binding: accepted and
+#                 run, as on the binary before #306 and by the reference
+.PHONY: selfhost-letview
+LETVIEW_ROWS := free_twice_letelse_through_a_const_pointer \
+                 free_twice_letelse_on_a_pointees_field \
+                 free_twice_letelse_through_a_mut_pointer \
+                 free_twice_letelse_on_an_option_through_a_pointer \
+                 free_twice_letelse_on_a_slice_element \
+                 free_twice_letelse_on_a_vec_payload_through_a_pointer \
+                 free_twice_letelse_with_an_unused_binding \
+                 free_twice_letelse_in_a_loop \
+                 free_twice_letelse_binding_borrowed \
+                 free_twice_letelse_on_self_in_a_method \
+                 free_twice_letelse_on_a_field_through_a_pointer_chain \
+                 free_twice_letelse_with_two_bindings \
+                 free_twice_letelse_on_a_local_vecs_element \
+                 free_twice_letelse_on_a_local_vecs_element_in_a_loop \
+                 free_twice_letelse_through_an_own_pointer \
+                 free_twice_letelse_on_a_field_through_an_own_pointer \
+                 free_twice_letelse_on_a_letelse_view \
+                 free_twice_letelse_on_a_letelse_views_field \
+                 free_twice_letelse_three_views_deep \
+                 free_twice_letelse_on_an_array_field_of_a_pointee \
+                 free_twice_letelse_through_a_pointer_to_an_array \
+                 free_twice_letelse_on_a_branch_of_pointees \
+                 free_twice_letelse_on_a_match_of_pointees \
+                 free_twice_letelse_on_a_match_of_blocks \
+                 free_twice_letelse_on_a_match_arms_binding \
+                 free_twice_letelse_on_a_branch_of_a_call_and_a_pointee \
+                 free_twice_letelse_on_a_branch_of_a_pointee_and_a_call \
+                 free_twice_letelse_on_a_match_of_a_pointee_then_a_call \
+                 free_twice_letelse_on_a_match_of_a_call_then_a_pointee \
+                 free_twice_letelse_on_a_try \
+                 free_twice_letelse_on_an_orelse \
+                 free_twice_letelse_on_an_arm_blocks_letelse_view \
+                 free_twice_letelse_on_a_nested_arm_binding \
+                 free_twice_letelse_on_an_arm_blocks_two_binding_view \
+                 free_twice_letelse_on_an_arm_binding_shadowing_a_parameter \
+                 free_twice_letelse_on_an_inner_arm_binding_shadowing_an_outer
+LETVIEW_KEEPS := keep_letelse_on_a_consumed_local \
+                 keep_letelse_on_a_copy_payload \
+                 keep_letelse_on_a_local_arrays_element \
+                 keep_letelse_on_a_field_of_a_local \
+                 keep_letelse_on_a_field_of_a_call_result \
+                 keep_letelse_on_a_call_result \
+                 keep_letelse_on_a_by_value_parameter \
+                 keep_letelse_on_a_branch_of_call_results \
+                 keep_letelse_on_a_match_of_call_results \
+                 keep_letelse_on_a_match_with_a_leaving_arm \
+                 keep_letelse_on_a_local_named_like_another_fns_view \
+                 keep_letelse_on_a_local_named_like_an_earlier_arm_binding \
+                 keep_letelse_on_a_parameter_named_like_a_later_arm_binding \
+                 keep_letelse_on_a_local_named_like_a_statement_matchs_binding \
+                 keep_letelse_on_a_match_arms_binding_of_a_call \
+                 keep_letelse_on_an_arm_blocks_letelse_of_a_call
+LETVIEW_RUNS := run_let_mut_named_like_an_earlier_arm_binding \
+                 run_field_assign_on_a_let_mut_named_like_an_arm_binding \
+                 run_let_mut_named_like_a_result_arm_binding
+LETVIEW_CFLAGS := -O2 -ansi -pedantic -Wall -Werror -Wno-unused-but-set-variable -Wno-unused-variable
+selfhost-letview: $(EXILC_BIN)
+	@fail=0; nr=0; nk=0; nu=0; \
+	rm -rf $(C_OUT)/lv; mkdir -p $(C_OUT)/lv; \
+	for s in tests/letview/ledger_stub.c tests/letview/ledger_control.c; do test -s $$s || { echo "selfhost-letview: MISSING/EMPTY $$s"; exit 1; }; done; \
+	cc -ansi -pedantic -Wall -Werror -o $(C_OUT)/lv/ctl tests/letview/ledger_control.c tests/letview/ledger_stub.c \
+	  || { echo "selfhost-letview: the ledger control does not build"; exit 1; }; \
+	$(C_OUT)/lv/ctl > $(C_OUT)/lv/ctl.out 2>&1; rc=$$?; \
+	{ [ $$rc -eq 3 ] && grep -q '^second free of a block$$' $(C_OUT)/lv/ctl.out && ! grep -q 'not reached' $(C_OUT)/lv/ctl.out; } \
+	  || { echo "selfhost-letview: the ledger does not see a block released twice (rc $$rc) - every row would read clean"; exit 1; }; \
+	for f in tests/letview/*.exl; do b=`basename $$f .exl`; \
+	  case " $(LETVIEW_ROWS) $(LETVIEW_KEEPS) $(LETVIEW_RUNS) " in *" $$b "*) ;; *) echo "selfhost-letview: $$b is in no list - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(LETVIEW_ROWS) $(LETVIEW_KEEPS) $(LETVIEW_RUNS); do \
+	  f=tests/letview/$$b.exl; \
+	  for x in exl expected reference; do test -s tests/letview/$$b.$$x || { echo "selfhost-letview: MISSING/EMPTY tests/letview/$$b.$$x"; fail=1; }; done; \
+	  test -s $$f || continue; \
+	  rm -f $(C_OUT)/lv/o.c $(C_OUT)/lv/o $(C_OUT)/lv/o.out $(C_OUT)/lv/p.c $(C_OUT)/lv/p $(C_OUT)/lv/p.out; \
+	  $(EXILE) --target c --c-out $(C_OUT)/lv/o.c $$f >/dev/null 2>&1; \
+	  if [ -s $(C_OUT)/lv/o.c ] && LC_ALL=C cc -ansi -pedantic -w -I src -o $(C_OUT)/lv/o $(C_OUT)/lv/o.c tests/letview/ledger_stub.c $(SYS_HOST) 2>/dev/null; then \
+	    { echo accepts; $(C_OUT)/lv/o 2>&1; echo "exit $$?"; } > $(C_OUT)/lv/o.out; else echo "refuses or does not build" > $(C_OUT)/lv/o.out; fi; \
+	  cmp -s $(C_OUT)/lv/o.out tests/letview/$$b.reference || { echo "selfhost-letview: $$b - the reference's run is not the one pinned"; diff tests/letview/$$b.reference $(C_OUT)/lv/o.out | head -4; fail=1; }; \
+	  $(EXILC_BIN) --target c --c-out $(C_OUT)/lv/p.c $$f >/dev/null 2>&1 || { echo "selfhost-letview: $$b - REFUSED"; fail=1; continue; }; \
+	  cc $(LETVIEW_CFLAGS) -I src -o $(C_OUT)/lv/p $(C_OUT)/lv/p.c tests/letview/ledger_stub.c $(SYS_HOST) || { echo "selfhost-letview: $$b - its C does not build"; fail=1; continue; }; \
+	  { $(C_OUT)/lv/p 2>&1; echo "exit $$?"; } > $(C_OUT)/lv/p.out; \
+	  if grep -q '^second free of a block$$' $(C_OUT)/lv/p.out; then echo "selfhost-letview: $$b - a block freed twice"; fail=1; continue; fi; \
+	  cmp -s $(C_OUT)/lv/p.out tests/letview/$$b.expected || { echo "selfhost-letview: $$b - the run is not the one pinned"; diff tests/letview/$$b.expected $(C_OUT)/lv/p.out | head -4; fail=1; continue; }; \
+	  case " $(LETVIEW_ROWS) " in *" $$b "*) nr=$$((nr+1));; *) case " $(LETVIEW_KEEPS) " in *" $$b "*) nk=$$((nk+1));; *) nu=$$((nu+1));; esac;; esac; \
+	done; \
+	rm -rf $(C_OUT)/lv; \
+	want=$(call tracked_present,tests/letview/*.exl); n=`expr $$nr + $$nk + $$nu`; \
+	if [ $$n -lt $$want ]; then echo "selfhost-letview: walked $$n fixtures, $$want are tracked"; exit 1; fi; \
+	test $$nr -ge 36 -a $$nk -ge 16 -a $$nu -ge 3 || { echo "selfhost-letview: $$nr free_twice_ rows, $$nk keep_ rows and $$nu run_ rows ran - a deref through each pointer, an own pointer's and its field, a pointee's field and array, a field chain, a slice's and a Vec's element, a let-else view and its field, a branch, a match and its blocks each way round, an arm's binding as a value, a try, an orelse, the payload kinds, a loop, two bindings, each owning scrutinee and each name an arm's binding once had need one"; exit 1; }; \
+	if [ $$fail -eq 0 ]; then \
+	  echo "selfhost-letview: clean (the ledger sees a block released twice; $$nr free_twice_ rows run with no block freed twice, $$nk keep_ rows free their owner once, $$nu run_ rows run, each run and the reference's as pinned)"; \
+	else exit 1; fi
 
 # ===== register #224 - a let-else pattern's head, which the reference does not read =====
 #

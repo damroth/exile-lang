@@ -1,0 +1,18 @@
+// `let .. = try *r else`: `try` lowers to a match on `*r` whose `Ok` arm's
+// binding is its value, a view of what `*r` holds.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+enum W { Wrap(Item) | Nil(int) }
+fn mk(n: int) -> Item {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(n);
+    return Item::Trait(TD { name: n, ms: v });
+}
+fn count(r: *const Result<Item, int>) -> Result<int, int> {
+    let Item::Trait(td) = try *r else { return Result::Ok(0); };
+    return Result::Ok(td.ms.length() as int);
+}
+fn show(r: Result<int, int>) { match r { Result::Ok(n) => { println(n); } | Result::Err(e) => { println(e); } } }
+fn main() { let r: Result<Item, int> = Result::Ok(mk(5)); show(count(&r)); show(count(&r)); }

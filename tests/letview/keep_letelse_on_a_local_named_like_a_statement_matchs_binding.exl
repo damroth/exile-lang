@@ -1,0 +1,20 @@
+// `it` is an arm's binding of a statement match and then a by-value local: the
+// local owns and its binding frees once.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+enum W { Wrap(Item) | Nil(int) }
+fn mk(n: int) -> Item {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(n);
+    return Item::Trait(TD { name: n, ms: v });
+}
+fn count(o: Option<int>) -> int {
+    let mut k = 0;
+    match o { Option::Some(it) => { k = it; } | Option::None => { } }
+    let it = mk(k);
+    let Item::Trait(td) = it else { return 0; };
+    return td.ms.length() as int;
+}
+fn main() { let s: Option<int> = Option::Some(1); println(count(s)); println(count(s)); }

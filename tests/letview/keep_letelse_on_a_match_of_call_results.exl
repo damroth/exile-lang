@@ -1,0 +1,11 @@
+// A match whose arms are calls, one in a block: nothing else holds the value,
+// so the binding owns the payload and frees it once.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+fn mk() -> Item { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1); v.push(2); return Item::Trait(TD { name: 1, ms: v }); }
+fn main() {
+    let k = 0;
+    let Item::Trait(td) = match k { 0 => { mk() } | _o => mk() } else { return; };
+    println(td.ms.length() as int);
+}

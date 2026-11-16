@@ -6110,13 +6110,17 @@ fn guard_checked(a: Allocator, ar: *Arena, sc: *const TyScope, tg: *const Texpr,
 }
 
 fn elab_one_arm(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
-                expected: Option<*const Typ>, scrut_ty: *const Typ, arm: *const MatchArm, allow_void: bool, out: *Vec<TmatchArm>) {
+                expected: Option<*const Typ>, scrut_ty: *const Typ, is_view: bool, arm: *const MatchArm, allow_void: bool, out: *Vec<TmatchArm>) {
     let tpat = elab_pattern(a, ar, sc, &arm.pat);
     let mut arm_env = copy_fieldtys(a, env);
     // A binding's name is refused once the pattern's own verdicts stand.
     let mut kw: Option<*const CompileError> = Option::None;
-    pattern_binds(a, ar, sc, &arm.pat, scrut_ty, &arm_env, &kw);
+    let mut binds: Vec<FieldTy> = Vec::with_capacity(a, 8);
+    pattern_binds(a, ar, sc, &arm.pat, scrut_ty, &binds, &kw);
     latch_first(sc.sc_err, kw);
+    // A binding of a scrutinee that hands over a view owns nothing either.
+    let bl = binds.as_slice();
+    for i in 0..binds.length() as int { bind_local(&arm_env, bl[i as u32], !is_view); }
     let tguard = elab_guard(a, ar, g, sc, &arm_env, arm.guard);
     let tbody = elab_expr_av(a, ar, g, sc, &arm_env, expected, arm.body, allow_void);
     out.push(TmatchArm { tpat: tpat, tguard: tguard, tbody: tbody, tdiverges: false, tarm_pos: arm.arm_pos });
@@ -6137,14 +6141,14 @@ fn elab_one_arm(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const Ty
 // own arm before the expression path sees it (probed nested in a `while` and in
 // another `if`).
 fn elab_arms(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
-             expected: Option<*const Typ>, scrut_ty: *const Typ, arms: *const Vec<MatchArm>, allow_void: bool, out: *Vec<TmatchArm>) {
+             expected: Option<*const Typ>, scrut_ty: *const Typ, is_view: bool, arms: *const Vec<MatchArm>, allow_void: bool, out: *Vec<TmatchArm>) {
     let n = arms.length();
     let sl = arms.as_slice();
     let mut i = 0 as u32;
     while i < n {
         check_bool_pat(a, ar, sc, &sl[i].pat, scrut_ty);
         check_lit_pat(a, ar, sc, &sl[i].pat, scrut_ty);
-        elab_one_arm(a, ar, g, sc, env, expected, scrut_ty, &sl[i], allow_void, out);
+        elab_one_arm(a, ar, g, sc, env, expected, scrut_ty, is_view, &sl[i], allow_void, out);
         // AFTER the arm elaborates: the or-pattern zero-bind rule and the
         // duplicate-FIELD rule own their shapes; this one takes what is left
         // (a tuple pattern binding one name twice).
@@ -6695,7 +6699,8 @@ fn emit_match(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySc
               expected: Option<*const Typ>, tscrut: *const Texpr, epath: Vec<str>,
               arms: *const Vec<MatchArm>, p: Pos, allow_void: bool) -> *const Texpr {
     let mut tarms: Vec<TmatchArm> = Vec::with_capacity(a, 8 as u32);
-    elab_arms(a, ar, g, sc, env, expected, tscrut.ty, arms, allow_void, &tarms);
+    let no_local: Vec<StrPair> = Vec::with_capacity(a, 8);
+    elab_arms(a, ar, g, sc, env, expected, tscrut.ty, !hands_over_owner(a, env, &no_local, tscrut), arms, allow_void, &tarms);
     check_exhaustive(a, ar, sc, tscrut.ty, &tarms, p);
     check_arm_types(a, ar, sc, &tarms, p, allow_void);
     let mty = match_result_ty(ar, &tarms, allow_void);
@@ -9024,7 +9029,7 @@ fn elab_rune_decl(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const 
     let value = rune_base_value_ungated(a, ar, g, sc, benv, addr, elem, rune_ty, pos);
     check_c_ident(a, ar, sc.sc_err, "rune", name, pos);
     benv.push(FieldTy { name: name, ty: rune_ty });
-    out.push(Tstmt::TLet { name: name, value: value, decl_ty: rune_ty, pos: pos });
+    out.push(Tstmt::TLet { name: name, value: value, decl_ty: rune_ty, pos: pos, is_view: false });
 }
 // The rune's value = its base address as a `volatile T *` (R3).
 // Two compile-time-constant forms: an integer literal → `(volatile T*)NUL`, or
@@ -10601,7 +10606,7 @@ fn elab_with(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
     let mut benv = copy_fieldtys(a, env);
     benv.push(FieldTy { name: internal, ty: pty });
     let mut bstmts: Vec<Tstmt> = Vec::with_capacity(a, 8 as u32);
-    bstmts.push(Tstmt::TLet { name: internal, value: ref_e, decl_ty: pty, pos: pos });
+    bstmts.push(Tstmt::TLet { name: internal, value: ref_e, decl_ty: pty, pos: pos, is_view: false });
     let tbody = elab_stmt_body(a, ar, g, sc, gensym, &benv, ret, &rbody);
     let tsl = tbody.as_slice();
     let mut i = 0 as u32;
@@ -11049,7 +11054,7 @@ fn elab_for_iter(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const T
     note_let_mut(sc, itname);
     *sc.sc_loops = *sc.sc_loops + 1 as u32;
     env.push(FieldTy { name: itname, ty: trange.ty });
-    out.push(Tstmt::TLet { name: itname, value: trange, decl_ty: trange.ty, pos: zero_pos() });
+    out.push(Tstmt::TLet { name: itname, value: trange, decl_ty: trange.ty, pos: zero_pos(), is_view: false });
     // `__it.next()`
     let recv = ast_node(ar, Expr::Var(itname, zero_pos()));
     let no_args: Vec<*const Expr> = Vec::with_capacity(a, 8 as u32);
@@ -11240,11 +11245,116 @@ fn le_success_pat(a: Allocator, binds: *const Vec<LeBind>, variant: str, tag: in
     }
     return Tpattern::TPVariant { variant: variant, tag: tag, binds: fps };
 }
-fn le_bind_env(binds: *const Vec<LeBind>, env: *Vec<FieldTy>) {
+// Whether the enum value `e` a `let ... else` takes apart hands its binding an
+// owner: a value nothing else holds - a call's result, a literal - or one this
+// frame holds and gives up - a variable that owns, a field of one not reached
+// through a pointer, an array's element of one.  What a place still holds - a
+// deref of any pointer, `own *` too, a field or an index reached through a
+// pointer, a slice's or a Vec's element, a variable that owns nothing - hands
+// over a view, and so does a branch, a `match` or a block whose value may be
+// one.  A `match` arm's binding, a lowered `try`'s or `orelse`'s too, hands
+// over what its scrutinee does.  `env` holds the variables in scope, `local`
+// what the arms and blocks inside `e` bind.
+fn hands_over_owner(a: Allocator, env: *const Vec<FieldTy>, local: *const Vec<StrPair>, e: *const Texpr) -> bool {
+    return match e.e {
+        TexprNode::TVar(n) => !owns_nothing(env, local, n)
+        | TexprNode::TDeref(_p) => false
+        | TexprNode::TFieldAccess { target, field } => !is_ptr_ty(target.ty) && hands_over_owner(a, env, local, target)
+        | TexprNode::TIndex { base, index } => is_array_ty(base.ty) && hands_over_owner(a, env, local, base)
+        | TexprNode::TIfExpr { cond, then_val, else_val } => hands_over_owner(a, env, local, then_val) && hands_over_owner(a, env, local, else_val)
+        | TexprNode::TMatch { scrutinee, ename_path, arms } => arms_hand_over_owners(a, env, local, !hands_over_owner(a, env, local, scrutinee), &arms)
+        | TexprNode::TBlock { stmts, trailing } => match trailing {
+            Option::Some(t) => hands_over_owner(a, env, &with_lets(a, local, &stmts), t)
+            | Option::None => true
+        }
+        | _o => true
+    };
+}
+fn arms_hand_over_owners(a: Allocator, env: *const Vec<FieldTy>, local: *const Vec<StrPair>, is_view: bool,
+                         arms: *const Vec<TmatchArm>) -> bool {
+    let sl = arms.as_slice();
+    let mut all = true;
+    for i in 0..arms.length() as int { all = all && hands_over_owner(a, env, &with_pattern(a, local, &sl[i as u32].tpat, is_view), sl[i as u32].tbody); }
+    return all;
+}
+// Whether the innermost binding of `n` owns nothing: one an arm or a block inside
+// the scrutinee makes, else the scope's, whose mark follows it in `env`.
+fn owns_nothing(env: *const Vec<FieldTy>, local: *const Vec<StrPair>, n: str) -> bool {
+    let ls = local.as_slice();
+    let mut tag = "";
+    for i in 0..local.length() as int { tag = if str::eq(ls[i as u32].a, n) { ls[i as u32].b } else { tag }; }
+    if !str::eq(tag, "") { return str::eq(tag, "v"); }
+    let sl = env.as_slice();
+    let len = env.length() as int;
+    let mut at = -1;
+    for i in 0..len { at = if str::eq(sl[i as u32].name, n) { i } else { at }; }
+    return at >= 0 && at + 1 < len && str::eq(sl[(at + 1) as u32].name, owns_nothing_mark());
+}
+// The `env` entry that follows a binding which owns nothing - a let-else view,
+// a `match` arm's binding of a scrutinee that hands over a view.  No name spells
+// it, so no lookup finds it, and it goes when its binding's scope does.
+fn owns_nothing_mark() -> str {
+    return "(owns nothing)";
+}
+fn bind_local(env: *Vec<FieldTy>, b: FieldTy, owns: bool) {
+    env.push(b);
+    if !owns { env.push(FieldTy { name: owns_nothing_mark(), ty: b.ty }); }
+    return;
+}
+fn owns_tag(owns: bool) -> str {
+    return if owns { "o" } else { "v" };
+}
+fn copy_pairs(a: Allocator, src: *const Vec<StrPair>) -> Vec<StrPair> {
+    let mut out: Vec<StrPair> = Vec::with_capacity(a, src.length() + 8);
+    let sl = src.as_slice();
+    for i in 0..src.length() as int { out.push(sl[i as u32]); }
+    return out;
+}
+// `local` with a `match` arm's bindings: each owns nothing when the arm's
+// scrutinee hands over a view.
+fn with_pattern(a: Allocator, local: *const Vec<StrPair>, p: *const Tpattern, is_view: bool) -> Vec<StrPair> {
+    let mut out = copy_pairs(a, local);
+    note_pattern(&out, p, is_view);
+    return out;
+}
+fn note_pattern(out: *Vec<StrPair>, p: *const Tpattern, is_view: bool) {
+    match *p {
+        Tpattern::TPVar(n) => { out.push(StrPair { a: n, b: owns_tag(!is_view) }); }
+        | Tpattern::TPVariant { variant, tag, binds } => { note_field_pats(out, &binds, is_view); }
+        | _o => { }
+    }
+    return;
+}
+fn note_field_pats(out: *Vec<StrPair>, fps: *const Vec<TFieldPat>, is_view: bool) {
+    let sl = fps.as_slice();
+    for i in 0..fps.length() as int { note_pattern(out, &sl[i as u32].pat, is_view); }
+    return;
+}
+// `local` with a block's own `let`s, each as it owns.
+fn with_lets(a: Allocator, local: *const Vec<StrPair>, stmts: *const Vec<Tstmt>) -> Vec<StrPair> {
+    let mut out = copy_pairs(a, local);
+    let sl = stmts.as_slice();
+    for i in 0..stmts.length() as int { note_let(&out, &sl[i as u32]); }
+    return out;
+}
+fn note_let(out: *Vec<StrPair>, s: *const Tstmt) {
+    match *s {
+        Tstmt::TLet { name, value, decl_ty, pos, is_view } => { out.push(StrPair { a: name, b: owns_tag(!is_view) }); }
+        | Tstmt::TLetTuple { names, value, pos, is_view } => { note_names(out, &names, is_view); }
+        | _o => { }
+    }
+    return;
+}
+fn note_names(out: *Vec<StrPair>, names: *const Vec<str>, is_view: bool) {
+    let sl = names.as_slice();
+    for i in 0..names.length() as int { out.push(StrPair { a: sl[i as u32], b: owns_tag(!is_view) }); }
+    return;
+}
+fn le_bind_env(binds: *const Vec<LeBind>, env: *Vec<FieldTy>, is_view: bool) {
     let sl = binds.as_slice();
     let mut i = 0 as u32;
     while i < binds.length() {
-        env.push(FieldTy { name: sl[i].lb_name, ty: sl[i].lb_ty });
+        bind_local(env, FieldTy { name: sl[i].lb_name, ty: sl[i].lb_ty }, !is_view);
         i = i + 1 as u32;
     }
     return;
@@ -11256,13 +11366,13 @@ fn le_names(a: Allocator, binds: *const Vec<LeBind>) -> Vec<str> {
     while i < binds.length() { out.push(sl[i].lb_name); i = i + 1 as u32; }
     return out;
 }
-fn le_push(a: Allocator, binds: *const Vec<LeBind>, tmatch: *const Texpr, p: Pos, out: *Vec<Tstmt>) {
+fn le_push(a: Allocator, binds: *const Vec<LeBind>, tmatch: *const Texpr, is_view: bool, p: Pos, out: *Vec<Tstmt>) {
     let sl = binds.as_slice();
     if binds.length() == 1 as u32 {
-        out.push(Tstmt::TLet { name: sl[0 as u32].lb_name, value: tmatch, decl_ty: sl[0 as u32].lb_ty, pos: p });
+        out.push(Tstmt::TLet { name: sl[0 as u32].lb_name, value: tmatch, decl_ty: sl[0 as u32].lb_ty, pos: p, is_view: is_view });
         return;
     }
-    out.push(Tstmt::TLetTuple { names: le_names(a, binds), value: tmatch, pos: p });
+    out.push(Tstmt::TLetTuple { names: le_names(a, binds), value: tmatch, pos: p, is_view: is_view });
     return;
 }
 fn elab_let_else(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, gensym: *NameCounters,
@@ -11328,7 +11438,9 @@ fn let_else_typed(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const 
     // pattern, as a `match` arm does (#224), once every verdict the reference
     // gives on this statement has stood.
     if !ty_has_tvar(tvalue.ty) && !check_pattern_head(a, ar, sc, &vp.vp_tname, &epath, &skel, vp.vp_pos) { return; }
-    le_bind_env(&typed, env);
+    let no_local: Vec<StrPair> = Vec::with_capacity(a, 8);
+    let is_view = !hands_over_owner(a, env, &no_local, tvalue);
+    le_bind_env(&typed, env, is_view);
     let succ = TmatchArm { tpat: le_success_pat(a, &typed, vp.vp_variant, tag), tguard: none_texpr(),
                            tbody: le_success_body(a, ar, &typed, rty, p), tdiverges: false, tarm_pos: p };
     let eblk = te_node(ar, TexprNode::TBlock { stmts: ebody, trailing: none_texpr() }, rty, p);
@@ -11338,7 +11450,7 @@ fn let_else_typed(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const 
     arms.push(succ);
     arms.push(elsa);
     let tmatch = te_node(ar, TexprNode::TMatch { scrutinee: tvalue, ename_path: epath, arms: arms }, rty, p);
-    le_push(a, &typed, tmatch, p, out);
+    le_push(a, &typed, tmatch, is_view, p, out);
     return;
 }
 fn check_tuple_destructure(a: Allocator, ar: *Arena, sc: *const TyScope, names: *const Vec<str>,
@@ -11398,7 +11510,7 @@ fn elab_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
             // The LET's position, not the value's — the reference binds the
             // statement pos here (typecheck.ml:4550).  Invisible until lint
             // rendered it: the IR dump does not print TLet's pos.
-            out.push(Tstmt::TLet { name: name, value: lent, decl_ty: ety, pos: pos });
+            out.push(Tstmt::TLet { name: name, value: lent, decl_ty: ety, pos: pos, is_view: false });
         }
         | Stmt::RuneDecl { name, elem, addr, dir, pos } => {
             elab_rune_decl(a, ar, g, sc, env, name, elem, addr, dir, pos, out);
@@ -11464,7 +11576,7 @@ fn elab_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
             for n in names.iter() { check_c_ident(a, ar, sc.sc_err, "variable", n, pos); }
             if is_mut { note_let_muts(sc, &names); }
             bind_tuple_names(&names, tvt.ty, env);
-            out.push(Tstmt::TLetTuple { names: copy_strs(a, &names), value: tvt, pos: expr_pos(value) });
+            out.push(Tstmt::TLetTuple { names: copy_strs(a, &names), value: tvt, pos: expr_pos(value), is_view: false });
         }
         | Stmt::LetElse { pat, value, else_body, pos } => {
             elab_let_else(a, ar, g, sc, gensym, env, ret, &pat, value, &else_body, pos, out);
@@ -12179,7 +12291,7 @@ fn elab_seal(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
 }
 fn seal_prologue(a: Allocator, ar: *Arena, tok: str, p: Pos, out: *Vec<Tstmt>) {
     let culong = ty_node(ar, Typ::TCLong { is_signed: false });
-    out.push(Tstmt::TLet { name: tok, value: seal_enter_call(a, ar, p), decl_ty: culong, pos: p });
+    out.push(Tstmt::TLet { name: tok, value: seal_enter_call(a, ar, p), decl_ty: culong, pos: p, is_view: false });
     let mut dbody: Vec<Tstmt> = Vec::with_capacity(a, 8 as u32);
     dbody.push(seal_exit_stmt(a, ar, tok, p));
     out.push(Tstmt::TDefer { body: dbody, pos: p });
@@ -12634,7 +12746,7 @@ fn is_addressable(te: *const Texpr) -> bool {
 fn ref_operand(a: Allocator, ar: *Arena, ctr: *u32, ws: *const Texpr, prelude: *Vec<Tstmt>) -> *const Texpr {
     if is_addressable(ws) { return ws; }
     let nm = lift_name(a, ar, ctr);
-    prelude.push(Tstmt::TLet { name: nm, value: ws, decl_ty: ws.ty, pos: ws.pos });
+    prelude.push(Tstmt::TLet { name: nm, value: ws, decl_ty: ws.ty, pos: ws.pos, is_view: false });
     return te_node(ar, TexprNode::TVar(nm), ws.ty, ws.pos);
 }
 fn walk_subs(a: Allocator, ar: *Arena, ctr: *u32, te: *const Texpr, prelude: *Vec<Tstmt>) -> *const Texpr {
@@ -12704,7 +12816,7 @@ fn walk_expr(a: Allocator, ar: *Arena, ctr: *u32, allow_top: bool, te: *const Te
     if allow_top { return walked; }
     if !is_block_texpr(walked) { return walked; }
     let nm = lift_name(a, ar, ctr);
-    prelude.push(Tstmt::TLet { name: nm, value: walked, decl_ty: walked.ty, pos: walked.pos });
+    prelude.push(Tstmt::TLet { name: nm, value: walked, decl_ty: walked.ty, pos: walked.pos, is_view: false });
     return te_node(ar, TexprNode::TVar(nm), walked.ty, walked.pos);
 }
 
@@ -12744,14 +12856,14 @@ fn lift_for(a: Allocator, ar: *Arena, ctr: *u32, fv: str, fe: str, range_temp: O
     match range_temp {
         Option::Some(rt) => {
             let wr = walk_expr(a, ar, ctr, true, rt.value, out);
-            out.push(Tstmt::TLet { name: rt.name, value: wr, decl_ty: rt.value.ty, pos: zero_pos() });
+            out.push(Tstmt::TLet { name: rt.name, value: wr, decl_ty: rt.value.ty, pos: zero_pos(), is_view: false });
         }
         | Option::None => { }
     }
     let wlo = walk_expr(a, ar, ctr, true, lo, out);
     let whi = walk_expr(a, ar, ctr, true, hi, out);
-    out.push(Tstmt::TLet { name: fe, value: whi, decl_ty: hi.ty, pos: zero_pos() });
-    out.push(Tstmt::TLet { name: fv, value: wlo, decl_ty: lo.ty, pos: zero_pos() });
+    out.push(Tstmt::TLet { name: fe, value: whi, decl_ty: hi.ty, pos: zero_pos(), is_view: false });
+    out.push(Tstmt::TLet { name: fv, value: wlo, decl_ty: lo.ty, pos: zero_pos(), is_view: false });
     let cond = mk_for_cond(ar, fv, fe, lo.ty, inclusive);
     let post = mk_for_post(a, ar, fv, lo.ty);
     lift_while(a, ar, ctr, cond, body, &post, out);
@@ -12759,13 +12871,13 @@ fn lift_for(a: Allocator, ar: *Arena, ctr: *u32, fv: str, fe: str, range_temp: O
 
 fn lift_stmt(a: Allocator, ar: *Arena, ctr: *u32, s: *const Tstmt, out: *Vec<Tstmt>) {
     match *s {
-        Tstmt::TLet { name, value, decl_ty, pos } => {
+        Tstmt::TLet { name, value, decl_ty, pos, is_view } => {
             let vlet = walk_expr(a, ar, ctr, true, value, out);
-            out.push(Tstmt::TLet { name: name, value: vlet, decl_ty: decl_ty, pos: pos });
+            out.push(Tstmt::TLet { name: name, value: vlet, decl_ty: decl_ty, pos: pos, is_view: is_view });
         }
-        | Tstmt::TLetTuple { names, value, pos } => {
+        | Tstmt::TLetTuple { names, value, pos, is_view } => {
             let vlt = walk_expr(a, ar, ctr, true, value, out);
-            out.push(Tstmt::TLetTuple { names: copy_strs(a, &names), value: vlt, pos: pos });
+            out.push(Tstmt::TLetTuple { names: copy_strs(a, &names), value: vlt, pos: pos, is_view: is_view });
         }
         | Tstmt::TAssign { path, value, pos } => {
             let vasg = walk_expr(a, ar, ctr, true, value, out);

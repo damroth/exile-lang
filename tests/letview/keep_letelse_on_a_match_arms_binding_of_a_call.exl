@@ -1,0 +1,18 @@
+// `let .. = match wrap(5) { W::Wrap(i) => i | .. } else`: the arm's binding takes
+// apart a call's value, which nothing else holds, so the binding owns and frees
+// once.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+enum W { Wrap(Item) | Nil(int) }
+fn mk(n: int) -> Item {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(n);
+    return Item::Trait(TD { name: n, ms: v });
+}
+fn wrap(n: int) -> W { return W::Wrap(mk(n)); }
+fn main() {
+    let Item::Trait(td) = match wrap(5) { W::Wrap(i) => i | W::Nil(_n) => Item::Other(0) } else { return; };
+    println(td.ms.length() as int);
+}

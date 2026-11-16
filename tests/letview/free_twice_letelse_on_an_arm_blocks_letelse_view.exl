@@ -1,0 +1,19 @@
+// A match whose arm's block takes the arm's binding apart by let-else and yields
+// the result: the inner binding is a view, as the arm's is, and so is the value.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+enum W { Wrap(Item) | Nil(int) }
+enum Z { Zed(W) | Nul(int) }
+fn count(z: *const Z) -> int {
+    let Item::Trait(td) = match *z { Z::Zed(w) => { let W::Wrap(inner) = w else { return 0; }; inner } | Z::Nul(_n) => Item::Other(0) } else { return 0; };
+    return td.ms.length() as int;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(2);
+    let z = Z::Zed(W::Wrap(Item::Trait(TD { name: 1, ms: v })));
+    println(count(&z));
+    println(count(&z));
+}

@@ -1,0 +1,9 @@
+// A `let mut x` after a match whose arm bound `x`: the arm's binding is not the
+// local's, which stays mutable.
+fn main() {
+    let o: Option<int> = Option::Some(1);
+    let k = match o { Option::Some(x) => x | Option::None => 0 };
+    let mut x = k;
+    x = x + 1;
+    println(x);
+}

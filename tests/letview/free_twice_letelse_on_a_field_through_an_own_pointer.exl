@@ -1,0 +1,16 @@
+// `let .. = h.it else` twice, `h` an `own *Hd`: a field reached through the
+// pointer lives on in the box, so each binding is a view.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct Hd { it: Item }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(2);
+    let h: own *Hd = new(a) Hd { it: Item::Trait(TD { name: 1, ms: v }) };
+    let Item::Trait(t1) = h.it else { return; };
+    println(t1.ms.length() as int);
+    let Item::Trait(t2) = h.it else { return; };
+    println(t2.ms.length() as int);
+}

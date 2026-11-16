@@ -1,0 +1,13 @@
+// `let .. = it else` on a by-value local: the local is consumed, so the binding
+// owns the payload and frees it once, at its scope's end.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(2);
+    let it = Item::Trait(TD { name: 1, ms: v });
+    let Item::Trait(td) = it else { return; };
+    println(td.ms.length() as int);
+}

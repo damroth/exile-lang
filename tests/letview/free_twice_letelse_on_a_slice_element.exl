@@ -1,0 +1,18 @@
+// `let .. = s.as_slice()[0] else`: a slice's element is a place that lives on; its
+// binding is a view.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+fn count(s: *const Vec<Item>) -> int {
+    let Item::Trait(td) = s.as_slice()[0 as u32] else { return 0; };
+    return td.ms.length() as int;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(2);
+    let mut s: Vec<Item> = Vec::with_capacity(a, 8);
+    s.push(Item::Trait(TD { name: 1, ms: v }));
+    println(count(&s));
+    println(count(&s));
+}

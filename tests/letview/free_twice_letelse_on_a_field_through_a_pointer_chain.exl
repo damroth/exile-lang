@@ -1,0 +1,10 @@
+// `let .. = o.i.it else`, `o` a `*const Out`: a field of a field reached through
+// a pointer is a place that lives on; its binding is a view.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+fn mkv() -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1); v.push(2); return v; }
+struct In { it: Item }
+struct Out { i: In }
+fn count(o: *const Out) -> int { let Item::Trait(td) = o.i.it else { return 0; }; return td.ms.length() as int; }
+fn main() { let o = Out { i: In { it: Item::Trait(TD { name: 1, ms: mkv() }) } }; println(count(&o)); println(count(&o)); }

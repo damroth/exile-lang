@@ -1,0 +1,10 @@
+// A `let mut n` assigned in a loop after a statement match whose `Ok` arm bound
+// `n`.
+fn parse(n: int) -> Result<int, int> { if n > 0 { return Result::Ok(n); } return Result::Err(0 - n); }
+fn main() {
+    let mut total = 0;
+    match parse(3) { Result::Ok(n) => { total = total + n; } | Result::Err(e) => { total = total - e; } }
+    let mut n = total;
+    while n < 10 { n = n + 4; }
+    println(n);
+}

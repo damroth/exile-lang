@@ -1,0 +1,8 @@
+// `let Pair::Two(x, y) = *p else`: both bindings are views.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+fn mkv() -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1); v.push(2); return v; }
+enum Pair { Two(TD, TD) | No(int) }
+fn count(p: *const Pair) -> int { let Pair::Two(x, y) = *p else { return 0; }; return x.ms.length() as int + y.ms.length() as int; }
+fn main() { let p = Pair::Two(TD { name: 1, ms: mkv() }, TD { name: 2, ms: mkv() }); println(count(&p)); println(count(&p)); }

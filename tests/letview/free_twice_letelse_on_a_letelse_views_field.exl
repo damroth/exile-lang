@@ -1,0 +1,20 @@
+// `let .. = b.it else`, `b` a let-else view: a field of a variable that owns
+// nothing is a view.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct Bx { it: Item }
+enum W { Wrap(Bx) | Nil(int) }
+fn count(w: *const W) -> int {
+    let W::Wrap(b) = *w else { return 0; };
+    let Item::Trait(td) = b.it else { return 0; };
+    return td.ms.length() as int;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(2);
+    let w = W::Wrap(Bx { it: Item::Trait(TD { name: 1, ms: v }) });
+    println(count(&w));
+    println(count(&w));
+}

@@ -1,0 +1,18 @@
+// `let .. = h.arr[0] else`, `h` a pointer: an array's element reached through a
+// pointer is a view.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct Hd { arr: [Item; 2] }
+fn count(h: *const Hd) -> int {
+    let Item::Trait(td) = h.arr[0] else { return 0; };
+    return td.ms.length() as int;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(2);
+    let h = Hd { arr: [Item::Trait(TD { name: 1, ms: v }), Item::Other(3)] };
+    println(count(&h));
+    println(count(&h));
+}

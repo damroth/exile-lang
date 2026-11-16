@@ -229,9 +229,12 @@ pub struct Texpr {
     pos: Pos,
 }
 
+// `is_view`: a `let ... else` binding whose scrutinee hands it no owner - a value
+// a place still holds, not one this frame gives up or nothing else holds.  It
+// reads the value; it does not own it, and it is not dropped.
 pub enum Tstmt {
-    TLet { name: str, value: *const Texpr, decl_ty: *const Typ, pos: Pos }
-    | TLetTuple { names: Vec<str>, value: *const Texpr, pos: Pos }
+    TLet { name: str, value: *const Texpr, decl_ty: *const Typ, pos: Pos, is_view: bool }
+    | TLetTuple { names: Vec<str>, value: *const Texpr, pos: Pos, is_view: bool }
     | TAssign { path: Vec<str>, value: *const Texpr, pos: Pos }
     | TAssignField { target: *const Texpr, field: str, value: *const Texpr, pos: Pos }
     | TAssignIndex { base: *const Texpr, index: *const Texpr,

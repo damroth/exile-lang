@@ -1,0 +1,11 @@
+// A payload with nothing to free, through a pointer: nothing changes.
+enum Item { Trait(int) | Other(int) }
+fn count(it: *const Item) -> int {
+    let Item::Trait(n) = *it else { return 0; };
+    return n;
+}
+fn main() {
+    let it = Item::Trait(2);
+    println(count(&it));
+    println(count(&it));
+}

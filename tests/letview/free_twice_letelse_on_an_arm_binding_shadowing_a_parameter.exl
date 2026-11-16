@@ -1,0 +1,19 @@
+// The arm's binding `it` shadows the parameter `it` inside the arm: its block
+// takes the arm's `it` apart, a view, not the parameter, which owns.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+enum W { Wrap(Item) | Nil(int) }
+enum Z { Zed(W) | Nul(int) }
+fn mk(n: int) -> Item {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(n);
+    return Item::Trait(TD { name: n, ms: v });
+}
+fn count(it: W, z: *const Z) -> int {
+    let Item::Trait(td) = match *z { Z::Zed(it) => { let W::Wrap(inner) = it else { return 0; }; inner } | Z::Nul(_n) => Item::Other(0) } else { return 0; };
+    let W::Nil(k) = it else { return td.ms.length() as int; };
+    return td.ms.length() as int + k;
+}
+fn main() { let z = Z::Zed(W::Wrap(mk(5))); println(count(W::Nil(0), &z)); println(count(W::Nil(0), &z)); }

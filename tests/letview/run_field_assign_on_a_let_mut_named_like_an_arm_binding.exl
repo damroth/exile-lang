@@ -1,0 +1,9 @@
+// A field assigned on a `let mut s` named as an earlier arm's binding.
+struct S { f: int }
+fn main() {
+    let o: Option<int> = Option::Some(1);
+    let k = match o { Option::Some(s) => s | Option::None => 0 };
+    let mut s = S { f: k };
+    s.f = s.f + 1;
+    println(s.f);
+}

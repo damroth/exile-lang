@@ -1,0 +1,17 @@
+// `let .. = if c { *p } else { *p } else`: a branch whose value a place still
+// holds hands over a view.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+fn count(p: *const Item, c: bool) -> int {
+    let Item::Trait(td) = if c { *p } else { *p } else { return 0; };
+    return td.ms.length() as int;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(2);
+    let it = Item::Trait(TD { name: 1, ms: v });
+    println(count(&it, true));
+    println(count(&it, false));
+}

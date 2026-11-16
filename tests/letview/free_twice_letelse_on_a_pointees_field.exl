@@ -1,0 +1,18 @@
+// `let .. = h.it else`, `h` a `*const Hd`: a field reached through a pointer is a
+// place that lives on; its binding is a view.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct Hd { it: Item }
+fn count(h: *const Hd) -> int {
+    let Item::Trait(td) = h.it else { return 0; };
+    return td.ms.length() as int;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(2);
+    let h = Hd { it: Item::Trait(TD { name: 1, ms: v }) };
+    println(count(&h));
+    println(count(&h));
+}

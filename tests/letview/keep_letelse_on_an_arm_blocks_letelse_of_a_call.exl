@@ -1,0 +1,20 @@
+// A match on a call's value whose arm's block takes the arm's binding apart by
+// let-else and yields the result: nothing else holds it, so it owns and frees
+// once.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+enum W { Wrap(Item) | Nil(int) }
+enum Z { Zed(W) | Nul(int) }
+fn mk(n: int) -> Item {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(n);
+    return Item::Trait(TD { name: n, ms: v });
+}
+fn zed(n: int) -> Z { return Z::Zed(W::Wrap(mk(n))); }
+fn count(n: int) -> int {
+    let Item::Trait(td) = match zed(n) { Z::Zed(w) => { let W::Wrap(inner) = w else { return 0; }; inner } | Z::Nul(_k) => Item::Other(0) } else { return 0; };
+    return td.ms.length() as int;
+}
+fn main() { println(count(5)); }

@@ -1,0 +1,17 @@
+// `let Item::Trait(td) = *it else`, `it` a `*const Item`, called twice: `td` is
+// a view of what `*it` still owns, so it is not dropped and nothing is freed twice.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+fn count(it: *const Item) -> int {
+    let Item::Trait(td) = *it else { return 0; };
+    return td.ms.length() as int;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(2);
+    let it = Item::Trait(TD { name: 1, ms: v });
+    println(count(&it));
+    println(count(&it));
+}

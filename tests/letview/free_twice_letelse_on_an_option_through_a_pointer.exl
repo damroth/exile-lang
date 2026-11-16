@@ -1,0 +1,16 @@
+// `let Option::Some(td) = *o else`, `o` a `*const Option<TD>`: a view.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+fn count(o: *const Option<TD>) -> int {
+    let Option::Some(td) = *o else { return 0; };
+    return td.ms.length() as int;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(2);
+    let o: Option<TD> = Option::Some(TD { name: 1, ms: v });
+    println(count(&o));
+    println(count(&o));
+}

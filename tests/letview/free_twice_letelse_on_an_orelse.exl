@@ -1,0 +1,16 @@
+// `let .. = *o orelse Item::Other(0) else`: `orelse` lowers to a match on `*o`
+// whose `Some` arm's binding is its value, a view of what `*o` holds.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+fn mk(n: int) -> Item {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(n);
+    return Item::Trait(TD { name: n, ms: v });
+}
+fn count(o: *const Option<Item>) -> int {
+    let Item::Trait(td) = *o orelse Item::Other(0) else { return 0; };
+    return td.ms.length() as int;
+}
+fn main() { let o: Option<Item> = Option::Some(mk(5)); println(count(&o)); println(count(&o)); }

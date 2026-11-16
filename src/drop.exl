@@ -357,7 +357,7 @@ fn count_loop(a: Allocator, ar: *Arena, bound: *const Texpr, inner: Vec<Tstmt>, 
     body.push(Tstmt::TAssign { path: ip, value: stepv, pos: pos });
     let empty_post: Vec<Tstmt> = Vec::with_capacity(a, 8 as u32);
     let mut out: Vec<Tstmt> = Vec::with_capacity(a, 8 as u32);
-    out.push(Tstmt::TLet { name: "__i", value: zero, decl_ty: ty_u32(ar), pos: pos });
+    out.push(Tstmt::TLet { name: "__i", value: zero, decl_ty: ty_u32(ar), pos: pos, is_view: false });
     out.push(Tstmt::TWhile { cond: cond, body: body, post: empty_post });
     return out;
 }
@@ -1963,8 +1963,8 @@ fn loop_split_fail(a: Allocator, ar: *Arena, gs: *GlueState, n: str, pos: Pos) {
 fn rw_stmt_exprs(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
                  gs: *GlueState, lowered: bool, st: *const Vec<DEntry>, s: *const Tstmt) -> Tstmt {
     return match *s {
-        Tstmt::TLet { name, value, decl_ty, pos } =>
-            Tstmt::TLet { name: name, value: rw_expr(structs, enums, a, ar, gs, lowered, st, value), decl_ty: decl_ty, pos: pos }
+        Tstmt::TLet { name, value, decl_ty, pos, is_view } =>
+            Tstmt::TLet { name: name, value: rw_expr(structs, enums, a, ar, gs, lowered, st, value), decl_ty: decl_ty, pos: pos, is_view: is_view }
         | Tstmt::TAssign { path, value, pos } =>
             Tstmt::TAssign { path: path, value: rw_expr(structs, enums, a, ar, gs, lowered, st, value), pos: pos }
         | Tstmt::TExprStmt(e) => Tstmt::TExprStmt(rw_expr(structs, enums, a, ar, gs, lowered, st, e))
@@ -2159,8 +2159,8 @@ fn walk_stmt(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
     let rs = rw_stmt_exprs(structs, enums, a, ar, gs, false, st, s0);
     let s: *const Tstmt = &rs;
     return match *s {
-        Tstmt::TLet { name, value, pos } => walk_let(structs, enums, a, ar, gs, st, name, value, pos, s, out)
-        | Tstmt::TLetTuple { names, value, pos } => walk_let_tuple(structs, enums, a, ar, gs, st, &names, value, pos, s, out)
+        Tstmt::TLet { name, value, pos, is_view } => walk_let(structs, enums, a, ar, gs, st, name, value, pos, is_view, s, out)
+        | Tstmt::TLetTuple { names, value, pos, is_view } => walk_let_tuple(structs, enums, a, ar, gs, st, &names, value, pos, is_view, s, out)
         | Tstmt::TAssign { path, value, pos } => walk_assign(structs, enums, a, ar, gs, st, &path, value, pos, s, out)
         | Tstmt::TReturn { value, pos } => walk_return(structs, enums, a, ar, gs, st, value, pos, out)
         | Tstmt::TIf { cond, then_body, else_body } => walk_if(structs, enums, a, ar, gs, st, cond, &then_body, &else_body, out)
@@ -2209,7 +2209,7 @@ fn walk_apply_one(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a:
 }
 
 fn walk_let(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, gs: *GlueState,
-            st: *const Vec<DEntry>, name: str, value: *const Texpr, pos: Pos, s: *const Tstmt,
+            st: *const Vec<DEntry>, name: str, value: *const Texpr, pos: Pos, is_view: bool, s: *const Tstmt,
             out: *Vec<Tstmt>) -> Vec<DEntry> {
     let st1 = apply_expr(structs, enums, a, ar, st, value);
     let st2 = consume_rhs_var(structs, a, &st1, value);
@@ -2232,6 +2232,8 @@ fn walk_let(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Alloc
         m = m + 1 as u32;
     }
     check_array_of_own(ar, gs, value.ty, pos);
+    // A view reads what its place still owns: it is not an owner to release.
+    if is_view { return st3; }
     match entry_for(structs, name, value.ty, pos) {
         Option::Some(e) => {
             let k2 = match e.den_kind {
@@ -2250,12 +2252,14 @@ fn walk_let(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Alloc
 // A tuple `let` takes the value's moves and binds each name to its member.  The
 // user's own tuples hold no owner - refused where they are formed - so an owner
 // here is one a `let ... else` with several bindings hands over through its
-// lowering, and its name is registered and released as a plain `let`'s is.
+// lowering, and its name is registered and released as a plain `let`'s is -
+// unless the bindings are views, which own nothing.
 fn walk_let_tuple(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, gs: *GlueState,
-                  st: *const Vec<DEntry>, names: *const Vec<str>, value: *const Texpr, pos: Pos, s: *const Tstmt,
+                  st: *const Vec<DEntry>, names: *const Vec<str>, value: *const Texpr, pos: Pos, is_view: bool, s: *const Tstmt,
                   out: *Vec<Tstmt>) -> Vec<DEntry> {
     let cur = apply_expr(structs, enums, a, ar, st, value);
     out.push(*s);
+    if is_view { return cur; }
     return match *value.ty {
         Typ::TTuple(ts) => with_members(structs, a, gs, &cur, names, &ts, pos)
         | _o => cur
@@ -2299,7 +2303,7 @@ fn walk_assign(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
             // dropped — otherwise `drop(x); x = f(&x)` reads freed storage.
             if drop_buf.length() > 0 as u32 && assign_needs_temp(value) {
                 let tmp = mk_drop_old_tmp(a, ar, pos);
-                out.push(Tstmt::TLet { name: tmp, value: value, decl_ty: value.ty, pos: pos });
+                out.push(Tstmt::TLet { name: tmp, value: value, decl_ty: value.ty, pos: pos, is_view: false });
                 push_all(&drop_buf, out);
                 let tv = d_te(ar, TexprNode::TVar(tmp), value.ty, value.pos);
                 let mut np: Vec<str> = Vec::with_capacity(a, 8 as u32);
@@ -2412,7 +2416,7 @@ fn emit_ret_temp(a: Allocator, ar: *Arena, value: Option<*const Texpr>, pos: Pos
     match value {
         Option::Some(v) => {
             let tmp = mk_drop_tmp(a, ar, pos);
-            out.push(Tstmt::TLet { name: tmp, value: v, decl_ty: v.ty, pos: pos });
+            out.push(Tstmt::TLet { name: tmp, value: v, decl_ty: v.ty, pos: pos, is_view: false });
             push_all(drop_buf, out);
             let tv = d_te(ar, TexprNode::TVar(tmp), v.ty, v.pos);
             out.push(Tstmt::TReturn { value: Option::Some(tv), pos: pos });

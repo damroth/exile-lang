@@ -1,0 +1,22 @@
+// The parameter `it` and an arm's binding `it` inside the match before the
+// let-else: past the arm the name is the parameter's, which owns.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+enum W { Wrap(Item) | Nil(int) }
+fn mk(n: int) -> Item {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(1); v.push(n);
+    return Item::Trait(TD { name: n, ms: v });
+}
+fn count(it: Item, o: Option<int>) -> int {
+    let k = match o { Option::Some(it) => it | Option::None => 0 };
+    let Item::Trait(td) = it else { return k; };
+    return td.ms.length() as int + k;
+}
+fn main() {
+    let s: Option<int> = Option::Some(1);
+    let n: Option<int> = Option::None;
+    println(count(mk(2), s)); println(count(mk(3), n));
+}
