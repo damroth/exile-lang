@@ -1,0 +1,1 @@
+src/parse_errors/expected_fn_name.exl:1:4: error: expected function name after 'fn', got integer 123

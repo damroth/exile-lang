@@ -1,0 +1,1 @@
+src/tc_errors/extern_struct_opaque_field.exl:5:40: error: field access '.w' on opaque type 'Screen' — declare fields with `extern struct Screen { ... }` to access them

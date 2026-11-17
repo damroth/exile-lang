@@ -12,19 +12,29 @@ src/*
 !src/lex_errors/
 src/lex_errors/*
 !src/lex_errors/*.exl
+!src/lex_errors/*.reference
+!src/lex_errors/capture.keys
 !src/parse_errors/
 src/parse_errors/*
 !src/parse_errors/*.exl
+!src/parse_errors/*.reference
+!src/parse_errors/capture.keys
 !src/tc_errors/
 src/tc_errors/*
 !src/tc_errors/*.exl
+!src/tc_errors/*.reference
+!src/tc_errors/capture.keys
 !src/tc_errors/README.md
 !src/drop_errors/
 src/drop_errors/*
 !src/drop_errors/*.exl
+!src/drop_errors/*.reference
+!src/drop_errors/capture.keys
 !src/drop_accepts/
 src/drop_accepts/*
 !src/drop_accepts/*.exl
+!src/drop_accepts/*.reference
+!src/drop_accepts/capture.keys
 
 # the compiler `make compiler` hands the user
 /exilc

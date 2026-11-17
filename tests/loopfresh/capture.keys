@@ -1,0 +1,2 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+body_binding_consumed 2ba9382d2e2c52af302d5f3cbe8b4fdb tests/loopfresh/body_binding_consumed.exl

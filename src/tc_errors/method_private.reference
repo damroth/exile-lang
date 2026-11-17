@@ -1,0 +1,1 @@
+src/tc_errors/method_private.exl:7:14: error: method 'm' is private to 'P'

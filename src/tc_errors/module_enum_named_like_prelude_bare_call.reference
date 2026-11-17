@@ -1,0 +1,1 @@
+src/tc_errors/module_enum_named_like_prelude_bare_call.exl:4:14: error: unknown function 'Vec::A'

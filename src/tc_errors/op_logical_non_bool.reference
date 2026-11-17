@@ -1,0 +1,1 @@
+src/tc_errors/op_logical_non_bool.exl:2:15: error: logical '&&' requires bool operands, got i32 and i32

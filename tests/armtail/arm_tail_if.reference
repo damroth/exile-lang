@@ -1,0 +1,2 @@
+exit 1
+tests/armtail/arm_tail_if.exl:24:41: error: `if` used as a value needs an `else` branch (a value must exist on every path)

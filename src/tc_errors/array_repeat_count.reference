@@ -1,0 +1,1 @@
+src/tc_errors/array_repeat_count.exl:2:23: error: array repeat produces 2 element(s) but type expects 3

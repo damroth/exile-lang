@@ -1,0 +1,1 @@
+src/tc_errors/trait_sig_assoc_fnptr_ret.exl:8:8: error: unknown type 'Self::Val'

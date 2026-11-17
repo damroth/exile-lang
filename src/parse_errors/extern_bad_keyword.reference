@@ -1,0 +1,1 @@
+src/parse_errors/extern_bad_keyword.exl:1:8: error: expected 'fn', 'struct', 'type', 'const' or 'var' after 'extern', got identifier 'wat'

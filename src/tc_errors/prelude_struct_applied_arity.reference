@@ -1,0 +1,1 @@
+src/tc_errors/prelude_struct_applied_arity.exl:9:4: error: type 'Allocator' expects 0 generic argument(s), got 1

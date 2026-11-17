@@ -1,0 +1,2 @@
+exit 1
+tests/move/move_181_struct_in_module_keeps_the_mark.exl:3:70: error: use of 'a' after it was consumed at tests/move/move_181_struct_in_module_keeps_the_mark.exl:3:52 (move-marked types are use-at-most-once — borrow with '&a' / take '*const m::Tok' or clone to keep the source live)

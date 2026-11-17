@@ -1,0 +1,2 @@
+exit 1
+tests/move/m3.exl:7:11: error: cannot move own *i32 out of a field — the parent struct still owns (and will drop) this storage; move the whole struct, or borrow the field instead

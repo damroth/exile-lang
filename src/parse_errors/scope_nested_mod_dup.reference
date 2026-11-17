@@ -1,0 +1,1 @@
+src/parse_errors/scope_nested_mod_dup.exl:3:12: error: name 'A' already used in this scope

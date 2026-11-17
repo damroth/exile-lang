@@ -1,0 +1,13 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+char_missing_close ce8a21607e995ea6d9d634f6cca37885 src/lex_errors/char_missing_close.exl
+embedded_nul 98fa9a8dc2db42fb601f172d72b8ae51 src/lex_errors/embedded_nul.exl
+empty_char 853ca3f00274f87d303dd55a72a43bd9 src/lex_errors/empty_char.exl
+float_exp_no_digits b386f1f3bad95d60749766a4c21ab514 src/lex_errors/float_exp_no_digits.exl
+hex_no_digits 57c1a858f59b7a370ac16901e4074e6a src/lex_errors/hex_no_digits.exl
+reserved_capability b203841e440744f3c01d797db68542e0 src/lex_errors/reserved_capability.exl
+reserved_intwidth 6500dfd560d486e545c7f1fdd403da4a src/lex_errors/reserved_intwidth.exl
+unexpected_char 1106a260889fa8fabc93071b149e9402 src/lex_errors/unexpected_char.exl
+unknown_escape_char 820b3536a75c05e4cfead920eaa08f7d src/lex_errors/unknown_escape_char.exl
+unknown_escape_string 3f22248c059aafdfe11018c93424bd14 src/lex_errors/unknown_escape_string.exl
+unterminated_block_comment d0ba1f2d6ab138edcf55d5f611b9d515 src/lex_errors/unterminated_block_comment.exl
+unterminated_string eb7a6a5d89e6f8e011d8a48cd3925dca src/lex_errors/unterminated_string.exl

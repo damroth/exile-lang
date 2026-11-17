@@ -1,0 +1,1 @@
+src/tc_errors/prelude_impl_fn1_missing_assoc.exl:5:1: error: missing associated type 'type Output = ...;' required by trait 'Fn1'

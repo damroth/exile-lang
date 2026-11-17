@@ -1,0 +1,1 @@
+src/tc_errors/debug_generic_instance_prelude_arg.exl:4:13: error: '@debug' enum 'G<Option<i32>>': variant 'A' payload '_0' of type Option_i32 is not debug-able

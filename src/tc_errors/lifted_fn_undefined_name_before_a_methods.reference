@@ -1,0 +1,1 @@
+src/tc_errors/lifted_fn_undefined_name_before_a_methods.exl:4:47: error: undefined variable 'undefined_b'

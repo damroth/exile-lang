@@ -1,0 +1,1 @@
+src/tc_errors/try_user_enum.exl:6:13: error: 'try' requires Option or Result, got E

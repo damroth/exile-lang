@@ -1,0 +1,1 @@
+src/parse_errors/comma_missing_in_tuple_variant_types.exl:2:16: error: expected ',' or ')'

@@ -1,0 +1,1 @@
+src/parse_errors/scope_impl_dup_method.exl:4:8: error: function 'm' already defined

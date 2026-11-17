@@ -1,0 +1,1 @@
+src/tc_errors/negation_non_number.exl:2:13: error: negation '-' requires an integer or float, got str

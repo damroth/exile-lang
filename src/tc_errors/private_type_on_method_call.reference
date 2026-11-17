@@ -1,0 +1,1 @@
+src/tc_errors/private_type_on_method_call.exl:8:40: error: type 'm::P' is private (not visible from '<root>')

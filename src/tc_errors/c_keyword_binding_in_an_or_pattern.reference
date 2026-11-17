@@ -1,0 +1,1 @@
+src/tc_errors/c_keyword_binding_in_an_or_pattern.exl:2:61: error: or-pattern alternatives must bind zero variables (got bind 'auto'); use separate arms if you need to bind

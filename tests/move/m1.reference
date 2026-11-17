@@ -1,0 +1,2 @@
+exit 1
+tests/move/m1.exl:5:14: error: use of 'v' after it was consumed at tests/move/m1.exl:4:12 (move-marked types are use-at-most-once — borrow with '&v' / take '*const own *i32' or clone to keep the source live)

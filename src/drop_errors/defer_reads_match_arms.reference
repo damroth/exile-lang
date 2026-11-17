@@ -1,0 +1,1 @@
+src/drop_errors/defer_reads_match_arms.exl:9:5: error: defer body reads 'p', but 'p' is auto-dropped before deferred code runs — consume it inside the defer (free/drop) or restructure without defer

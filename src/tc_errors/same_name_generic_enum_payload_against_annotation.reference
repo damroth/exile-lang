@@ -1,0 +1,1 @@
+src/tc_errors/same_name_generic_enum_payload_against_annotation.exl:5:24: error: type parameter 'T' inferred as both 'i32' and 'bool'

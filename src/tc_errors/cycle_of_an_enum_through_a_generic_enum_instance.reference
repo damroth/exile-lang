@@ -1,0 +1,1 @@
+src/tc_errors/cycle_of_an_enum_through_a_generic_enum_instance.exl:3:6: error: recursive value type 'E' (cycle: E -> M_ex_E -> E) — a field embeds the type by value, making it infinitely sized; break the cycle with a pointer (`*T`)

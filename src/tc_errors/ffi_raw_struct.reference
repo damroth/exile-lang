@@ -1,0 +1,1 @@
+src/tc_errors/ffi_raw_struct.exl:1:15: error: 'extern struct FILE' must live inside a `mod raw { ... }` block (FFI hygiene rule); wrap with `mod raw { ... }` and call as `raw::FILE` or import via `use raw::*;`

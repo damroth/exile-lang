@@ -1,0 +1,1 @@
+src/tc_errors/pattern_on_non_enum.exl:3:23: error: variant pattern 'Ma' but the matched value has type i32

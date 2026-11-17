@@ -1,0 +1,1 @@
+src/tc_errors/arm_index_value_type.exl:7:27: error: array element: expected i32, got bool

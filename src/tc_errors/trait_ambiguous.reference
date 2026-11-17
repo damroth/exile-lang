@@ -1,0 +1,1 @@
+src/tc_errors/trait_ambiguous.exl:7:1: error: ambiguous trait 'Sh' — multiple traits with that name; qualify the path

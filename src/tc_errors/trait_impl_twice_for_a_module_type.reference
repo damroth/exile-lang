@@ -1,0 +1,1 @@
+src/tc_errors/trait_impl_twice_for_a_module_type.exl:5:24: error: method 'get' on 'a::D' already defined in another 'impl' block

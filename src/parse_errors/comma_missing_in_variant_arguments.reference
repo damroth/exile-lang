@@ -1,0 +1,1 @@
+src/parse_errors/comma_missing_in_variant_arguments.exl:3:28: error: expected ',' or ')'

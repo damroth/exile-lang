@@ -1,0 +1,1 @@
+src/tc_errors/inherent_impl_assoc_projection.exl:12:12: error: unknown type 'Self::Val'

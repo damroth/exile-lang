@@ -1,0 +1,1 @@
+src/tc_errors/try_on_a_module_enum_named_option.exl:3:53: error: 'try' requires Option or Result, got m::Option_i32

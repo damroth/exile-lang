@@ -1,0 +1,1 @@
+src/parse_errors/extern_fn_body.exl:1:22: error: 'extern fn f' must end with ';', not a body — extern declares an existing C symbol

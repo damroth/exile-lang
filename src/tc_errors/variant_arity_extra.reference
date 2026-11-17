@@ -1,0 +1,1 @@
+src/tc_errors/variant_arity_extra.exl:5:24: error: variant 'E::P' takes 1 argument(s), got 2

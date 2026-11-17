@@ -1,0 +1,1 @@
+src/tc_errors/derive_on_generic.exl:2:8: error: @derive(Debug) on a generic struct 'Pair' is not supported yet

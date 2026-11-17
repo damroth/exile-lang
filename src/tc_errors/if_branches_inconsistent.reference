@@ -1,0 +1,1 @@
+src/tc_errors/if_branches_inconsistent.exl:2:13: error: `if` branches have inconsistent types: i32 vs bool

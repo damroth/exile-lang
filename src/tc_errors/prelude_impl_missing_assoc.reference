@@ -1,0 +1,1 @@
+src/tc_errors/prelude_impl_missing_assoc.exl:6:1: error: missing associated type 'type Item = ...;' required by trait 'Iterator'

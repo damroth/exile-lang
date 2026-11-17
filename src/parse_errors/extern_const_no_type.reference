@@ -1,0 +1,1 @@
+src/parse_errors/extern_const_no_type.exl:1:15: error: 'extern const C' must declare its type with `: T`, got ';'

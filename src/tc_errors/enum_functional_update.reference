@@ -1,0 +1,1 @@
+src/tc_errors/enum_functional_update.exl:6:13: error: '..base' functional update is not supported on enum variants

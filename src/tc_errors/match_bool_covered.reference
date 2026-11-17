@@ -1,0 +1,1 @@
+src/tc_errors/match_bool_covered.exl:4:48: error: unreachable match arm: an earlier arm already covers every value

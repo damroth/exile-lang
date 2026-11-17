@@ -1,0 +1,1 @@
+src/tc_errors/method_main_static_called_as_a_method.exl:4:42: error: no method 'main' on type 'S'

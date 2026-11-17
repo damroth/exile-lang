@@ -1,0 +1,1 @@
+src/tc_errors/debug_marked_in_module_bare_printed.exl:10:5: error: cannot print a struct value (Foo); print individual fields, or mark the struct with `@debug`

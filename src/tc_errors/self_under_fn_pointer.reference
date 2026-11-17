@@ -1,0 +1,1 @@
+src/tc_errors/self_under_fn_pointer.exl:6:17: error: bare 'self' is only allowed as the receiver of an 'impl' method

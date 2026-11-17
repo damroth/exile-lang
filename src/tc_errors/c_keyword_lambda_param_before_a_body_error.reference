@@ -1,0 +1,1 @@
+src/tc_errors/c_keyword_lambda_param_before_a_body_error.exl:2:40: error: parameter 'auto' is a reserved C keyword

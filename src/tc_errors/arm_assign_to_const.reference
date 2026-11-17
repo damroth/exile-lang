@@ -1,0 +1,1 @@
+src/tc_errors/arm_assign_to_const.exl:8:24: error: cannot assign to 'K' — it's a `const` (compile-time constant)

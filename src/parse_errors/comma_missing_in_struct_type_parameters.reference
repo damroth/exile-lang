@@ -1,0 +1,1 @@
+src/parse_errors/comma_missing_in_struct_type_parameters.exl:2:12: error: expected ',' or '>'

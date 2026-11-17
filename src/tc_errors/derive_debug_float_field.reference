@@ -1,0 +1,1 @@
+src/tc_errors/derive_debug_float_field.exl:6:8: error: method call '.fmt_debug()' requires a struct or enum value (or a pointer to one), got f64

@@ -1,0 +1,1 @@
+src/tc_errors/op_not_non_bool.exl:2:13: error: logical negation '!' requires a bool, got i32

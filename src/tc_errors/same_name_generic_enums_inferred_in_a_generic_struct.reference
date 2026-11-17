@@ -1,0 +1,1 @@
+src/tc_errors/same_name_generic_enums_inferred_in_a_generic_struct.exl:6:35: error: could not infer type parameter 'X' from arguments (add a type annotation on the surrounding let / return)

@@ -1,0 +1,1 @@
+src/tc_errors/match_duplicate_literal.exl:3:32: error: unreachable match arm: literal 1 is already covered

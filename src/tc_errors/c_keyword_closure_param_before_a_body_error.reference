@@ -1,0 +1,1 @@
+src/tc_errors/c_keyword_closure_param_before_a_body_error.exl:2:51: error: parameter 'auto' is a reserved C keyword

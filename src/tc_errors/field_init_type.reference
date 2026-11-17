@@ -1,0 +1,1 @@
+src/tc_errors/field_init_type.exl:3:13: error: field 'x' of struct 'P': expected i32, got bool

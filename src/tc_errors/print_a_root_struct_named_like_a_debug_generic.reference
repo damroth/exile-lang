@@ -1,0 +1,1 @@
+src/tc_errors/print_a_root_struct_named_like_a_debug_generic.exl:5:35: error: cannot print a struct value (G_q); print individual fields, or mark the struct with `@debug`

@@ -1,0 +1,1 @@
+src/tc_errors/type_alias_arity_on_plain.exl:3:4: error: type alias 'Word' expects 0 generic argument(s), got 1

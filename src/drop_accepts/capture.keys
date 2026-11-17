@@ -1,0 +1,9 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+defer_read_in_if_cond baa31bc83add87673664eaec34917fdf src/drop_accepts/defer_read_in_if_cond.exl
+defer_read_in_while_cond be45310f8741195838458eef7ae72cb0 src/drop_accepts/defer_read_in_while_cond.exl
+defer_read_under_for 017694d394944775b684e12d3c4f10f0 src/drop_accepts/defer_read_under_for.exl
+defer_read_under_if 7a27ac4a3cd736f4ad5c5c8bb127da73 src/drop_accepts/defer_read_under_if.exl
+defer_read_under_if_else b0831eb40a5b93f55c7ae2f50864546a src/drop_accepts/defer_read_under_if_else.exl
+defer_read_under_while 0c72c8d7c9297a5e33da024d628e4204 src/drop_accepts/defer_read_under_while.exl
+own_partial_released edd3f966e43d573ef3ec200a2461a27a src/drop_accepts/own_partial_released.exl
+own_struct_bound eefac4dfbe3fff9db5b40ed2769b4e2c src/drop_accepts/own_struct_bound.exl

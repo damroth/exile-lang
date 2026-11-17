@@ -1,0 +1,1 @@
+src/lex_errors/reserved_capability.exl:2:9: error: 'shared' is a reserved word (capability model, future syntax) — pick a different name

@@ -1,0 +1,1 @@
+src/tc_errors/generic_param_not_inferred_from_hand_written_type.exl:6:50: error: could not infer type parameter 'T' from arguments (add a type annotation on the surrounding let / return)

@@ -1,0 +1,1 @@
+src/tc_errors/try_non_result.exl:3:13: error: 'try' requires Option or Result, got i32

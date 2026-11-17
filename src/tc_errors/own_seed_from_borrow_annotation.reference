@@ -1,0 +1,1 @@
+src/tc_errors/own_seed_from_borrow_annotation.exl:11:20: error: this owned value is only borrowed here, so nothing would own (or ever release) the allocation — bind it first (`let x: own *T = ...;`), then lend `x`

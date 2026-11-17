@@ -1,0 +1,1 @@
+src/tc_errors/print_array.exl:3:5: error: cannot print an array value ([i32; 2]); iterate and print each element

@@ -1,0 +1,1 @@
+src/parse_errors/expected_pattern.exl:2:15: error: expected pattern, got '=>'

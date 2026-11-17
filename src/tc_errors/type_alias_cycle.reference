@@ -1,0 +1,1 @@
+src/tc_errors/type_alias_cycle.exl:3:4: error: type alias cycle through 'A' — alias resolution would loop

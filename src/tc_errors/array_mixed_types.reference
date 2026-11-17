@@ -1,0 +1,1 @@
+src/tc_errors/array_mixed_types.exl:3:17: error: array elements must share one type: i32 vs bool

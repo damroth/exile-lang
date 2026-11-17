@@ -1,0 +1,1 @@
+src/parse_errors/missing_semicolon.exl:3:1: error: expected ';', got '}'

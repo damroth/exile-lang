@@ -1,0 +1,1 @@
+src/tc_errors/try_shape_mismatch.exl:5:13: error: 'try' on Option_i32 value but enclosing fn returns i32 — they must share the same Option/Result shape

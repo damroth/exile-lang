@@ -1,0 +1,1 @@
+src/tc_errors/debug_marked_at_top_module_printed.exl:10:5: error: cannot print a struct value (m::Foo); print individual fields, or mark the struct with `@debug`

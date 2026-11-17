@@ -1,0 +1,1 @@
+src/tc_errors/lambda_in_an_uncalled_generic_fn_reads_an_undefined_name.exl:2:50: error: undefined variable 'nope'

@@ -1,0 +1,1 @@
+src/tc_errors/ptr_offset_non_u8.exl:4:13: error: 'ptr_offset' steps in BYTES, so the base must be a u8 pointer, got a pointer to i32 — cast first

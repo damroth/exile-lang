@@ -1,0 +1,1 @@
+src/tc_errors/prelude_impl_hash_supertrait.exl:5:1: error: 'Hash' requires supertrait 'Eq', but 'P' does not implement it (add `impl Eq for P`)

@@ -1,0 +1,1 @@
+src/tc_errors/struct_lit_duplicate_field.exl:3:13: error: duplicate field 'x' in struct literal 'P'

@@ -1,0 +1,1 @@
+src/tc_errors/c_keyword_fn_names_before_any_param.exl:3:4: error: function 'volatile' is a reserved C keyword

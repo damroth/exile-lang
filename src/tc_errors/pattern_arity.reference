@@ -1,0 +1,1 @@
+src/tc_errors/pattern_arity.exl:4:23: error: variant 'A' has 2 field(s), pattern binds 1

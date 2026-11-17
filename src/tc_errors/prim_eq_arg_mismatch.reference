@@ -1,0 +1,1 @@
+src/tc_errors/prim_eq_arg_mismatch.exl:6:9: error: '.eq' on i32 expects a i32 argument, got u8

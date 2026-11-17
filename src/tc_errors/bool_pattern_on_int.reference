@@ -1,0 +1,1 @@
+src/tc_errors/bool_pattern_on_int.exl:3:23: error: boolean pattern needs a bool scrutinee, got i32

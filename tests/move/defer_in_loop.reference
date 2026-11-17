@@ -1,0 +1,2 @@
+exit 1
+tests/move/defer_in_loop.exl:14:22: error: 'q' is consumed inside a loop body — the next iteration would re-consume the (already-moved) binding

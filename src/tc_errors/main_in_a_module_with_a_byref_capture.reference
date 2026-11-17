@@ -1,0 +1,1 @@
+src/tc_errors/main_in_a_module_with_a_byref_capture.exl:2:34: error: by-ref capture `&q`: name not in scope at lambda (captures must be fn params or type-annotated lets)

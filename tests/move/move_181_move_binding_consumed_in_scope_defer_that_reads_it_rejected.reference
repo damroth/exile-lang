@@ -1,0 +1,2 @@
+exit 1
+tests/move/move_181_move_binding_consumed_in_scope_defer_that_reads_it_rejected.exl:7:17: error: use of 'a' after it was consumed at tests/move/move_181_move_binding_consumed_in_scope_defer_that_reads_it_rejected.exl:8:18 (move-marked types are use-at-most-once — borrow with '&a' / take '*const Owner' or clone to keep the source live)

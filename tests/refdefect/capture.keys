@@ -1,0 +1,2 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+const_ptr_field_prints_address 4156c5b317fc1f5c46a9bae8065fea44 tests/refdefect/const_ptr_field_prints_address.exl

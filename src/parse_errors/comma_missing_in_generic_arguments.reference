@@ -1,0 +1,1 @@
+src/parse_errors/comma_missing_in_generic_arguments.exl:3:26: error: expected ',' or '>' in generic arguments, got identifier 'int'

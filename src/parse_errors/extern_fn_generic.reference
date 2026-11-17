@@ -1,0 +1,1 @@
+src/parse_errors/extern_fn_generic.exl:1:11: error: 'extern fn f' cannot have generic parameters — C signatures must be concrete

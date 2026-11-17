@@ -1,0 +1,1 @@
+src/parse_errors/bound_fn_sugar_no_arrow.exl:1:9: error: expected ',' or '|' in Fn-sugar bound, got '|>'

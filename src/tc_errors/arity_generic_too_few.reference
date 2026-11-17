@@ -1,0 +1,1 @@
+src/tc_errors/arity_generic_too_few.exl:4:4: error: type 'P' expects 2 generic argument(s), got 1

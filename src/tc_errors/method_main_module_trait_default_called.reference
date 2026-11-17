@@ -1,0 +1,1 @@
+src/tc_errors/method_main_module_trait_default_called.exl:3:45: error: no method 'main' on type 'a::S'

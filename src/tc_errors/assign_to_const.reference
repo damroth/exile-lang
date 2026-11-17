@@ -1,0 +1,1 @@
+src/tc_errors/assign_to_const.exl:3:5: error: cannot assign to 'K' — it's a `const` (compile-time constant)

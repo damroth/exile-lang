@@ -1,0 +1,1 @@
+src/parse_errors/empty_match.exl:2:15: error: 'match' must have at least one arm

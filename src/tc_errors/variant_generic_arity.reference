@@ -1,0 +1,1 @@
+src/tc_errors/variant_generic_arity.exl:4:34: error: variant 'Option::Some' takes 1 argument(s), got 2

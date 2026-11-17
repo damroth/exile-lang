@@ -1,0 +1,1 @@
+src/tc_errors/try_on_an_enum_of_a_module_named_result_m.exl:3:52: error: 'try' requires Option or Result, got Result_m::E

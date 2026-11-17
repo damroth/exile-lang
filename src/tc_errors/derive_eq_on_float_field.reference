@@ -1,0 +1,1 @@
+src/tc_errors/derive_eq_on_float_field.exl:5:8: error: method call '.eq()' requires a struct or enum value (or a pointer to one), got f64

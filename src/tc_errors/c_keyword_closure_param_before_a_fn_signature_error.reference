@@ -1,0 +1,1 @@
+src/tc_errors/c_keyword_closure_param_before_a_fn_signature_error.exl:2:32: error: parameter 'auto' is a reserved C keyword

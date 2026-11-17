@@ -1,0 +1,1 @@
+src/tc_errors/private_generic_static_method.exl:4:29: error: function 'B::hidden' is private to module 'B'

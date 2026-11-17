@@ -1,0 +1,1 @@
+src/tc_errors/lambda_in_an_uncalled_generic_fn_with_a_c_keyword_param.exl:2:30: error: parameter 'auto' is a reserved C keyword

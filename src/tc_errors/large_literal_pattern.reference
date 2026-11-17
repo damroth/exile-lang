@@ -1,0 +1,1 @@
+src/tc_errors/large_literal_pattern.exl:2:34: error: literal pattern 10000000000 does not fit the matched type i32

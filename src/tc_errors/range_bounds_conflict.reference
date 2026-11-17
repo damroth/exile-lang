@@ -1,0 +1,1 @@
+src/tc_errors/range_bounds_conflict.exl:4:19: error: type parameter 'T' inferred as both 'bool' and 'i32'

@@ -1,0 +1,1 @@
+src/tc_errors/let_literal_too_big.exl:2:9: error: literal 300 does not fit in u8

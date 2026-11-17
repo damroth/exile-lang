@@ -1,0 +1,1 @@
+src/tc_errors/main_view_in_a_module.exl:2:18: error: 'main' must be at top level, not inside a module

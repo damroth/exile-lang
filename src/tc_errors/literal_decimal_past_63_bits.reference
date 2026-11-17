@@ -1,0 +1,1 @@
+src/tc_errors/literal_decimal_past_63_bits.exl:2:21: error: integer literal '4611686018427387904' does not fit in a 63-bit OCaml int (max 4611686018427387903)

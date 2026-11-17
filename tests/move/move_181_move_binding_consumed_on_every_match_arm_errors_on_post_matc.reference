@@ -1,0 +1,2 @@
+exit 1
+tests/move/move_181_move_binding_consumed_on_every_match_arm_errors_on_post_matc.exl:9:18: error: use of 'a' after it was consumed at tests/move/move_181_move_binding_consumed_on_every_match_arm_errors_on_post_matc.exl:6:43 (move-marked types are use-at-most-once — borrow with '&a' / take '*const Owner' or clone to keep the source live)

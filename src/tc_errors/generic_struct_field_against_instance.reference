@@ -1,0 +1,1 @@
+src/tc_errors/generic_struct_field_against_instance.exl:3:21: error: field 'p' of struct 'W': expected (i32, bool), got (i32, i32)

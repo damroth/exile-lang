@@ -1,0 +1,1 @@
+src/tc_errors/alias_shadows_builtin_after_a_byref_capture.exl:3:26: error: by-ref capture `&q`: name not in scope at lambda (captures must be fn params or type-annotated lets)

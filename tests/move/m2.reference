@@ -1,0 +1,2 @@
+exit 1
+tests/move/m2.exl:12:14: error: use of 'root' after its payload was moved out at tests/move/m2.exl:8:11 — the children are gone, only releasing the storage is left: `free(alloc, root)`

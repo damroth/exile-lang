@@ -1,0 +1,1 @@
+src/parse_errors/comma_missing_in_fn_type_parameters.exl:2:8: error: expected ',' or '>'

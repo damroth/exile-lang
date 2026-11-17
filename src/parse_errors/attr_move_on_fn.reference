@@ -1,0 +1,1 @@
+src/parse_errors/attr_move_on_fn.exl:1:1: error: '@move' can only decorate struct decls

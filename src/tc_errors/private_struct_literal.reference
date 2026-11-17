@@ -1,0 +1,1 @@
+src/tc_errors/private_struct_literal.exl:3:21: error: struct 'm::P' is private to module 'm'

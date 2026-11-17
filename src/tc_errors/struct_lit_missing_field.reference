@@ -1,0 +1,1 @@
+src/tc_errors/struct_lit_missing_field.exl:3:13: error: struct literal 'P' missing field(s): y

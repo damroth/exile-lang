@@ -1,0 +1,1 @@
+src/tc_errors/print_pointer.exl:6:5: error: cannot print a pointer value (*i32); deref or print a field

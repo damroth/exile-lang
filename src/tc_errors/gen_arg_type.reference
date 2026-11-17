@@ -1,0 +1,1 @@
+src/tc_errors/gen_arg_type.exl:7:13: error: argument 2 of 'pair': expected i32, got bool

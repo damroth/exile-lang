@@ -1,0 +1,1 @@
+src/tc_errors/trait_bound_on_another_module_type_of_the_name.exl:7:44: error: type 'b::D' does not implement trait 'Get' (required by bound 'T: Get' on 'use_it')

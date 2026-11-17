@@ -1,0 +1,1 @@
+src/tc_errors/module_view_body_calls_private_method.exl:6:13: error: method 'neg' is private to 'm::P'

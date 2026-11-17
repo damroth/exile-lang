@@ -1,0 +1,1 @@
+src/tc_errors/mem_zero_non_pointer.exl:3:5: error: 'mem_zero' expects a pointer first argument, got i32

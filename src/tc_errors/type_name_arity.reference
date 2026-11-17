@@ -1,0 +1,1 @@
+src/tc_errors/type_name_arity.exl:1:21: error: type_name() takes exactly one argument, got 2

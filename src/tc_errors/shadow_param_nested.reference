@@ -1,0 +1,1 @@
+src/tc_errors/shadow_param_nested.exl:3:37: error: variable 's' shadows a parameter

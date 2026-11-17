@@ -1,0 +1,1 @@
+src/tc_errors/try_no_return_type.exl:3:13: error: 'try' is only allowed in fns that return Option or Result (this fn has no return type)

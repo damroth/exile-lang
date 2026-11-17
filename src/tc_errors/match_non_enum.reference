@@ -1,0 +1,1 @@
+src/tc_errors/match_non_enum.exl:6:13: error: 'match' requires an enum, integer, or bool value, got P

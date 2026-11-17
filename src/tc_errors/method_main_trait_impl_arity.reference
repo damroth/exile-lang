@@ -1,0 +1,1 @@
+src/tc_errors/method_main_trait_impl_arity.exl:4:19: error: method 'main' has 0 parameter(s) but trait 'T' declares 1

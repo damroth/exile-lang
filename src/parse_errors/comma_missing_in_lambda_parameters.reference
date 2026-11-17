@@ -1,0 +1,1 @@
+src/parse_errors/comma_missing_in_lambda_parameters.exl:2:29: error: expected ',' or '|'

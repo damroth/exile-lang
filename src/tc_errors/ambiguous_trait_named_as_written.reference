@@ -1,0 +1,1 @@
+src/tc_errors/ambiguous_trait_named_as_written.exl:6:1: error: ambiguous trait 'o::Tr' — multiple traits with that name; qualify the path

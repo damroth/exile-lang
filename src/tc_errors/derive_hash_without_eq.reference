@@ -1,0 +1,1 @@
+src/tc_errors/derive_hash_without_eq.exl:4:8: error: 'Hash' requires supertrait 'Eq', but 'P' does not implement it (add `impl Eq for P`)

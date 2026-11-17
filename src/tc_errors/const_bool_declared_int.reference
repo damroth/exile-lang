@@ -1,0 +1,1 @@
+src/tc_errors/const_bool_declared_int.exl:1:7: error: constant 'K' is bool but declared i32

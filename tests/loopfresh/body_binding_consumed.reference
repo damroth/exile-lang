@@ -1,0 +1,2 @@
+exit 1
+tests/loopfresh/body_binding_consumed.exl:20:22: error: 'v' is consumed inside a loop body — the next iteration would re-consume the (already-moved) binding

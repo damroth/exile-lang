@@ -1,0 +1,1 @@
+src/tc_errors/trait_impl_param_type_generic.exl:10:8: error: method 'take': parameter 'o' type does not match trait 'T' (expected i32, got bool)

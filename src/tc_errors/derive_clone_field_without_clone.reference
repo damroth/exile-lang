@@ -1,0 +1,1 @@
+src/tc_errors/derive_clone_field_without_clone.exl:6:8: error: no method 'clone' on type 'Plain'

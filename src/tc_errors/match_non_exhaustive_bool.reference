@@ -1,0 +1,1 @@
+src/tc_errors/match_non_exhaustive_bool.exl:3:13: error: non-exhaustive 'match' on bool: cover both 'true' and 'false' (or add a catch-all arm)

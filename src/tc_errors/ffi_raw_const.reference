@@ -1,0 +1,1 @@
+src/tc_errors/ffi_raw_const.exl:1:14: error: 'extern const LIMIT' must live inside a `mod raw { ... }` block (FFI hygiene rule); wrap with `mod raw { ... }` and call as `raw::LIMIT` or import via `use raw::*;`

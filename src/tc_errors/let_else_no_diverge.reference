@@ -1,0 +1,1 @@
+src/tc_errors/let_else_no_diverge.exl:6:5: error: let-else else-block must diverge (return / break / continue / never-returning fn)

@@ -1,0 +1,1 @@
+src/parse_errors/dup_param.exl:1:4: error: duplicate parameter 'x' in function 'f'

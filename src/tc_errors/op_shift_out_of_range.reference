@@ -1,0 +1,1 @@
+src/tc_errors/op_shift_out_of_range.exl:3:15: error: shift amount 99 is out of range for i32 (32 bits)

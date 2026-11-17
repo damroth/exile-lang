@@ -1,0 +1,1 @@
+src/tc_errors/call_void_as_method_value.exl:6:45: error: 'S::go' returns void, cannot use as a value

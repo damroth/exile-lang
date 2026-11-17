@@ -1,0 +1,1 @@
+src/parse_errors/attr_pub_before.exl:1:5: error: 'pub' has no meaning on '@' attributes

@@ -1,0 +1,1 @@
+src/tc_errors/trailing_expression_type.exl:2:17: error: trailing expression: expected i32, got bool

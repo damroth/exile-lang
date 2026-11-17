@@ -1,0 +1,1 @@
+src/tc_errors/try_on_a_nested_module_enum_named_option.exl:3:59: error: 'try' requires Option or Result, got m::k::Option_i32

@@ -1,0 +1,1 @@
+src/tc_errors/method_main_beside_an_error_in_main.exl:4:17: error: variable 'x' declared as i32 but initializer has type bool

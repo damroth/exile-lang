@@ -1,0 +1,1 @@
+src/tc_errors/null_needs_annotation.exl:5:9: error: cannot infer pointer type for 'null'; add a type annotation like 'let n: *T = null;'

@@ -1,0 +1,1 @@
+src/tc_errors/free_borrow.exl:3:5: error: 'free' expects an owned pointer `own *T`, got *i32 — a borrow cannot be freed (the owner releases it).  Owned pointers come from `new(alloc) T { ... }` or `Allocator.alloc`.

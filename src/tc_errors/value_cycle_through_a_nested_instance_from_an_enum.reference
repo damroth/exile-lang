@@ -1,0 +1,1 @@
+src/tc_errors/value_cycle_through_a_nested_instance_from_an_enum.exl:4:6: error: recursive value type 'B' (cycle: B -> W_ex_B -> G_ex_B -> B) — a field embeds the type by value, making it infinitely sized; break the cycle with a pointer (`*T`)

@@ -1,0 +1,1 @@
+src/tc_errors/prelude_impl_missing_method.exl:5:1: error: missing method 'next' required by trait 'Iterator'

@@ -1,0 +1,1 @@
+src/tc_errors/trait_impl_supertrait.exl:6:1: error: 'B' requires supertrait 'A', but 'P' does not implement it (add `impl A for P`)

@@ -1,0 +1,1 @@
+src/parse_errors/scope_trait_then_struct.exl:2:8: error: name 'Foo' already used in this scope

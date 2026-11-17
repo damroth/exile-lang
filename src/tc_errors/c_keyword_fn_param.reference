@@ -1,0 +1,1 @@
+src/tc_errors/c_keyword_fn_param.exl:2:4: error: parameter 'auto' is a reserved C keyword

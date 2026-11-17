@@ -1,0 +1,1 @@
+src/tc_errors/stmt_no_effect_for_body.exl:1:43: error: expression statement has no effect — its result is discarded; remove it, or bind it with `let _x = ...`

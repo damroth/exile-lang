@@ -1,0 +1,1 @@
+src/tc_errors/variant_struct_field_type.exl:5:24: error: field 'b' of 'E::S': expected bool, got i32

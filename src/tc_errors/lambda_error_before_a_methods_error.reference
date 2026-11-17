@@ -1,0 +1,1 @@
+src/tc_errors/lambda_error_before_a_methods_error.exl:4:39: error: operator '+' requires integer operands, got i32 and bool

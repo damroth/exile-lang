@@ -1,0 +1,1 @@
+src/tc_errors/array_literal_count.exl:2:23: error: array literal has 2 element(s) but type expects 3

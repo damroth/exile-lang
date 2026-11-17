@@ -1,0 +1,1 @@
+src/tc_errors/private_fn_before_argument_check.exl:3:21: error: function 'm::f' is private to module 'm'

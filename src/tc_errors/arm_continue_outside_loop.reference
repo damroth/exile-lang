@@ -1,0 +1,1 @@
+src/tc_errors/arm_continue_outside_loop.exl:6:24: error: 'continue' outside a loop

@@ -1,0 +1,1 @@
+src/tc_errors/c13_bare_lambda_to_bound.exl:13:13: error: type 'fn(i32) -> i32' does not implement trait 'Fn1' (required by bound 'F: Fn1' on 'apply2')

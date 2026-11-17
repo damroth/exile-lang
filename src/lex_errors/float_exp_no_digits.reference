@@ -1,0 +1,1 @@
+src/lex_errors/float_exp_no_digits.exl:2:13: error: float literal exponent has no digits

@@ -1,0 +1,1 @@
+src/tc_errors/type_application_argument_before_head.exl:3:17: error: unknown type 'Other'

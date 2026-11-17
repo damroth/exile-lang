@@ -1,0 +1,1 @@
+src/tc_errors/assign_into_immutable_array.exl:3:8: error: cannot assign into immutable 'arr' — declare it with `let mut`

@@ -1,0 +1,1 @@
+src/tc_errors/c_keyword_fn_param_before_a_field_type_error.exl:3:4: error: parameter 'auto' is a reserved C keyword

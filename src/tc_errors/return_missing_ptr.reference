@@ -1,0 +1,1 @@
+src/tc_errors/return_missing_ptr.exl:2:4: error: function 'f' declared with return type *const i32, but not every control-flow path ends in `return`

@@ -1,0 +1,1 @@
+src/parse_errors/trait_impl_method_main_pub.exl:4:23: error: 'pub' has no meaning on 'main'

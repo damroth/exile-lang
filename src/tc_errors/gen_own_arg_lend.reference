@@ -1,0 +1,1 @@
+src/tc_errors/gen_own_arg_lend.exl:11:6: error: argument 1 of 'Allocator::free': expected own *i32, got *i32

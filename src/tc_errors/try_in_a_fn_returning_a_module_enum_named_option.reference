@@ -1,0 +1,1 @@
+src/tc_errors/try_in_a_fn_returning_a_module_enum_named_option.exl:3:50: error: 'try' on Option_i32 value but enclosing fn returns m::Option_i32 — they must share the same Option/Result shape

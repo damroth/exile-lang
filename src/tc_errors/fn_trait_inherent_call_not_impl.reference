@@ -1,0 +1,1 @@
+src/tc_errors/fn_trait_inherent_call_not_impl.exl:17:13: error: unknown function 'f'

@@ -1,0 +1,1 @@
+src/tc_errors/c_keyword_let.exl:2:17: error: variable 'auto' is a reserved C keyword

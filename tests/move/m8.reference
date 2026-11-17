@@ -1,0 +1,2 @@
+exit 1
+tests/move/m8.exl:8:11: error: own payload 'v' stays alive in an arm that moves out its sibling — after the arm the matched value keeps only its shell, so 'v' would silently leak; free or move it in this arm too

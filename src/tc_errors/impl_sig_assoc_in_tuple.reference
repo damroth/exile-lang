@@ -1,0 +1,1 @@
+src/tc_errors/impl_sig_assoc_in_tuple.exl:6:1: error: unknown type 'Self::Val'

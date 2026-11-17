@@ -1,0 +1,1 @@
+src/tc_errors/bound_implicit_capture_decays.exl:14:13: error: type 'fn(i32) -> i32' does not implement trait 'Fn1' (required by bound 'F: Fn1' on 'run')

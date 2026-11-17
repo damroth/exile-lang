@@ -1,0 +1,1 @@
+src/parse_errors/impl_target_plain.exl:6:1: error: 'impl<T>' target must be 'Plain<T>' — the type arguments must match the declared parameters in order

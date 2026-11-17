@@ -1,0 +1,1 @@
+src/tc_errors/generic_struct_param_inferred_twice.exl:3:21: error: type parameter 'T' inferred as both 'i32' and 'bool'

@@ -1,0 +1,1 @@
+src/tc_errors/module_enum_named_like_prelude_bare_in_pattern.exl:5:15: error: unknown enum 'Vec' in pattern

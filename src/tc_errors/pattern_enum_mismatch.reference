@@ -1,0 +1,1 @@
+src/tc_errors/pattern_enum_mismatch.exl:5:23: error: pattern matches 'F' but the value has type 'E'

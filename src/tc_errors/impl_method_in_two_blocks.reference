@@ -1,0 +1,1 @@
+src/tc_errors/impl_method_in_two_blocks.exl:4:13: error: method 'a' on 'P' already defined in another 'impl' block

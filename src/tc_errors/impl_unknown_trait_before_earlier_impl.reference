@@ -1,0 +1,1 @@
+src/tc_errors/impl_unknown_trait_before_earlier_impl.exl:6:1: error: unknown trait 'Unknown'

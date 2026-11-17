@@ -1,0 +1,1 @@
+src/tc_errors/struct_literal_tparam_not_taken_from_fn.exl:6:13: error: could not infer type parameter 'T' from arguments (add a type annotation on the surrounding let / return)

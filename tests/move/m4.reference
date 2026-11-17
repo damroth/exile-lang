@@ -1,0 +1,2 @@
+exit 1
+tests/move/m4.exl:5:13: error: double free: 'v' was already consumed at tests/move/m4.exl:4:13

@@ -1,0 +1,1 @@
+src/parse_errors/enum_duplicate_variant.exl:2:10: error: duplicate variant 'A' in enum 'E'

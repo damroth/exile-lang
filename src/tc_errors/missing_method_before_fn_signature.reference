@@ -1,0 +1,1 @@
+src/tc_errors/missing_method_before_fn_signature.exl:4:1: error: missing method 'k' required by trait 'Tr'

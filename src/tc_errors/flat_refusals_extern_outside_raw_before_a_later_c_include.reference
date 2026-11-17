@@ -1,0 +1,1 @@
+src/tc_errors/flat_refusals_extern_outside_raw_before_a_later_c_include.exl:2:11: error: 'extern fn put' must live inside a `mod raw { ... }` block (FFI hygiene rule); wrap with `mod raw { ... }` and call as `raw::put` or import via `use raw::*;`

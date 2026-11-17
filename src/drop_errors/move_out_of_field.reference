@@ -1,0 +1,1 @@
+src/drop_errors/move_out_of_field.exl:11:14: error: cannot move own *i32 out of a field — the parent struct still owns (and will drop) this storage; move the whole struct, or borrow the field instead

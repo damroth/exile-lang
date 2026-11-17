@@ -1,0 +1,1 @@
+src/tc_errors/trait_impl_self_reported_at_the_block.exl:12:1: error: bare 'self' is only allowed as the receiver of an 'impl' method

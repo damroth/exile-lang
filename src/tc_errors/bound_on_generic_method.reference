@@ -1,0 +1,1 @@
+src/tc_errors/bound_on_generic_method.exl:18:14: error: type 'Fake' does not implement trait 'Fn1' (required by bound 'F: Fn1' on 'run')

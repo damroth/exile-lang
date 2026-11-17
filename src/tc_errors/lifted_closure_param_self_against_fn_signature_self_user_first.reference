@@ -1,0 +1,1 @@
+src/tc_errors/lifted_closure_param_self_against_fn_signature_self_user_first.exl:3:32: error: bare 'self' is only allowed as the receiver of an 'impl' method

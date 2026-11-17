@@ -1,0 +1,1 @@
+src/tc_errors/let_else_non_enum.exl:2:5: error: let-else scrutinee must be enum-typed, got i32

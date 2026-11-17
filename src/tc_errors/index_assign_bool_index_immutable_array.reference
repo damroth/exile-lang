@@ -1,0 +1,1 @@
+src/tc_errors/index_assign_bool_index_immutable_array.exl:5:8: error: array index must be an integer, got bool

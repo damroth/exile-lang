@@ -1,0 +1,1 @@
+src/tc_errors/let_negative_literal_unsigned.exl:2:9: error: negative literal -1 cannot fit in u8

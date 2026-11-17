@@ -1,0 +1,1 @@
+src/parse_errors/dup_field.exl:1:8: error: duplicate field 'a' in struct 'S'

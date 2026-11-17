@@ -1,0 +1,1 @@
+src/tc_errors/deref_assign_type.exl:4:5: error: deref assignment: expected i32, got bool

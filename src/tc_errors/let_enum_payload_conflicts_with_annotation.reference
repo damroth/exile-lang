@@ -1,0 +1,1 @@
+src/tc_errors/let_enum_payload_conflicts_with_annotation.exl:5:34: error: type parameter 'T' inferred as both 'i32' and 'bool'

@@ -1,0 +1,1 @@
+src/tc_errors/index_non_indexable.exl:3:14: error: indexing `[...]` requires an array or Slice, got i32

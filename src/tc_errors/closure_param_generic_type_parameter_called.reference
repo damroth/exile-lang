@@ -1,0 +1,1 @@
+src/tc_errors/closure_param_generic_type_parameter_called.exl:2:44: error: unknown type 'T'

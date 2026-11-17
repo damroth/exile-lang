@@ -1,0 +1,1 @@
+src/tc_errors/ffi_raw_type.exl:1:13: error: 'extern type Handle' must live inside a `mod raw { ... }` block (FFI hygiene rule); wrap with `mod raw { ... }` and call as `raw::Handle` or import via `use raw::*;`

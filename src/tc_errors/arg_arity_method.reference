@@ -1,0 +1,1 @@
+src/tc_errors/arg_arity_method.exl:5:45: error: method 'S::m' expects 1 argument(s), got 2

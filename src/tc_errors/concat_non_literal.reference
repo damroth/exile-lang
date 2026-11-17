@@ -1,0 +1,1 @@
+src/tc_errors/concat_non_literal.exl:4:13: error: '++' requires a compile-time string literal on both sides; got str on the left (for runtime concat use an Allocator method)

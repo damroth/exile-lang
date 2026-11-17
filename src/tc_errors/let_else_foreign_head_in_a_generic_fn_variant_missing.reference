@@ -1,0 +1,1 @@
+src/tc_errors/let_else_foreign_head_in_a_generic_fn_variant_missing.exl:3:36: error: variant 'A' not found in enum 'Option_i32'

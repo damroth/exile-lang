@@ -1,0 +1,1 @@
+src/parse_errors/comma_missing_in_extern_struct_fields.exl:2:36: error: expected ',' or '}'

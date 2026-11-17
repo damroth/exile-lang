@@ -1,0 +1,1 @@
+src/parse_errors/scope_dup_fn.exl:2:4: error: function 'foo' already defined

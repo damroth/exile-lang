@@ -1,0 +1,1 @@
+src/tc_errors/display_inherent_fmt_not_impl.exl:19:5: error: cannot print a struct value (Point); print individual fields, or mark the struct with `@debug`

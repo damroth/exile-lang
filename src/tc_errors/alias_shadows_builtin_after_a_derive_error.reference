@@ -1,0 +1,1 @@
+src/tc_errors/alias_shadows_builtin_after_a_derive_error.exl:2:22: error: cannot derive 'Nope' (supported: Eq, Hash, Clone, Debug)

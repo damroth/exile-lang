@@ -1,0 +1,1 @@
+src/lex_errors/unknown_escape_char.exl:2:13: error: unknown escape \q in char literal

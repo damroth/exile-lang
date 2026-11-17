@@ -1,0 +1,1 @@
+src/tc_errors/print_a_nested_struct_named_like_a_module_debug_generic.exl:3:41: error: cannot print a struct value (m::G_k::E); print individual fields, or mark the struct with `@debug`

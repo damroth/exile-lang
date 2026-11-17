@@ -1,0 +1,1 @@
+src/lex_errors/hex_no_digits.exl:2:13: error: hex literal '0x' has no digits

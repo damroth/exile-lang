@@ -1,0 +1,1 @@
+src/parse_errors/comma_missing_in_array_literal.exl:2:28: error: expected ',' or ']'

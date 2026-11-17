@@ -1,0 +1,1 @@
+src/tc_errors/print_an_instance_of_a_module_named_like_a_debug_generic.exl:5:51: error: cannot print a struct value (G_k::E_i32); print individual fields, or mark the struct with `@debug`

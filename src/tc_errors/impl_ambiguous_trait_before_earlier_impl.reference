@@ -1,0 +1,1 @@
+src/tc_errors/impl_ambiguous_trait_before_earlier_impl.exl:8:1: error: ambiguous trait 'Tr' — multiple traits with that name; qualify the path

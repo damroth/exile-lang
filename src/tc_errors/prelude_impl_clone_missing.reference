@@ -1,0 +1,1 @@
+src/tc_errors/prelude_impl_clone_missing.exl:5:1: error: missing method 'clone' required by trait 'Clone'

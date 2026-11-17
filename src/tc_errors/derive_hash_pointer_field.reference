@@ -1,0 +1,1 @@
+src/tc_errors/derive_hash_pointer_field.exl:4:8: error: `hash` is not built-in for *const i32 (pointer content hashing is not supported yet)

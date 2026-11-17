@@ -1,0 +1,1 @@
+src/tc_errors/prelude_impl_eq_sig.exl:5:8: error: method 'eq' return type does not match trait 'Eq'

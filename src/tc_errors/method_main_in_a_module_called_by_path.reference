@@ -1,0 +1,1 @@
+src/tc_errors/method_main_in_a_module_called_by_path.exl:3:13: error: unknown function 'a::S::main'

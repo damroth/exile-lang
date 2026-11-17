@@ -1,0 +1,2 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+arm_tail_if 6f34ebab8266379a5668cf0cd48022d6 tests/armtail/arm_tail_if.exl

@@ -1,0 +1,1 @@
+src/tc_errors/enum_no_variant_tuple.exl:3:13: error: enum 'E' has no variant 'C'

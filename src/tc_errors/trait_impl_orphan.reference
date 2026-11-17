@@ -1,0 +1,1 @@
+src/tc_errors/trait_impl_orphan.exl:8:5: error: orphan 'impl tr::Sh for ty::P': a trait impl must live in the trait's module or the target type's module

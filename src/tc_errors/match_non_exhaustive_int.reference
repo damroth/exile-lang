@@ -1,0 +1,1 @@
+src/tc_errors/match_non_exhaustive_int.exl:3:13: error: non-exhaustive 'match' on an integer: add a final catch-all arm ('_' or a binding) — the integer domain cannot be enumerated

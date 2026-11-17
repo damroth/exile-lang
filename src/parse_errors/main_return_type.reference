@@ -1,0 +1,1 @@
+src/parse_errors/main_return_type.exl:1:4: error: 'main' must not declare a return type

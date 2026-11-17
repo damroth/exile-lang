@@ -1,0 +1,1 @@
+src/tc_errors/c_keyword_view_name.exl:2:6: error: function 'auto' is a reserved C keyword

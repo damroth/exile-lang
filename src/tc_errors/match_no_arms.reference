@@ -1,0 +1,1 @@
+src/tc_errors/match_no_arms.exl:4:23: error: 'match' must have at least one arm

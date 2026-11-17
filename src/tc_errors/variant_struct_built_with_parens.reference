@@ -1,0 +1,1 @@
+src/tc_errors/variant_struct_built_with_parens.exl:5:24: error: variant 'E::S' is a struct variant; construct it with '{ field: ... }', not with '(...)'

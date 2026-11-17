@@ -1,0 +1,1 @@
+src/parse_errors/attr_unknown.exl:1:1: error: unknown attribute '@frobnicate' (only '@c_include', '@tier', '@must_use', '@escapes', '@move', '@debug', '@doc', '@derive' and '@amiga_lib' are supported)

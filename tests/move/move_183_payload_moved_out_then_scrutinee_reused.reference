@@ -1,0 +1,2 @@
+exit 1
+tests/move/move_183_payload_moved_out_then_scrutinee_reused.exl:8:14: error: use of 'h' after it was consumed at tests/move/move_183_payload_moved_out_then_scrutinee_reused.exl:4:11 (move-marked types are use-at-most-once — borrow with '&h' / take '*const H' or clone to keep the source live)

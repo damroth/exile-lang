@@ -1,0 +1,1 @@
+src/tc_errors/stmt_no_effect_call_in_binop.exl:2:30: error: expression statement has no effect — its result is discarded; remove it, or bind it with `let _x = ...`

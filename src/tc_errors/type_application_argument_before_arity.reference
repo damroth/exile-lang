@@ -1,0 +1,1 @@
+src/tc_errors/type_application_argument_before_arity.exl:2:17: error: unknown type 'Other'

@@ -1,0 +1,1 @@
+src/tc_errors/gen_method_arg_type.exl:9:6: error: argument 2 of 'Box::set': expected i32, got bool

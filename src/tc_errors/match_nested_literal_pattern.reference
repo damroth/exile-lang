@@ -1,0 +1,1 @@
+src/tc_errors/match_nested_literal_pattern.exl:8:79: error: literal patterns are only supported at the top level of a match arm (v1) — bind the payload and compare in a guard

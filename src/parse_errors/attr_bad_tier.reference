@@ -1,0 +1,1 @@
+src/parse_errors/attr_bad_tier.exl:1:7: error: unknown tier 'turbo' (expected: core, standard, full)

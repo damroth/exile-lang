@@ -1,0 +1,1 @@
+src/tc_errors/mem_zero_arity.exl:2:5: error: mem_zero() takes exactly 2 arguments, got 1

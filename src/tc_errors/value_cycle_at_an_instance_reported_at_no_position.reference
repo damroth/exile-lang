@@ -1,0 +1,1 @@
+<unknown>:1:1: error: recursive value type 'G_ex_B' (cycle: G_ex_B -> B -> W_i32 -> G_ex_B) — a field embeds the type by value, making it infinitely sized; break the cycle with a pointer (`*T`)

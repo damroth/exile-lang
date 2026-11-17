@@ -1,0 +1,1 @@
+src/tc_errors/extern_struct_no_field.exl:4:39: error: extern struct 'Point' has no field 'y'

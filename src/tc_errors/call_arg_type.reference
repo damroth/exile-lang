@@ -1,0 +1,1 @@
+src/tc_errors/call_arg_type.exl:3:13: error: argument 1 of 'f': expected i32, got bool

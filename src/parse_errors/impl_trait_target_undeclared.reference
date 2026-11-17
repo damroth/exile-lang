@@ -1,0 +1,1 @@
+src/parse_errors/impl_trait_target_undeclared.exl:6:1: error: generic 'impl' needs its parameters declared after 'impl', e.g. 'impl<T> Cell<T>'

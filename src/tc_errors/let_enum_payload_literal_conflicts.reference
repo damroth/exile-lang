@@ -1,0 +1,1 @@
+src/tc_errors/let_enum_payload_literal_conflicts.exl:5:34: error: type parameter 'T' inferred as both 'u16' and 'i32'

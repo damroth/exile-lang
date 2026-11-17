@@ -1,0 +1,1 @@
+src/tc_errors/op_eq_without_eq_impl.exl:7:15: error: type 'P' does not implement Eq, so `==` cannot compare two values of it (add `@derive(Eq)` to the decl or write `impl Eq for P` to define content equality)

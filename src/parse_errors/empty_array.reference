@@ -1,0 +1,1 @@
+src/parse_errors/empty_array.exl:2:13: error: empty array literal `[]` is not allowed

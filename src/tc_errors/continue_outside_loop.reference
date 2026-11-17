@@ -1,0 +1,1 @@
+src/tc_errors/continue_outside_loop.exl:1:13: error: 'continue' outside a loop

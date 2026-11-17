@@ -1,0 +1,1 @@
+src/tc_errors/c_keyword_let_after_its_own_type_error.exl:2:17: error: variable 'auto' declared as i32 but initializer has type bool

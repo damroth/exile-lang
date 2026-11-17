@@ -1,0 +1,1 @@
+src/drop_errors/own_assign_leak.exl:3:46: error: assigning to 'p' would silently leak its current value (allocator provenance unknown) — free it or move it first

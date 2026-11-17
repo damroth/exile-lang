@@ -1,0 +1,1 @@
+src/tc_errors/no_such_method.exl:6:14: error: no method 'nie_ma' on type 'P'

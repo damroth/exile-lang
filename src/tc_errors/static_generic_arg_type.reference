@@ -1,0 +1,1 @@
+src/tc_errors/static_generic_arg_type.exl:5:21: error: argument 2 of 'P::of': expected i32, got str

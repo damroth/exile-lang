@@ -1,0 +1,1 @@
+src/drop_errors/own_array_no_allocator.exl:3:17: error: an array of bare `own *T` cannot be auto-dropped (no allocator at hand for the elements) — wrap the pointers in an allocator-carrying struct, or use a Vec

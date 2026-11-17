@@ -1,0 +1,1 @@
+src/tc_errors/field_clash_before_later_conformance.exl:5:13: error: method name 'x' clashes with a field on 'P'

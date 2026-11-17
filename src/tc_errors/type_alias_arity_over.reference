@@ -1,0 +1,1 @@
+src/tc_errors/type_alias_arity_over.exl:3:4: error: type alias 'Id' expects 1 generic argument(s), got 2

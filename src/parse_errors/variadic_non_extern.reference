@@ -1,0 +1,1 @@
+src/parse_errors/variadic_non_extern.exl:1:16: error: expected parameter name, got '...'

@@ -1,0 +1,1 @@
+src/tc_errors/pattern_duplicate_bind.exl:4:23: error: duplicate bind name 'v' in pattern

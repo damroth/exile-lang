@@ -1,0 +1,1 @@
+src/tc_errors/variant_counts_when_it_can_infer.exl:11:21: error: variant 'E::P' takes 1 argument(s), got 2

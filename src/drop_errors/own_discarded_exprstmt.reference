@@ -1,0 +1,1 @@
+src/drop_errors/own_discarded_exprstmt.exl:4:13: error: this call returns an owned pointer that is silently discarded (and leaked) — bind it with `let`, then free, move, or return it

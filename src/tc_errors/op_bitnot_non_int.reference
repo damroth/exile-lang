@@ -1,0 +1,1 @@
+src/tc_errors/op_bitnot_non_int.exl:2:13: error: bitwise complement '~' requires an integer, got bool

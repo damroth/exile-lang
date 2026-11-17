@@ -1,0 +1,1 @@
+src/tc_errors/cycle_through_a_generic_named_first_by_a_signature.exl:4:8: error: recursive value type 'A' (cycle: A -> G_ex_A -> A) — a field embeds the type by value, making it infinitely sized; break the cycle with a pointer (`*T`)

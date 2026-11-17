@@ -1,0 +1,1 @@
+src/tc_errors/let_constptr_to_ptr.exl:6:9: error: variable 'q' declared as *i32 but initializer has type *const i32

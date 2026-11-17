@@ -1,0 +1,1 @@
+src/tc_errors/bound_inherent_call_not_impl.exl:19:13: error: type 'Fake' does not implement trait 'Fn1' (required by bound 'F: Fn1' on 'run')

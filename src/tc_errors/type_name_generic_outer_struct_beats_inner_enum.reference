@@ -1,0 +1,1 @@
+src/tc_errors/type_name_generic_outer_struct_beats_inner_enum.exl:9:13: error: variable 'g' declared as Holder_i32 but initializer has type m::Holder_i32

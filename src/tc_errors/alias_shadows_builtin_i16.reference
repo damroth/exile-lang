@@ -1,0 +1,1 @@
+src/tc_errors/alias_shadows_builtin_i16.exl:2:6: error: 'type i16' shadows a built-in type — pick a different alias name

@@ -1,0 +1,1 @@
+src/tc_errors/debug_enum_marked_at_top_module_printed.exl:10:5: error: cannot print an enum value (m::E); match on it and print per variant, or mark the enum with `@debug`

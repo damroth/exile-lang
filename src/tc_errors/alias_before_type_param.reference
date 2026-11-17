@@ -1,0 +1,1 @@
+src/tc_errors/alias_before_type_param.exl:5:21: error: could not infer type parameter 'Al' from arguments (add a type annotation on the surrounding let / return)

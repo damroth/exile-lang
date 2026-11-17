@@ -1,0 +1,1 @@
+src/tc_errors/print_enum.exl:4:5: error: cannot print an enum value (E); match on it and print per variant, or mark the enum with `@debug`

@@ -1,0 +1,1 @@
+src/parse_errors/reg_on_regular_fn.exl:1:4: error: '@reg(...)' on parameter 'x' is only allowed on `extern fn`

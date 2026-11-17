@@ -1,0 +1,1 @@
+src/tc_errors/conformance_before_fn_signature.exl:7:20: error: method 'k': parameter 'v' type does not match trait 'Tr' (expected i32, got bool)

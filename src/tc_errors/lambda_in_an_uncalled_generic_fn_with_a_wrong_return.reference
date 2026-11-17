@@ -1,0 +1,1 @@
+src/tc_errors/lambda_in_an_uncalled_generic_fn_with_a_wrong_return.exl:2:47: error: trailing expression: expected bool, got i32

@@ -1,0 +1,1 @@
+src/tc_errors/literal_hex_past_63_bits.exl:2:21: error: integer literal '0x8000000000000000' does not fit in a 63-bit OCaml int (max 4611686018427387903)

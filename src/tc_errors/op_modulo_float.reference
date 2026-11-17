@@ -1,0 +1,1 @@
+src/tc_errors/op_modulo_float.exl:2:17: error: operator '%' is not built-in for float (use the libm `fmod`/`fmodf` extern fn when binding it lands)

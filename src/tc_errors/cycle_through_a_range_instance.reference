@@ -1,0 +1,1 @@
+src/tc_errors/cycle_through_a_range_instance.exl:2:8: error: recursive value type 'A' (cycle: A -> Range_ex_A -> A) — a field embeds the type by value, making it infinitely sized; break the cycle with a pointer (`*T`)

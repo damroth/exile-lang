@@ -1,0 +1,1 @@
+src/tc_errors/binop_operand_order.exl:8:30: error: undefined variable 'nope_b'

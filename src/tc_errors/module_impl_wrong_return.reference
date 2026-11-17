@@ -1,0 +1,1 @@
+src/tc_errors/module_impl_wrong_return.exl:7:24: error: method 'one' return type does not match trait 'm::Sh'

@@ -1,0 +1,1 @@
+src/tc_errors/prelude_range_applied_arity.exl:5:4: error: type 'Range' expects 1 generic argument(s), got 2

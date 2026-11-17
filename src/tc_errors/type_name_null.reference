@@ -1,0 +1,1 @@
+src/tc_errors/type_name_null.exl:1:21: error: type_name() needs a typed expression — 'null' has no statically-known target type

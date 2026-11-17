@@ -1,0 +1,1 @@
+src/tc_errors/let_else_head_with_two_variants_on_a_one_variant_value.exl:4:21: error: let-else else-branch is unreachable: enum 'K' has only one variant — use a plain `let` instead

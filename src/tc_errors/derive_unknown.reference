@@ -1,0 +1,1 @@
+src/tc_errors/derive_unknown.exl:2:8: error: cannot derive 'Nieznany' (supported: Eq, Hash, Clone, Debug)

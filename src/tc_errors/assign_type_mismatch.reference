@@ -1,0 +1,1 @@
+src/tc_errors/assign_type_mismatch.exl:4:33: error: cannot assign bool to 'x' (declared as i32)

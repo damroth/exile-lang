@@ -1,0 +1,1 @@
+src/tc_errors/shadow_defer_body.exl:3:36: error: variable 's' shadows a binding that is still visible here — two DISJOINT blocks may reuse a name, but this one is nested inside the binding it would hide

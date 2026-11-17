@@ -1,0 +1,1 @@
+src/tc_errors/assign_deref_non_pointer.exl:3:5: error: assignment through '*' requires a pointer, got i32

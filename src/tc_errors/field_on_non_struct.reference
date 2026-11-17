@@ -1,0 +1,1 @@
+src/tc_errors/field_on_non_struct.exl:8:14: error: field access '.foo' requires a struct value or pointer to struct, got i32

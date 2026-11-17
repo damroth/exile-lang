@@ -1,0 +1,1 @@
+src/tc_errors/match_non_exhaustive_guard.exl:5:13: error: non-exhaustive 'match': pattern 'B' is not covered (add an arm or '_')

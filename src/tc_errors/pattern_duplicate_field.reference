@@ -1,0 +1,1 @@
+src/tc_errors/pattern_duplicate_field.exl:4:23: error: duplicate field 'x' in pattern

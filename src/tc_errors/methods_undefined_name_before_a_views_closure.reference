@@ -1,0 +1,1 @@
+src/tc_errors/methods_undefined_name_before_a_views_closure.exl:3:52: error: undefined variable 'undefined_a'

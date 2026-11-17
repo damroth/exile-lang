@@ -1,0 +1,1 @@
+src/tc_errors/bound_ptr_does_not_satisfy.exl:22:13: error: type '*Fake' does not implement trait 'Fn1' (required by bound 'F: Fn1' on 'run')

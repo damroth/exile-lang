@@ -1,0 +1,1 @@
+src/tc_errors/prelude_impl_extra_method.exl:9:8: error: method 'helper' is not a member of trait 'Iterator'

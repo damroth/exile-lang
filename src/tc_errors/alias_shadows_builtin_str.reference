@@ -1,0 +1,1 @@
+src/tc_errors/alias_shadows_builtin_str.exl:2:6: error: 'type str' shadows a built-in type — pick a different alias name

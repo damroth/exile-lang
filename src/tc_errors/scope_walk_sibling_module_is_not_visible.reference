@@ -1,0 +1,1 @@
+src/tc_errors/scope_walk_sibling_module_is_not_visible.exl:8:17: error: unknown struct 'P'

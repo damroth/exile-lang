@@ -6,6 +6,10 @@ SHELL   := /bin/bash
 EXILE   := dune exec --no-print-directory exilc --
 # The reference's answers, captured beside each fixture (tools/capture/capture.py).
 CAPTURE := python3 tools/capture/capture.py
+# A gate that read the status and stderr of the reference's `--target c` reads
+# them off the capture: its second line where stderr went, its status (`exit N`)
+# the subshell's.
+captured_run = ( sed -n 2p $(1) > $(2); exit `sed -n '1s/^exit //p' $(1)` )
 CC      := cc
 CFLAGS  := -ansi -pedantic -Wall
 
@@ -767,10 +771,11 @@ selfhost-no-fabrication: $(SEEDC_EXILC)
 .PHONY: selfhost-port-tc-errors
 
 selfhost-port-tc-errors: host-selfhost-tc $(EXILC_BIN)
-	@fail=0; n=0; emit=0; \
+	@$(CAPTURE) check port-tc-errors || exit 1; \
+	fail=0; n=0; emit=0; \
 	for f in src/tc_errors/*.exl; do \
 	  n=$$((n+1)); \
-	  oc=$$($(EXILE) --target c $$f 2>&1 >/dev/null | head -1); \
+	  oc=$$(cat $${f%.exl}.reference); \
 	  pt=$$(echo $$f | $(HOST_OUT)/selfhost_tc 2>&1 >/dev/null | head -1); \
 	  if [ "$$oc" = "$$pt" ] && [ -n "$$pt" ]; then \
 	    : ; \
@@ -995,14 +1000,15 @@ selfhost-refemit: $(EXILC_BIN)
 	else exit 1; fi
 
 selfhost-refdefect: $(EXILC_BIN)
-	@fail=0; n=0; \
+	@$(CAPTURE) check refdefect || exit 1; \
+	fail=0; n=0; \
 	for f in tests/refdefect/*.exl; do \
 	  n=$$((n+1)); b=`basename $$f .exl`; exp=tests/refdefect/$$b.expected; \
 	  if [ ! -f $$exp ]; then echo "selfhost-refdefect: MISSING $$exp"; fail=1; continue; fi; \
 	  if [ ! -s $$exp ]; then echo "selfhost-refdefect: $$exp is empty - a gate comparing against nothing reads as clean"; fail=1; continue; fi; \
 	  rm -f $(C_OUT)/rd.c $(HOST_OUT)/rd $(C_OUT)/rd.run; \
 	  rm -f $(C_OUT)/rd.err; \
-	  $(EXILE) --target c --c-out $(C_OUT)/rd.c $$f >/dev/null 2>$(C_OUT)/rd.err; oe=$$?; \
+	  $(call captured_run,$${f%.exl}.reference,$(C_OUT)/rd.err); oe=$$?; \
 	  if [ $$oe -eq 0 ]; then \
 	    echo "selfhost-refdefect: the REFERENCE now compiles $$b"; \
 	    echo "  this directory is only for defects the reference HAS - re-measure its register entry"; \
@@ -1214,7 +1220,7 @@ selfhost-exilc-driver: $(EXILC_BIN)
 # Lint warnings the port does not have yet (Lint is the last unported pass), so
 # its first stderr line is not always the error.
 selfhost-port-move: $(EXILC_BIN)
-	@fail=0; n=0; 	rm -f $(C_OUT)/mv_o.c $(C_OUT)/mv_p.c $(C_OUT)/mv_o.err $(C_OUT)/mv_p.err; 	ls tests/move/*.exl >/dev/null 2>&1 || { echo "selfhost-port-move: MISSING tests/move fixtures"; exit 1; }; 	for f in tests/move/*.exl; do 	  n=$$((n+1)); 	  rm -f $(C_OUT)/mv_o.c $(C_OUT)/mv_p.c $(C_OUT)/mv_o.err $(C_OUT)/mv_p.err; 	  $(EXILE) --target c --c-out $(C_OUT)/mv_o.c $$f >/dev/null 2>$(C_OUT)/mv_o.err; ro=$$?; 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/mv_p.c $$f >/dev/null 2>$(C_OUT)/mv_p.err; rp=$$?; 	  if [ $$ro -eq 0 ]; then 	    echo "selfhost-port-move: reference ACCEPTED $$f — a move fixture must be rejected"; fail=1; 	  elif [ ! -s $(C_OUT)/mv_o.err ]; then 	    echo "selfhost-port-move: EMPTY reference diagnostic for $$f (mutual-failure floor)"; fail=1; 	  elif [ $$ro -ne $$rp ]; then 	    echo "selfhost-port-move: STATUS $$f (oracle=$$ro exilc=$$rp)"; fail=1; 	  elif ! diff -q <(head -1 $(C_OUT)/mv_o.err) <(head -1 $(C_OUT)/mv_p.err) >/dev/null; then 	    echo "selfhost-port-move: TEXT $$f"; 	    echo "  oracle: `head -1 $(C_OUT)/mv_o.err`"; 	    echo "  port:   `head -1 $(C_OUT)/mv_p.err`"; fail=1; 	  fi; 	done; 	for f in $(patsubst %,examples/%.exl,$(EXAMPLE_NAMES)); do 	  [ -f $$f ] || { echo "selfhost-port-move: MISSING sample $$f"; fail=1; continue; }; 	  n=$$((n+1)); 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/mv_p.c $$f >/dev/null 2>&1 	    || { echo "selfhost-port-move: FALSE POSITIVE — exilc rejects valid $$f"; fail=1; }; 	done; 	if [ $$fail -eq 0 ]; then echo "selfhost-port-move: clean ($$n checked; move fixtures text+status, examples status-only)"; 	else exit 1; fi
+	@$(CAPTURE) check port-move || exit 1; fail=0; n=0; 	rm -f $(C_OUT)/mv_p.c $(C_OUT)/mv_o.err $(C_OUT)/mv_p.err; 	ls tests/move/*.exl >/dev/null 2>&1 || { echo "selfhost-port-move: MISSING tests/move fixtures"; exit 1; }; 	for f in tests/move/*.exl; do 	  n=$$((n+1)); 	  rm -f $(C_OUT)/mv_p.c $(C_OUT)/mv_o.err $(C_OUT)/mv_p.err; 	  $(call captured_run,$${f%.exl}.reference,$(C_OUT)/mv_o.err); ro=$$?; 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/mv_p.c $$f >/dev/null 2>$(C_OUT)/mv_p.err; rp=$$?; 	  if [ $$ro -eq 0 ]; then 	    echo "selfhost-port-move: reference ACCEPTED $$f — a move fixture must be rejected"; fail=1; 	  elif [ ! -s $(C_OUT)/mv_o.err ]; then 	    echo "selfhost-port-move: EMPTY reference diagnostic for $$f (mutual-failure floor)"; fail=1; 	  elif [ $$ro -ne $$rp ]; then 	    echo "selfhost-port-move: STATUS $$f (oracle=$$ro exilc=$$rp)"; fail=1; 	  elif ! diff -q <(head -1 $(C_OUT)/mv_o.err) <(head -1 $(C_OUT)/mv_p.err) >/dev/null; then 	    echo "selfhost-port-move: TEXT $$f"; 	    echo "  oracle: `head -1 $(C_OUT)/mv_o.err`"; 	    echo "  port:   `head -1 $(C_OUT)/mv_p.err`"; fail=1; 	  fi; 	done; 	for f in $(patsubst %,examples/%.exl,$(EXAMPLE_NAMES)); do 	  [ -f $$f ] || { echo "selfhost-port-move: MISSING sample $$f"; fail=1; continue; }; 	  n=$$((n+1)); 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/mv_p.c $$f >/dev/null 2>&1 	    || { echo "selfhost-port-move: FALSE POSITIVE — exilc rejects valid $$f"; fail=1; }; 	done; 	if [ $$fail -eq 0 ]; then echo "selfhost-port-move: clean ($$n checked; move fixtures text+status, examples status-only)"; 	else exit 1; fi
 
 # ===== Standalone module roots =====
 #
@@ -1996,11 +2002,11 @@ fuzz-witness: $(EXILC_BIN)
 # jumps the same way, and names one width: a statement after the jump is accepted
 # without a diagnostic.
 selfhost-armreturn: $(EXILC_BIN)
-	@test -f tests/armreturn/arm_returns.exl || { echo "selfhost-armreturn: MISSING tests/armreturn/arm_returns.exl"; exit 1; }; \
+	@$(CAPTURE) check armreturn || exit 1; \
+	test -f tests/armreturn/arm_returns.exl || { echo "selfhost-armreturn: MISSING tests/armreturn/arm_returns.exl"; exit 1; }; \
 	test -s tests/armreturn/arm_returns.expected || { echo "selfhost-armreturn: MISSING/EMPTY expected"; exit 1; }; \
-	if $(EXILE) --target c --c-out $(C_OUT)/armret_oracle.c tests/armreturn/arm_returns.exl >/dev/null 2>&1; then \
+	if $(call captured_run,tests/armreturn/arm_returns.reference,/dev/null); then \
 	  echo "selfhost-armreturn: the FROZEN reference now ACCEPTS this - register #12 is stale, re-measure it"; exit 1; fi; \
-	rm -f $(C_OUT)/armret_oracle.c; \
 	rm -f $(C_OUT)/armret.c $(HOST_OUT)/armret $(C_OUT)/armret.out; \
 	$(EXILC_BIN) --target c --c-out $(C_OUT)/armret.c tests/armreturn/arm_returns.exl >/dev/null 2>&1 \
 	  || { echo "selfhost-armreturn: the port REJECTED \`return\` in a match arm - the seal era rests on this shape"; exit 1; }; \
@@ -2016,9 +2022,9 @@ selfhost-armreturn: $(EXILC_BIN)
 	  diff tests/armreturn/arm_returns.expected $(C_OUT)/armret.out | head -6; exit 1; fi; \
 	test -f tests/armreturn/arm_jumps.exl || { echo "selfhost-armreturn: MISSING tests/armreturn/arm_jumps.exl"; exit 1; }; \
 	test -s tests/armreturn/arm_jumps.expected || { echo "selfhost-armreturn: MISSING/EMPTY arm_jumps.expected"; exit 1; }; \
-	if $(EXILE) --target c --c-out $(C_OUT)/armjmp_oracle.c tests/armreturn/arm_jumps.exl >/dev/null 2>&1; then \
+	if $(call captured_run,tests/armreturn/arm_jumps.reference,/dev/null); then \
 	  echo "selfhost-armreturn: the FROZEN reference now ACCEPTS a jump out of a value arm - register #12 is stale, re-measure it"; exit 1; fi; \
-	rm -f $(C_OUT)/armjmp_oracle.c $(C_OUT)/armjmp.c $(HOST_OUT)/armjmp $(C_OUT)/armjmp.out; \
+	rm -f $(C_OUT)/armjmp.c $(HOST_OUT)/armjmp $(C_OUT)/armjmp.out; \
 	$(EXILC_BIN) --target c --c-out $(C_OUT)/armjmp.c tests/armreturn/arm_jumps.exl >/dev/null 2>&1 \
 	  || { echo "selfhost-armreturn: the port REJECTED a jump out of a value arm - \`break\`, \`continue\` and \`return\` leave it"; exit 1; }; \
 	if [ ! -s $(C_OUT)/armjmp.c ]; then echo "selfhost-armreturn: EMPTY emitted C for arm_jumps (floor)"; exit 1; fi; \
@@ -4674,10 +4680,11 @@ selfhost-runepub: $(EXILC_BIN)
 # with THIS check's words (a refusal for some other reason would leave the gate
 # measuring nothing), and the port compiles, survives -Werror and RUNS the trace.
 selfhost-armtail: $(EXILC_BIN)
-	@test -f tests/armtail/arm_tail_if.exl || { echo "selfhost-armtail: MISSING tests/armtail/arm_tail_if.exl"; exit 1; }; \
+	@$(CAPTURE) check armtail || exit 1; \
+	test -f tests/armtail/arm_tail_if.exl || { echo "selfhost-armtail: MISSING tests/armtail/arm_tail_if.exl"; exit 1; }; \
 	test -s tests/armtail/arm_tail_if.expected || { echo "selfhost-armtail: MISSING/EMPTY arm_tail_if.expected"; exit 1; }; \
-	rm -f $(C_OUT)/armtail_oracle.c $(C_OUT)/armtail_oracle.err $(C_OUT)/armtail.c $(HOST_OUT)/armtail $(C_OUT)/armtail.out; \
-	if $(EXILE) --target c --c-out $(C_OUT)/armtail_oracle.c tests/armtail/arm_tail_if.exl >/dev/null 2>$(C_OUT)/armtail_oracle.err; then \
+	rm -f $(C_OUT)/armtail_oracle.err $(C_OUT)/armtail.c $(HOST_OUT)/armtail $(C_OUT)/armtail.out; \
+	if $(call captured_run,tests/armtail/arm_tail_if.reference,$(C_OUT)/armtail_oracle.err); then \
 	  echo "selfhost-armtail: the FROZEN reference now ACCEPTS a bare \`if\` ending a statement arm - register #75 is stale"; exit 1; fi; \
 	grep -q "used as a value needs an \`else\` branch" $(C_OUT)/armtail_oracle.err \
 	  || { echo "selfhost-armtail: the reference refuses for another reason: `grep -m1 error: $(C_OUT)/armtail_oracle.err`"; exit 1; }; \
@@ -4704,10 +4711,11 @@ selfhost-armtail: $(EXILC_BIN)
 # consumed value was made in its own iteration and freed exactly once. The
 # refusal the rule exists for stays pinned as a mutual one in `tests/move`.
 selfhost-loopfresh: $(EXILC_BIN)
-	@test -f tests/loopfresh/body_binding_consumed.exl || { echo "selfhost-loopfresh: MISSING tests/loopfresh/body_binding_consumed.exl"; exit 1; }; \
+	@$(CAPTURE) check loopfresh || exit 1; \
+	test -f tests/loopfresh/body_binding_consumed.exl || { echo "selfhost-loopfresh: MISSING tests/loopfresh/body_binding_consumed.exl"; exit 1; }; \
 	test -s tests/loopfresh/body_binding_consumed.expected || { echo "selfhost-loopfresh: MISSING/EMPTY body_binding_consumed.expected"; exit 1; }; \
-	rm -f $(C_OUT)/loopfresh_oracle.c $(C_OUT)/loopfresh_oracle.err $(C_OUT)/loopfresh.c $(HOST_OUT)/loopfresh $(C_OUT)/loopfresh.out; \
-	if $(EXILE) --target c --c-out $(C_OUT)/loopfresh_oracle.c tests/loopfresh/body_binding_consumed.exl >/dev/null 2>$(C_OUT)/loopfresh_oracle.err; then \
+	rm -f $(C_OUT)/loopfresh_oracle.err $(C_OUT)/loopfresh.c $(HOST_OUT)/loopfresh $(C_OUT)/loopfresh.out; \
+	if $(call captured_run,tests/loopfresh/body_binding_consumed.reference,$(C_OUT)/loopfresh_oracle.err); then \
 	  echo "selfhost-loopfresh: the FROZEN reference now ACCEPTS a body-declared binding consumed in its loop - re-measure"; exit 1; fi; \
 	grep -q "is consumed inside a loop body" $(C_OUT)/loopfresh_oracle.err \
 	  || { echo "selfhost-loopfresh: the reference refuses for another reason: `grep -m1 error: $(C_OUT)/loopfresh_oracle.err`"; exit 1; }; \
@@ -7178,10 +7186,11 @@ selfhost-port-lint: $(EXILC_BIN)
 	[ $$fail -eq 0 ]
 
 selfhost-port-errors: host-selfhost-lexer $(EXILC_BIN)
-	@fail=0; n=0; \
+	@$(CAPTURE) check port-errors || exit 1; \
+	fail=0; n=0; \
 	for f in src/lex_errors/*.exl; do \
 		n=$$((n+1)); \
-		oc=$$($(EXILE) --emit-tokens $$f 2>&1 >/dev/null | head -1); \
+		oc=$$(cat $${f%.exl}.reference); \
 		pt=$$(echo $$f | $(HOST_OUT)/selfhost_lexer 2>&1 >/dev/null | head -1); \
 		px=$$($(EXILC_BIN) --emit-tokens $$f 2>&1 >/dev/null | head -1); \
 		if [ "$$px" != "$$oc" ]; then \
@@ -7248,10 +7257,11 @@ selfhost-port-ast: $(SEEDC_PARSER)
 # identifier 'x'` / `integer N` / `string "s"`) is built into the message,
 # so these match byte-for-byte.
 selfhost-port-parse-errors: host-selfhost-parser $(EXILC_BIN)
-	@fail=0; n=0; \
+	@$(CAPTURE) check port-parse-errors || exit 1; \
+	fail=0; n=0; \
 	for f in src/parse_errors/*.exl; do \
 		n=$$((n+1)); \
-		oc=$$($(EXILE) --emit-ast $$f 2>&1 >/dev/null | head -1); \
+		oc=$$(cat $${f%.exl}.reference); \
 		pt=$$(echo $$f | $(HOST_OUT)/selfhost_parser 2>&1 >/dev/null | head -1); \
 		px=$$($(EXILC_BIN) --emit-ast $$f 2>&1 >/dev/null | head -1); \
 		if [ "$$px" != "$$oc" ]; then \
@@ -7343,10 +7353,11 @@ selfhost-port-ir: host-selfhost-tc $(EXILC_BIN)
 # cannot host them, because its port driver stops before drop and would compare
 # the oracle's rejection against the port's silence.
 selfhost-port-drop-errors: host-selfhost-drop $(EXILC_BIN)
-	@fail=0; n=0; \
+	@$(CAPTURE) check port-drop-errors port-drop-accepts || exit 1; \
+	fail=0; n=0; \
 	for f in src/drop_errors/*.exl; do \
 		n=$$((n+1)); \
-		oc=$$($(EXILE) --emit-typed-ir --after-drop --user-only $$f 2>&1 >/dev/null | head -1); \
+		oc=$$(cat $${f%.exl}.reference); \
 		pt=$$(echo $$f | $(HOST_OUT)/selfhost_drop 2>&1 >/dev/null | head -1); \
 		px=$$($(EXILC_BIN) --emit-typed-ir --after-drop --user-only $$f 2>&1 >/dev/null | head -1); \
 		if [ "$$px" != "$$oc" ]; then \
@@ -7362,7 +7373,7 @@ selfhost-port-drop-errors: host-selfhost-drop $(EXILC_BIN)
 	an=0; \
 	for f in src/drop_accepts/*.exl; do \
 		an=$$((an+1)); \
-		$(EXILE) --emit-typed-ir --after-drop --user-only $$f >/dev/null 2>$(C_OUT)/dacc_o.err; ro=$$?; \
+		sed -n 2p $${f%.exl}.reference > $(C_OUT)/dacc_o.err; test "`head -1 $${f%.exl}.reference`" = accepts; ro=$$?; \
 		echo $$f | $(HOST_OUT)/selfhost_drop >/dev/null 2>$(C_OUT)/dacc_p.err; rp=$$?; \
 		$(EXILC_BIN) --emit-typed-ir --after-drop --user-only $$f >/dev/null 2>$(C_OUT)/dacc_x.err; rx=$$?; \
 		if [ $$rx -ne 0 ]; then \

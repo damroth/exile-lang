@@ -1,0 +1,1 @@
+src/parse_errors/expected_fat_arrow.exl:2:17: error: expected '=>', got integer 2

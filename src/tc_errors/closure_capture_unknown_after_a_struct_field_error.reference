@@ -1,0 +1,1 @@
+src/tc_errors/closure_capture_unknown_after_a_struct_field_error.exl:2:8: error: unknown type 'R'

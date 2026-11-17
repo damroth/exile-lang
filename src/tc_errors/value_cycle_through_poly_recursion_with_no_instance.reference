@@ -1,0 +1,1 @@
+src/tc_errors/value_cycle_through_poly_recursion_with_no_instance.exl:2:8: error: recursive value type 'G' (cycle: G -> G) — a field embeds the type by value, making it infinitely sized; break the cycle with a pointer (`*T`)

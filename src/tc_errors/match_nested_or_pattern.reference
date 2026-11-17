@@ -1,0 +1,1 @@
+src/tc_errors/match_nested_or_pattern.exl:2:74: error: or-pattern only allowed at the top of a match arm (nested `pat1 | pat2` inside a variant bind is not supported yet)

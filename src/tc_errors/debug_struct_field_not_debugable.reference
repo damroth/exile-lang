@@ -1,0 +1,1 @@
+src/tc_errors/debug_struct_field_not_debugable.exl:7:15: error: '@debug' struct 'O': field 'i' of type Plain is not debug-able (mark the type `@debug`, or remove `@debug` from the struct)

@@ -1,0 +1,1 @@
+src/tc_errors/trait_impl_assoc_not_member.exl:6:1: error: associated type 'Extra' is not a member of trait 'Sh'

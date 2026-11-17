@@ -1,0 +1,1 @@
+src/tc_errors/private_generic_fn_in_module.exl:3:21: error: function 'm::id' is private to module 'm'

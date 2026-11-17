@@ -1,0 +1,1 @@
+src/tc_errors/method_main_trait_default_called_through_a_bound.exl:5:35: error: no method 'main' on type 'S'

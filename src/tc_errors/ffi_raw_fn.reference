@@ -1,0 +1,1 @@
+src/tc_errors/ffi_raw_fn.exl:3:11: error: 'extern fn some_c_thing' must live inside a `mod raw { ... }` block (FFI hygiene rule); wrap with `mod raw { ... }` and call as `raw::some_c_thing` or import via `use raw::*;`

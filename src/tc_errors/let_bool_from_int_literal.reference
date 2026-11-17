@@ -1,0 +1,1 @@
+src/tc_errors/let_bool_from_int_literal.exl:9:17: error: variable 'x' declared as bool but initializer has type i32

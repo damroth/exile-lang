@@ -1,0 +1,1 @@
+src/tc_errors/array_repeat_negative.exl:2:13: error: array repeat count must be positive, got -1

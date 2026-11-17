@@ -1,0 +1,1 @@
+src/tc_errors/lifted_lambda_param_self_after_a_body_error.exl:2:40: error: bare 'self' is only allowed as the receiver of an 'impl' method

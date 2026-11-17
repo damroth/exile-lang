@@ -1,0 +1,1 @@
+src/parse_errors/extern_bare_variadic.exl:1:13: error: 'extern fn f' variadic '...' must come after at least one fixed parameter (e.g. `(fmt: str, ...)`)

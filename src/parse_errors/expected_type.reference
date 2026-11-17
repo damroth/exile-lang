@@ -1,0 +1,1 @@
+src/parse_errors/expected_type.exl:1:9: error: expected type (int, i8/i16/i32, u8/u16/u32, str, bool, struct name, (T,...)), got ')'

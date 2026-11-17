@@ -1,0 +1,1 @@
+src/tc_errors/literal_pattern_width.exl:4:23: error: literal pattern 300 does not fit the matched type u8

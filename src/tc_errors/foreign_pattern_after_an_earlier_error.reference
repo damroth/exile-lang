@@ -1,0 +1,1 @@
+src/tc_errors/foreign_pattern_after_an_earlier_error.exl:4:17: error: return: expected i32, got bool

@@ -1,0 +1,1 @@
+src/parse_errors/scope_dup_mod.exl:2:5: error: module 'm' already defined in this scope

@@ -1,0 +1,1 @@
+src/tc_errors/generic_struct_conflict_in_literal_order.exl:3:21: error: type parameter 'T' inferred as both 'bool' and 'i32'

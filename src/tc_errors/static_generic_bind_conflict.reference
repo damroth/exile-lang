@@ -1,0 +1,1 @@
+src/tc_errors/static_generic_bind_conflict.exl:5:21: error: type parameter 'T' inferred as both 'i32' and 'bool'

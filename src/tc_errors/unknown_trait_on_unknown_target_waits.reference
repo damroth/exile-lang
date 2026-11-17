@@ -1,0 +1,1 @@
+src/tc_errors/unknown_trait_on_unknown_target_waits.exl:5:13: error: first parameter 'self' must have type 'P', '*P', or '*const P', got i32

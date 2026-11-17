@@ -1,0 +1,1 @@
+src/tc_errors/recursive_through_enum.exl:2:8: error: recursive value type 'S' (cycle: S -> E -> S) — a field embeds the type by value, making it infinitely sized; break the cycle with a pointer (`*T`)

@@ -56,6 +56,18 @@ SETS = {
     'derefdot':          tests('derefdot', 'pcv', cc='line', secs=10),
     'owner-divergence':  tests('ownerdiv', 'ownerdiv', balance='tests/ownerdiv/alloc_balance_stub.c'),
     'loopexit':          tests('loopexit', 'loopexit'),
+    'port-errors':       dict(dir='src/lex_errors', kind='firstline', ext='.reference', flags=['--emit-tokens']),
+    'port-parse-errors': dict(dir='src/parse_errors', kind='firstline', ext='.reference', flags=['--emit-ast']),
+    'port-tc-errors':    dict(dir='src/tc_errors', kind='firstline', ext='.reference', flags=['--target', 'c']),
+    'port-drop-errors':  dict(dir='src/drop_errors', kind='firstline', ext='.reference',
+                              flags=['--emit-typed-ir', '--after-drop', '--user-only']),
+    'port-drop-accepts': dict(dir='src/drop_accepts', kind='accepts', ext='.reference',
+                              flags=['--emit-typed-ir', '--after-drop', '--user-only']),
+    'port-move':         tests('move', 'exitline'),
+    'refdefect':         tests('refdefect', 'exitline'),
+    'armreturn':         tests('armreturn', 'exitline'),
+    'armtail':           tests('armtail', 'exitline'),
+    'loopfresh':         tests('loopfresh', 'exitline'),
     'golden-ir':         dict(dir='tests/golden/ir', kind='dump', ext='.ir',
                               flags=['--emit-typed-ir', '--user-only']),
     'golden-ir-drop':    dict(dir='tests/golden/ir-drop', kind='dump', ext='.ir',
@@ -144,8 +156,10 @@ CLASSES = ('refuses', 'runs', 'cc-fails', 'hangs')
 
 def says_nothing(s, text):
     lines = text.splitlines()
-    if s['kind'] == 'line':
+    if s['kind'] in ('line', 'firstline'):
         return not text.strip()
+    if s['kind'] == 'exitline':
+        return len(lines) < 2 or not lines[1].strip()
     if not lines or lines[0] not in CLASSES:
         return False
     rest = lines[1:]
@@ -171,6 +185,16 @@ def answer(ref, s, fx, tmp):
         if r is None or r.returncode < 0 or not os.path.isfile(out):
             raise Refused('the reference wrote no dump')
         return open(out, encoding='utf-8', errors='replace').read()
+    if kind in ('firstline', 'accepts'):
+        # The mode's first line of stderr, as `ref MODE f 2>&1 >/dev/null | head -1`
+        # reads it; a C target writes its C into the scratch directory.
+        r = run(ref + s['flags'] + (['--c-out', c] if '--target' in s['flags'] else []) + [fx])
+        if r is None or r.returncode < 0:
+            raise Refused('the reference was killed by a signal' if r is not None else 'the reference does not finish')
+        first = (r.stderr.splitlines() or [''])[0]
+        if kind == 'accepts':
+            return 'accepts\n' if r.returncode == 0 else 'refuses\n' + (first + '\n' if first else '')
+        return first + '\n' if first else ''
     r = run(ref + ['--target', 'c', '--c-out', c, fx], timeout=s.get('secs'))
     if r is None:
         return 'hangs\nno verdict in %d s\n' % s['secs']
@@ -178,6 +202,11 @@ def answer(ref, s, fx, tmp):
         raise Refused('the reference was killed by signal %d' % -r.returncode)
     wrote = os.path.isfile(c) and os.path.getsize(c) > 0
     line = first_error(r.stderr)
+    if kind == 'exitline':
+        # The status and the first line of stderr, what a gate reading
+        # `ref --target c f 2>ERR; rc=$?` and `head -1 ERR` asks.
+        first = (r.stderr.splitlines() or [''])[0]
+        return 'exit %d\n' % r.returncode + (first + '\n' if first else '')
     if kind in ('line', 'refuses'):
         if wrote:
             raise Refused('the reference wrote C for it')
@@ -273,21 +302,46 @@ def answer(ref, s, fx, tmp):
         return 'accepts\nc %s\n%s\n' % (md5(c), lines[-1] if lines else 'no alloc-balance')
     raise SystemExit('capture: unknown kind ' + kind)
 
-# The C a capture's run linked, read off its answer: the stub of the fixture's
-# set and the host runtime where the answer reports a build or a run.
+# The headers a build of the fixture's C reads: what `@c_include` names in the
+# fixture and the files its `use` items reach, and what `#include "..."` names in
+# the stub and in those headers - each from its file's directory or the set's
+# `incl`, as cc looks for it.
+C_INCLUDE = re.compile(r'@c_include\(\s*"([^"]+)"\s*\)')
+HASH_INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
+
+def headers(s, fx, stub):
+    found = []
+    def reach(name, base):
+        for d in [base] + list(s.get('incl', ())):
+            p = os.path.normpath(os.path.join(d, name))
+            if os.path.isfile(p):
+                if p not in found:
+                    found.append(p)
+                    for m in HASH_INCLUDE.finditer(open(p, encoding='utf-8', errors='replace').read()):
+                        reach(m.group(1), os.path.dirname(p))
+                return
+    for f in inputs(fx):
+        for m in C_INCLUDE.finditer(open(f, encoding='utf-8', errors='replace').read()):
+            reach(m.group(1), os.path.dirname(f))
+    for f in stub:
+        for m in HASH_INCLUDE.finditer(open(f, encoding='utf-8', errors='replace').read()):
+            reach(m.group(1), os.path.dirname(f))
+    return sorted(found)
+
+# The C a capture's answer was built from, read off the answer: where it reports
+# a build or a run, the set's stub, the headers that build reads and the host
+# runtime (and owner-divergence's counting allocator).
 def run_links(s, fx, text):
     first = text.split('\n', 1)[0]
     b = os.path.basename(fx)[:-4]
     stub = stub_of(s, b)
     kind = s['kind']
-    if (kind in ('verdict', 'pcv') and first in ('runs', 'cc-fails')) or (kind == 'ledger' and first == 'accepts') \
-            or (kind == 'pc' and first == 'runs'):
-        return stub + [SYS_HOST]
-    if (kind == 'escdiv' and b.startswith('refuse_')) or (kind == 'loopexit' and first == 'accepts'):
-        return [SYS_HOST]
-    if kind == 'ownerdiv' and first == 'accepts':
-        return [SYS_HOST, s['balance']]
-    return []
+    built = (kind in ('verdict', 'pcv') and first in ('runs', 'cc-fails')) or (kind == 'ledger' and first == 'accepts') \
+        or (kind == 'pc' and first == 'runs') or (kind == 'escdiv' and b.startswith('refuse_')) \
+        or (kind in ('loopexit', 'ownerdiv') and first == 'accepts')
+    if not built:
+        return []
+    return stub + headers(s, fx, stub) + [SYS_HOST] + ([s['balance']] if kind == 'ownerdiv' else [])
 
 def keys_path(s):
     return os.path.join(s['dir'], 'capture.keys')
@@ -375,9 +429,13 @@ def do_check(name):
         text = open(cap, encoding='utf-8', errors='replace').read()
         if says_nothing(s, text):
             print('capture check %s: %s says nothing past its class - %s' % (name, b, cap)); bad += 1; continue
-        new = [p for p in inputs(fx) + run_links(s, fx, text) if p not in {q for _, q in keys[b]}]
+        made = inputs(fx) + run_links(s, fx, text)
+        keyed = {q for _, q in keys[b]}
+        new = [p for p in made if p not in keyed]
         if stale or new:
             print('capture check %s: %s is stale - %s changed since its capture' % (name, b, ' '.join(stale + new))); bad += 1
+        elif keyed - set(made):
+            print('capture check %s: %s - its key names %s, which it was not made from' % (name, b, ' '.join(sorted(keyed - set(made))))); bad += 1
     for b in sorted(set(keys) - {os.path.basename(f)[:-4] for f in fixtures(s)}):
         print('capture check %s: a key for %s, which is no fixture' % (name, b)); bad += 1
     return bad, n
@@ -386,7 +444,10 @@ def do_check(name):
 # defect named - a capture missing or empty, a fixture or a file two `use`s away
 # edited, a file a `use` can name created, a fixture with no key, a key with no
 # fixture, the C the runs linked edited or missing from a run's key, a file of a
-# key gone, a run's stub edited, a verdict that says nothing past its class.
+# key gone, a run's stub edited, a verdict that says nothing past its class (a
+# `refuses` alone, a `runs` with only its C's md5, a `cc-fails` alone, an empty
+# line), a header a build reads edited, a key naming a file the capture was not
+# made from.
 def selftest():
     home = os.getcwd()
     s = SETS['typename']
@@ -407,19 +468,27 @@ def selftest():
         ('the stub of a run edited', lambda: open(os.path.join(s['dir'], 'a_stub.c'), 'a').write('/* edited */\n'), 'a is stale'),
         ('a verdict that says nothing past its class', lambda: open(os.path.join(s['dir'], 'a.reference'), 'w').write('refuses\n'), 'a says nothing past its class'),
         ('a run that says nothing past its C', lambda: open(os.path.join(s['dir'], 'a.reference'), 'w').write('runs\nc 0123456789abcdef0123456789abcdef\n'), 'a says nothing past its class'),
+        ('a cc failure that says nothing', lambda: open(os.path.join(s['dir'], 'a.reference'), 'w').write('cc-fails\n'), 'a says nothing past its class'),
+        ('an empty line for an answer', lambda: open(os.path.join(s['dir'], 'a.reference'), 'w').write('refuses\n\n'), 'a says nothing past its class'),
+        ('a header the fixture includes edited', lambda: open(os.path.join(s['dir'], 'a.h'), 'a').write('/* edited */\n'), 'a is stale'),
+        ('a header the stub includes edited', lambda: open(os.path.join(s['dir'], 's.h'), 'a').write('/* edited */\n'), 'a is stale'),
+        ('a key naming a file the capture was not made from', lambda: open(keys_path(s), 'a').write('b %s %s\n' % (md5(os.path.join(s['dir'], 'a.h')), os.path.join(s['dir'], 'a.h'))), 'which it was not made from'),
     ]
     # `write` with a reference that answers nothing: it writes no capture.
     writes = [
-        ('a reference killed by a signal', '#!/bin/sh\nkill -SEGV $$\n', 'killed by signal 11'),
-        ('a reference that refuses in no words', '#!/bin/sh\nexit 1\n', 'says nothing past its class'),
+        ('a reference killed by a signal', 'typename', '#!/bin/sh\nkill -SEGV $$\n', 'killed by signal 11'),
+        ('a reference that refuses in no words', 'typename', '#!/bin/sh\nexit 1\n', 'says nothing past its class'),
+        ('a status with no line', 'port-move', '#!/bin/sh\nexit 1\n', 'says nothing past its class'),
+        ('a first line that is none', 'port-errors', '#!/bin/sh\nexit 1\n', 'says nothing past its class'),
     ]
     def make(root):
         d = os.path.join(root, s['dir'])
         os.makedirs(os.path.join(d, 'lib'))
-        files = {'a.exl': 'fn main() { println(1); }\n', 'b.exl': 'use lib::*;\nfn main() { println(two()); }\n',
+        files = {'a.exl': '@c_include("a.h")\nfn main() { println(1); }\n', 'b.exl': 'use lib::*;\nfn main() { println(two()); }\n',
+                 'a.h': '/* the header a includes */\n', 's.h': '/* the header the stub includes */\n',
                  'lib/mod.exl': 'use inner::*;\npub fn two() -> int { return deep(); }\n',
                  'lib/inner.exl': 'pub fn deep() -> int { return 2; }\n',
-                 'a_stub.c': '/* the stub of a */\n',
+                 'a_stub.c': '#include "s.h"\n/* the stub of a */\n',
                  'a.reference': 'runs\n1\n', 'b.reference': 'runs\n2\n'}
         for name, text in files.items():
             open(os.path.join(d, name), 'w').write(text)
@@ -454,18 +523,43 @@ def selftest():
             print('capture selftest: %s is not named (wanted "%s"): %s' % (name, want, text.strip() or 'clean')); bad += 1
         elif plant is not None and want.startswith('a ') and ' b ' in text:
             print('capture selftest: %s names b too, which it does not touch: %s' % (name, text.strip())); bad += 1
-    for name, script, want in writes:
+    # `check` on a capture of another kind that says nothing.
+    others = [('an empty first line', 'port-errors', '\n'), ('a status with no line', 'port-move', 'exit 1\n')]
+    for name, setname, text in others:
+        root = tempfile.mkdtemp(prefix='capture-selftest-')
+        try:
+            os.chdir(root)
+            w = SETS[setname]
+            os.makedirs(w['dir'])
+            fx = os.path.join(w['dir'], 'a.exl')
+            open(fx, 'w').write('fn main() { println(1); }\n')
+            open(os.path.join(w['dir'], 'a.reference'), 'w').write(text)
+            write_keys(w, {'a': [(md5(f), f) for f in inputs(fx) + run_links(w, fx, text)]})
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                nbad, n = do_check(setname)
+        finally:
+            os.chdir(home)
+            shutil.rmtree(root)
+        if not nbad or 'a says nothing past its class' not in out.getvalue():
+            print('capture selftest: %s is not named: %s' % (name, out.getvalue().strip() or 'clean')); bad += 1
+    for name, setname, script, want in writes:
         root = tempfile.mkdtemp(prefix='capture-selftest-')
         try:
             os.chdir(root)
             make(root)
+            w = SETS[setname]
+            if setname != 'typename':
+                os.makedirs(w['dir'])
+                open(os.path.join(w['dir'], 'a.exl'), 'w').write('fn main() { println(1); }\n')
+                open(os.path.join(w['dir'], 'a.reference'), 'w').write('exit 1\nthe line before\n')
             open('ref.sh', 'w').write(script)
             os.chmod('ref.sh', 0o755)
-            cap = os.path.join(s['dir'], 'a.reference')
+            cap = os.path.join(w['dir'], 'a.reference')
             before = open(cap).read()
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
-                nbad = do_write([os.path.join(root, 'ref.sh')], 'typename', ['a'])
+                nbad = do_write([os.path.join(root, 'ref.sh')], setname, ['a'])
             kept = open(cap).read() == before
         finally:
             os.chdir(home)

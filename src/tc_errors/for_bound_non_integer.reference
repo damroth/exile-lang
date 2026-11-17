@@ -1,0 +1,1 @@
+src/tc_errors/for_bound_non_integer.exl:2:5: error: 'for' loop bound must be an integer, got bool

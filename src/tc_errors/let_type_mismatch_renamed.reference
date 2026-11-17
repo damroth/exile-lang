@@ -1,0 +1,1 @@
+src/tc_errors/let_type_mismatch_renamed.exl:5:17: error: variable 'v' declared as i32 but initializer has type bool

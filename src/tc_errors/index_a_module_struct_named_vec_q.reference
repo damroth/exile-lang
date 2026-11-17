@@ -1,0 +1,1 @@
+src/tc_errors/index_a_module_struct_named_vec_q.exl:3:82: error: indexing `[...]` requires an array or Slice, got m::Vec_q

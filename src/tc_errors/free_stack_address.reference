@@ -1,0 +1,1 @@
+src/tc_errors/free_stack_address.exl:6:5: error: 'free' expects an owned pointer `own *T` (from 'new(alloc)'); got '&...' which is a stack or field address — this would corrupt the allocator

@@ -1,0 +1,1 @@
+src/tc_errors/item_kind_lists_what_is_accepted.exl:11:1: error: expected 'fn', 'extern fn', 'mod', 'use', 'struct', 'enum', 'type', 'impl' or '@c_include', got identifier 'static'

@@ -1,0 +1,1 @@
+src/tc_errors/prelude_impl_wrong_return.exl:7:8: error: method 'next' return type does not match trait 'Iterator'

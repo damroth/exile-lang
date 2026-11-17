@@ -1,0 +1,1 @@
+src/tc_errors/prelude_impl_self_shape.exl:8:8: error: method 'next': parameter 'self' type does not match trait 'Iterator' (expected *Ticks, got *const Ticks)

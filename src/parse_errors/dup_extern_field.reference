@@ -1,0 +1,1 @@
+src/parse_errors/dup_extern_field.exl:1:15: error: duplicate field 'a' in extern struct 'E'

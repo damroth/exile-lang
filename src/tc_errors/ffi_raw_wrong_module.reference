@@ -1,0 +1,1 @@
+src/tc_errors/ffi_raw_wrong_module.exl:3:21: error: 'extern fn puts' must live inside a `mod raw { ... }` block (FFI hygiene rule); wrap with `mod raw { ... }` and call as `raw::puts` or import via `use raw::*;`

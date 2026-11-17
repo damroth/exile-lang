@@ -1,0 +1,1 @@
+src/tc_errors/c_keyword_param_before_a_later_extern_fn_outside_raw.exl:3:11: error: 'extern fn put' must live inside a `mod raw { ... }` block (FFI hygiene rule); wrap with `mod raw { ... }` and call as `raw::put` or import via `use raw::*;`

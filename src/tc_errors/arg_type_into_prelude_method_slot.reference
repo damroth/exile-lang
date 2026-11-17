@@ -1,0 +1,1 @@
+src/tc_errors/arg_type_into_prelude_method_slot.exl:9:14: error: argument 1 of 'String::eq': expected *const String, got bool

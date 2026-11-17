@@ -1,0 +1,1 @@
+src/tc_errors/deref_non_pointer.exl:3:13: error: deref '*' requires a pointer, got i32

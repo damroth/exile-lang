@@ -1,0 +1,1 @@
+src/tc_errors/loan_rvalue_call_arg.exl:5:20: error: this owned value is only borrowed here, so nothing would own (or ever release) the allocation — bind it first (`let x: own *T = ...;`), then lend `x`

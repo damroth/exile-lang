@@ -1,0 +1,1 @@
+src/tc_errors/arg_type_into_static_method_slot.exl:6:41: error: argument 1 of 'S::make': expected *u16, got bool

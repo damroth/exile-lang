@@ -1,0 +1,1 @@
+src/tc_errors/value_cycle_through_a_generic_holding_its_own_instance.exl:3:8: error: recursive value type 'H' (cycle: H -> H) — a field embeds the type by value, making it infinitely sized; break the cycle with a pointer (`*T`)

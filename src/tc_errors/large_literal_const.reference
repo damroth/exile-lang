@@ -1,0 +1,1 @@
+src/tc_errors/large_literal_const.exl:2:7: error: constant 'BIG' = 10000000000 does not fit in i32

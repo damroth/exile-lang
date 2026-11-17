@@ -1,0 +1,1 @@
+src/tc_errors/alias_shadows_builtin_c_int.exl:2:6: error: 'type c_int' shadows a built-in type — pick a different alias name

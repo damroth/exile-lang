@@ -1,0 +1,1 @@
+src/tc_errors/c_keyword_trait_default_param_taken_by_an_impl.exl:2:14: error: parameter 'auto' is a reserved C keyword

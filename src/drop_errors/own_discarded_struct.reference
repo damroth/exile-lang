@@ -1,0 +1,1 @@
+src/drop_errors/own_discarded_struct.exl:9:5: error: this expression produces an owning value that is silently discarded (and leaked) — bind it with `let` so it can be dropped or consumed

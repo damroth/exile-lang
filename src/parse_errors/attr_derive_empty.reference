@@ -1,0 +1,1 @@
+src/parse_errors/attr_derive_empty.exl:1:1: error: '@derive(...)' needs at least one trait

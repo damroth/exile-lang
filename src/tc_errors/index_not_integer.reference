@@ -1,0 +1,1 @@
+src/tc_errors/index_not_integer.exl:3:14: error: index must be an integer or a Range, got bool

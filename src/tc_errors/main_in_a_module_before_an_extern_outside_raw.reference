@@ -1,0 +1,1 @@
+src/tc_errors/main_in_a_module_before_an_extern_outside_raw.exl:3:14: error: 'extern const X' must live inside a `mod raw { ... }` block (FFI hygiene rule); wrap with `mod raw { ... }` and call as `raw::X` or import via `use raw::*;`

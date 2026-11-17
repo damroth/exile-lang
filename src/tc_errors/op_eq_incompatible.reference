@@ -1,0 +1,1 @@
+src/tc_errors/op_eq_incompatible.exl:2:15: error: equality '==' between incompatible types i32 and str

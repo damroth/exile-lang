@@ -1,0 +1,1 @@
+src/tc_errors/private_static_method_named_as_written.exl:6:39: error: function 'P::hidden' is private to module 'm::P'

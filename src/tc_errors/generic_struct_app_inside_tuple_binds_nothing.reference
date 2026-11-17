@@ -1,0 +1,1 @@
+src/tc_errors/generic_struct_app_inside_tuple_binds_nothing.exl:5:32: error: could not infer type parameter 'T' from arguments (add a type annotation on the surrounding let / return)

@@ -1,0 +1,1 @@
+src/tc_errors/op_int_operands.exl:2:15: error: operator '+' requires integer operands, got i32 and str

@@ -1,0 +1,1 @@
+src/tc_errors/c_keyword_field_in_an_infinitely_sized_struct.exl:2:8: error: recursive value type 'S' (cycle: S -> S) — a field embeds the type by value, making it infinitely sized; break the cycle with a pointer (`*T`)

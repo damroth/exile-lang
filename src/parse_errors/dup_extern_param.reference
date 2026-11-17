@@ -1,0 +1,1 @@
+src/parse_errors/dup_extern_param.exl:1:11: error: duplicate parameter 'a' in extern fn 'p'

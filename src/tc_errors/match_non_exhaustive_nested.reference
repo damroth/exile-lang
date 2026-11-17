@@ -1,0 +1,1 @@
+src/tc_errors/match_non_exhaustive_nested.exl:4:12: error: non-exhaustive 'match': pattern 'Some(None)' is not covered (add an arm or '_')

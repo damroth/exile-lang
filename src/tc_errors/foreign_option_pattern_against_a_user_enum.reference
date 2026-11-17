@@ -1,0 +1,1 @@
+src/tc_errors/foreign_option_pattern_against_a_user_enum.exl:3:45: error: pattern matches 'Option' but the value has type 'Opt'

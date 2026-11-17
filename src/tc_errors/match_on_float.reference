@@ -1,0 +1,1 @@
+src/tc_errors/match_on_float.exl:3:13: error: 'match' requires an enum, integer, or bool value, got f64

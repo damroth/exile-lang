@@ -1,0 +1,1 @@
+src/tc_errors/free_three_arguments.exl:4:5: error: free() takes exactly two arguments, got 3

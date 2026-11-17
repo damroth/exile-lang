@@ -1,0 +1,1 @@
+src/tc_errors/or_pattern_foreign_variant.exl:7:47: error: pattern matches 'F' but the value has type 'E'

@@ -1,0 +1,1 @@
+src/tc_errors/alias_shadows_builtin_c_ushort.exl:2:6: error: 'type c_ushort' shadows a built-in type — pick a different alias name

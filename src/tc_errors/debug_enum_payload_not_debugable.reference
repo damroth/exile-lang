@@ -1,0 +1,1 @@
+src/tc_errors/debug_enum_payload_not_debugable.exl:4:13: error: '@debug' enum 'E': variant 'A' payload '_0' of type Plain is not debug-able

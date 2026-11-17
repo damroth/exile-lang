@@ -1,0 +1,1 @@
+src/parse_errors/empty_tuple_type.exl:1:9: error: empty tuple type '()' is not supported

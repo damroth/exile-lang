@@ -1,0 +1,1 @@
+src/tc_errors/foreign_enum_pattern_against_other_variant_order.exl:4:40: error: pattern matches 'G' but the value has type 'H'

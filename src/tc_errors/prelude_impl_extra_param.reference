@@ -1,0 +1,1 @@
+src/tc_errors/prelude_impl_extra_param.exl:5:8: error: method 'next' has 2 parameter(s) but trait 'Iterator' declares 1

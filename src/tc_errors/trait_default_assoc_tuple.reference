@@ -1,0 +1,1 @@
+src/tc_errors/trait_default_assoc_tuple.exl:17:8: error: unknown type 'Self::Val'

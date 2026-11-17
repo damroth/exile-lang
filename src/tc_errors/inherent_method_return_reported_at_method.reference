@@ -1,0 +1,1 @@
+src/tc_errors/inherent_method_return_reported_at_method.exl:4:13: error: unknown generic type 'Bb'

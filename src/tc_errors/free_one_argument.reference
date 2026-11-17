@@ -1,0 +1,1 @@
+src/tc_errors/free_one_argument.exl:4:5: error: 'free' takes the allocator and the owned pointer: `free(alloc, p)` — the one-argument form is gone (it bypassed the allocator seam; with an arena or Amiga allocator that corrupts the heap)

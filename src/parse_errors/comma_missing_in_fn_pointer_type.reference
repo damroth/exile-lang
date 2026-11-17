@@ -1,0 +1,1 @@
+src/parse_errors/comma_missing_in_fn_pointer_type.exl:3:27: error: expected ',' or ')'

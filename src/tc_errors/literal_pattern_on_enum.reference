@@ -1,0 +1,1 @@
+src/tc_errors/literal_pattern_on_enum.exl:4:23: error: literal pattern needs an integer scrutinee, got E

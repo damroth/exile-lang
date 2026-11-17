@@ -1,0 +1,1 @@
+src/tc_errors/bound_qualified_trait_path.exl:5:41: error: type 'Q' does not implement trait 'Tr' (required by bound 'T: Tr' on 'go')

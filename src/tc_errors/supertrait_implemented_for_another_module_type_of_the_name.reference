@@ -1,0 +1,1 @@
+src/tc_errors/supertrait_implemented_for_another_module_type_of_the_name.exl:7:1: error: 'Sub' requires supertrait 'Base', but 'b::D' does not implement it (add `impl Base for b::D`)

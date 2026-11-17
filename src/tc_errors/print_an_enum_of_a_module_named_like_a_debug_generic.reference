@@ -1,0 +1,1 @@
+src/tc_errors/print_an_enum_of_a_module_named_like_a_debug_generic.exl:5:35: error: cannot print an enum value (G_k::E); match on it and print per variant, or mark the enum with `@debug`

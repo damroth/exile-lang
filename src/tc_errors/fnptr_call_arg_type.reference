@@ -1,0 +1,1 @@
+src/tc_errors/fnptr_call_arg_type.exl:4:13: error: argument 2 of 'f': expected i32, got bool

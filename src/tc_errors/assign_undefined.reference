@@ -1,0 +1,1 @@
+src/tc_errors/assign_undefined.exl:4:5: error: assignment to undefined variable 'x'

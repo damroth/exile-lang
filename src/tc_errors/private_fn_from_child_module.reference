@@ -1,0 +1,1 @@
+src/tc_errors/private_fn_from_child_module.exl:5:45: error: function 'm::f' is private to module 'm'

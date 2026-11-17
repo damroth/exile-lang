@@ -1,0 +1,1 @@
+src/tc_errors/variant_counts_on_a_mono_enum.exl:7:13: error: variant 'E::P' takes 1 argument(s), got 2

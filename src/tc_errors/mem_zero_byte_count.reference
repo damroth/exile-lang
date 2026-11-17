@@ -1,0 +1,1 @@
+src/tc_errors/mem_zero_byte_count.exl:3:5: error: 'mem_zero' expects an integer byte count, got bool

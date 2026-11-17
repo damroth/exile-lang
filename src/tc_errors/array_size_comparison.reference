@@ -1,0 +1,1 @@
+src/tc_errors/array_size_comparison.exl:3:20: error: array size must be a constant integer expression

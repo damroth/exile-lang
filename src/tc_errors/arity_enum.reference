@@ -1,0 +1,1 @@
+src/tc_errors/arity_enum.exl:4:4: error: type 'E' expects 0 generic argument(s), got 1

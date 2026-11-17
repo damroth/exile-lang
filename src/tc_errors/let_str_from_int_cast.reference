@@ -1,0 +1,1 @@
+src/tc_errors/let_str_from_int_cast.exl:4:17: error: variable 'x' declared as str but initializer has type i32

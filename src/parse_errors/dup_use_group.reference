@@ -1,0 +1,1 @@
+src/parse_errors/dup_use_group.exl:1:1: error: duplicate name 'a' in 'use' group

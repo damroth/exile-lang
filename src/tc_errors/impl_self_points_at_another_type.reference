@@ -1,0 +1,1 @@
+src/tc_errors/impl_self_points_at_another_type.exl:4:13: error: first parameter 'self' must have type 'P', '*P', or '*const P', got *const Q

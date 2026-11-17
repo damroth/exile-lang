@@ -1,0 +1,2 @@
+exit 1
+tests/move/m6.exl:6:26: error: cannot use a @move value in `[expr; N]` — the array-repeat lowering shallow-copies the same value into every slot, aliasing the heap-owning source N times (build each element explicitly or use a non-@move element type)

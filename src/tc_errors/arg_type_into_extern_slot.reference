@@ -1,0 +1,1 @@
+src/tc_errors/arg_type_into_extern_slot.exl:7:41: error: argument 1 of 'raw::strlen': expected *const c_char, got bool

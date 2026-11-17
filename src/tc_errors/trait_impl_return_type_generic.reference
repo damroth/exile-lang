@@ -1,0 +1,1 @@
+src/tc_errors/trait_impl_return_type_generic.exl:8:8: error: method 'take' return type does not match trait 'T'

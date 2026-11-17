@@ -1,0 +1,1 @@
+src/parse_errors/attr_amiga_non_extern.exl:1:1: error: '@amiga_lib' can only decorate `extern fn` declarations

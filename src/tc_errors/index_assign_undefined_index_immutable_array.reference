@@ -1,0 +1,1 @@
+src/tc_errors/index_assign_undefined_index_immutable_array.exl:6:9: error: undefined variable 'nope'

@@ -1,0 +1,1 @@
+src/tc_errors/match_guard_non_bool.exl:3:28: error: match-arm guard `if ...` must be of type bool, got i32

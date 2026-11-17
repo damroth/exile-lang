@@ -1,0 +1,1 @@
+src/tc_errors/self_projection_fnptr_return_first.exl:5:1: error: unknown type 'Self::Vb'

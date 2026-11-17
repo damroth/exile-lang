@@ -1,0 +1,1 @@
+src/tc_errors/main_called_from_a_fn.exl:2:10: error: unknown function 'main'

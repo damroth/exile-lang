@@ -1,0 +1,1 @@
+src/tc_errors/impl_missing_assoc_type.exl:3:1: error: missing associated type 'type Item = ...;' required by trait 'T'

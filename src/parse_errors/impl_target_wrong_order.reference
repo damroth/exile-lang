@@ -1,0 +1,1 @@
+src/parse_errors/impl_target_wrong_order.exl:7:1: error: 'impl<A, B>' target must be 'Pair<A, B>' — the type arguments must match the declared parameters in order

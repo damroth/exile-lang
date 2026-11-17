@@ -1,0 +1,1 @@
+src/tc_errors/tparam_conflict.exl:5:13: error: type parameter 'T' inferred as both 'i32' and 'bool'

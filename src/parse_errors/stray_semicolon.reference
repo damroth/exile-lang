@@ -1,0 +1,1 @@
+src/parse_errors/stray_semicolon.exl:2:5: error: stray ';' — `if`/`while`/`match` and inner blocks are self-terminating, no trailing semicolon needed

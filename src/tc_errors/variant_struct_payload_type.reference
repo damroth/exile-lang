@@ -1,0 +1,1 @@
+src/tc_errors/variant_struct_payload_type.exl:5:24: error: argument 1 of 'G::P': expected S, got bool

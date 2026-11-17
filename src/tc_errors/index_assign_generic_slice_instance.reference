@@ -1,0 +1,1 @@
+src/tc_errors/index_assign_generic_slice_instance.exl:4:24: error: indexed assignment `a[i] = ...` requires an array or '*T' pointer, got Slice_i32

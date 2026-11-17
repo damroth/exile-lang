@@ -1,0 +1,1 @@
+src/tc_errors/main_in_two_modules_first_reported.exl:2:12: error: 'main' must be at top level, not inside a module

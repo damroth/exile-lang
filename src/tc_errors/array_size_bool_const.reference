@@ -1,0 +1,1 @@
+src/tc_errors/array_size_bool_const.exl:3:18: error: array size 'B' is not a known integer at exile time (a bool const, or a `sizeof`/`as`-based value that folds to a C expression)

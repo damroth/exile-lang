@@ -1,0 +1,1 @@
+src/tc_errors/unknown_trait_named_as_written.exl:3:1: error: unknown trait 'a::b::Nope'

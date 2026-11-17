@@ -1,0 +1,1 @@
+src/parse_errors/own_without_star.exl:1:13: error: expected '*' after 'own' (owner-sigil tags a pointer slot)

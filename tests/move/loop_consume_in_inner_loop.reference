@@ -1,0 +1,2 @@
+exit 1
+tests/move/loop_consume_in_inner_loop.exl:6:134: error: 'v' is consumed inside a loop body — the next iteration would re-consume the (already-moved) binding

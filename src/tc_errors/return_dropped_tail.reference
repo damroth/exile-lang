@@ -1,0 +1,1 @@
+src/tc_errors/return_dropped_tail.exl:4:4: error: function 'f' returns i32 but its last statement is a discarded expression — drop the trailing `;` to return its value, or add an explicit `return`

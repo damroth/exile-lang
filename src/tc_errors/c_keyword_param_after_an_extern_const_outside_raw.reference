@@ -1,0 +1,1 @@
+src/tc_errors/c_keyword_param_after_an_extern_const_outside_raw.exl:2:14: error: 'extern const LIMIT' must live inside a `mod raw { ... }` block (FFI hygiene rule); wrap with `mod raw { ... }` and call as `raw::LIMIT` or import via `use raw::*;`

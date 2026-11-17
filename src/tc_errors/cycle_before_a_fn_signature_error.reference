@@ -1,0 +1,1 @@
+src/tc_errors/cycle_before_a_fn_signature_error.exl:2:8: error: recursive value type 'R' (cycle: R -> R) — a field embeds the type by value, making it infinitely sized; break the cycle with a pointer (`*T`)

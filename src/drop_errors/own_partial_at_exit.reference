@@ -1,0 +1,1 @@
+src/drop_errors/own_partial_at_exit.exl:12:9: error: 't' had its payload moved out and still owns its storage at scope exit — release it explicitly with `free(alloc, t)`

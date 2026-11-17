@@ -1,0 +1,1 @@
+src/tc_errors/arity_nongeneric_struct_two.exl:5:4: error: type 'Pair' expects 0 generic argument(s), got 2

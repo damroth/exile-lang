@@ -1,0 +1,1 @@
+src/tc_errors/self_check_before_later_conformance.exl:5:13: error: first parameter 'self' must have type 'P', '*P', or '*const P', got i32

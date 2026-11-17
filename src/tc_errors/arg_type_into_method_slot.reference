@@ -1,0 +1,1 @@
+src/tc_errors/arg_type_into_method_slot.exl:8:65: error: argument 1 of 'S::takes': expected *u16, got bool

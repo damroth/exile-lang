@@ -1,0 +1,1 @@
+src/tc_errors/let_else_unit_variant.exl:3:5: error: let-else on a unit variant binds nothing — use a plain `match` instead

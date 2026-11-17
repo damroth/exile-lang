@@ -1,0 +1,1 @@
+src/tc_errors/arity_message_names_the_declaration_inside_a_module.exl:2:41: error: type 'm::B' expects 1 generic argument(s), got 2
