@@ -1,0 +1,6 @@
+// A rune declared twice in one block: refused, as a `let` is.
+fn main() {
+    rune r: u16 at 0xDFF000 write;
+    rune r: u16 at 0xDFF100 write;
+    r.write(1 as u16);
+}

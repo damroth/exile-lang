@@ -1,0 +1,2 @@
+// A library exporting a struct named like a ward type.
+pub struct Regs { x: u16 }

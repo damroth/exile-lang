@@ -1,0 +1,1 @@
+tests/capscope/refuse_root_instance_of_a_modules_ward_type.exl:5:17: error: no field 'x' on ward 'Regs'

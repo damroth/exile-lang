@@ -297,6 +297,9 @@ fn push_export_name(it: *const Item, out: *Vec<str>) {
         | Item::ExternType(xt) => { out.push(xt.xtname); }
         | Item::ExternConst(ec) => { out.push(ec.ecname); }
         | Item::ExternVar(ev) => { out.push(ev.evname); }
+        // A ward item carries no `pub`: each is exported, as an extern item is.
+        | Item::WardDecl { name, fields, groups, pos } => { out.push(name); }
+        | Item::WardInstDecl { name, ward_ty, addr, pos } => { out.push(name); }
         | _other => { }
     }
 }

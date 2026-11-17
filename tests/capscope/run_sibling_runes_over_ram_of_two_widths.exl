@@ -1,0 +1,7 @@
+// Two disjoint blocks each bind a rune `r` over RAM, a u16 and a u32, both
+// taken: the u32 cell holds all 32 bits written.
+mod raw { extern var CELL16: u16; extern var CELL32: u32; }
+fn put(c: bool) {
+    if c { rune r: u16 at &raw::CELL16 readwrite; r.write(4660 as u16); } else { rune r: u32 at &raw::CELL32 readwrite; r.write(305419896 as u32); }
+}
+fn main() { put(true); put(false); println(raw::CELL16 as int); println(raw::CELL32 as int); }

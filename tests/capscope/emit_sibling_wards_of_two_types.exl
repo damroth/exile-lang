@@ -1,0 +1,8 @@
+// Two disjoint blocks each bind a local ward `w`, of two types: an instance
+// holds no storage, so each access folds its own base.
+ward A { x: u16 at 0x0 write; }
+ward B { y: u32 at 0x8 write; }
+fn main() {
+    let c = true;
+    if c { ward w: A at 0xDFF000; w.x.write(1 as u16); } else { ward w: B at 0xDFF100; w.y.write(2 as u32); }
+}

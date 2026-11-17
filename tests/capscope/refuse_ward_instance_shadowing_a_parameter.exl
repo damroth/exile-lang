@@ -1,0 +1,4 @@
+// A local ward instance named like a parameter: refused, as a `let` is.
+ward R { a: u16 at 0x0 write; }
+fn f(w: int) { ward w: R at 0xDFF000; w.a.write(1 as u16); }
+fn main() { f(1); }

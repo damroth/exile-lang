@@ -1,0 +1,4 @@
+// The same two imports the other way round: `other`'s instance (0xDC0000 + 6).
+use other::*;
+use chips::*;
+fn main() { regs.x.write(1 as u16); }

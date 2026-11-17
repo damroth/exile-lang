@@ -1,0 +1,12 @@
+// Two disjoint blocks each declare a rune `r`, a u16 and a u32: each is its own
+// C variable, so the u32 register takes a 32-bit write.
+fn main() {
+    let c = true;
+    if c {
+        rune r: u16 at 0xDFF000 write;
+        r.write(1 as u16);
+    } else {
+        rune r: u32 at 0xDFF100 write;
+        r.write(2 as u32);
+    }
+}

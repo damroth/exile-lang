@@ -1,0 +1,20 @@
+// The NDK blitter_setup imports: the blitter and DMA control as resources, the
+// custom chip's registers as one ward, and the DMACON bits.
+sigil Blitter    { 0xDFF040 .. 0xDFF05A }
+sigil DmaControl { 0xDFF002 .. 0xDFF004, 0xDFF096 .. 0xDFF098 }
+
+ward Custom {
+    dmaconr: u16 at 0x002 read;    // the READ port; DMACON itself is write-only
+    bltcon0: u16 at 0x040 write;
+    bltcon1: u16 at 0x042 write;
+    bltafwm: u16 at 0x044 write;
+    bltalwm: u16 at 0x046 write;
+    bltapt:  u32 at 0x050 write;
+    bltdpt:  u32 at 0x054 write;
+    bltsize: u16 at 0x058 write;   // the write that STARTS the blit
+    dmacon:  u16 at 0x096 write;
+}
+ward custom: Custom at 0xDFF000;
+
+pub const DMAF_SETCLR:  u16 = 32768;   // 0x8000 — the SET/CLR bit
+pub const DMAF_BLITTER: u16 = 64;      // 0x0040

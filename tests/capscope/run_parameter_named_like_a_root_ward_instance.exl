@@ -1,0 +1,7 @@
+// A parameter named like a top-level ward instance: the parameter is what the
+// function reads.
+ward R { a: u16 at 0x0 readwrite; }
+ward w: R at 0xDFF000;
+struct S { a: int }
+fn f(w: S) -> int { return w.a; }
+fn main() { println(f(S { a: 3 })); }

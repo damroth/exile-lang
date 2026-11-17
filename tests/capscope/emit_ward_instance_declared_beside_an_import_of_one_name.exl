@@ -1,0 +1,6 @@
+// The root declares `regs` and imports a library's: its own declaration wins
+// (0xDF0000 + 2).
+use chips::*;
+ward Own { x: u16 at 0x2 write; }
+ward regs: Own at 0xDF0000;
+fn main() { regs.x.write(1 as u16); }

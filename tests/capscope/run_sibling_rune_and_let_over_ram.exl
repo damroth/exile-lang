@@ -1,0 +1,7 @@
+// A rune `r` over RAM in one block and a `let r` in its sibling, both taken:
+// the `let` is its own C variable, not the rune's pointer.
+mod raw { extern var CELL16: u16; }
+fn put(c: bool) {
+    if c { rune r: u16 at &raw::CELL16 readwrite; r.write(4660 as u16); } else { let r = 5; println(r); }
+}
+fn main() { put(false); put(true); println(raw::CELL16 as int); }

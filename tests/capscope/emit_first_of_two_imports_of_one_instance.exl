@@ -1,0 +1,5 @@
+// Two libraries export `regs`: the first `use` wins, as a function's import
+// does, with its own type's offset (0xDE0000 + 4).
+use chips::*;
+use other::*;
+fn main() { regs.x.write(1 as u16); }

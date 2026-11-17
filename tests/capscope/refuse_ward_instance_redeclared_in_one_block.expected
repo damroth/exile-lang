@@ -1,0 +1,1 @@
+tests/capscope/refuse_ward_instance_redeclared_in_one_block.exl:6:5: error: variable 'w' already declared in this scope

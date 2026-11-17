@@ -1218,7 +1218,7 @@ selfhost-verify: bootstrap-fixpoint selfhost-port-tokens selfhost-port-errors \
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-letview selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1238,7 +1238,7 @@ selfhost-verify: bootstrap-fixpoint selfhost-port-tokens selfhost-port-errors \
 EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port-tc-errors \
   selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
-  selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview probe-control
+  selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -2379,6 +2379,112 @@ selfhost-ckeyword: $(EXILC_BIN)
 	if [ $$nf -lt 1 ]; then echo "selfhost-ckeyword: no refuse_ fixture walked"; exit 1; fi; \
 	if [ $$rr -lt 1 ] || [ $$rc -lt 1 ] || [ $$rx -lt 1 ]; then echo "selfhost-ckeyword: the reference refuses $$rr, fails cc on $$rc and runs $$rx - each verdict needs one"; exit 1; fi; \
 	echo "selfhost-ckeyword: clean ($$nf refuse_ fixtures the port refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rc and runs $$rx, each pinned)"
+
+# ===== registers #166 and #167 - a capability's name is reached like any other =====
+#
+# The user's decision (K1 under #310): a capability item carries its module's
+# path, as every other name does, and a local one binds as a `let` does.  #166:
+# a top-level ward instance binds in its own module's functions and in the
+# modules inside it, the nearest declaration of a name winning - as a rune's
+# name is reached - and a ward type's name is the one its own module, else the
+# nearest enclosing module, else the root declares, its fields read there; a
+# module's `use` of a library's ward type or instance binds after its own
+# declarations, the first import of a name winning, as a function's does.  The
+# port bound every instance into every function (the last collected won, so a
+# write went to another device's base, or to one device's base at another's
+# offset) and read every ward type by its bare name (a module's instance took
+# another module's offsets, or two modules' types were refused as
+# overlapping).  #167: a local `rune` and `ward` instance
+# are refused where they redeclare or shadow, as a `let` is, and a rune renamed
+# apart from a disjoint sibling is its own C variable; the port let two runes of
+# one name share one, so a u32 register took a 16-bit write.  Port only: the
+# reference knows no ward and no rune, so a row's answer is pinned, never
+# compared.  A row's C is built with -Wall -Werror.
+#   emit_*    the hardware stores of the fixture's C, by function, as
+#             tests/capscope/stores.awk prints them (each address, width and
+#             writer)
+#   run_*     runs, a rune over RAM from tests/capscope/cells_stub.c; the
+#             output and the exit code
+#   refuse_*  the port's first error line
+# CAPSCOPE_ROWS are each red on the binary before #166 and #167;
+# CAPSCOPE_GUARDS read the same there and must stay so.
+.PHONY: selfhost-capscope
+CAPSCOPE_ROWS := emit_ward_root_and_module_instances_of_one_name \
+                 emit_ward_instances_of_one_name_in_two_modules \
+                 emit_ward_method_in_module_beside_a_root_instance \
+                 emit_ward_types_of_one_name_in_two_modules \
+                 emit_ward_type_of_one_name_in_the_root_and_a_module \
+                 emit_ward_types_of_one_name_at_one_offset_in_two_modules \
+                 emit_sibling_runes_of_two_widths \
+                 run_sibling_runes_over_ram_of_two_widths \
+                 refuse_root_naming_a_modules_ward_instance \
+                 refuse_rune_redeclared_in_one_block \
+                 refuse_ward_instance_redeclared_in_one_block \
+                 refuse_rune_shadowing_a_parameter \
+                 refuse_ward_instance_shadowing_a_parameter \
+                 refuse_ward_field_of_a_module_struct \
+                 run_sibling_rune_and_let_over_ram \
+                 refuse_root_instance_of_a_modules_ward_type \
+                 refuse_root_instance_of_a_nested_modules_ward_type \
+                 refuse_root_naming_a_modules_import \
+                 refuse_ward_instance_of_a_sibling_module \
+                 emit_ward_module_import_beside_a_root_instance \
+                 emit_ward_type_declared_beside_an_import_of_one_name \
+                 emit_first_of_two_imports_of_one_instance \
+                 emit_first_of_two_imports_of_one_instance_reversed
+CAPSCOPE_GUARDS := emit_ward_module_naming_a_root_instance \
+                 emit_ward_nested_module_naming_a_parent_instance \
+                 emit_ward_type_from_a_parent_module \
+                 emit_ward_types_with_other_fields_in_two_modules \
+                 emit_sibling_wards_of_two_types \
+                 run_parameter_named_like_a_root_ward_instance \
+                 emit_local_ward_of_its_modules_type \
+                 emit_ward_instance_imported_by_use \
+                 emit_ward_instance_declared_beside_an_import_of_one_name \
+                 emit_ward_type_imported_by_use \
+                 emit_ward_module_type_import_beside_a_root_type \
+                 emit_first_of_two_imports_of_one_type \
+                 emit_ward_type_beside_an_import_of_a_struct_of_its_name
+CAPSCOPE_CFLAGS := -O2 -ansi -pedantic -Wall -Werror
+selfhost-capscope: $(EXILC_BIN)
+	@fail=0; nr=0; ng=0; \
+	rm -rf $(C_OUT)/csc; mkdir -p $(C_OUT)/csc; \
+	for s in tests/capscope/stores.awk tests/capscope/cells_stub.c tests/capscope/chips/mod.exl tests/capscope/other/mod.exl tests/capscope/plain/mod.exl; do test -s $$s || { echo "selfhost-capscope: MISSING/EMPTY $$s"; exit 1; }; done; \
+	printf 'unsigned short *const g = 0;\nvoid f(void) {\n    *((volatile unsigned short *)(1UL + 0UL)) = 2;\n}\n' > $(C_OUT)/csc/ctl.c; \
+	test "`awk -f tests/capscope/stores.awk $(C_OUT)/csc/ctl.c`" = 'f: *((volatile unsigned short *)(1UL + 0UL)) = 2;' \
+	  || { echo "selfhost-capscope: the extractor does not name a store and its function - every emit_ row would read alike"; exit 1; }; \
+	for f in tests/capscope/*.exl; do b=`basename $$f .exl`; \
+	  case " $(CAPSCOPE_ROWS) $(CAPSCOPE_GUARDS) " in *" $$b "*) ;; *) echo "selfhost-capscope: $$b is in no list - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(CAPSCOPE_ROWS) $(CAPSCOPE_GUARDS); do \
+	  f=tests/capscope/$$b.exl; e=tests/capscope/$$b.expected; \
+	  for x in exl expected; do test -s tests/capscope/$$b.$$x || { echo "selfhost-capscope: MISSING/EMPTY tests/capscope/$$b.$$x"; fail=1; }; done; \
+	  test -s $$f || continue; \
+	  rm -f $(C_OUT)/csc/p.c $(C_OUT)/csc/p.o $(C_OUT)/csc/p $(C_OUT)/csc/p.err $(C_OUT)/csc/p.out; \
+	  if $(EXILC_BIN) --target c --c-out $(C_OUT)/csc/p.c $$f >/dev/null 2>$(C_OUT)/csc/p.err; then \
+	    case $$b in \
+	      refuse_*) echo accepted > $(C_OUT)/csc/p.out;; \
+	      emit_*) cc $(CAPSCOPE_CFLAGS) -I src -c -o $(C_OUT)/csc/p.o $(C_OUT)/csc/p.c || { echo "selfhost-capscope: $$b - its C does not build"; fail=1; continue; }; \
+	              awk -f tests/capscope/stores.awk $(C_OUT)/csc/p.c > $(C_OUT)/csc/p.out;; \
+	      run_*) cc $(CAPSCOPE_CFLAGS) -I src -o $(C_OUT)/csc/p $(C_OUT)/csc/p.c tests/capscope/cells_stub.c $(SYS_HOST) || { echo "selfhost-capscope: $$b - its C does not build"; fail=1; continue; }; \
+	             { $(C_OUT)/csc/p 2>&1; echo "exit $$?"; } > $(C_OUT)/csc/p.out;; \
+	    esac; \
+	  else \
+	    case $$b in \
+	      refuse_*) grep -m1 'error:' $(C_OUT)/csc/p.err > $(C_OUT)/csc/p.out;; \
+	      *) echo "selfhost-capscope: $$b - REFUSED: `grep -m1 'error:' $(C_OUT)/csc/p.err`"; fail=1; continue;; \
+	    esac; \
+	  fi; \
+	  cmp -s $(C_OUT)/csc/p.out $$e || { echo "selfhost-capscope: $$b - not as pinned"; diff $$e $(C_OUT)/csc/p.out | head -6; fail=1; continue; }; \
+	  case " $(CAPSCOPE_ROWS) " in *" $$b "*) nr=$$((nr+1));; *) ng=$$((ng+1));; esac; \
+	done; \
+	rm -rf $(C_OUT)/csc; \
+	want=$(call tracked_present,tests/capscope/*.exl); n=`expr $$nr + $$ng`; \
+	if [ $$n -lt $$want ]; then echo "selfhost-capscope: walked $$n fixtures, $$want are tracked"; exit 1; fi; \
+	test $$nr -ge 23 -a $$ng -ge 13 || { echo "selfhost-capscope: $$nr rows and $$ng guards ran - each instance and type shape, each import, each sibling and redeclaration form needs one"; exit 1; }; \
+	if [ $$fail -eq 0 ]; then \
+	  echo "selfhost-capscope: clean (the extractor names a store; $$nr rows and $$ng guards as pinned - each instance and ward type read in its module or imported, each local rune and ward bound as a let)"; \
+	else exit 1; fi
 
 # ===== register #306 - a let-else binding handed no owner is a view =====
 #
@@ -6280,6 +6386,7 @@ selfhost-seal: $(EXILC_BIN)
 	  test -s tests/seal/$$e.expected || { echo "selfhost-seal: MISSING/EMPTY tests/seal/$$e.expected"; exit 1; }; \
 	done; \
 	test -s tests/seal/blitter_setup.golden || { echo "selfhost-seal: MISSING/EMPTY tests/seal/blitter_setup.golden"; exit 1; }; \
+	test -s tests/seal/ndk/mod.exl || { echo "selfhost-seal: MISSING/EMPTY tests/seal/ndk/mod.exl"; exit 1; }; \
 	test -s tests/seal/REJECT-TABLE || { echo "selfhost-seal: MISSING/EMPTY tests/seal/REJECT-TABLE"; exit 1; }; \
 	rm -f $(C_OUT)/seal_exits.c $(HOST_OUT)/seal_exits $(C_OUT)/seal_exits.out; \
 	$(EXILC_BIN) --target c --c-out $(C_OUT)/seal_exits.c tests/seal/exits.exl >/dev/null 2>&1 \
@@ -6501,7 +6608,8 @@ selfhost-seal: $(EXILC_BIN)
 	echo "selfhost-seal: clean —$$sig"
 
 selfhost-sigil: $(EXILC_BIN)
-	@rm -f $(C_OUT)/sig_ok.c $(C_OUT)/sig_ok.o; \
+	@test -s tests/sigil/ndk/mod.exl || { echo "selfhost-sigil: MISSING/EMPTY tests/sigil/ndk/mod.exl"; exit 1; }; \
+	rm -f $(C_OUT)/sig_ok.c $(C_OUT)/sig_ok.o; \
 	$(EXILC_BIN) --target c --c-out $(C_OUT)/sig_ok.c tests/sigil/accept_owner.exl >/dev/null 2>&1 \
 	  || { echo "selfhost-sigil: port rejected the owner's own materialisation"; exit 1; }; \
 	if [ ! -s $(C_OUT)/sig_ok.c ]; then echo "selfhost-sigil: EMPTY emitted C (floor)"; exit 1; fi; \

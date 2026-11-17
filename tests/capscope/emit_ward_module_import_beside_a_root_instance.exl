@@ -1,0 +1,6 @@
+// The root declares `regs`, a module imports a library's: `main` writes the
+// root's (0xDF0000 + 2), the module's `touch` the import's (0xDE0000 + 4).
+ward Own { x: u16 at 0x2 write; }
+ward regs: Own at 0xDF0000;
+mod m { use chips::*; pub fn touch() { regs.x.write(2 as u16); } }
+fn main() { regs.x.write(1 as u16); m::touch(); }

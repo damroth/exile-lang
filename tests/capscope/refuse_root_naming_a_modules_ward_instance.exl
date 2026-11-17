@@ -1,0 +1,5 @@
+// The root names `regs`, which only a module declares: refused, as a module's
+// rune is.
+ward Regs { x: u16 at 0x0 write; }
+mod lib { ward regs: Regs at 0xDE0000; pub fn touch() { regs.x.write(2 as u16); } }
+fn main() { regs.x.write(1 as u16); lib::touch(); }

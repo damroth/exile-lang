@@ -1,0 +1,1 @@
+tests/capscope/refuse_root_instance_of_a_nested_modules_ward_type.exl:5:1: error: unknown ward type 'Regs'

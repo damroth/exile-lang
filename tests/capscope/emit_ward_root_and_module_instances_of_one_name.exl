@@ -1,0 +1,6 @@
+// The root's `regs` and a module's `regs`: `main` writes the root's
+// (0xDFF000), the module's `touch` its own (0xDE0000).
+ward Regs { x: u16 at 0x0 write; }
+ward regs: Regs at 0xDFF000;
+mod lib { ward regs: Regs at 0xDE0000; pub fn touch() { regs.x.write(2 as u16); } }
+fn main() { regs.x.write(1 as u16); lib::touch(); }

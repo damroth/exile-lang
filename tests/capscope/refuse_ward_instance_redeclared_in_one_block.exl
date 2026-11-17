@@ -1,0 +1,8 @@
+// A ward instance declared twice in one block: refused, as a `let` is.
+mod raw { extern var SCRATCH: [u8; 8]; extern var OTHER: [u8; 8]; }
+ward R { a: u16 at 0x0 readwrite; }
+fn main() {
+    ward w: R at &raw::SCRATCH;
+    ward w: R at &raw::OTHER;
+    w.a.write(1 as u16);
+}

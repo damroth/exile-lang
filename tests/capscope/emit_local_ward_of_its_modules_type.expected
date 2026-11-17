@@ -1,0 +1,1 @@
+m__get: return ((long)(*((volatile unsigned short *)(14675968UL + 2UL))));

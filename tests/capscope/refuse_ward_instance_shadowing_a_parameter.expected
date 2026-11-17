@@ -1,0 +1,1 @@
+tests/capscope/refuse_ward_instance_shadowing_a_parameter.exl:3:16: error: variable 'w' shadows a parameter

@@ -1,0 +1,4 @@
+// A library's ward type imported in the root, instantiated in `main`: the
+// library's offset (0xDD0000 + 4).
+use chips::*;
+fn main() { ward r: Regs at 0xDD0000; r.x.write(1 as u16); }

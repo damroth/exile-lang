@@ -1,0 +1,5 @@
+// The NDK the sigil fixtures import: the blitter's registers as a resource and
+// a chip-wide ward instance over them, shipped at the library's top level.
+sigil Blitter { 0xDFF040 .. 0xDFF05A }
+ward Custom { bltsize: u16 at 0x058 write; }
+ward custom: Custom at 0xDFF000;

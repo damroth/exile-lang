@@ -1,0 +1,4 @@
+// A nested module's function names `regs`, which its parent module declares.
+ward Regs { x: u16 at 0x0 write; }
+mod a { ward regs: Regs at 0xDA0000; pub mod b { pub fn f() { regs.x.write(1 as u16); } } }
+fn main() { a::b::f(); }

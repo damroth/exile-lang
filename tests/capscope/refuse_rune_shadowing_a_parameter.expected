@@ -1,0 +1,1 @@
+tests/capscope/refuse_rune_shadowing_a_parameter.exl:3:5: error: variable 'r' shadows a parameter

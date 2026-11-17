@@ -1,0 +1,1 @@
+tests/capscope/refuse_rune_redeclared_in_one_block.exl:4:5: error: variable 'r' already declared in this scope

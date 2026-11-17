@@ -1,0 +1,6 @@
+// The root's `ward Regs` and a module's: the module's instance takes the
+// module's type, its field at 0x10.
+ward Regs { x: u16 at 0x0 write; }
+ward regs: Regs at 0xDFF000;
+mod lib { ward Regs { x: u16 at 0x10 write; } ward lregs: Regs at 0xDE0000; pub fn touch() { lregs.x.write(2 as u16); } }
+fn main() { regs.x.write(1 as u16); lib::touch(); }

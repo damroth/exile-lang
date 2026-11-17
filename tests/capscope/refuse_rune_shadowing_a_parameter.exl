@@ -1,0 +1,6 @@
+// A rune named like a parameter: refused, as a `let` is.
+fn f(r: int) {
+    rune r: u16 at 0xDFF000 write;
+    r.write(1 as u16);
+}
+fn main() { f(1); }

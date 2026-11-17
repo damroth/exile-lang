@@ -1,0 +1,5 @@
+// A method of a module's type writes its module's `regs`, `main` the root's.
+ward Regs { x: u16 at 0x0 write; }
+ward regs: Regs at 0xDFF000;
+mod lib { ward regs: Regs at 0xDE0000; pub struct S { k: int } impl S { pub fn touch(*const self) { regs.x.write(2 as u16); } } }
+fn main() { let s = lib::S { k: 1 }; s.touch(); regs.x.write(1 as u16); }

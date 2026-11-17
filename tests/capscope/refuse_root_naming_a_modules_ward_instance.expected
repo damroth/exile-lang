@@ -1,0 +1,1 @@
+tests/capscope/refuse_root_naming_a_modules_ward_instance.exl:5:13: error: undefined variable 'regs'

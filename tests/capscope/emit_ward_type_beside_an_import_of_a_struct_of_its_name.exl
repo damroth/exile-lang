@@ -1,0 +1,5 @@
+// A module imports a struct named `Regs`, not a ward type: the module's local
+// instance reads the root's `Regs` (offset 2).
+ward Regs { x: u16 at 0x2 write; }
+mod m { use plain::*; pub fn touch() { ward r: Regs at 0xDD0000; r.x.write(2 as u16); } }
+fn main() { m::touch(); }

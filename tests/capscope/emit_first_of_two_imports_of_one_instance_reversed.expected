@@ -1,0 +1,1 @@
+main: *((volatile unsigned short *)(14417920UL + 6UL)) = ((unsigned short)1);

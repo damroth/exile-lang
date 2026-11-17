@@ -1,0 +1,1 @@
+m__touch: *((volatile unsigned short *)(14483456UL + 2UL)) = ((unsigned short)2);

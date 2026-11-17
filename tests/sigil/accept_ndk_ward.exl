@@ -2,11 +2,7 @@
 // ward INSTANCE is safe — it has zero storage and materialises nothing; each FIELD
 // ACCESS materialises at its use-site, so the gate still fires in the USER's
 // module. The owner's access compiles.
-mod ndk {
-    sigil Blitter { 0xDFF040 .. 0xDFF05A }
-    ward Custom { bltsize: u16 at 0x058 write; }
-    ward custom: Custom at 0xDFF000;
-}
+use ndk::*;
 
 mod gfx {
     own Blitter;

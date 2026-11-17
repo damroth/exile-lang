@@ -1,0 +1,4 @@
+// Only `m` imports `regs`: the root does not reach it, as it does not reach a
+// module's own instance.
+mod m { use chips::*; pub fn touch() { regs.x.write(2 as u16); } }
+fn main() { m::touch(); regs.x.write(1 as u16); }

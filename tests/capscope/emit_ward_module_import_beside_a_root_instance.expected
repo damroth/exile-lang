@@ -1,0 +1,2 @@
+m__touch: *((volatile unsigned short *)(14548992UL + 4UL)) = ((unsigned short)2);
+main: *((volatile unsigned short *)(14614528UL + 2UL)) = ((unsigned short)1);

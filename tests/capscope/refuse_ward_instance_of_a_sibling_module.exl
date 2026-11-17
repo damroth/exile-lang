@@ -1,0 +1,5 @@
+// `regs` is declared in the sibling module `lib`: `m` does not reach it bare,
+// as it does not reach a sibling's function.
+mod lib { ward Regs { x: u16 at 0x4 write; } ward regs: Regs at 0xDE0000; }
+mod m { pub fn touch() { regs.x.write(2 as u16); } }
+fn main() { m::touch(); }

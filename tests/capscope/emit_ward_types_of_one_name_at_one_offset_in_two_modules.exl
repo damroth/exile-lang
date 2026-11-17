@@ -1,0 +1,5 @@
+// Two modules' `ward Regs`, each with a field at offset 0: two types, so no
+// overlap between them.
+mod a { ward Regs { x: u16 at 0x0 write; } ward ra: Regs at 0xDA0000; pub fn touch() { ra.x.write(1 as u16); } }
+mod b { ward Regs { y: u16 at 0x0 write; } ward rb: Regs at 0xDB0000; pub fn touch() { rb.y.write(2 as u16); } }
+fn main() { a::touch(); b::touch(); }

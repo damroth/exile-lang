@@ -1,0 +1,6 @@
+// A module's function names `regs`, which only the root declares: it binds the
+// root's.
+ward Regs { x: u16 at 0x0 write; }
+ward regs: Regs at 0xDFF000;
+mod lib { pub fn touch() { regs.x.write(2 as u16); } }
+fn main() { lib::touch(); }

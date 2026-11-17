@@ -1,0 +1,7 @@
+// A module's ward type whose field is the module's struct: the element is read
+// in the module, and refused as a rune's element.
+mod m {
+    pub struct P { a: u16 }
+    pub ward Regs { a: P at 0x002 read; }
+}
+fn main() { println(1); }

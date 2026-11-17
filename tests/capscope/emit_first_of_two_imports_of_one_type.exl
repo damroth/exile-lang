@@ -1,0 +1,5 @@
+// Two libraries export `Regs`: the first `use` wins, as for an instance
+// (0xDD0000 + 4).
+use chips::*;
+use other::*;
+fn main() { ward r: Regs at 0xDD0000; r.x.write(1 as u16); }

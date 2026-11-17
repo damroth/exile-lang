@@ -147,6 +147,7 @@ fn check_use_target(a: Allocator, ar: *Arena, sc: *const TyScope, g: *const Vec<
     // A `type Name = ...` decl is a fourth namespace the alias can land in —
     // `pub use ast::Program` in the port's own ir.exl re-exports one.
     if name_in(tads, last) { return; }
+    if sc.names_ward_item(path) { return; }
     let mangled = mangle_path(a, ar, &path_init(a, path), last);
     if is_some_gf(global_lookup_by_mangled(g, mangled)) { return; }
     let mut sb = StringBuilder::with_capacity(a, 144 as u32);
@@ -415,6 +416,8 @@ struct TopRune {
 // owned `Vec` would be auto-dropped on copy and free the shared backing.
 struct WardFieldEntry {
     wfe_ward: str,
+    // The module the `ward` type is declared in: its name is reached from there.
+    wfe_modpath: Vec<str>,
     wfe_name: str,
     wfe_elem: *const TypeAnn,
     wfe_offset: *const Expr,
@@ -447,9 +450,26 @@ struct ClaimEntry {
 // to a `TWard` benv binding at each function's benv init.
 struct TopWardInst {
     twi_name: str,
+    // The module the instance is declared in: it binds in that module's
+    // functions and in the modules inside it.
+    twi_modpath: Vec<str>,
     twi_ward_ty: str,
     twi_addr: *const Expr,
     twi_pos: Pos,
+}
+impl TopWardInst {
+    pub fn is_at(*const self, path: *const Vec<str>) -> bool {
+        return path.length() == self.twi_modpath.length() + 1 && head_eq(path, &self.twi_modpath, self.twi_modpath.length())
+               && str::eq(path_last(path), self.twi_name);
+    }
+}
+
+// A `use` of one name, in the module it stands in - the loader has made every
+// import one: the ward type or top-level ward instance at `wu_path` binds there
+// after that module's own declarations.
+struct WardUse {
+    wu_modpath: Vec<str>,
+    wu_path: Vec<str>,
 }
 
 // The compiler's minted names are numbered per family, each from its own count,
@@ -470,6 +490,8 @@ struct TyScope {
     sc_wards: *const Vec<WardFieldEntry>,
     // Top-level ward instances, prepended to every function's benv.
     sc_wardinsts: *const Vec<TopWardInst>,
+    // The `use` items, each with its module: a ward type or instance they name.
+    sc_warduses: *const Vec<WardUse>,
     // Declared resource ranges + their claims: the coverage map
     // the materialisation gate consults.
     sc_sigils: *const Vec<SigilRangeEntry>,
@@ -631,6 +653,7 @@ struct ProgIdx {
     pi_runes: *const Vec<TopRune>,
     pi_wards: *const Vec<WardFieldEntry>,
     pi_wardinsts: *const Vec<TopWardInst>,
+    pi_warduses: *const Vec<WardUse>,
     pi_sigils: *const Vec<SigilRangeEntry>,
     pi_claims: *const Vec<ClaimEntry>,
     pi_snames: *const Vec<str>,
@@ -7222,7 +7245,7 @@ fn is_ward_ty(t: *const Typ) -> bool {
 // `w.f` on a ward instance extracts the field as a `rune<T>` at base+offset.
 fn ward_field_from_type(a: Allocator, ar: *Arena, sc: *const TyScope, wty: *const Typ, field: str, p: Pos) -> *const Texpr {
     return match *wty {
-        Typ::TWard { path, base, base_sym } => ward_field_rune(a, ar, sc, path_last(&path), base, base_sym, field, p)
+        Typ::TWard { path, base, base_sym } => ward_field_rune(a, ar, sc, &path, base, base_sym, field, p)
         | _o => defer_expr(ar, p)
     };
 }
@@ -8869,11 +8892,11 @@ fn typeann_is_array(t: *const TypeAnn) -> bool {
     return match *t { TypeAnn::TyArray { elem, size } => true | _o => false };
 }
 // Is ward type `wname`'s field `fname` a register file (its elem an array)?
-fn ward_reg_field(sc: *const TyScope, wname: str, fname: str) -> bool {
+fn ward_reg_field(sc: *const TyScope, wpath: *const Vec<str>, fname: str) -> bool {
     let sl = sc.sc_wards.as_slice();
     let mut i = 0 as u32;
     while i < sc.sc_wards.length() {
-        if str::eq(sl[i].wfe_ward, wname) && str::eq(sl[i].wfe_name, fname) { return typeann_is_array(sl[i].wfe_elem); }
+        if sl[i].is_of(wpath) && str::eq(sl[i].wfe_name, fname) { return typeann_is_array(sl[i].wfe_elem); }
         i = i + 1 as u32;
     }
     return false;
@@ -8882,7 +8905,7 @@ fn ward_reg_field(sc: *const TyScope, wname: str, fname: str) -> bool {
 fn ward_field_is_reg(sc: *const TyScope, benv: *const Vec<FieldTy>, t: *const Expr, f: str) -> bool {
     return match *t {
         Expr::Var(vname, _p) => match env_lookup(benv, vname) {
-            Option::Some(ty) => match *ty { Typ::TWard { path, base, base_sym } => ward_reg_field(sc, path_last(&path), f) | _o => false }
+            Option::Some(ty) => match *ty { Typ::TWard { path, base, base_sym } => ward_reg_field(sc, &path, f) | _o => false }
             | Option::None => false
         }
         | _o => false
@@ -10197,7 +10220,7 @@ fn elaborate_lifted(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *
     let lparams = lam_to_params(a, params_fd);
     let params = copy_params(a, &lparams);
     let empty_tp: Vec<str> = Vec::with_capacity(a, 8 as u32);
-    let sc = TyScope { sc_runes: idx.pi_runes, sc_wards: idx.pi_wards, sc_wardinsts: idx.pi_wardinsts, sc_sigils: idx.pi_sigils, sc_claims: idx.pi_claims, sc_structs: idx.pi_snames, sc_fstructs: idx.pi_fstructs, sc_fenums: idx.pi_fenums, sc_dbg: idx.pi_dbg, sc_consts: idx.pi_consts, sc_xfields: idx.pi_xfields, sc_loops: idx.pi_loops, sc_enums: idx.pi_enames, sc_tparams: &empty_tp, sc_hidden: Option::Some(hidden),
+    let sc = TyScope { sc_runes: idx.pi_runes, sc_wards: idx.pi_wards, sc_wardinsts: idx.pi_wardinsts, sc_warduses: idx.pi_warduses, sc_sigils: idx.pi_sigils, sc_claims: idx.pi_claims, sc_structs: idx.pi_snames, sc_fstructs: idx.pi_fstructs, sc_fenums: idx.pi_fenums, sc_dbg: idx.pi_dbg, sc_consts: idx.pi_consts, sc_xfields: idx.pi_xfields, sc_loops: idx.pi_loops, sc_enums: idx.pi_enames, sc_tparams: &empty_tp, sc_hidden: Option::Some(hidden),
                        sc_iconsts: idx.pi_iconsts, sc_sinfo: idx.pi_sinfo, sc_etags: idx.pi_etags, sc_efields: idx.pi_efields, sc_methods: idx.pi_methods, sc_impls: idx.pi_impls,
                        sc_mono_structs: idx.pi_mono_structs, sc_mono_sargs: idx.pi_mono_sargs, sc_mono_enums: idx.pi_mono_enums, sc_mono_eargs: idx.pi_mono_eargs, sc_mono_fields: idx.pi_mono_fields, sc_mono_efields: idx.pi_mono_efields,
                        sc_tbinds: idx.pi_tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: none_ty(), sc_gsigs: idx.pi_gsigs, sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: privmod, sc_vis: idx.pi_vis, sc_is_main: false, sc_prelude: false, };
@@ -11680,26 +11703,48 @@ fn rune_addr_is_int(e: *const Expr) -> bool {
 }
 // ===== Ward overlay: types, instances, field access =====
 
-fn push_ward_fields(wname: str, fields: *const Vec<WardField>, out: *Vec<WardFieldEntry>) {
+fn push_ward_fields(a: Allocator, wname: str, modpath: *const Vec<str>, fields: *const Vec<WardField>, out: *Vec<WardFieldEntry>) {
     let sl = fields.as_slice();
     let mut i = 0 as u32;
     while i < fields.length() {
-        out.push(WardFieldEntry { wfe_ward: wname, wfe_name: sl[i].wf_name, wfe_elem: sl[i].wf_elem, wfe_offset: sl[i].wf_offset, wfe_dir: sl[i].wf_dir, wfe_pos: sl[i].wf_pos });
+        push_ward_field(a, wname, modpath, &sl[i], out);
         i = i + 1 as u32;
     }
 }
-fn collect_ward_one(it: *const Item, out: *Vec<WardFieldEntry>) {
+// Per field, so the entry's own copy of the module's path is a per-call value,
+// not one a loop body consumes.
+fn push_ward_field(a: Allocator, wname: str, modpath: *const Vec<str>, f: *const WardField, out: *Vec<WardFieldEntry>) {
+    out.push(WardFieldEntry { wfe_ward: wname, wfe_modpath: copy_strs(a, modpath), wfe_name: f.wf_name, wfe_elem: f.wf_elem, wfe_offset: f.wf_offset, wfe_dir: f.wf_dir, wfe_pos: f.wf_pos });
+    return;
+}
+fn collect_ward_one(a: Allocator, it: *const Item, modpath: *const Vec<str>, out: *Vec<WardFieldEntry>) {
     match *it {
-        Item::WardDecl { name, fields, groups, pos } => { push_ward_fields(name, &fields, out); }
-        | Item::Module(md) => { collect_ward_types(&md.mitems, out); }
+        Item::WardDecl { name, fields, groups, pos } => { push_ward_fields(a, name, modpath, &fields, out); }
+        | Item::Module(md) => {
+            let mut sub = copy_strs(a, modpath);
+            sub.push(md.mname);
+            collect_ward_types(a, &md.mitems, &sub, out);
+        }
         | _e => { }
     }
 }
-fn collect_ward_types(items: *const Vec<Item>, out: *Vec<WardFieldEntry>) {
+fn collect_ward_types(a: Allocator, items: *const Vec<Item>, modpath: *const Vec<str>, out: *Vec<WardFieldEntry>) {
     let n = items.length();
     let sl = items.as_slice();
     let mut i = 0 as u32;
-    while i < n { collect_ward_one(&sl[i], out); i = i + 1 as u32; }
+    while i < n { collect_ward_one(a, &sl[i], modpath, out); i = i + 1 as u32; }
+}
+impl WardFieldEntry {
+    // Whether this field belongs to the ward type `path` names: its module's
+    // path and its name.
+    pub fn is_of(*const self, path: *const Vec<str>) -> bool {
+        return path.length() == self.wfe_modpath.length() + 1 && head_eq(path, &self.wfe_modpath, self.wfe_modpath.length())
+               && str::eq(path_last(path), self.wfe_ward);
+    }
+    // The field's element, read where its ward type is declared.
+    pub fn elem_ty(*const self, a: Allocator, ar: *Arena, sc: *const TyScope, p: Pos) -> *const Typ {
+        return resolve_sig_ty(a, ar, &scope_with_modpath(sc, &self.wfe_modpath), self.wfe_elem, p);
+    }
 }
 // The byte size of a ward field's element: a scalar's width,
 // or `N·sizeof(T)` for a register-file field.  Fixed int widths are exact; the
@@ -12130,7 +12175,7 @@ fn atom_report_group(a: Allocator, ar: *Arena, sc: *const TyScope, hits: *const 
 // A ward field is a rune, so its element is held to the rune's rule where the
 // field is declared.
 fn check_ward_elems(a: Allocator, ar: *Arena, sc: *const TyScope) {
-    for f in sc.sc_wards.iter() { check_rune_elem(a, ar, sc, resolve_sig_ty(a, ar, sc, f.wfe_elem, f.wfe_pos), f.wfe_pos); }
+    for f in sc.sc_wards.iter() { check_rune_elem(a, ar, sc, f.elem_ty(a, ar, sc, f.wfe_pos), f.wfe_pos); }
 }
 fn check_ward_overlaps(a: Allocator, ar: *Arena, sc: *const TyScope) {
     let sl = sc.sc_wards.as_slice();
@@ -12138,12 +12183,12 @@ fn check_ward_overlaps(a: Allocator, ar: *Arena, sc: *const TyScope) {
     let mut i = 0 as u32;
     while i < n {
         let oi = ward_offset_int(ar, sc, sl[i].wfe_offset, sl[i].wfe_pos);
-        let si = ward_field_size(resolve_sig_ty(a, ar, sc, sl[i].wfe_elem, sl[i].wfe_pos));
+        let si = ward_field_size(sl[i].elem_ty(a, ar, sc, sl[i].wfe_pos));
         let mut j = i + 1 as u32;
         while j < n {
-            if str::eq(sl[i].wfe_ward, sl[j].wfe_ward) {
+            if str::eq(sl[i].wfe_ward, sl[j].wfe_ward) && paths_eq(&sl[i].wfe_modpath, &sl[j].wfe_modpath) {
                 let oj = ward_offset_int(ar, sc, sl[j].wfe_offset, sl[j].wfe_pos);
-                let sj = ward_field_size(resolve_sig_ty(a, ar, sc, sl[j].wfe_elem, sl[j].wfe_pos));
+                let sj = ward_field_size(sl[j].elem_ty(a, ar, sc, sl[j].wfe_pos));
                 if oi < oj + sj && oj < oi + si {
                     tc_fail(ar, sc, sl[j].wfe_pos, ward_overlap_msg(a, ar, sl[i].wfe_ward, sl[i].wfe_name, oi, si, sl[j].wfe_name, oj, sj));
                 }
@@ -12153,11 +12198,24 @@ fn check_ward_overlaps(a: Allocator, ar: *Arena, sc: *const TyScope) {
         i = i + 1 as u32;
     }
 }
-fn ward_type_exists(sc: *const TyScope, name: str) -> bool {
-    let sl = sc.sc_wards.as_slice();
-    let mut i = 0 as u32;
-    while i < sc.sc_wards.length() { if str::eq(sl[i].wfe_ward, name) { return true; } i = i + 1 as u32; }
-    return false;
+fn unknown_ward_type(a: Allocator, ar: *Arena, sc: *const TyScope, ward_ty: str, pos: Pos) {
+    let mut sb = StringBuilder::with_capacity(a, 40 as u32);
+    sb.push_str("unknown ward type '"); sb.push_str(ward_ty); sb.push_str("'");
+    tc_fail(ar, sc, pos, str::from_slice(ar, sb.as_slice()));
+    return;
+}
+// The `TWard` path of an instance of `ward_ty` written in `modpath`: refused
+// by name when no module on the way declares it, and left bare then.
+fn ward_inst_path(a: Allocator, ar: *Arena, sc: *const TyScope, modpath: *const Vec<str>, ward_ty: str, pos: Pos) -> Vec<str> {
+    return match sc.ward_type_path(a, modpath, ward_ty) {
+        Option::Some(path) => path
+        | Option::None => {
+            unknown_ward_type(a, ar, sc, ward_ty, pos);
+            let mut bare: Vec<str> = Vec::with_capacity(a, 8);
+            bare.push(ward_ty);
+            bare
+        }
+    };
 }
 // A ward instance base is a compile-time integer (MMIO) in v1; `&GLOBAL` (RAM,
 // the runnable witness) and a base-as-value (Zorro) arrive in later increments.
@@ -12217,12 +12275,12 @@ fn ward_offset_int(ar: *Arena, sc: *const TyScope, off: *const Expr, p: Pos) -> 
 // `w.f`: extract field `fname` of ward type `wname` (base `wbase`)
 // as a `rune<T>` at `base + offset` — the ward composes rune, so the extracted
 // value inherits every rune rule.
-fn ward_field_rune(a: Allocator, ar: *Arena, sc: *const TyScope, wname: str, wbase: int, wsym: str, fname: str, p: Pos) -> *const Texpr {
+fn ward_field_rune(a: Allocator, ar: *Arena, sc: *const TyScope, wpath: *const Vec<str>, wbase: int, wsym: str, fname: str, p: Pos) -> *const Texpr {
     let sl = sc.sc_wards.as_slice();
     let mut i = 0 as u32;
     while i < sc.sc_wards.length() {
-        if str::eq(sl[i].wfe_ward, wname) && str::eq(sl[i].wfe_name, fname) {
-            let felem = resolve_sig_ty(a, ar, sc, sl[i].wfe_elem, p);
+        if sl[i].is_of(wpath) && str::eq(sl[i].wfe_name, fname) {
+            let felem = sl[i].elem_ty(a, ar, sc, p);
             let foff = ward_offset_int(ar, sc, sl[i].wfe_offset, p);
             let rune_ty = ty_node(ar, Typ::TRune { elem: felem, dir: sl[i].wfe_dir });
             let scalar = rune_ptr_pointee(felem);
@@ -12234,22 +12292,16 @@ fn ward_field_rune(a: Allocator, ar: *Arena, sc: *const TyScope, wname: str, wba
         i = i + 1 as u32;
     }
     let mut sb = StringBuilder::with_capacity(a, 48 as u32);
-    sb.push_str("no field '"); sb.push_str(fname); sb.push_str("' on ward '"); sb.push_str(wname); sb.push_str("'");
+    sb.push_str("no field '"); sb.push_str(fname); sb.push_str("' on ward '"); sb.push_str(path_display(a, ar, wpath)); sb.push_str("'");
     tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
     return defer_expr(ar, p);
 }
 // `ward name: Type at ADDR;` — bind a zero-storage instance in the benv.
 fn elab_ward_inst(a: Allocator, ar: *Arena, sc: *const TyScope, benv: *Vec<FieldTy>,
                   name: str, ward_ty: str, addr: *const Expr, pos: Pos) {
-    if !ward_type_exists(sc, ward_ty) {
-        let mut sb = StringBuilder::with_capacity(a, 40 as u32);
-        sb.push_str("unknown ward type '"); sb.push_str(ward_ty); sb.push_str("'");
-        tc_fail(ar, sc, pos, str::from_slice(ar, sb.as_slice()));
-    }
+    let path = ward_inst_path(a, ar, sc, sc.sc_modpath, ward_ty, pos);
     let base = ward_base_int(addr);
     let bsym = ward_base_sym(ar, sc, benv, addr, pos);
-    let mut path: Vec<str> = Vec::with_capacity(a, 8 as u32);
-    path.push(ward_ty);
     benv.push(FieldTy { name: name, ty: ty_node(ar, Typ::TWard { path: path, base: base, base_sym: bsym }) });
 }
 
@@ -12512,18 +12564,42 @@ fn push_hex_upper(sb: *StringBuilder, n: int) {
 // Top-level ward instances: gathered raw, then bound
 // into every function's benv (like top-level runes) — zero storage, so no
 // emission; the base folds into each field access per use-site.
-fn collect_top_ward_insts(items: *const Vec<Item>, out: *Vec<TopWardInst>) {
+fn collect_top_ward_insts(a: Allocator, items: *const Vec<Item>, modpath: *const Vec<str>, out: *Vec<TopWardInst>) {
     let n = items.length();
     let sl = items.as_slice();
     let mut i = 0 as u32;
     while i < n {
         match sl[i] {
-            Item::WardInstDecl { name, ward_ty, addr, pos } => { out.push(TopWardInst { twi_name: name, twi_ward_ty: ward_ty, twi_addr: addr, twi_pos: pos }); }
-            | Item::Module(md) => { collect_top_ward_insts(&md.mitems, out); }
+            Item::WardInstDecl { name, ward_ty, addr, pos } => { push_top_ward_inst(a, name, modpath, ward_ty, addr, pos, out); }
+            | Item::Module(md) => {
+                let mut sub = copy_strs(a, modpath);
+                sub.push(md.mname);
+                collect_top_ward_insts(a, &md.mitems, &sub, out);
+            }
             | _e => { }
         }
         i = i + 1 as u32;
     }
+}
+fn push_top_ward_inst(a: Allocator, name: str, modpath: *const Vec<str>, ward_ty: str, addr: *const Expr, pos: Pos, out: *Vec<TopWardInst>) {
+    out.push(TopWardInst { twi_name: name, twi_modpath: copy_strs(a, modpath), twi_ward_ty: ward_ty, twi_addr: addr, twi_pos: pos });
+    return;
+}
+fn collect_ward_uses(a: Allocator, items: *const Vec<Item>, modpath: *const Vec<str>, out: *Vec<WardUse>) {
+    for it in items.iter() { collect_ward_use_one(a, &it, modpath, out); }
+}
+fn collect_ward_use_one(a: Allocator, it: *const Item, modpath: *const Vec<str>, out: *Vec<WardUse>) {
+    match *it {
+        Item::Use { path, is_wildcard, is_pub } => { push_ward_use(a, &path, is_wildcard, modpath, out); }
+        | Item::Module(md) => { collect_ward_uses(a, &md.mitems, &path_push(a, modpath, md.mname), out); }
+        | _e => { }
+    }
+    return;
+}
+fn push_ward_use(a: Allocator, path: *const Vec<str>, is_wildcard: bool, modpath: *const Vec<str>, out: *Vec<WardUse>) {
+    if is_wildcard || path.length() < 2 { return; }
+    out.push(WardUse { wu_modpath: copy_strs(a, modpath), wu_path: copy_strs(a, path) });
+    return;
 }
 // A top-level ward base is an integer MMIO address; `&GLOBAL` is LOCAL-only (a
 // discovered base is the ward era), exactly as rune R3b.  Checked BEFORE
@@ -12532,10 +12608,9 @@ fn check_ward_inst_bases(a: Allocator, ar: *Arena, sc: *const TyScope) {
     let sl = sc.sc_wardinsts.as_slice();
     let mut i = 0 as u32;
     while i < sc.sc_wardinsts.length() {
-        if !ward_type_exists(sc, sl[i].twi_ward_ty) {
-            let mut sb = StringBuilder::with_capacity(a, 40 as u32);
-            sb.push_str("unknown ward type '"); sb.push_str(sl[i].twi_ward_ty); sb.push_str("'");
-            tc_fail(ar, sc, sl[i].twi_pos, str::from_slice(ar, sb.as_slice()));
+        match sc.ward_type_path(a, &sl[i].twi_modpath, sl[i].twi_ward_ty) {
+            Option::Some(_path) => { }
+            | Option::None => { unknown_ward_type(a, ar, sc, sl[i].twi_ward_ty, sl[i].twi_pos); }
         }
         if !rune_addr_is_int(sl[i].twi_addr) {
             tc_fail(ar, sc, sl[i].twi_pos, "a top-level ward base must be an integer address; &NAME is local-only (a discovered base is the ward era)");
@@ -12546,19 +12621,37 @@ fn check_ward_inst_bases(a: Allocator, ar: *Arena, sc: *const TyScope) {
 // Per-instance so the owned `path` Vec is a per-CALL frame (not held across the
 // loop body), and pushed straight into `env` (never returned — a returned
 // local-Vec-embedding value would be a dangling borrow).
-fn push_ward_inst_binding(a: Allocator, ar: *Arena, twi: *const TopWardInst, env: *Vec<FieldTy>) {
+fn push_ward_inst_binding(a: Allocator, ar: *Arena, sc: *const TyScope, twi: *const TopWardInst, env: *Vec<FieldTy>) {
     let base = ward_base_int(twi.twi_addr);
-    let mut path: Vec<str> = Vec::with_capacity(a, 8 as u32);
-    path.push(twi.twi_ward_ty);
+    let mut path: Vec<str> = sc.ward_type_path(a, &twi.twi_modpath, twi.twi_ward_ty) orelse Vec::with_capacity(a, 8);
+    if path.length() == 0 { path.push(twi.twi_ward_ty); }
     env.push(FieldTy { name: twi.twi_name, ty: ty_node(ar, Typ::TWard { path: path, base: base, base_sym: "" }) });
 }
+// A function binds the top-level instances of its own module and of every
+// module around it, the root's first and its own last, each module's imports,
+// its first `use` last, before its own declarations, so the nearest
+// declaration of a name, else the nearest module's first import of it, is the
+// one `env` finds - as a rune's name is reached and a function's is imported.
 fn prepend_top_ward_insts(a: Allocator, ar: *Arena, sc: *const TyScope, env: *Vec<FieldTy>) {
     let sl = sc.sc_wardinsts.as_slice();
-    let mut i = 0 as u32;
-    while i < sc.sc_wardinsts.length() {
-        push_ward_inst_binding(a, ar, &sl[i], env);
-        i = i + 1 as u32;
+    let ul = sc.sc_warduses.as_slice();
+    let nu = sc.sc_warduses.length() as int;
+    for d in 0..sc.sc_modpath.length() as int + 1 {
+        for k in 0..nu { push_ward_use_at(a, ar, sc, &ul[(nu - 1 - k) as u32], d as u32, env); }
+        for i in 0..sc.sc_wardinsts.length() as int { push_ward_inst_at(a, ar, sc, &sl[i as u32], d as u32, env); }
     }
+}
+fn push_ward_inst_at(a: Allocator, ar: *Arena, sc: *const TyScope, twi: *const TopWardInst, d: u32, env: *Vec<FieldTy>) {
+    if twi.twi_modpath.length() == d && head_eq(&twi.twi_modpath, sc.sc_modpath, d) { push_ward_inst_binding(a, ar, sc, twi, env); }
+    return;
+}
+fn push_ward_use_at(a: Allocator, ar: *Arena, sc: *const TyScope, u: *const WardUse, d: u32, env: *Vec<FieldTy>) {
+    if u.wu_modpath.length() != d || !head_eq(&u.wu_modpath, sc.sc_modpath, d) { return; }
+    for twi in sc.sc_wardinsts.iter() { push_ward_inst_named(a, ar, sc, &twi, &u.wu_path, env); }
+}
+fn push_ward_inst_named(a: Allocator, ar: *Arena, sc: *const TyScope, twi: *const TopWardInst, path: *const Vec<str>, env: *Vec<FieldTy>) {
+    if twi.is_at(path) { push_ward_inst_binding(a, ar, sc, twi, env); }
+    return;
 }
 // Gather every top-level `rune` (recursing into modules) into a raw list — the
 // scope carries it, and build_param_env resolves + prepends per function.
@@ -13238,6 +13331,21 @@ fn scope_one(a: Allocator, ar: *Arena, st: *const ScopeSt, here: *Vec<str>,
         | Stmt::Return(v, p) => { out.push(Stmt::Return(scope_opt_sc(a, ar, st, &vis, v), p)); }
         | Stmt::ExprStmt(e) => { out.push(Stmt::ExprStmt(scope_expr_sc(a, ar, st, &vis, e))); }
         | Stmt::Tail(e) => { out.push(Stmt::Tail(scope_expr_sc(a, ar, st, &vis, e))); }
+        // A rune and a ward instance bind their name as a `let` does: refused
+        // where it redeclares or shadows, renamed apart from a disjoint sibling.
+        // Their base names a global, which the pass never renames.
+        | Stmt::RuneDecl { name, elem, addr, dir, pos } => {
+            let c = scope_bind(a, ar, st, here, &vis, name, pos);
+            here.push(c);
+            out.push(Stmt::RuneDecl { name: c, elem: elem, addr: addr, dir: dir, pos: pos });
+            renamed = maybe_subst(a, ar, name, c, cur);
+        }
+        | Stmt::WardInst { name, ward_ty, addr, pos } => {
+            let c = scope_bind(a, ar, st, here, &vis, name, pos);
+            here.push(c);
+            out.push(Stmt::WardInst { name: c, ward_ty: ward_ty, addr: addr, pos: pos });
+            renamed = maybe_subst(a, ar, name, c, cur);
+        }
         | _leaf => { out.push(*head); }
     }
     return renamed;
@@ -13526,7 +13634,7 @@ fn elaborate_fn(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Name
     // to disagree in the first place.
     let eff_tparams = xtparams;
     latch_main_method(idx.pi_main_method, f.name, mangled, f.pos);
-    let sc = TyScope { sc_runes: idx.pi_runes, sc_wards: idx.pi_wards, sc_wardinsts: idx.pi_wardinsts, sc_sigils: idx.pi_sigils, sc_claims: idx.pi_claims, sc_structs: idx.pi_snames, sc_fstructs: idx.pi_fstructs, sc_fenums: idx.pi_fenums, sc_dbg: idx.pi_dbg, sc_consts: idx.pi_consts, sc_xfields: idx.pi_xfields, sc_loops: idx.pi_loops, sc_enums: idx.pi_enames, sc_tparams: eff_tparams, sc_hidden: TyScope::none_hidden(),
+    let sc = TyScope { sc_runes: idx.pi_runes, sc_wards: idx.pi_wards, sc_wardinsts: idx.pi_wardinsts, sc_warduses: idx.pi_warduses, sc_sigils: idx.pi_sigils, sc_claims: idx.pi_claims, sc_structs: idx.pi_snames, sc_fstructs: idx.pi_fstructs, sc_fenums: idx.pi_fenums, sc_dbg: idx.pi_dbg, sc_consts: idx.pi_consts, sc_xfields: idx.pi_xfields, sc_loops: idx.pi_loops, sc_enums: idx.pi_enames, sc_tparams: eff_tparams, sc_hidden: TyScope::none_hidden(),
                        sc_iconsts: idx.pi_iconsts, sc_sinfo: idx.pi_sinfo, sc_etags: idx.pi_etags, sc_efields: idx.pi_efields, sc_methods: idx.pi_methods, sc_impls: idx.pi_impls,
                        sc_mono_structs: idx.pi_mono_structs, sc_mono_sargs: idx.pi_mono_sargs, sc_mono_enums: idx.pi_mono_enums, sc_mono_eargs: idx.pi_mono_eargs, sc_mono_fields: idx.pi_mono_fields, sc_mono_efields: idx.pi_mono_efields,
                        sc_tbinds: tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: self_ty , sc_gsigs: idx.pi_gsigs , sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: privacy_module(a, modpath, owner), sc_vis: idx.pi_vis, sc_is_main: str::eq(mangled, "main"), sc_prelude: str::eq(f.pos.file, "<prelude>"), };
@@ -14213,7 +14321,7 @@ fn slot_kv_ty(a: Allocator, ar: *Arena) -> *const Typ {
 // resolves to `m::Pos`).  Used by the collectors + the method-body elaborator.
 fn scope_with_modpath(base: *const TyScope, modpath: *const Vec<str>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_warduses: base.sc_warduses, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14261,6 +14369,48 @@ impl TyScope {
                && made_from(a, ar, self, self.sc_owner, &sl[i as u32].ll_owner) { return i; }
         }
         return -1;
+    }
+    // The ward type `name` written in module `modpath`: the one its own module
+    // declares or imports, a declaration first, else the nearest enclosing
+    // module's, else the root's - as a rune's name is reached - as its module's
+    // path and its name; none if no module on the way declares or imports it.
+    pub fn ward_type_path(*const self, a: Allocator, modpath: *const Vec<str>, name: str) -> Option<Vec<str>> {
+        let n = modpath.length() as int;
+        let mut depth = -1;
+        let mut via = -1;
+        for k in 0..n + 1 {
+            let d = (n - k) as u32;
+            depth = if depth < 0 && via < 0 && self.declares_ward(modpath, d, name) { n - k } else { depth };
+            via = if depth < 0 && via < 0 { self.ward_type_use(modpath, d, name) } else { via };
+        }
+        if via >= 0 { return Option::Some(copy_strs(a, &self.sc_warduses.as_slice()[via as u32].wu_path)); }
+        if depth < 0 { return Option::None; }
+        let mut out = path_prefix(a, modpath, depth as u32);
+        out.push(name);
+        return Option::Some(out);
+    }
+    fn declares_ward(*const self, modpath: *const Vec<str>, d: u32, name: str) -> bool {
+        let mut found = false;
+        for e in self.sc_wards.iter() { found = found || (e.wfe_modpath.length() == d && head_eq(&e.wfe_modpath, modpath, d) && str::eq(e.wfe_ward, name)); }
+        return found;
+    }
+    // The first import of the ward type `name` in the module `modpath`'s first
+    // `d` segments name, or -1.
+    fn ward_type_use(*const self, modpath: *const Vec<str>, d: u32, name: str) -> int {
+        let sl = self.sc_warduses.as_slice();
+        let mut at = -1;
+        for i in 0..self.sc_warduses.length() as int { at = if at < 0 && self.imports_ward_type(&sl[i as u32], modpath, d, name) { i } else { at }; }
+        return at;
+    }
+    fn imports_ward_type(*const self, u: *const WardUse, modpath: *const Vec<str>, d: u32, name: str) -> bool {
+        return u.wu_modpath.length() == d && head_eq(&u.wu_modpath, modpath, d) && str::eq(path_last(&u.wu_path), name)
+               && self.declares_ward(&u.wu_path, u.wu_path.length() - 1, name);
+    }
+    // `path` names a ward type or a top-level ward instance.
+    pub fn names_ward_item(*const self, path: *const Vec<str>) -> bool {
+        let mut found = self.declares_ward(path, path.length() - 1, path_last(path));
+        for twi in self.sc_wardinsts.iter() { found = found || twi.is_at(path); }
+        return found;
     }
     // The gated closure named `name` no instance has built yet, or -1.
     fn gated_closure(*const self, name: str) -> int {
@@ -14389,7 +14539,7 @@ impl TyScope {
 // recovery works regardless of construction order.
 fn scope_with_sinfo(base: *const TyScope, sinfo: *const Vec<StructField>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_warduses: base.sc_warduses, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14409,7 +14559,7 @@ fn scope_with_sinfo(base: *const TyScope, sinfo: *const Vec<StructField>) -> TyS
 // PAYLOADS land as `c_void`.
 fn scope_with_skeleton(base: *const TyScope, sinfo: *const Vec<StructField>, etags: *const Vec<EnumVariantTag>, efields: *const Vec<EnumFieldE>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_warduses: base.sc_warduses, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: sinfo, sc_etags: etags,
         sc_efields: efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14430,7 +14580,7 @@ fn scope_with_tparams_binds(base: *const TyScope, tparams: *const Vec<str>, bind
 }
 fn scope_with_tparams(base: *const TyScope, tparams: *const Vec<str>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: tparams, sc_hidden: TyScope::none_hidden(),
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_warduses: base.sc_warduses, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: tparams, sc_hidden: TyScope::none_hidden(),
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14552,7 +14702,7 @@ fn report_bad_assoc_pos(a: Allocator, ar: *Arena, sc: *const TyScope, path: *con
 // the marker and the call site was handed a type no `match` could read.
 fn scope_with_tparams_self(base: *const TyScope, tparams: *const Vec<str>, self_ty: Option<*const Typ>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: tparams, sc_hidden: TyScope::none_hidden(),
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_warduses: base.sc_warduses, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: tparams, sc_hidden: TyScope::none_hidden(),
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14577,7 +14727,7 @@ fn scope_with_tparams_self(base: *const TyScope, tparams: *const Vec<str>, self_
 // `c_void` in the emitted C.
 fn scope_with_self(base: *const TyScope, self_ty: Option<*const Typ>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_warduses: base.sc_warduses, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14597,7 +14747,7 @@ fn scope_with_self(base: *const TyScope, self_ty: Option<*const Typ>) -> TyScope
 // field of pointer-to-incomplete-struct is legal C89 and declares its own tag.
 fn scope_in_field_pos(base: *const TyScope, mode: FieldPos) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_warduses: base.sc_warduses, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14617,7 +14767,7 @@ fn scope_in_field_pos(base: *const TyScope, mode: FieldPos) -> TyScope {
 // the monomorphic instance directly (no post-hoc substitution).
 fn scope_with_tbinds(base: *const TyScope, tparams: *const Vec<str>, tbinds: *const Vec<TVarBind>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: tparams, sc_hidden: TyScope::none_hidden(),
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_warduses: base.sc_warduses, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: tparams, sc_hidden: TyScope::none_hidden(),
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14635,7 +14785,7 @@ fn scope_with_tbinds(base: *const TyScope, tparams: *const Vec<str>, tbinds: *co
 // A copy of the scope carrying the enclosing fn's resolved return type.
 fn scope_with_ret(base: *const TyScope, ret: Option<*const Typ>) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_warduses: base.sc_warduses, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14653,7 +14803,7 @@ fn scope_with_ret(base: *const TyScope, ret: Option<*const Typ>) -> TyScope {
 // no user alias (see `sc_prelude`).
 fn scope_with_prelude(base: *const TyScope, prelude: bool) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_warduses: base.sc_warduses, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -14670,7 +14820,7 @@ fn scope_with_prelude(base: *const TyScope, prelude: bool) -> TyScope {
 // A method's signature, read where its declaration lives.
 fn decl_scope(base: *const TyScope, modpath: *const Vec<str>, prelude: bool) -> TyScope {
     return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
+        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_warduses: base.sc_warduses, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
         sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
         sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
         sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
@@ -17260,7 +17410,7 @@ impl DryTables {
     // `base` with these tables and no `Self`.
     pub fn scope(*self, base: *const TyScope) -> TyScope {
         return TyScope {
-            sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
+            sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_warduses: base.sc_warduses, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
             sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
             sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
             sc_mono_structs: &self.dt_mono_structs, sc_mono_sargs: &self.dt_mono_sargs, sc_mono_enums: &self.dt_mono_enums, sc_mono_eargs: &self.dt_mono_eargs,
@@ -18010,7 +18160,7 @@ fn elaborate_view(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Na
     let params = copy_params(a, &lparams);
     let empty_tp: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let ret_ann: Option<*const TypeAnn> = Option::Some(closure_struct_ann(a, ar, vd.vname));
-    let sc = TyScope { sc_runes: idx.pi_runes, sc_wards: idx.pi_wards, sc_wardinsts: idx.pi_wardinsts, sc_sigils: idx.pi_sigils, sc_claims: idx.pi_claims, sc_structs: idx.pi_snames, sc_fstructs: idx.pi_fstructs, sc_fenums: idx.pi_fenums, sc_dbg: idx.pi_dbg, sc_consts: idx.pi_consts, sc_xfields: idx.pi_xfields, sc_loops: idx.pi_loops, sc_enums: idx.pi_enames, sc_tparams: &empty_tp, sc_hidden: TyScope::none_hidden(),
+    let sc = TyScope { sc_runes: idx.pi_runes, sc_wards: idx.pi_wards, sc_wardinsts: idx.pi_wardinsts, sc_warduses: idx.pi_warduses, sc_sigils: idx.pi_sigils, sc_claims: idx.pi_claims, sc_structs: idx.pi_snames, sc_fstructs: idx.pi_fstructs, sc_fenums: idx.pi_fenums, sc_dbg: idx.pi_dbg, sc_consts: idx.pi_consts, sc_xfields: idx.pi_xfields, sc_loops: idx.pi_loops, sc_enums: idx.pi_enames, sc_tparams: &empty_tp, sc_hidden: TyScope::none_hidden(),
                        sc_iconsts: idx.pi_iconsts, sc_sinfo: idx.pi_sinfo, sc_etags: idx.pi_etags, sc_efields: idx.pi_efields, sc_methods: idx.pi_methods, sc_impls: idx.pi_impls,
                        sc_mono_structs: idx.pi_mono_structs, sc_mono_sargs: idx.pi_mono_sargs, sc_mono_enums: idx.pi_mono_enums, sc_mono_eargs: idx.pi_mono_eargs, sc_mono_fields: idx.pi_mono_fields, sc_mono_efields: idx.pi_mono_efields,
                        sc_tbinds: idx.pi_tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: none_ty(), sc_gsigs: idx.pi_gsigs, sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: owner, sc_vis: idx.pi_vis, sc_is_main: false, sc_prelude: false, };
@@ -22627,13 +22777,15 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     // guarantee.
     collect_top_runes(a, ar, items, "", &top_modpath, &toprunes);
     let mut topwards: Vec<WardFieldEntry> = Vec::with_capacity(a, 8 as u32);
-    collect_ward_types(items, &topwards);
+    collect_ward_types(a, items, &top_modpath, &topwards);
     let mut topwardinsts: Vec<TopWardInst> = Vec::with_capacity(a, 8 as u32);
-    collect_top_ward_insts(items, &topwardinsts);
+    collect_top_ward_insts(a, items, &top_modpath, &topwardinsts);
+    let mut topwarduses: Vec<WardUse> = Vec::with_capacity(a, 8 as u32);
+    collect_ward_uses(a, items, &top_modpath, &topwarduses);
     let mut sigils: Vec<SigilRangeEntry> = Vec::with_capacity(a, 8 as u32);
     let mut claims: Vec<ClaimEntry> = Vec::with_capacity(a, 8 as u32);
     collect_claims(a, ar, items, "", &claims);
-    let base_scope = TyScope { sc_runes: &toprunes, sc_wards: &topwards, sc_wardinsts: &topwardinsts, sc_sigils: &sigils, sc_claims: &claims, sc_structs: &snames, sc_fstructs: &fstructs, sc_fenums: &fenums, sc_dbg: &dbgnames, sc_consts: &constnames, sc_xfields: &xfields, sc_loops: &loopdepth, sc_enums: &enames, sc_tparams: &empty_tp, sc_hidden: TyScope::none_hidden(),
+    let base_scope = TyScope { sc_runes: &toprunes, sc_wards: &topwards, sc_wardinsts: &topwardinsts, sc_warduses: &topwarduses, sc_sigils: &sigils, sc_claims: &claims, sc_structs: &snames, sc_fstructs: &fstructs, sc_fenums: &fenums, sc_dbg: &dbgnames, sc_consts: &constnames, sc_xfields: &xfields, sc_loops: &loopdepth, sc_enums: &enames, sc_tparams: &empty_tp, sc_hidden: TyScope::none_hidden(),
                                sc_iconsts: &iconsts, sc_sinfo: &empty_sinfo,
                                sc_etags: &empty_etags, sc_efields: &empty_efields, sc_methods: &empty_methods, sc_impls: &empty_impls,
                                sc_mono_structs: &mono_structs, sc_mono_sargs: &mono_sargs, sc_mono_enums: &mono_enums, sc_mono_eargs: &mono_eargs, sc_mono_fields: &mono_fields, sc_mono_efields: &mono_efields,
@@ -22807,7 +22959,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     // demanded, and only then does the prelude hand over the methods the program
     // actually reached.
     build_impl_regs(a, ar, &fstructs, &fenums, &methods, items, &impls);
-    let idx = ProgIdx { pi_vis: &visv, pi_runes: &toprunes, pi_wards: &topwards, pi_wardinsts: &topwardinsts, pi_sigils: &sigils, pi_claims: &claims, pi_snames: &snames, pi_fstructs: &fstructs, pi_fenums: &fenums, pi_dbg: &dbgnames, pi_consts: &constnames, pi_xfields: &xfields, pi_loops: &loopdepth, pi_enames: &enames, pi_iconsts: &iconsts,
+    let idx = ProgIdx { pi_vis: &visv, pi_runes: &toprunes, pi_wards: &topwards, pi_wardinsts: &topwardinsts, pi_warduses: &topwarduses, pi_sigils: &sigils, pi_claims: &claims, pi_snames: &snames, pi_fstructs: &fstructs, pi_fenums: &fenums, pi_dbg: &dbgnames, pi_consts: &constnames, pi_xfields: &xfields, pi_loops: &loopdepth, pi_enames: &enames, pi_iconsts: &iconsts,
                         pi_sinfo: &sinfo, pi_etags: &etags, pi_efields: &efields, pi_methods: &methods, pi_impls: &impls,
                         pi_mono_structs: &mono_structs, pi_mono_sargs: &mono_sargs, pi_mono_enums: &mono_enums, pi_mono_eargs: &mono_eargs, pi_mono_fields: &mono_fields, pi_mono_efields: &mono_efields,
                         pi_tbinds: &empty_tbinds, pi_genfns: &genfns, pi_genjobs: &genjobs, pi_geninsts: &geninsts, pi_etps: &etps, pi_stps: &stps, pi_assoc: &assoc_binds, pi_lifted: &lifted_lambdas, pi_modpath: &empty_tp, pi_gsigs: &gsigs , pi_xstructs: &xstructs, pi_xaliases: &xaliases, pi_taliases: &taliases, pi_tydefs: &tydefs, pi_tyvisited: &tyvisited, pi_tydepth: &tydepth, pi_field_pos: FieldPos::Not, pi_err: &tc_err, pi_tuples: &tc_tuples, pi_main_method: &tc_main_method, pi_srcnames: &tc_srcnames, pi_srcbase: &tc_srcbase, pi_binds: &tc_binds, pi_bindbase: &tc_bindbase };

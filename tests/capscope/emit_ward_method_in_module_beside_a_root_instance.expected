@@ -1,0 +1,2 @@
+main: *((volatile unsigned short *)(14675968UL + 0UL)) = ((unsigned short)1);
+lib__S__touch: *((volatile unsigned short *)(14548992UL + 0UL)) = ((unsigned short)2);

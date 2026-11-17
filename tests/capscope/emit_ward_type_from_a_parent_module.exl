@@ -1,0 +1,3 @@
+// A nested module's instance of the type its parent module declares.
+mod a { ward Regs { x: u16 at 0x4 write; } pub mod b { ward rb: Regs at 0xDA0000; pub fn f() { rb.x.write(1 as u16); } } }
+fn main() { a::b::f(); }

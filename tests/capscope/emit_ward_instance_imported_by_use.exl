@@ -1,0 +1,5 @@
+// A library's instance imported in the root: `main` and a module's `touch`
+// both write it (0xDE0000 + 4).
+use chips::*;
+mod m { pub fn touch() { regs.x.write(2 as u16); } }
+fn main() { regs.x.write(1 as u16); m::touch(); }

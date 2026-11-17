@@ -1,0 +1,5 @@
+// The root declares `Regs` and imports a library's: its own declaration wins,
+// so `r.x` is at offset 2, not the library's 4.
+use chips::*;
+ward Regs { x: u16 at 0x2 write; }
+fn main() { ward r: Regs at 0xDD0000; r.x.write(1 as u16); }

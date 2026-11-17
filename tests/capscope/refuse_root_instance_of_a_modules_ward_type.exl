@@ -1,0 +1,5 @@
+// The root instantiates `Regs`, which only a module declares: refused, the
+// type not reached from the root.
+mod lib { pub ward Regs { x: u16 at 0x0 write; } pub fn f() { } }
+ward regs: Regs at 0xDFF000;
+fn main() { regs.x.write(1 as u16); lib::f(); }

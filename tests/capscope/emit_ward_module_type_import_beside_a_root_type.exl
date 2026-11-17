@@ -1,0 +1,5 @@
+// The root declares `Regs`, a module imports a library's: the module's local
+// instance takes the import's offset (4), not the root's (2).
+ward Regs { x: u16 at 0x2 write; }
+mod m { use chips::*; pub fn touch() { ward r: Regs at 0xDD0000; r.x.write(2 as u16); } }
+fn main() { m::touch(); }

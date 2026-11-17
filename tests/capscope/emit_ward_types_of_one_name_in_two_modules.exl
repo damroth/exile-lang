@@ -1,0 +1,5 @@
+// Two modules each declare their own `ward Regs`, the field at another offset:
+// each instance reads its own module's type.
+mod a { ward Regs { x: u16 at 0x0 write; } ward regs: Regs at 0xDA0000; pub fn touch() { regs.x.write(1 as u16); } }
+mod b { ward Regs { x: u16 at 0x10 write; } ward regs: Regs at 0xDB0000; pub fn touch() { regs.x.write(2 as u16); } }
+fn main() { a::touch(); b::touch(); }

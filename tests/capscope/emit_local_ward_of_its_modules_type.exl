@@ -1,0 +1,6 @@
+// A module's function binds a local instance of its own module's ward type.
+mod m {
+    pub ward Regs { a: u16 at 0x002 read; }
+    pub fn get() -> int { ward r: Regs at 0xDFF000; if false { return r.a.read() as int; } return 1; }
+}
+fn main() { println(m::get()); }

@@ -1,0 +1,1 @@
+tests/capscope/refuse_ward_field_of_a_module_struct.exl:5:21: error: a rune's element must be a register: an integer scalar, `addr`, or a fixed array of one, got 'm::P'
