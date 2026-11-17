@@ -1,0 +1,3 @@
+m__go: *((volatile unsigned short *)(14548992UL + 0UL)) = ((unsigned short)1);
+m__go: *((volatile unsigned short *)(14548992UL + 2UL)) = ((unsigned short)2);
+main: *((volatile unsigned short *)(14417920UL + 0UL)) = ((unsigned short)3);

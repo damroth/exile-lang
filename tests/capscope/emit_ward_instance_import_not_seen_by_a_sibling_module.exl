@@ -1,0 +1,7 @@
+// `a` imports `chips`' `regs`, its sibling `b` does not: `b` writes the root's
+// (0xDFF000 + 2), `a` the import's (0xDE0000 + 4).
+ward Own { x: u16 at 0x2 write; }
+ward regs: Own at 0xDFF000;
+mod a { use chips::*; pub fn f() { regs.x.write(1 as u16); } }
+mod b { pub fn g() { regs.x.write(2 as u16); } }
+fn main() { a::f(); b::g(); }

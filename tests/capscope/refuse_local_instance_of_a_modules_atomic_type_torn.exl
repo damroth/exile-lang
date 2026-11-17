@@ -1,0 +1,4 @@
+// A module's local instance of its own atomic type, written outside a seal.
+mod m { ward Regs { x: u16 at 0x0 write; y: u16 at 0x2 write; atomic { x, y } } pub fn go() { ward c: Regs at 0xDD0000; c.x.write(1 as u16); } }
+ward Regs { x: u16 at 0x0 write; }
+fn main() { m::go(); }

@@ -1,0 +1,3 @@
+// A module imports a library's atomic instance and writes it outside a seal.
+mod m { use atomlib::*; pub fn go() { regs.x.write(1 as u16); } }
+fn main() { m::go(); }

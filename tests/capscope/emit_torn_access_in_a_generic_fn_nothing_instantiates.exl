@@ -1,0 +1,7 @@
+// A generic fn nothing instantiates is not read, so its write outside a seal
+// is not refused - as a type error in its body is not - and no code is written
+// for it.
+ward Atom { x: u16 at 0x0 write; y: u16 at 0x2 write; atomic { x, y } }
+ward regs: Atom at 0xDE0000;
+fn put<T>(v: T) { regs.x.write(1 as u16); }
+fn main() { seal { regs.x.write(1 as u16); regs.y.write(2 as u16); } }

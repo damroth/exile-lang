@@ -1,0 +1,1 @@
+tests/capscope/refuse_module_import_of_an_atomic_instance_torn.exl:2:43: error: field 'x' of ward 'Atom' is in an atomic group and must be accessed inside a seal

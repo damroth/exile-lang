@@ -1,0 +1,1 @@
+tests/capscope/refuse_trait_default_torn.exl:5:38: error: field 'x' of ward 'Atom' is in an atomic group and must be accessed inside a seal

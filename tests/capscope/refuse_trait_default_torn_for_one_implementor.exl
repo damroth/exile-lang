@@ -1,0 +1,8 @@
+// A default reads `regs` in each implementor's module: `a`'s is plain, `b`'s
+// has an atomic group, so `b`'s instance of the default is torn.
+ward Plain { x: u16 at 0x0 write; y: u16 at 0x2 write; }
+ward Atom { x: u16 at 0x0 write; y: u16 at 0x2 write; atomic { x, y } }
+trait T { fn poke(*const self) { regs.x.write(1 as u16); } }
+mod a { ward regs: Plain at 0xDC0000; pub struct S { v: int } impl T for S { } }
+mod b { ward regs: Atom at 0xDE0000; pub struct U { v: int } impl T for U { } }
+fn main() { let s = a::S { v: 1 }; s.poke(); let u = b::U { v: 2 }; u.poke(); }

@@ -1,0 +1,8 @@
+// A trait's default writes an atomic field outside a seal: refused, as the
+// same write in an impl's method is.
+ward Atom { x: u16 at 0x0 write; y: u16 at 0x2 write; atomic { x, y } }
+ward regs: Atom at 0xDE0000;
+trait T { fn poke(*const self) { regs.x.write(1 as u16); } }
+struct S { v: int }
+impl T for S { }
+fn main() { let s = S { v: 1 }; s.poke(); }

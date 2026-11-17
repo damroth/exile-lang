@@ -1,0 +1,7 @@
+// A `let` named like an atomic instance: its `x` is a struct's field, not the
+// group's member.
+ward Atom { x: u16 at 0x0 write; y: u16 at 0x2 write; atomic { x, y } }
+ward regs: Atom at 0xDE0000;
+struct P { x: int }
+fn show() { let regs = P { x: 3 }; println(regs.x); }
+fn main() { seal { regs.x.write(1 as u16); regs.y.write(2 as u16); } show(); }

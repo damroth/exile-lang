@@ -1,0 +1,4 @@
+// A library's atomic type imported, a local instance of it written outside a
+// seal.
+use atomlib::*;
+fn main() { ward r: Atom at 0xDD0000; r.x.write(1 as u16); }

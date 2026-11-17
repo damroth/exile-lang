@@ -1,0 +1,6 @@
+// A module declares a `Regs` of its own and writes the root's instance: the
+// instance's type is the root's (offset 0), read where it is declared.
+ward Regs { x: u16 at 0x0 write; }
+ward regs: Regs at 0xDFF000;
+mod m { ward Regs { x: u16 at 0x6 write; } pub fn go() { regs.x.write(1 as u16); } }
+fn main() { m::go(); }

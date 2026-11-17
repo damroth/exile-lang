@@ -1,0 +1,4 @@
+// A library the atomic rows `use`: a ward type with an atomic group and a
+// top-level instance of it.
+ward Atom { x: u16 at 0x0 write; y: u16 at 0x2 write; atomic { x, y } }
+ward regs: Atom at 0xDE0000;

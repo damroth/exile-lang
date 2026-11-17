@@ -1,0 +1,4 @@
+// A library writing its atomic group in a seal, the dot of its first write at 4:26.
+ward Atom { x: u16 at 0x0 write; y: u16 at 0x2 write; atomic { x, y } }
+ward regs: Atom at 0xDE0000;
+pub fn go() { seal { regs.x.write(1 as u16); regs.y.write(2 as u16); } }

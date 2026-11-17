@@ -1,0 +1,5 @@
+// Two modules' `Regs`, only `a`'s with an atomic group: `b`'s field is written
+// outside a seal, which `a`'s group does not reach.
+mod a { ward Regs { x: u16 at 0x0 write; y: u16 at 0x2 write; atomic { x, y } } ward ra: Regs at 0xDE0000; pub fn go() { seal { ra.x.write(1 as u16); ra.y.write(2 as u16); } } }
+mod b { ward Regs { x: u16 at 0x0 write; y: u16 at 0x2 write; } ward rb: Regs at 0xDC0000; pub fn go() { rb.x.write(3 as u16); } }
+fn main() { a::go(); b::go(); }

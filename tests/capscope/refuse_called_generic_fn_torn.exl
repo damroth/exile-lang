@@ -1,0 +1,5 @@
+// A generic fn, instantiated, writes an atomic field outside a seal.
+ward Atom { x: u16 at 0x0 write; y: u16 at 0x2 write; atomic { x, y } }
+ward regs: Atom at 0xDE0000;
+fn put<T>(v: T) { regs.x.write(1 as u16); }
+fn main() { put(1); }

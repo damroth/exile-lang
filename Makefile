@@ -2380,7 +2380,7 @@ selfhost-ckeyword: $(EXILC_BIN)
 	if [ $$rr -lt 1 ] || [ $$rc -lt 1 ] || [ $$rx -lt 1 ]; then echo "selfhost-ckeyword: the reference refuses $$rr, fails cc on $$rc and runs $$rx - each verdict needs one"; exit 1; fi; \
 	echo "selfhost-ckeyword: clean ($$nf refuse_ fixtures the port refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rc and runs $$rx, each pinned)"
 
-# ===== registers #166 and #167 - a capability's name is reached like any other =====
+# ===== registers #166, #167 and #315 - a capability's name is reached like any other =====
 #
 # The user's decision (K1 under #310): a capability item carries its module's
 # path, as every other name does, and a local one binds as a `let` does.  #166:
@@ -2397,7 +2397,14 @@ selfhost-ckeyword: $(EXILC_BIN)
 # overlapping).  #167: a local `rune` and `ward` instance
 # are refused where they redeclare or shadow, as a `let` is, and a rune renamed
 # apart from a disjoint sibling is its own C variable; the port let two runes of
-# one name share one, so a u32 register took a 16-bit write.  Port only: the
+# one name share one, so a u32 register took a 16-bit write.  #315: the
+# atomic rule reads an access's ward where the elaboration resolved it and a
+# group by its ward type's path - every instance of a body (an implementor's
+# default, a generic's instance) where it was read, none where nothing read
+# it; the port's atomic pass named wards and instances by their bare names in
+# tables of its own, so a module's atomic instance was written outside a seal
+# in silence, a plain ward's field, a parameter's or a `let`'s was refused for
+# another's group, and a trait's default was never read.  Port only: the
 # reference knows no ward and no rune, so a row's answer is pinned, never
 # compared.  A row's C is built with -Wall -Werror.
 #   emit_*    the hardware stores of the fixture's C, by function, as
@@ -2406,8 +2413,10 @@ selfhost-ckeyword: $(EXILC_BIN)
 #   run_*     runs, a rune over RAM from tests/capscope/cells_stub.c; the
 #             output and the exit code
 #   refuse_*  the port's first error line
-# CAPSCOPE_ROWS are each red on the binary before #166 and #167;
-# CAPSCOPE_GUARDS read the same there and must stay so.
+# CAPSCOPE_ROWS are each red on 72cc5511, the binary before #166 and #167;
+# CAPSCOPE_ATOMIC_ROWS each red on 3cd2d9dc, the binary before #315;
+# CAPSCOPE_GUARDS read the same on the binary before the change they guard and
+# must stay so.
 .PHONY: selfhost-capscope
 CAPSCOPE_ROWS := emit_ward_root_and_module_instances_of_one_name \
                  emit_ward_instances_of_one_name_in_two_modules \
@@ -2431,7 +2440,22 @@ CAPSCOPE_ROWS := emit_ward_root_and_module_instances_of_one_name \
                  emit_ward_module_import_beside_a_root_instance \
                  emit_ward_type_declared_beside_an_import_of_one_name \
                  emit_first_of_two_imports_of_one_instance \
-                 emit_first_of_two_imports_of_one_instance_reversed
+                 emit_first_of_two_imports_of_one_instance_reversed \
+                 emit_ward_type_import_not_seen_by_a_sibling_module \
+                 emit_ward_instance_import_not_seen_by_a_sibling_module \
+                 emit_imported_instance_beside_a_root_type_of_its_types_name \
+                 emit_register_file_field_in_one_of_two_types_of_one_name
+CAPSCOPE_ATOMIC_ROWS := emit_plain_ward_type_named_like_a_modules_atomic_type \
+                 refuse_atomic_type_torn_beside_a_plain_type_of_its_name \
+                 refuse_module_atomic_instance_torn_beside_a_root_instance \
+                 emit_root_instance_beside_a_module_atomic_instance_of_its_name \
+                 refuse_trait_default_torn \
+                 refuse_trait_default_torn_for_one_implementor \
+                 emit_torn_access_in_a_generic_fn_nothing_instantiates \
+                 emit_parameter_named_like_an_atomic_instance \
+                 emit_let_named_like_an_atomic_instance \
+                 refuse_module_atomic_group_split_across_two_seals \
+                 emit_root_local_instance_beside_a_modules_atomic_type_of_its_name
 CAPSCOPE_GUARDS := emit_ward_module_naming_a_root_instance \
                  emit_ward_nested_module_naming_a_parent_instance \
                  emit_ward_type_from_a_parent_module \
@@ -2444,19 +2468,28 @@ CAPSCOPE_GUARDS := emit_ward_module_naming_a_root_instance \
                  emit_ward_type_imported_by_use \
                  emit_ward_module_type_import_beside_a_root_type \
                  emit_first_of_two_imports_of_one_type \
-                 emit_ward_type_beside_an_import_of_a_struct_of_its_name
+                 emit_ward_type_beside_an_import_of_a_struct_of_its_name \
+                 emit_root_instance_in_a_module_declaring_its_types_name \
+                 refuse_imported_atomic_instance_torn \
+                 refuse_imported_atomic_type_torn_in_a_local_instance \
+                 refuse_module_import_of_an_atomic_instance_torn \
+                 refuse_generic_method_torn \
+                 refuse_called_generic_fn_torn \
+                 emit_atomic_group_in_one_seal \
+                 refuse_local_instance_of_a_modules_atomic_type_torn \
+                 emit_plain_access_at_the_place_of_a_librarys_atomic_access
 CAPSCOPE_CFLAGS := -O2 -ansi -pedantic -Wall -Werror
 selfhost-capscope: $(EXILC_BIN)
-	@fail=0; nr=0; ng=0; \
+	@fail=0; nr=0; na=0; ng=0; \
 	rm -rf $(C_OUT)/csc; mkdir -p $(C_OUT)/csc; \
-	for s in tests/capscope/stores.awk tests/capscope/cells_stub.c tests/capscope/chips/mod.exl tests/capscope/other/mod.exl tests/capscope/plain/mod.exl; do test -s $$s || { echo "selfhost-capscope: MISSING/EMPTY $$s"; exit 1; }; done; \
+	for s in tests/capscope/stores.awk tests/capscope/cells_stub.c tests/capscope/chips/mod.exl tests/capscope/other/mod.exl tests/capscope/plain/mod.exl tests/capscope/atomlib/mod.exl tests/capscope/sealedlib/mod.exl; do test -s $$s || { echo "selfhost-capscope: MISSING/EMPTY $$s"; exit 1; }; done; \
 	printf 'unsigned short *const g = 0;\nvoid f(void) {\n    *((volatile unsigned short *)(1UL + 0UL)) = 2;\n}\n' > $(C_OUT)/csc/ctl.c; \
 	test "`awk -f tests/capscope/stores.awk $(C_OUT)/csc/ctl.c`" = 'f: *((volatile unsigned short *)(1UL + 0UL)) = 2;' \
 	  || { echo "selfhost-capscope: the extractor does not name a store and its function - every emit_ row would read alike"; exit 1; }; \
 	for f in tests/capscope/*.exl; do b=`basename $$f .exl`; \
-	  case " $(CAPSCOPE_ROWS) $(CAPSCOPE_GUARDS) " in *" $$b "*) ;; *) echo "selfhost-capscope: $$b is in no list - nothing would walk it"; exit 1;; esac; \
+	  case " $(CAPSCOPE_ROWS) $(CAPSCOPE_ATOMIC_ROWS) $(CAPSCOPE_GUARDS) " in *" $$b "*) ;; *) echo "selfhost-capscope: $$b is in no list - nothing would walk it"; exit 1;; esac; \
 	done; \
-	for b in $(CAPSCOPE_ROWS) $(CAPSCOPE_GUARDS); do \
+	for b in $(CAPSCOPE_ROWS) $(CAPSCOPE_ATOMIC_ROWS) $(CAPSCOPE_GUARDS); do \
 	  f=tests/capscope/$$b.exl; e=tests/capscope/$$b.expected; \
 	  for x in exl expected; do test -s tests/capscope/$$b.$$x || { echo "selfhost-capscope: MISSING/EMPTY tests/capscope/$$b.$$x"; fail=1; }; done; \
 	  test -s $$f || continue; \
@@ -2476,14 +2509,14 @@ selfhost-capscope: $(EXILC_BIN)
 	    esac; \
 	  fi; \
 	  cmp -s $(C_OUT)/csc/p.out $$e || { echo "selfhost-capscope: $$b - not as pinned"; diff $$e $(C_OUT)/csc/p.out | head -6; fail=1; continue; }; \
-	  case " $(CAPSCOPE_ROWS) " in *" $$b "*) nr=$$((nr+1));; *) ng=$$((ng+1));; esac; \
+	  case " $(CAPSCOPE_ROWS) " in *" $$b "*) nr=$$((nr+1));; *) case " $(CAPSCOPE_ATOMIC_ROWS) " in *" $$b "*) na=$$((na+1));; *) ng=$$((ng+1));; esac;; esac; \
 	done; \
 	rm -rf $(C_OUT)/csc; \
-	want=$(call tracked_present,tests/capscope/*.exl); n=`expr $$nr + $$ng`; \
+	want=$(call tracked_present,tests/capscope/*.exl); n=`expr $$nr + $$na + $$ng`; \
 	if [ $$n -lt $$want ]; then echo "selfhost-capscope: walked $$n fixtures, $$want are tracked"; exit 1; fi; \
-	test $$nr -ge 23 -a $$ng -ge 13 || { echo "selfhost-capscope: $$nr rows and $$ng guards ran - each instance and type shape, each import, each sibling and redeclaration form needs one"; exit 1; }; \
+	test $$nr -ge 27 -a $$na -ge 11 -a $$ng -ge 22 || { echo "selfhost-capscope: $$nr rows, $$na atomic rows and $$ng guards ran - each instance and type shape, each import, each sibling and redeclaration form, each atomic access's ward and body needs one"; exit 1; }; \
 	if [ $$fail -eq 0 ]; then \
-	  echo "selfhost-capscope: clean (the extractor names a store; $$nr rows and $$ng guards as pinned - each instance and ward type read in its module or imported, each local rune and ward bound as a let)"; \
+	  echo "selfhost-capscope: clean (the extractor names a store; $$nr rows, $$na atomic rows and $$ng guards as pinned - each instance and ward type read in its module or imported, each local rune and ward bound as a let, each atomic access read on the ward its body resolved)"; \
 	else exit 1; fi
 
 # ===== register #306 - a let-else binding handed no owner is a view =====
@@ -2574,7 +2607,8 @@ LETVIEW_KEEPS := keep_letelse_on_a_consumed_local \
                  keep_letelse_on_a_parameter_named_like_a_later_arm_binding \
                  keep_letelse_on_a_local_named_like_a_statement_matchs_binding \
                  keep_letelse_on_a_match_arms_binding_of_a_call \
-                 keep_letelse_on_an_arm_blocks_letelse_of_a_call
+                 keep_letelse_on_an_arm_blocks_letelse_of_a_call \
+                 keep_letelse_on_an_owning_letelse_binding
 LETVIEW_RUNS := run_let_mut_named_like_an_earlier_arm_binding \
                  run_field_assign_on_a_let_mut_named_like_an_arm_binding \
                  run_let_mut_named_like_a_result_arm_binding
@@ -2610,7 +2644,7 @@ selfhost-letview: $(EXILC_BIN)
 	rm -rf $(C_OUT)/lv; \
 	want=$(call tracked_present,tests/letview/*.exl); n=`expr $$nr + $$nk + $$nu`; \
 	if [ $$n -lt $$want ]; then echo "selfhost-letview: walked $$n fixtures, $$want are tracked"; exit 1; fi; \
-	test $$nr -ge 36 -a $$nk -ge 16 -a $$nu -ge 3 || { echo "selfhost-letview: $$nr free_twice_ rows, $$nk keep_ rows and $$nu run_ rows ran - a deref through each pointer, an own pointer's and its field, a pointee's field and array, a field chain, a slice's and a Vec's element, a let-else view and its field, a branch, a match and its blocks each way round, an arm's binding as a value, a try, an orelse, the payload kinds, a loop, two bindings, each owning scrutinee and each name an arm's binding once had need one"; exit 1; }; \
+	test $$nr -ge 36 -a $$nk -ge 17 -a $$nu -ge 3 || { echo "selfhost-letview: $$nr free_twice_ rows, $$nk keep_ rows and $$nu run_ rows ran - a deref through each pointer, an own pointer's and its field, a pointee's field and array, a field chain, a slice's and a Vec's element, a let-else view and its field, a branch, a match and its blocks each way round, an arm's binding as a value, a try, an orelse, the payload kinds, a loop, two bindings, each owning scrutinee and each name an arm's binding once had need one"; exit 1; }; \
 	if [ $$fail -eq 0 ]; then \
 	  echo "selfhost-letview: clean (the ledger sees a block released twice; $$nr free_twice_ rows run with no block freed twice, $$nk keep_ rows free their owner once, $$nu run_ rows run, each run and the reference's as pinned)"; \
 	else exit 1; fi
@@ -3279,7 +3313,8 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         refuse_generic_fn_closure_capturing_an_alias_whose_body_names_another_alias \
                         refuse_trait_default_closure_capturing_a_parameter_of_type_self \
                         refuse_trait_default_closure_capturing_a_copy_of_self \
-                        refuse_trait_default_closure_capturing_self_for_a_generic_implementor
+                        refuse_trait_default_closure_capturing_self_for_a_generic_implementor \
+                        refuse_free_fn_closure_capturing_a_let_of_type_self
 selfhost-lambdascope: $(EXILC_BIN)
 	@nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
 	for b in $(LAMBDASCOPE_FIXTURES); do \

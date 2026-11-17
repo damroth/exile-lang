@@ -1,0 +1,1 @@
+tests/capscope/refuse_atomic_type_torn_beside_a_plain_type_of_its_name.exl:4:124: error: field 'x' of ward 'Regs' is in an atomic group and must be accessed inside a seal

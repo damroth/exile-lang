@@ -1,0 +1,7 @@
+// A parameter named like an atomic instance: its `x` is a struct's field, not
+// the group's member.
+ward Atom { x: u16 at 0x0 write; y: u16 at 0x2 write; atomic { x, y } }
+ward regs: Atom at 0xDE0000;
+struct P { x: int }
+fn f(regs: P) -> int { return regs.x; }
+fn main() { seal { regs.x.write(1 as u16); regs.y.write(2 as u16); } println(f(P { x: 3 })); }

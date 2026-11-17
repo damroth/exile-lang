@@ -1,0 +1,7 @@
+// The same names, the root's plain `regs` written outside a seal: the module's
+// group does not reach it.
+ward Plain { x: u16 at 0x0 write; y: u16 at 0x2 write; }
+ward Atom { x: u16 at 0x0 write; y: u16 at 0x2 write; atomic { x, y } }
+mod m { ward regs: Atom at 0xDE0000; pub fn go() { seal { regs.x.write(1 as u16); regs.y.write(2 as u16); } } }
+ward regs: Plain at 0xDC0000;
+fn main() { regs.x.write(3 as u16); m::go(); }

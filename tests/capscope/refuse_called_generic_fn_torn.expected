@@ -1,0 +1,1 @@
+tests/capscope/refuse_called_generic_fn_torn.exl:4:23: error: field 'x' of ward 'Atom' is in an atomic group and must be accessed inside a seal

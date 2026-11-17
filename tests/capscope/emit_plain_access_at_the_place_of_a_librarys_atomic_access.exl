@@ -1,0 +1,7 @@
+// A plain instance written outside a seal at 4:26, where the library writes
+// its atomic group: an access is its own file's.
+use sealedlib::*;
+fn put() {             pl.x.write(3 as u16); }
+ward Plain { x: u16 at 0x0 write; }
+ward pl: Plain at 0xDC0000;
+fn main() { go(); put(); }

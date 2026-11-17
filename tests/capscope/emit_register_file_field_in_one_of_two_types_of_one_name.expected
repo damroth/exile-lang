@@ -1,0 +1,2 @@
+a__f: *((volatile unsigned short *)(14548992UL + 0UL)) = ((unsigned short)1);
+b__g: ((volatile unsigned short *)(14417920UL + 16UL))[2] = ((unsigned short)2);

@@ -1,0 +1,6 @@
+// A generic impl's method, instantiated, writes an atomic field outside a seal.
+ward Atom { x: u16 at 0x0 write; y: u16 at 0x2 write; atomic { x, y } }
+ward regs: Atom at 0xDE0000;
+struct G<T> { v: T }
+impl<T> G<T> { pub fn poke(*const self) { regs.x.write(1 as u16); } }
+fn main() { let g = G { v: 1 }; g.poke(); }

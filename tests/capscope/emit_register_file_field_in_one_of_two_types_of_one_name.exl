@@ -1,0 +1,5 @@
+// Two modules' `Regs`, only `b`'s `x` a register file: `b` indexes it, `a`
+// writes its scalar.
+mod a { ward Regs { x: u16 at 0x0 write; } ward regs: Regs at 0xDE0000; pub fn f() { regs.x.write(1 as u16); } }
+mod b { ward Regs { x: [u16; 4] at 0x10 write; } ward regs: Regs at 0xDC0000; pub fn g() { regs.x[2].write(2 as u16); } }
+fn main() { a::f(); b::g(); }

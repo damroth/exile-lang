@@ -1,0 +1,6 @@
+// `a` imports `chips`' `Regs`, its sibling `b` does not: `b`'s instance takes
+// the root's offset (2), `a`'s the import's (4).
+ward Regs { x: u16 at 0x2 write; }
+mod a { use chips::*; ward one: Regs at 0xDE0000; pub fn f() { one.x.write(1 as u16); } }
+mod b { ward two: Regs at 0xDC0000; pub fn g() { two.x.write(2 as u16); } }
+fn main() { a::f(); b::g(); }

@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_free_fn_closure_capturing_a_let_of_type_self.exl:5:60: error: bare 'self' is only allowed as the receiver of an 'impl' method

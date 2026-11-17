@@ -1,0 +1,5 @@
+// The same two types, `a`'s written outside a seal: refused there, not at
+// `b`'s plain field, written first.
+mod b { ward Regs { x: u16 at 0x0 write; y: u16 at 0x2 write; } ward rb: Regs at 0xDC0000; pub fn go() { rb.x.write(3 as u16); } }
+mod a { ward Regs { x: u16 at 0x0 write; y: u16 at 0x2 write; atomic { x, y } } ward ra: Regs at 0xDE0000; pub fn go() { ra.x.write(1 as u16); } }
+fn main() { a::go(); b::go(); }

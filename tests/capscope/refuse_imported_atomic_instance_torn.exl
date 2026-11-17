@@ -1,0 +1,3 @@
+// A library's atomic instance imported in the root, written outside a seal.
+use atomlib::*;
+fn main() { regs.x.write(1 as u16); }

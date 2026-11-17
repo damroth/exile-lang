@@ -1,0 +1,1 @@
+m__go: *((volatile unsigned short *)(14675968UL + 0UL)) = ((unsigned short)1);

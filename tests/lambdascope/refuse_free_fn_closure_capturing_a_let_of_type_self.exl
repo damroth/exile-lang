@@ -1,0 +1,6 @@
+// A free fn's `let p: *const Self` captured by a closure: `Self` is not hidden
+// in a free fn's scope, so the port refuses at the annotation as the reference
+// does, not at the capture.
+struct S { x: int }
+fn f(s: *const S) -> int { let p: *const Self = s; let g = |j: int| -> int p.x + j; return g(1); }
+fn main() { let s = S { x: 5 }; println(f(&s)); }

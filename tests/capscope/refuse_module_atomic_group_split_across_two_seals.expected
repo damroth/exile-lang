@@ -1,0 +1,1 @@
+tests/capscope/refuse_module_atomic_group_split_across_two_seals.exl:6:96: error: field 'y' of ward 'Atom' is in an atomic group whose members are accessed in a different seal region - one group, one region
