@@ -4,6 +4,8 @@
 SHELL   := /bin/bash
 
 EXILE   := dune exec --no-print-directory exilc --
+# The reference's answers, captured beside each fixture (tools/capture/capture.py).
+CAPTURE := python3 tools/capture/capture.py
 CC      := cc
 CFLAGS  := -ansi -pedantic -Wall
 
@@ -29,7 +31,9 @@ EXILC_BIN := $(HOST_OUT)/exilc
 
 # How many tracked files match a pattern and are on disk - the floor a gate that
 # walks a glob holds its count to (a file deleted and not yet staged is gone).
-tracked_present = `git ls-files '$(1)' | while read f; do [ -e "$$f" ] && echo "$$f"; done | wc -l`
+# The pattern is a shell glob: its `*` stays in one directory, as the gate's own
+# `for f in dir/*.exl` does, so a library's `dir/lib/mod.exl` is no fixture.
+tracked_present = `git ls-files ':(glob)$(1)' | while read f; do [ -e "$$f" ] && echo "$$f"; done | wc -l`
 
 EXAMPLES_SRC := $(filter-out examples/error_%.exl, $(wildcard examples/*.exl))
 EXAMPLE_NAMES:= $(notdir $(EXAMPLES_SRC:.exl=))
@@ -531,6 +535,29 @@ selfhost-corpus-%: examples/%.exl build
 	$(EXILE) --emit-tokens               -o $(SELFHOST_TOKENS)/$*.tokens $<
 	$(EXILE) --emit-ast                  -o $(SELFHOST_AST)/$*.ast       $<
 	$(EXILE) --emit-typed-ir --user-only -o $(SELFHOST_IR)/$*.ir         $<
+
+# ===== K4 (register #310) - the reference's answers, captured =====
+#
+# A gate reads the reference's half of each fixture from a capture beside it -
+# `.reference`, `.oracle`, the dumps of tests/golden/ir and ir-drop - written by
+# `$(CAPTURE) write SET [NAME...]`, and its first step, `$(CAPTURE) check SET`,
+# refuses one that is missing, empty or made from files that have changed since,
+# by name; the gate runs no reference.  A capture's key is the md5 of every file
+# it was made from - the fixture, what its `use` items reach, the C linked into a
+# run it reports - in the set's capture.keys.
+#   capture-selftest  `check` names each defect planted in a set made for it,
+#                     and passes the set as made
+#   capture-verify    the reference run against every capture, and
+#                     selfhost-diff's goldens; outside selfhost-verify, until the
+#                     reference leaves the tree.  Its control is a capture
+#                     corrupted on purpose, which it must name.  AddressSanitizer
+#                     reads escape-divergence's programs: run it with no
+#                     virtual-memory limit.
+.PHONY: capture-selftest capture-verify
+capture-selftest:
+	@$(CAPTURE) selftest
+capture-verify: build selfhost-diff
+	@$(CAPTURE) --ref _build/default/bin/main.exe verify all
 
 # Verify the OCaml emitter still produces the committed corpus
 # byte-for-byte.  Any drift is either an intentional format change
@@ -1210,7 +1237,7 @@ selfhost-port-module-roots: $(SEEDC_TC)
 	  echo "selfhost-port-module-roots: clean ($$n module files typecheck as standalone roots)"; \
 	else exit 1; fi
 
-selfhost-verify: bootstrap-fixpoint selfhost-port-tokens selfhost-port-errors \
+selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfhost-port-errors \
 	selfhost-port-module-roots selfhost-exilc-driver selfhost-exilc-fixpoint \
                  selfhost-port-ast selfhost-port-parse-errors selfhost-port-ir \
                  selfhost-port-drop-ir selfhost-port-drop-errors selfhost-port-escape selfhost-escape-divergence selfhost-owner-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-borrow-list-ice selfhost-port-move selfhost-port-tc-errors \
@@ -2024,7 +2051,8 @@ VIEWSCOPE_FIXTURES := run_module_view_beside_root_generic_enum run_root_view_bes
                       run_root_view_beside_module_fn_of_its_name refuse_module_enum_shadows_root_view_on_an_int \
                       refuse_module_view_head_on_a_root_enum_value
 selfhost-viewscope: $(EXILC_BIN)
-	@nr=0; nf=0; fail=0; \
+	@$(CAPTURE) check viewscope || exit 1; \
+	nr=0; nf=0; fail=0; \
 	for b in $(VIEWSCOPE_FIXTURES); do \
 	  test -f tests/viewscope/$$b.exl || { echo "selfhost-viewscope: MISSING tests/viewscope/$$b.exl"; exit 1; }; \
 	done; \
@@ -2036,12 +2064,7 @@ selfhost-viewscope: $(EXILC_BIN)
 	  f=tests/viewscope/$$b.exl; exp=tests/viewscope/$$b.expected; ref=tests/viewscope/$$b.reference; \
 	  test -s $$exp || { echo "selfhost-viewscope: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-viewscope: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/vs_o.c $(C_OUT)/vs_o.err $(C_OUT)/vs_p.c $(C_OUT)/vs_p.err $(C_OUT)/vs_run.txt $(HOST_OUT)/vs_p; \
-	  $(EXILE) --target c --c-out $(C_OUT)/vs_o.c $$f >/dev/null 2>$(C_OUT)/vs_o.err; \
-	  test ! -s $(C_OUT)/vs_o.c || { echo "selfhost-viewscope: $$b - the reference compiles it now; re-measure #200"; fail=1; continue; }; \
-	  got=`grep -m1 'error:' $(C_OUT)/vs_o.err`; want=`cat $$ref`; \
-	  if [ "$$got" != "$$want" ]; then \
-	    echo "selfhost-viewscope: $$b - the reference's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; continue; fi; \
+	  rm -f $(C_OUT)/vs_p.c $(C_OUT)/vs_p.err $(C_OUT)/vs_run.txt $(HOST_OUT)/vs_p; \
 	  case "$$b" in \
 	    run_*) \
 	      nr=$$((nr+1)); \
@@ -2064,7 +2087,7 @@ selfhost-viewscope: $(EXILC_BIN)
 	    *) echo "selfhost-viewscope: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/vs_o.c $(C_OUT)/vs_o.err $(C_OUT)/vs_p.c $(C_OUT)/vs_p.err $(C_OUT)/vs_run.txt $(HOST_OUT)/vs_p; \
+	rm -f $(C_OUT)/vs_p.c $(C_OUT)/vs_p.err $(C_OUT)/vs_run.txt $(HOST_OUT)/vs_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-viewscope: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-viewscope: clean ($$nr run_ fixtures the reference refuses with its pinned line and the port builds and runs to its expected output, $$nf refuse_ fixtures both refuse, each with its pinned line)"
@@ -2098,7 +2121,8 @@ DECLAREDTYPE_FIXTURES := run_vec_q_dropped_by_its_fields run_hashmap_q_dropped_b
                          refuse_trait_bound_met_by_a_name refuse_iterator_bound_met_by_a_name \
                          refuse_skeleton_pattern_on_hand_written_enum
 selfhost-declaredtype: $(EXILC_BIN)
-	@nr=0; nf=0; rr=0; rc=0; rx=0; fail=0; \
+	@$(CAPTURE) check declaredtype || exit 1; \
+	nr=0; nf=0; rr=0; rc=0; rx=0; fail=0; \
 	for b in $(DECLAREDTYPE_FIXTURES); do \
 	  test -f tests/declaredtype/$$b.exl || { echo "selfhost-declaredtype: MISSING tests/declaredtype/$$b.exl"; exit 1; }; \
 	done; \
@@ -2110,19 +2134,8 @@ selfhost-declaredtype: $(EXILC_BIN)
 	  f=tests/declaredtype/$$b.exl; exp=tests/declaredtype/$$b.expected; ref=tests/declaredtype/$$b.reference; \
 	  test -s $$exp || { echo "selfhost-declaredtype: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-declaredtype: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/dt_o.c $(C_OUT)/dt_o.err $(C_OUT)/dt_o.cc $(C_OUT)/dt_o.ref $(HOST_OUT)/dt_o \
+	  rm -f \
 	        $(C_OUT)/dt_p.c $(C_OUT)/dt_p.err $(C_OUT)/dt_run.txt $(HOST_OUT)/dt_p; \
-	  $(EXILE) --target c --c-out $(C_OUT)/dt_o.c $$f >/dev/null 2>$(C_OUT)/dt_o.err; \
-	  if [ ! -s $(C_OUT)/dt_o.c ]; then \
-	    { echo refuses; grep -m1 'error:' $(C_OUT)/dt_o.err; } > $(C_OUT)/dt_o.ref; \
-	  elif LC_ALL=C cc -ansi -pedantic -w -I src -o $(HOST_OUT)/dt_o $(C_OUT)/dt_o.c $(SYS_HOST) 2>$(C_OUT)/dt_o.cc; then \
-	    { echo runs; $(HOST_OUT)/dt_o 2>&1; } > $(C_OUT)/dt_o.ref; \
-	  else \
-	    { echo cc-fails; grep -m1 'error:' $(C_OUT)/dt_o.cc | sed 's/^.*error: //'; } > $(C_OUT)/dt_o.ref; \
-	  fi; \
-	  test `wc -l < $(C_OUT)/dt_o.ref` -ge 2 || { echo "selfhost-declaredtype: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
-	  if ! cmp -s $(C_OUT)/dt_o.ref $$ref; then \
-	    echo "selfhost-declaredtype: $$b - the reference's half moved; re-measure #206"; diff $$ref $(C_OUT)/dt_o.ref | head -4; fail=1; continue; fi; \
 	  case `head -1 $$ref` in refuses) rr=$$((rr+1));; cc-fails) rc=$$((rc+1));; runs) rx=$$((rx+1));; esac; \
 	  case "$$b" in \
 	    run_*) \
@@ -2146,7 +2159,7 @@ selfhost-declaredtype: $(EXILC_BIN)
 	    *) echo "selfhost-declaredtype: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/dt_o.c $(C_OUT)/dt_o.err $(C_OUT)/dt_o.cc $(C_OUT)/dt_o.ref $(HOST_OUT)/dt_o \
+	rm -f \
 	      $(C_OUT)/dt_p.c $(C_OUT)/dt_p.err $(C_OUT)/dt_run.txt $(HOST_OUT)/dt_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-declaredtype: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
@@ -2239,7 +2252,8 @@ TYPENAME_FIXTURES := refuse_cycle_at_a_path_a_prelude_struct_and_a_user_enum_sha
                       run_module_alias_named_like_a_prelude_type run_alias_named_like_a_prelude_trait \
                       refuse_prelude_struct_after_a_main_in_a_module
 selfhost-typename: $(EXILC_BIN)
-	@nr=0; nf=0; rr=0; rc=0; rx=0; fail=0; \
+	@$(CAPTURE) check typename || exit 1; \
+	nr=0; nf=0; rr=0; rc=0; rx=0; fail=0; \
 	for b in $(TYPENAME_FIXTURES); do \
 	  test -f tests/typename/$$b.exl || { echo "selfhost-typename: MISSING tests/typename/$$b.exl"; exit 1; }; \
 	done; \
@@ -2252,19 +2266,8 @@ selfhost-typename: $(EXILC_BIN)
 	  stub=""; [ -f tests/typename/$${b}_stub.c ] && stub=tests/typename/$${b}_stub.c; \
 	  test -s $$exp || { echo "selfhost-typename: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-typename: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/tn_o.c $(C_OUT)/tn_o.err $(C_OUT)/tn_o.cc $(C_OUT)/tn_o.ref $(HOST_OUT)/tn_o \
+	  rm -f \
 	        $(C_OUT)/tn_p.c $(C_OUT)/tn_p.err $(C_OUT)/tn_run.txt $(HOST_OUT)/tn_p; \
-	  $(EXILE) --target c --c-out $(C_OUT)/tn_o.c $$f >/dev/null 2>$(C_OUT)/tn_o.err; \
-	  if [ ! -s $(C_OUT)/tn_o.c ]; then \
-	    { echo refuses; grep -m1 'error:' $(C_OUT)/tn_o.err; } > $(C_OUT)/tn_o.ref; \
-	  elif LC_ALL=C cc -ansi -pedantic -w -I src -o $(HOST_OUT)/tn_o $(C_OUT)/tn_o.c $$stub $(SYS_HOST) 2>$(C_OUT)/tn_o.cc; then \
-	    { echo runs; $(HOST_OUT)/tn_o 2>&1; } > $(C_OUT)/tn_o.ref; \
-	  else \
-	    { echo cc-fails; grep -m1 'error:' $(C_OUT)/tn_o.cc | sed 's/^.*error: //'; } > $(C_OUT)/tn_o.ref; \
-	  fi; \
-	  test `wc -l < $(C_OUT)/tn_o.ref` -ge 2 || { echo "selfhost-typename: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
-	  if ! cmp -s $(C_OUT)/tn_o.ref $$ref; then \
-	    echo "selfhost-typename: $$b - the reference's half moved; re-measure #217 / #218"; diff $$ref $(C_OUT)/tn_o.ref | head -4; fail=1; continue; fi; \
 	  case `head -1 $$ref` in refuses) rr=$$((rr+1));; cc-fails) rc=$$((rc+1));; runs) rx=$$((rx+1));; esac; \
 	  case "$$b" in \
 	    run_*) \
@@ -2288,7 +2291,7 @@ selfhost-typename: $(EXILC_BIN)
 	    *) echo "selfhost-typename: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/tn_o.c $(C_OUT)/tn_o.err $(C_OUT)/tn_o.cc $(C_OUT)/tn_o.ref $(HOST_OUT)/tn_o \
+	rm -f \
 	      $(C_OUT)/tn_p.c $(C_OUT)/tn_p.err $(C_OUT)/tn_run.txt $(HOST_OUT)/tn_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-typename: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
@@ -2335,7 +2338,8 @@ CKEYWORD_FIXTURES := refuse_binding_before_a_later_local refuse_binding_before_a
                      refuse_rune_in_a_seal refuse_rune_over_a_global_named_auto refuse_rune_second_of_two \
                      refuse_rune_register_file refuse_rune_before_a_later_error
 selfhost-ckeyword: $(EXILC_BIN)
-	@nf=0; rr=0; rc=0; rx=0; fail=0; \
+	@$(CAPTURE) check ckeyword || exit 1; \
+	nf=0; rr=0; rc=0; rx=0; fail=0; \
 	for b in $(CKEYWORD_FIXTURES); do \
 	  test -f tests/ckeyword/$$b.exl || { echo "selfhost-ckeyword: MISSING tests/ckeyword/$$b.exl"; exit 1; }; \
 	done; \
@@ -2347,19 +2351,8 @@ selfhost-ckeyword: $(EXILC_BIN)
 	  f=tests/ckeyword/$$b.exl; exp=tests/ckeyword/$$b.expected; ref=tests/ckeyword/$$b.reference; \
 	  test -s $$exp || { echo "selfhost-ckeyword: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-ckeyword: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/ck_o.c $(C_OUT)/ck_o.err $(C_OUT)/ck_o.cc $(C_OUT)/ck_o.ref $(HOST_OUT)/ck_o \
+	  rm -f \
 	        $(C_OUT)/ck_p.c $(C_OUT)/ck_p.err; \
-	  $(EXILE) --target c --c-out $(C_OUT)/ck_o.c $$f >/dev/null 2>$(C_OUT)/ck_o.err; \
-	  if [ ! -s $(C_OUT)/ck_o.c ]; then \
-	    { echo refuses; grep -m1 'error:' $(C_OUT)/ck_o.err; } > $(C_OUT)/ck_o.ref; \
-	  elif LC_ALL=C cc -ansi -pedantic -w -I src -o $(HOST_OUT)/ck_o $(C_OUT)/ck_o.c $(SYS_HOST) 2>$(C_OUT)/ck_o.cc; then \
-	    { echo runs; $(HOST_OUT)/ck_o 2>&1; } > $(C_OUT)/ck_o.ref; \
-	  else \
-	    { echo cc-fails; grep -m1 'error:' $(C_OUT)/ck_o.cc | sed 's/^.*error: //'; } > $(C_OUT)/ck_o.ref; \
-	  fi; \
-	  test `wc -l < $(C_OUT)/ck_o.ref` -ge 2 || { echo "selfhost-ckeyword: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
-	  if ! cmp -s $(C_OUT)/ck_o.ref $$ref; then \
-	    echo "selfhost-ckeyword: $$b - the reference's half moved; re-measure #220"; diff $$ref $(C_OUT)/ck_o.ref | head -4; fail=1; continue; fi; \
 	  case `head -1 $$ref` in refuses) rr=$$((rr+1));; cc-fails) rc=$$((rc+1));; runs) rx=$$((rx+1));; esac; \
 	  case "$$b" in \
 	    refuse_*) \
@@ -2373,7 +2366,7 @@ selfhost-ckeyword: $(EXILC_BIN)
 	    *) echo "selfhost-ckeyword: $$b has no class prefix (refuse_)"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/ck_o.c $(C_OUT)/ck_o.err $(C_OUT)/ck_o.cc $(C_OUT)/ck_o.ref $(HOST_OUT)/ck_o \
+	rm -f \
 	      $(C_OUT)/ck_p.c $(C_OUT)/ck_p.err; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nf -lt 1 ]; then echo "selfhost-ckeyword: no refuse_ fixture walked"; exit 1; fi; \
@@ -2614,7 +2607,8 @@ LETVIEW_RUNS := run_let_mut_named_like_an_earlier_arm_binding \
                  run_let_mut_named_like_a_result_arm_binding
 LETVIEW_CFLAGS := -O2 -ansi -pedantic -Wall -Werror -Wno-unused-but-set-variable -Wno-unused-variable
 selfhost-letview: $(EXILC_BIN)
-	@fail=0; nr=0; nk=0; nu=0; \
+	@$(CAPTURE) check letview || exit 1; \
+	fail=0; nr=0; nk=0; nu=0; \
 	rm -rf $(C_OUT)/lv; mkdir -p $(C_OUT)/lv; \
 	for s in tests/letview/ledger_stub.c tests/letview/ledger_control.c; do test -s $$s || { echo "selfhost-letview: MISSING/EMPTY $$s"; exit 1; }; done; \
 	cc -ansi -pedantic -Wall -Werror -o $(C_OUT)/lv/ctl tests/letview/ledger_control.c tests/letview/ledger_stub.c \
@@ -2629,11 +2623,7 @@ selfhost-letview: $(EXILC_BIN)
 	  f=tests/letview/$$b.exl; \
 	  for x in exl expected reference; do test -s tests/letview/$$b.$$x || { echo "selfhost-letview: MISSING/EMPTY tests/letview/$$b.$$x"; fail=1; }; done; \
 	  test -s $$f || continue; \
-	  rm -f $(C_OUT)/lv/o.c $(C_OUT)/lv/o $(C_OUT)/lv/o.out $(C_OUT)/lv/p.c $(C_OUT)/lv/p $(C_OUT)/lv/p.out; \
-	  $(EXILE) --target c --c-out $(C_OUT)/lv/o.c $$f >/dev/null 2>&1; \
-	  if [ -s $(C_OUT)/lv/o.c ] && LC_ALL=C cc -ansi -pedantic -w -I src -o $(C_OUT)/lv/o $(C_OUT)/lv/o.c tests/letview/ledger_stub.c $(SYS_HOST) 2>/dev/null; then \
-	    { echo accepts; $(C_OUT)/lv/o 2>&1; echo "exit $$?"; } > $(C_OUT)/lv/o.out; else echo "refuses or does not build" > $(C_OUT)/lv/o.out; fi; \
-	  cmp -s $(C_OUT)/lv/o.out tests/letview/$$b.reference || { echo "selfhost-letview: $$b - the reference's run is not the one pinned"; diff tests/letview/$$b.reference $(C_OUT)/lv/o.out | head -4; fail=1; }; \
+	  rm -f $(C_OUT)/lv/p.c $(C_OUT)/lv/p $(C_OUT)/lv/p.out; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/lv/p.c $$f >/dev/null 2>&1 || { echo "selfhost-letview: $$b - REFUSED"; fail=1; continue; }; \
 	  cc $(LETVIEW_CFLAGS) -I src -o $(C_OUT)/lv/p $(C_OUT)/lv/p.c tests/letview/ledger_stub.c $(SYS_HOST) || { echo "selfhost-letview: $$b - its C does not build"; fail=1; continue; }; \
 	  { $(C_OUT)/lv/p 2>&1; echo "exit $$?"; } > $(C_OUT)/lv/p.out; \
@@ -2670,7 +2660,8 @@ LETELSE_FIXTURES := refuse_head_names_another_enum refuse_head_names_no_type ref
                     refuse_head_names_a_one_variant_enum refuse_head_before_a_later_error_in_the_body \
                     refuse_generic_head_on_a_prelude_instance refuse_generic_head_in_a_called_generic_fn
 selfhost-letelse: $(EXILC_BIN)
-	@nf=0; rr=0; rx=0; fail=0; \
+	@$(CAPTURE) check letelse || exit 1; \
+	nf=0; rr=0; rx=0; fail=0; \
 	for b in $(LETELSE_FIXTURES); do \
 	  test -f tests/letelse/$$b.exl || { echo "selfhost-letelse: MISSING tests/letelse/$$b.exl"; exit 1; }; \
 	done; \
@@ -2682,19 +2673,8 @@ selfhost-letelse: $(EXILC_BIN)
 	  f=tests/letelse/$$b.exl; exp=tests/letelse/$$b.expected; ref=tests/letelse/$$b.reference; \
 	  test -s $$exp || { echo "selfhost-letelse: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-letelse: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/le_o.c $(C_OUT)/le_o.err $(C_OUT)/le_o.cc $(C_OUT)/le_o.ref $(HOST_OUT)/le_o \
+	  rm -f \
 	        $(C_OUT)/le_p.c $(C_OUT)/le_p.err; \
-	  $(EXILE) --target c --c-out $(C_OUT)/le_o.c $$f >/dev/null 2>$(C_OUT)/le_o.err; \
-	  if [ ! -s $(C_OUT)/le_o.c ]; then \
-	    { echo refuses; grep -m1 'error:' $(C_OUT)/le_o.err; } > $(C_OUT)/le_o.ref; \
-	  elif LC_ALL=C cc -ansi -pedantic -w -I src -o $(HOST_OUT)/le_o $(C_OUT)/le_o.c $(SYS_HOST) 2>$(C_OUT)/le_o.cc; then \
-	    { echo runs; $(HOST_OUT)/le_o 2>&1; } > $(C_OUT)/le_o.ref; \
-	  else \
-	    { echo cc-fails; grep -m1 'error:' $(C_OUT)/le_o.cc | sed 's/^.*error: //'; } > $(C_OUT)/le_o.ref; \
-	  fi; \
-	  test `wc -l < $(C_OUT)/le_o.ref` -ge 2 || { echo "selfhost-letelse: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
-	  if ! cmp -s $(C_OUT)/le_o.ref $$ref; then \
-	    echo "selfhost-letelse: $$b - the reference's half moved; re-measure #224"; diff $$ref $(C_OUT)/le_o.ref | head -4; fail=1; continue; fi; \
 	  case `head -1 $$ref` in refuses) rr=$$((rr+1));; runs) rx=$$((rx+1));; esac; \
 	  case "$$b" in \
 	    refuse_*) \
@@ -2708,7 +2688,7 @@ selfhost-letelse: $(EXILC_BIN)
 	    *) echo "selfhost-letelse: $$b has no class prefix (refuse_)"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/le_o.c $(C_OUT)/le_o.err $(C_OUT)/le_o.cc $(C_OUT)/le_o.ref $(HOST_OUT)/le_o \
+	rm -f \
 	      $(C_OUT)/le_p.c $(C_OUT)/le_p.err; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nf -lt 1 ]; then echo "selfhost-letelse: no refuse_ fixture walked"; exit 1; fi; \
@@ -2733,7 +2713,7 @@ selfhost-letelse: $(EXILC_BIN)
 # Parity cannot hold, so both halves of every fixture are pinned:
 # A skeleton naming a growing instance of itself by value (`G<T> { g: G<G<T>> }`)
 # sends the reference into a walk without end: its verdict there is `hangs`,
-# given when it has said nothing in VALUECYCLE_REF_SECS.  Behind a pointer the
+# given when it has said nothing in 10 s (the capture's limit).  Behind a pointer the
 # same recursion is selfhost-polyrec's (#243).
 #   .reference  the reference's verdict: `refuses` and its first error line,
 #               `cc-fails` and its C's first cc error (in the C locale), `runs`
@@ -2741,7 +2721,6 @@ selfhost-letelse: $(EXILC_BIN)
 #   run_*       the port builds clean C89 at -O2 and its run prints .expected
 #   refuse_*    the port refuses with the line in .expected and writes no C
 .PHONY: selfhost-valuecycle
-VALUECYCLE_REF_SECS := 10
 VALUECYCLE_FIXTURES := refuse_cycle_through_a_nested_instance \
                        refuse_cycle_through_a_nested_instance_in_a_tuple \
                        refuse_cycle_through_two_nested_instances refuse_cycle_through_a_module_nested_instance \
@@ -2771,7 +2750,8 @@ VALUECYCLE_FIXTURES := refuse_cycle_through_a_nested_instance \
                        run_array_of_an_instance_holding_a_pointer \
                        refuse_array_of_an_instance_holding_a_pointer_built
 selfhost-valuecycle: $(EXILC_BIN)
-	@nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
+	@$(CAPTURE) check valuecycle || exit 1; \
+	nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
 	for b in $(VALUECYCLE_FIXTURES); do \
 	  test -f tests/valuecycle/$$b.exl || { echo "selfhost-valuecycle: MISSING tests/valuecycle/$$b.exl"; exit 1; }; \
 	done; \
@@ -2783,21 +2763,8 @@ selfhost-valuecycle: $(EXILC_BIN)
 	  f=tests/valuecycle/$$b.exl; exp=tests/valuecycle/$$b.expected; ref=tests/valuecycle/$$b.reference; \
 	  test -s $$exp || { echo "selfhost-valuecycle: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-valuecycle: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/vc_o.c $(C_OUT)/vc_o.err $(C_OUT)/vc_o.cc $(C_OUT)/vc_o.ref $(HOST_OUT)/vc_o \
+	  rm -f \
 	        $(C_OUT)/vc_p.c $(C_OUT)/vc_p.err $(C_OUT)/vc_run.txt $(HOST_OUT)/vc_p; \
-	  timeout $(VALUECYCLE_REF_SECS) $(EXILE) --target c --c-out $(C_OUT)/vc_o.c $$f >/dev/null 2>$(C_OUT)/vc_o.err; rc=$$?; \
-	  if [ $$rc -eq 124 ]; then \
-	    { echo hangs; echo "no verdict in $(VALUECYCLE_REF_SECS) s"; } > $(C_OUT)/vc_o.ref; \
-	  elif [ ! -s $(C_OUT)/vc_o.c ]; then \
-	    { echo refuses; grep -m1 'error:' $(C_OUT)/vc_o.err; } > $(C_OUT)/vc_o.ref; \
-	  elif LC_ALL=C cc -ansi -pedantic -w -I src -o $(HOST_OUT)/vc_o $(C_OUT)/vc_o.c $(SYS_HOST) 2>$(C_OUT)/vc_o.cc; then \
-	    { echo runs; $(HOST_OUT)/vc_o 2>&1; } > $(C_OUT)/vc_o.ref; \
-	  else \
-	    { echo cc-fails; grep -m1 'error:' $(C_OUT)/vc_o.cc | sed 's/^.*error: //'; } > $(C_OUT)/vc_o.ref; \
-	  fi; \
-	  test `wc -l < $(C_OUT)/vc_o.ref` -ge 2 || { echo "selfhost-valuecycle: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
-	  if ! cmp -s $(C_OUT)/vc_o.ref $$ref; then \
-	    echo "selfhost-valuecycle: $$b - the reference's half moved; re-measure #242 / #235"; diff $$ref $(C_OUT)/vc_o.ref | head -4; fail=1; continue; fi; \
 	  case `head -1 $$ref` in refuses) rr=$$((rr+1));; cc-fails) rcc=$$((rcc+1));; runs) rx=$$((rx+1));; hangs) rh=$$((rh+1));; esac; \
 	  case "$$b" in \
 	    run_*) \
@@ -2821,7 +2788,7 @@ selfhost-valuecycle: $(EXILC_BIN)
 	    *) echo "selfhost-valuecycle: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/vc_o.c $(C_OUT)/vc_o.err $(C_OUT)/vc_o.cc $(C_OUT)/vc_o.ref $(HOST_OUT)/vc_o \
+	rm -f \
 	      $(C_OUT)/vc_p.c $(C_OUT)/vc_p.err $(C_OUT)/vc_run.txt $(HOST_OUT)/vc_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-valuecycle: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
@@ -3030,7 +2997,6 @@ selfhost-derefdot: $(EXILC_BIN)
 #   run_*       the port builds clean C89 at -O2 and its run prints .expected
 #   refuse_*    the port refuses with the line in .expected and writes no C
 .PHONY: selfhost-polyrec
-POLYREC_REF_SECS := 10
 POLYREC_FIXTURES := refuse_behind_a_pointer_no_instance refuse_behind_a_pointer_instance_in_a_field \
                     refuse_one_level_behind_a_pointer_in_a_field refuse_instance_in_main \
                     refuse_instance_in_a_signature refuse_through_an_enum refuse_through_a_second_type \
@@ -3050,7 +3016,8 @@ POLYREC_FIXTURES := refuse_behind_a_pointer_no_instance refuse_behind_a_pointer_
                     run_nested_twice_without_a_cycle run_alias_without_growth run_module_type_of_the_same_name \
                     run_generic_fn_over_a_list
 selfhost-polyrec: $(EXILC_BIN)
-	@nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
+	@$(CAPTURE) check polyrec || exit 1; \
+	nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
 	for b in $(POLYREC_FIXTURES); do \
 	  test -f tests/polyrec/$$b.exl || { echo "selfhost-polyrec: MISSING tests/polyrec/$$b.exl"; exit 1; }; \
 	done; \
@@ -3062,21 +3029,8 @@ selfhost-polyrec: $(EXILC_BIN)
 	  f=tests/polyrec/$$b.exl; exp=tests/polyrec/$$b.expected; ref=tests/polyrec/$$b.reference; \
 	  test -s $$exp || { echo "selfhost-polyrec: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-polyrec: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/pr_o.c $(C_OUT)/pr_o.err $(C_OUT)/pr_o.cc $(C_OUT)/pr_o.ref $(HOST_OUT)/pr_o \
+	  rm -f \
 	        $(C_OUT)/pr_p.c $(C_OUT)/pr_p.err $(C_OUT)/pr_run.txt $(HOST_OUT)/pr_p; \
-	  timeout $(POLYREC_REF_SECS) $(EXILE) --target c --c-out $(C_OUT)/pr_o.c $$f >/dev/null 2>$(C_OUT)/pr_o.err; rc=$$?; \
-	  if [ $$rc -eq 124 ]; then \
-	    { echo hangs; echo "no verdict in $(POLYREC_REF_SECS) s"; } > $(C_OUT)/pr_o.ref; \
-	  elif [ ! -s $(C_OUT)/pr_o.c ]; then \
-	    { echo refuses; grep -m1 'error:' $(C_OUT)/pr_o.err; } > $(C_OUT)/pr_o.ref; \
-	  elif LC_ALL=C cc -ansi -pedantic -w -I src -o $(HOST_OUT)/pr_o $(C_OUT)/pr_o.c $(SYS_HOST) 2>$(C_OUT)/pr_o.cc; then \
-	    { echo runs; $(HOST_OUT)/pr_o 2>&1; } > $(C_OUT)/pr_o.ref; \
-	  else \
-	    { echo cc-fails; grep -m1 'error:' $(C_OUT)/pr_o.cc | sed 's/^.*error: //'; } > $(C_OUT)/pr_o.ref; \
-	  fi; \
-	  test `wc -l < $(C_OUT)/pr_o.ref` -ge 2 || { echo "selfhost-polyrec: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
-	  if ! cmp -s $(C_OUT)/pr_o.ref $$ref; then \
-	    echo "selfhost-polyrec: $$b - the reference's half moved; re-measure #243"; diff $$ref $(C_OUT)/pr_o.ref | head -4; fail=1; continue; fi; \
 	  case `head -1 $$ref` in refuses) rr=$$((rr+1));; cc-fails) rcc=$$((rcc+1));; runs) rx=$$((rx+1));; hangs) rh=$$((rh+1));; esac; \
 	  case "$$b" in \
 	    run_*) \
@@ -3100,7 +3054,7 @@ selfhost-polyrec: $(EXILC_BIN)
 	    *) echo "selfhost-polyrec: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/pr_o.c $(C_OUT)/pr_o.err $(C_OUT)/pr_o.cc $(C_OUT)/pr_o.ref $(HOST_OUT)/pr_o \
+	rm -f \
 	      $(C_OUT)/pr_p.c $(C_OUT)/pr_p.err $(C_OUT)/pr_run.txt $(HOST_OUT)/pr_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-polyrec: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
@@ -3144,7 +3098,6 @@ selfhost-polyrec: $(EXILC_BIN)
 #   run_*       the port builds clean C89 at -O2 and its run prints .expected
 #   refuse_*    the port refuses with the line in .expected and writes no C
 .PHONY: selfhost-lambdascope
-LAMBDASCOPE_REF_SECS := 10
 LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda run_module_struct_in_a_lambda_parameter \
                         run_module_view_in_a_lambda run_closure_with_a_module_struct_parameter \
                         run_closure_capturing_a_module_struct run_bare_const_in_a_module_closure \
@@ -3316,7 +3269,8 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         refuse_trait_default_closure_capturing_self_for_a_generic_implementor \
                         refuse_free_fn_closure_capturing_a_let_of_type_self
 selfhost-lambdascope: $(EXILC_BIN)
-	@nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
+	@$(CAPTURE) check lambdascope || exit 1; \
+	nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
 	for b in $(LAMBDASCOPE_FIXTURES); do \
 	  test -f tests/lambdascope/$$b.exl || { echo "selfhost-lambdascope: MISSING tests/lambdascope/$$b.exl"; exit 1; }; \
 	done; \
@@ -3328,21 +3282,8 @@ selfhost-lambdascope: $(EXILC_BIN)
 	  f=tests/lambdascope/$$b.exl; exp=tests/lambdascope/$$b.expected; ref=tests/lambdascope/$$b.reference; \
 	  test -s $$exp || { echo "selfhost-lambdascope: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-lambdascope: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/ls_o.c $(C_OUT)/ls_o.err $(C_OUT)/ls_o.cc $(C_OUT)/ls_o.ref $(HOST_OUT)/ls_o \
+	  rm -f \
 	        $(C_OUT)/ls_p.c $(C_OUT)/ls_p.err $(C_OUT)/ls_run.txt $(HOST_OUT)/ls_p; \
-	  timeout $(LAMBDASCOPE_REF_SECS) $(EXILE) --target c --c-out $(C_OUT)/ls_o.c $$f >/dev/null 2>$(C_OUT)/ls_o.err; rc=$$?; \
-	  if [ $$rc -eq 124 ]; then \
-	    { echo hangs; echo "no verdict in $(LAMBDASCOPE_REF_SECS) s"; } > $(C_OUT)/ls_o.ref; \
-	  elif [ ! -s $(C_OUT)/ls_o.c ]; then \
-	    { echo refuses; grep -m1 'error:' $(C_OUT)/ls_o.err; } > $(C_OUT)/ls_o.ref; \
-	  elif LC_ALL=C cc -ansi -pedantic -w -I src -o $(HOST_OUT)/ls_o $(C_OUT)/ls_o.c $(SYS_HOST) 2>$(C_OUT)/ls_o.cc; then \
-	    { echo runs; $(HOST_OUT)/ls_o 2>&1; } > $(C_OUT)/ls_o.ref; \
-	  else \
-	    { echo cc-fails; grep -m1 'error:' $(C_OUT)/ls_o.cc | sed 's/^.*error: //'; } > $(C_OUT)/ls_o.ref; \
-	  fi; \
-	  test `wc -l < $(C_OUT)/ls_o.ref` -ge 2 || { echo "selfhost-lambdascope: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
-	  if ! cmp -s $(C_OUT)/ls_o.ref $$ref; then \
-	    echo "selfhost-lambdascope: $$b - the reference's half moved; re-measure #210"; diff $$ref $(C_OUT)/ls_o.ref | head -4; fail=1; continue; fi; \
 	  case `head -1 $$ref` in refuses) rr=$$((rr+1));; cc-fails) rcc=$$((rcc+1));; runs) rx=$$((rx+1));; hangs) rh=$$((rh+1));; esac; \
 	  case "$$b" in \
 	    run_*) \
@@ -3366,7 +3307,7 @@ selfhost-lambdascope: $(EXILC_BIN)
 	    *) echo "selfhost-lambdascope: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/ls_o.c $(C_OUT)/ls_o.err $(C_OUT)/ls_o.cc $(C_OUT)/ls_o.ref $(HOST_OUT)/ls_o \
+	rm -f \
 	      $(C_OUT)/ls_p.c $(C_OUT)/ls_p.err $(C_OUT)/ls_run.txt $(HOST_OUT)/ls_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-lambdascope: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
@@ -4169,10 +4110,10 @@ selfhost-fieldwrite: $(EXILC_BIN)
 # second it built.  The instance is in progress from its first field now, as an
 # enum's already was.  The reference accepts every such program, so this is
 # parity, pinned in both halves:
-#   .reference  the reference's verdict: `runs` and its output, or `refuses` and
-#               its first error line
-#   run_*       the port's C is the reference's byte for byte, builds clean C89
-#               at -O2 and its run prints .expected
+#   .reference  the reference's verdict, captured: `runs`, the md5 of its C
+#               (`c <md5>`) and its output, or `refuses` and its first error line
+#   run_*       the port's C is the reference's byte for byte (its md5 the
+#               capture's), builds clean C89 at -O2 and its run prints .expected
 #   refuse_*    the port refuses with the reference's own line (.expected) and
 #               writes no C
 .PHONY: selfhost-firstfield
@@ -4186,7 +4127,8 @@ FIRSTFIELD_FIXTURES := run_self_pointer_first run_two_links_first run_self_point
                        refuse_private_method_on_a_first_link \
                        run_self_pointer_second run_enum_link_first run_named_in_a_plain_struct run_mutual_links_last
 selfhost-firstfield: $(EXILC_BIN)
-	@nr=0; nf=0; fail=0; \
+	@$(CAPTURE) check firstfield || exit 1; \
+	nr=0; nf=0; fail=0; \
 	for b in $(FIRSTFIELD_FIXTURES); do \
 	  test -f tests/firstfield/$$b.exl || { echo "selfhost-firstfield: MISSING tests/firstfield/$$b.exl"; exit 1; }; \
 	done; \
@@ -4198,25 +4140,16 @@ selfhost-firstfield: $(EXILC_BIN)
 	  f=tests/firstfield/$$b.exl; exp=tests/firstfield/$$b.expected; ref=tests/firstfield/$$b.reference; \
 	  test -s $$exp || { echo "selfhost-firstfield: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-firstfield: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/ff_o.c $(C_OUT)/ff_o.err $(C_OUT)/ff_o.ref $(HOST_OUT)/ff_o \
-	        $(C_OUT)/ff_p.c $(C_OUT)/ff_p.err $(C_OUT)/ff_run.txt $(HOST_OUT)/ff_p; \
-	  $(EXILE) --target c --c-out $(C_OUT)/ff_o.c $$f >/dev/null 2>$(C_OUT)/ff_o.err; \
-	  if [ -s $(C_OUT)/ff_o.c ]; then \
-	    cc -ansi -pedantic -w -I src -o $(HOST_OUT)/ff_o $(C_OUT)/ff_o.c $(SYS_HOST) \
-	      || { echo "selfhost-firstfield: $$b - the reference's C does not build"; fail=1; continue; }; \
-	    { echo runs; $(HOST_OUT)/ff_o 2>&1; } > $(C_OUT)/ff_o.ref; \
-	  else \
-	    { echo refuses; grep -m1 'error:' $(C_OUT)/ff_o.err; } > $(C_OUT)/ff_o.ref; \
-	  fi; \
-	  test `wc -l < $(C_OUT)/ff_o.ref` -ge 2 || { echo "selfhost-firstfield: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
-	  if ! cmp -s $(C_OUT)/ff_o.ref $$ref; then \
-	    echo "selfhost-firstfield: $$b - the reference's half moved; re-measure #248"; diff $$ref $(C_OUT)/ff_o.ref | head -4; fail=1; continue; fi; \
+	  rm -f $(C_OUT)/ff_p.c $(C_OUT)/ff_p.err $(C_OUT)/ff_run.txt $(HOST_OUT)/ff_p; \
+	  test `wc -l < $$ref` -ge 2 || { echo "selfhost-firstfield: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
 	  case "$$b" in \
 	    run_*) \
 	      nr=$$((nr+1)); \
 	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ff_p.c $$f >/dev/null 2>$(C_OUT)/ff_p.err \
 	        || { echo "selfhost-firstfield: $$b - the port REFUSED it or crashed: `grep -m1 'error:' $(C_OUT)/ff_p.err`"; fail=1; continue; }; \
-	      cmp -s $(C_OUT)/ff_p.c $(C_OUT)/ff_o.c || { echo "selfhost-firstfield: $$b - the port's C is not the reference's"; diff $(C_OUT)/ff_o.c $(C_OUT)/ff_p.c | head -6; fail=1; continue; }; \
+	      sed -n 2p $$ref | grep -q '^c [0-9a-f]\{32\}$$' || { echo "selfhost-firstfield: $$b - its capture names no md5 of the reference's C"; fail=1; continue; }; \
+	      test "c `md5sum < $(C_OUT)/ff_p.c | cut -c1-32`" = "`sed -n 2p $$ref`" \
+	        || { echo "selfhost-firstfield: $$b - the port's C is not the reference's: md5 `md5sum < $(C_OUT)/ff_p.c | cut -c1-32`, the capture's `sed -n 2p $$ref`"; fail=1; continue; }; \
 	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/ff_p $(C_OUT)/ff_p.c $(SYS_HOST) \
 	        || { echo "selfhost-firstfield: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
 	      $(HOST_OUT)/ff_p > $(C_OUT)/ff_run.txt 2>&1; \
@@ -4234,8 +4167,7 @@ selfhost-firstfield: $(EXILC_BIN)
 	    *) echo "selfhost-firstfield: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/ff_o.c $(C_OUT)/ff_o.err $(C_OUT)/ff_o.ref $(HOST_OUT)/ff_o \
-	      $(C_OUT)/ff_p.c $(C_OUT)/ff_p.err $(C_OUT)/ff_run.txt $(HOST_OUT)/ff_p; \
+	rm -f $(C_OUT)/ff_p.c $(C_OUT)/ff_p.err $(C_OUT)/ff_run.txt $(HOST_OUT)/ff_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-firstfield: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-firstfield: clean ($$nr run_ fixtures whose C is the reference's byte for byte, built and run to their output, $$nf refuse_ fixtures refused in the reference's own line)"
@@ -4269,7 +4201,8 @@ MAINMETHOD_FIXTURES := refuse_static_method refuse_static_method_in_a_module \
                       refuse_prelude_name_struct_before_a_static_method \
                       refuse_move_error_before_a_static_method refuse_escape_error_before_a_static_method
 selfhost-mainmethod: $(EXILC_BIN)
-	@nf=0; rr=0; rc=0; rx=0; fail=0; \
+	@$(CAPTURE) check mainmethod || exit 1; \
+	nf=0; rr=0; rc=0; rx=0; fail=0; \
 	for b in $(MAINMETHOD_FIXTURES); do \
 	  test -f tests/mainmethod/$$b.exl || { echo "selfhost-mainmethod: MISSING tests/mainmethod/$$b.exl"; exit 1; }; \
 	done; \
@@ -4281,19 +4214,8 @@ selfhost-mainmethod: $(EXILC_BIN)
 	  f=tests/mainmethod/$$b.exl; exp=tests/mainmethod/$$b.expected; ref=tests/mainmethod/$$b.reference; \
 	  test -s $$exp || { echo "selfhost-mainmethod: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-mainmethod: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/mm_o.c $(C_OUT)/mm_o.err $(C_OUT)/mm_o.cc $(C_OUT)/mm_o.ref $(HOST_OUT)/mm_o \
+	  rm -f \
 	        $(C_OUT)/mm_p.c $(C_OUT)/mm_p.err; \
-	  $(EXILE) --target c --c-out $(C_OUT)/mm_o.c $$f >/dev/null 2>$(C_OUT)/mm_o.err; \
-	  if [ ! -s $(C_OUT)/mm_o.c ]; then \
-	    { echo refuses; grep -m1 'error:' $(C_OUT)/mm_o.err; } > $(C_OUT)/mm_o.ref; \
-	  elif LC_ALL=C cc -ansi -pedantic -w -I src -o $(HOST_OUT)/mm_o $(C_OUT)/mm_o.c $(SYS_HOST) 2>$(C_OUT)/mm_o.cc; then \
-	    { echo runs; $(HOST_OUT)/mm_o 2>&1; } > $(C_OUT)/mm_o.ref; \
-	  else \
-	    { echo cc-fails; grep -m1 'error:' $(C_OUT)/mm_o.cc | sed 's/^.*error: //'; } > $(C_OUT)/mm_o.ref; \
-	  fi; \
-	  test `wc -l < $(C_OUT)/mm_o.ref` -ge 2 || { echo "selfhost-mainmethod: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
-	  if ! cmp -s $(C_OUT)/mm_o.ref $$ref; then \
-	    echo "selfhost-mainmethod: $$b - the reference's half moved; re-measure #234"; diff $$ref $(C_OUT)/mm_o.ref | head -4; fail=1; continue; fi; \
 	  case `head -1 $$ref` in refuses) rr=$$((rr+1));; cc-fails) rc=$$((rc+1));; runs) rx=$$((rx+1));; esac; \
 	  case "$$b" in \
 	    refuse_*) \
@@ -4307,7 +4229,7 @@ selfhost-mainmethod: $(EXILC_BIN)
 	    *) echo "selfhost-mainmethod: $$b has no class prefix (refuse_)"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/mm_o.c $(C_OUT)/mm_o.err $(C_OUT)/mm_o.cc $(C_OUT)/mm_o.ref $(HOST_OUT)/mm_o \
+	rm -f \
 	      $(C_OUT)/mm_p.c $(C_OUT)/mm_p.err; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nf -lt 1 ]; then echo "selfhost-mainmethod: no refuse_ fixture walked"; exit 1; fi; \
@@ -4340,7 +4262,8 @@ RUNENAME_FIXTURES := run_two_modules_one_name run_root_rune_named_like_libc run_
                      refuse_module_rune_from_a_sibling_nested_module refuse_module_register_file_from_the_root \
                      refuse_amp_of_a_module_rune_by_its_path
 selfhost-runename: $(EXILC_BIN)
-	@nr=0; nf=0; na=0; rr=0; fail=0; \
+	@$(CAPTURE) check runename || exit 1; \
+	nr=0; nf=0; na=0; rr=0; fail=0; \
 	for b in $(RUNENAME_FIXTURES); do \
 	  test -f tests/runename/$$b.exl || { echo "selfhost-runename: MISSING tests/runename/$$b.exl"; exit 1; }; \
 	done; \
@@ -4352,14 +4275,7 @@ selfhost-runename: $(EXILC_BIN)
 	  f=tests/runename/$$b.exl; exp=tests/runename/$$b.expected; ref=tests/runename/$$b.reference; acc=tests/runename/$$b.access; \
 	  test -s $$exp || { echo "selfhost-runename: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-runename: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/rn_o.c $(C_OUT)/rn_o.err $(C_OUT)/rn_o.ref $(C_OUT)/rn_p.c $(C_OUT)/rn_p.err $(C_OUT)/rn_run.txt $(HOST_OUT)/rn_p; \
-	  $(EXILE) --target c --c-out $(C_OUT)/rn_o.c $$f >/dev/null 2>$(C_OUT)/rn_o.err; \
-	  if [ -s $(C_OUT)/rn_o.c ]; then \
-	    echo "selfhost-runename: $$b - the reference wrote C for a rune; re-measure #239"; fail=1; continue; fi; \
-	  { echo refuses; grep -m1 'error:' $(C_OUT)/rn_o.err; } > $(C_OUT)/rn_o.ref; \
-	  test `wc -l < $(C_OUT)/rn_o.ref` -ge 2 || { echo "selfhost-runename: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
-	  if ! cmp -s $(C_OUT)/rn_o.ref $$ref; then \
-	    echo "selfhost-runename: $$b - the reference's half moved; re-measure #239"; diff $$ref $(C_OUT)/rn_o.ref | head -4; fail=1; continue; fi; \
+	  rm -f $(C_OUT)/rn_p.c $(C_OUT)/rn_p.err $(C_OUT)/rn_run.txt $(HOST_OUT)/rn_p; \
 	  rr=$$((rr+1)); \
 	  case "$$b" in \
 	    run_*) \
@@ -4388,7 +4304,7 @@ selfhost-runename: $(EXILC_BIN)
 	    *) echo "selfhost-runename: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/rn_o.c $(C_OUT)/rn_o.err $(C_OUT)/rn_o.ref $(C_OUT)/rn_p.c $(C_OUT)/rn_p.err $(C_OUT)/rn_run.txt $(HOST_OUT)/rn_p; \
+	rm -f $(C_OUT)/rn_p.c $(C_OUT)/rn_p.err $(C_OUT)/rn_run.txt $(HOST_OUT)/rn_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-runename: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-runename: clean ($$nr run_ fixtures the port builds and runs to its expected output with $$na accesses naming their rune, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses all $$rr, each pinned)"
@@ -4424,7 +4340,8 @@ RUNEELEM_FIXTURES := run_every_integer_width run_every_c_integer_kind run_addr_r
                      run_generic_register_file_in_a_signature \
                      refuse_generic_register_file_of_register_files refuse_generic_tuple
 selfhost-runeelem: $(EXILC_BIN)
-	@nr=0; nf=0; rr=0; fail=0; \
+	@$(CAPTURE) check runeelem || exit 1; \
+	nr=0; nf=0; rr=0; fail=0; \
 	for b in $(RUNEELEM_FIXTURES); do \
 	  test -f tests/runeelem/$$b.exl || { echo "selfhost-runeelem: MISSING tests/runeelem/$$b.exl"; exit 1; }; \
 	done; \
@@ -4436,14 +4353,7 @@ selfhost-runeelem: $(EXILC_BIN)
 	  f=tests/runeelem/$$b.exl; exp=tests/runeelem/$$b.expected; ref=tests/runeelem/$$b.reference; \
 	  test -s $$exp || { echo "selfhost-runeelem: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-runeelem: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/re_o.c $(C_OUT)/re_o.err $(C_OUT)/re_o.ref $(C_OUT)/re_p.c $(C_OUT)/re_p.err $(C_OUT)/re_run.txt $(HOST_OUT)/re_p; \
-	  $(EXILE) --target c --c-out $(C_OUT)/re_o.c $$f >/dev/null 2>$(C_OUT)/re_o.err; \
-	  if [ -s $(C_OUT)/re_o.c ]; then \
-	    echo "selfhost-runeelem: $$b - the reference wrote C for a rune; re-measure #240"; fail=1; continue; fi; \
-	  { echo refuses; grep -m1 'error:' $(C_OUT)/re_o.err; } > $(C_OUT)/re_o.ref; \
-	  test `wc -l < $(C_OUT)/re_o.ref` -ge 2 || { echo "selfhost-runeelem: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
-	  if ! cmp -s $(C_OUT)/re_o.ref $$ref; then \
-	    echo "selfhost-runeelem: $$b - the reference's half moved; re-measure #240"; diff $$ref $(C_OUT)/re_o.ref | head -4; fail=1; continue; fi; \
+	  rm -f $(C_OUT)/re_p.c $(C_OUT)/re_p.err $(C_OUT)/re_run.txt $(HOST_OUT)/re_p; \
 	  rr=$$((rr+1)); \
 	  case "$$b" in \
 	    run_*) \
@@ -4467,7 +4377,7 @@ selfhost-runeelem: $(EXILC_BIN)
 	    *) echo "selfhost-runeelem: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/re_o.c $(C_OUT)/re_o.err $(C_OUT)/re_o.ref $(C_OUT)/re_p.c $(C_OUT)/re_p.err $(C_OUT)/re_run.txt $(HOST_OUT)/re_p; \
+	rm -f $(C_OUT)/re_p.c $(C_OUT)/re_p.err $(C_OUT)/re_run.txt $(HOST_OUT)/re_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-runeelem: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-runeelem: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses all $$rr, each pinned)"
@@ -4749,7 +4659,8 @@ RUNEINFER_FIXTURES := run_element_inferred_from_a_rune \
                       refuse_inferred_register_file_of_another_size \
                       refuse_element_inferred_as_two_types
 selfhost-runeinfer: $(EXILC_BIN)
-	@nr=0; nf=0; rr=0; fail=0; \
+	@$(CAPTURE) check runeinfer || exit 1; \
+	nr=0; nf=0; rr=0; fail=0; \
 	for b in $(RUNEINFER_FIXTURES); do \
 	  test -f tests/runeinfer/$$b.exl || { echo "selfhost-runeinfer: MISSING tests/runeinfer/$$b.exl"; exit 1; }; \
 	done; \
@@ -4761,14 +4672,7 @@ selfhost-runeinfer: $(EXILC_BIN)
 	  f=tests/runeinfer/$$b.exl; exp=tests/runeinfer/$$b.expected; ref=tests/runeinfer/$$b.reference; \
 	  test -s $$exp || { echo "selfhost-runeinfer: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-runeinfer: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/ri_o.c $(C_OUT)/ri_o.err $(C_OUT)/ri_o.ref $(C_OUT)/ri_p.c $(C_OUT)/ri_p.err $(C_OUT)/ri_run.txt $(HOST_OUT)/ri_p; \
-	  $(EXILE) --target c --c-out $(C_OUT)/ri_o.c $$f >/dev/null 2>$(C_OUT)/ri_o.err; \
-	  if [ -s $(C_OUT)/ri_o.c ]; then \
-	    echo "selfhost-runeinfer: $$b - the reference wrote C for a rune; re-measure #247"; fail=1; continue; fi; \
-	  { echo refuses; grep -m1 'error:' $(C_OUT)/ri_o.err; } > $(C_OUT)/ri_o.ref; \
-	  test `wc -l < $(C_OUT)/ri_o.ref` -ge 2 || { echo "selfhost-runeinfer: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
-	  if ! cmp -s $(C_OUT)/ri_o.ref $$ref; then \
-	    echo "selfhost-runeinfer: $$b - the reference's half moved; re-measure #247"; diff $$ref $(C_OUT)/ri_o.ref | head -4; fail=1; continue; fi; \
+	  rm -f $(C_OUT)/ri_p.c $(C_OUT)/ri_p.err $(C_OUT)/ri_run.txt $(HOST_OUT)/ri_p; \
 	  rr=$$((rr+1)); \
 	  case "$$b" in \
 	    run_*) \
@@ -4792,7 +4696,7 @@ selfhost-runeinfer: $(EXILC_BIN)
 	    *) echo "selfhost-runeinfer: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/ri_o.c $(C_OUT)/ri_o.err $(C_OUT)/ri_o.ref $(C_OUT)/ri_p.c $(C_OUT)/ri_p.err $(C_OUT)/ri_run.txt $(HOST_OUT)/ri_p; \
+	rm -f $(C_OUT)/ri_p.c $(C_OUT)/ri_p.err $(C_OUT)/ri_run.txt $(HOST_OUT)/ri_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-runeinfer: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-runeinfer: clean ($$nr run_ fixtures whose type parameter the port infers from a rune and runs to its expected output - an element, a register file's element, a ward field, a module's rune, a whole register file, runes in a tuple, a fn pointer's rune and a body's rune<T>, a generic caller passing its rune on, a generic method, a generic struct holding a rune built from a literal, a skeleton fn and a struct never used; $$nf refuse_ fixtures the argument check refuses after inference with its pinned line; the reference refuses all $$rr, each pinned)"
@@ -4823,7 +4727,8 @@ RUNEPUB_FIXTURES := refuse_from_the_root_by_its_path refuse_from_a_sibling_modul
                     run_bare_rune_file_of_a_parent_beats_a_nearer_fn_indexed \
                     run_bare_rune_of_a_parent_beats_a_nearer_fn_read
 selfhost-runepub: $(EXILC_BIN)
-	@nr=0; nf=0; rr=0; fail=0; \
+	@$(CAPTURE) check runepub || exit 1; \
+	nr=0; nf=0; rr=0; fail=0; \
 	for b in $(RUNEPUB_FIXTURES); do \
 	  test -f tests/runepub/$$b.exl || { echo "selfhost-runepub: MISSING tests/runepub/$$b.exl"; exit 1; }; \
 	done; \
@@ -4835,14 +4740,7 @@ selfhost-runepub: $(EXILC_BIN)
 	  f=tests/runepub/$$b.exl; exp=tests/runepub/$$b.expected; ref=tests/runepub/$$b.reference; \
 	  test -s $$exp || { echo "selfhost-runepub: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-runepub: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/rp_o.c $(C_OUT)/rp_o.err $(C_OUT)/rp_o.ref $(C_OUT)/rp_p.c $(C_OUT)/rp_p.err $(C_OUT)/rp_run.txt $(HOST_OUT)/rp_p; \
-	  $(EXILE) --target c --c-out $(C_OUT)/rp_o.c $$f >/dev/null 2>$(C_OUT)/rp_o.err; \
-	  if [ -s $(C_OUT)/rp_o.c ]; then \
-	    echo "selfhost-runepub: $$b - the reference wrote C for a rune; re-measure #246"; fail=1; continue; fi; \
-	  { echo refuses; grep -m1 'error:' $(C_OUT)/rp_o.err; } > $(C_OUT)/rp_o.ref; \
-	  test `wc -l < $(C_OUT)/rp_o.ref` -ge 2 || { echo "selfhost-runepub: $$b - the reference's verdict says nothing past its class"; fail=1; continue; }; \
-	  if ! cmp -s $(C_OUT)/rp_o.ref $$ref; then \
-	    echo "selfhost-runepub: $$b - the reference's half moved; re-measure #246"; diff $$ref $(C_OUT)/rp_o.ref | head -4; fail=1; continue; fi; \
+	  rm -f $(C_OUT)/rp_p.c $(C_OUT)/rp_p.err $(C_OUT)/rp_run.txt $(HOST_OUT)/rp_p; \
 	  rr=$$((rr+1)); \
 	  case "$$b" in \
 	    run_*) \
@@ -4866,7 +4764,7 @@ selfhost-runepub: $(EXILC_BIN)
 	    *) echo "selfhost-runepub: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/rp_o.c $(C_OUT)/rp_o.err $(C_OUT)/rp_o.ref $(C_OUT)/rp_p.c $(C_OUT)/rp_p.err $(C_OUT)/rp_run.txt $(HOST_OUT)/rp_p; \
+	rm -f $(C_OUT)/rp_p.c $(C_OUT)/rp_p.err $(C_OUT)/rp_run.txt $(HOST_OUT)/rp_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-runepub: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-runepub: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses all $$rr, each pinned)"
@@ -4941,16 +4839,13 @@ selfhost-loopfresh: $(EXILC_BIN)
 # by the port with the line in `.expected`, and no C is written for it. Debug on
 # a generic type stays refused by both, pinned in the rejection corpus.
 selfhost-derive-generic: $(EXILC_BIN)
-	@na=0; nr=0; fail=0; \
+	@$(CAPTURE) check derive-generic || exit 1; \
+	na=0; nr=0; fail=0; \
 	for f in tests/derivegen/*.exl; do \
 	  b=`basename $$f .exl`; d=tests/derivegen; \
 	  test -s $$d/$$b.oracle || { echo "selfhost-derive-generic: MISSING/EMPTY $$d/$$b.oracle"; fail=1; continue; }; \
 	  test -s $$d/$$b.expected || { echo "selfhost-derive-generic: MISSING/EMPTY $$d/$$b.expected"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/dg_o.c $(C_OUT)/dg_o.err $(C_OUT)/dg_p.c $(C_OUT)/dg_p.err $(HOST_OUT)/dg $(C_OUT)/dg.out; \
-	  if $(EXILE) --target c --c-out $(C_OUT)/dg_o.c $$f >/dev/null 2>$(C_OUT)/dg_o.err; then \
-	    echo "selfhost-derive-generic: the FROZEN reference now ACCEPTS $$b - re-measure"; fail=1; continue; fi; \
-	  if [ "`grep -m1 error: $(C_OUT)/dg_o.err`" != "`cat $$d/$$b.oracle`" ]; then \
-	    echo "selfhost-derive-generic: the reference refuses $$b for another reason: `grep -m1 error: $(C_OUT)/dg_o.err`"; fail=1; continue; fi; \
+	  rm -f $(C_OUT)/dg_p.c $(C_OUT)/dg_p.err $(HOST_OUT)/dg $(C_OUT)/dg.out; \
 	  case "$$b" in \
 	    accept_*) \
 	      na=`expr $$na + 1`; \
@@ -4972,7 +4867,7 @@ selfhost-derive-generic: $(EXILC_BIN)
 	    *) echo "selfhost-derive-generic: $$b is neither accept_ nor refuse_"; fail=1 ;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/dg_o.c $(C_OUT)/dg_o.err $(C_OUT)/dg_p.c $(C_OUT)/dg_p.err $(HOST_OUT)/dg $(C_OUT)/dg.out; \
+	rm -f $(C_OUT)/dg_p.c $(C_OUT)/dg_p.err $(HOST_OUT)/dg $(C_OUT)/dg.out; \
 	if [ $$na -lt 1 ] || [ $$nr -lt 1 ]; then echo "selfhost-derive-generic: $$na accept / $$nr refuse fixtures - a side with none checks nothing"; exit 1; fi; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	echo "selfhost-derive-generic: clean ($$na accepted and run, $$nr refused at the instance with their own line; the frozen reference refuses all `expr $$na + $$nr` with its recorded line)"
@@ -6745,6 +6640,9 @@ host-selfhost-escape: src/escape_corpus.exl src/escape.exl src/typecheck.exl src
 #             C; the reference accepts it and writes C
 #   accept_*  the port builds it and its run prints .expected; the reference
 #             refuses it, in its escape words
+#   .reference  the reference's side, captured: `accepts` (and `asan
+#             stack-use-after-return` where its program reads a dead frame), or
+#             `refuses` and its first error line
 # A fixture whose reference side moves is a divergence that closed: it belongs
 # in tests/escape, where the two must agree.
 .PHONY: selfhost-escape-divergence
@@ -6755,17 +6653,17 @@ ESCDIV_ASAN := refuse_149_fn_pointer_parameter refuse_149_fn_pointer_field refus
   refuse_174_address_of_pattern_binding refuse_174_pattern_binding_through_identity \
   refuse_174_pattern_binding_method_returns_self
 selfhost-escape-divergence: $(EXILC_BIN)
-	@nr=0; na=0; fail=0; \
+	@$(CAPTURE) check escape-divergence || exit 1; \
+	nr=0; na=0; fail=0; \
 	ls tests/escape-divergence/*.exl >/dev/null 2>&1 || { echo "selfhost-escape-divergence: MISSING tests/escape-divergence fixtures"; exit 1; }; \
 	for f in tests/escape-divergence/*.exl; do \
-	  b=`basename $$f .exl`; exp=tests/escape-divergence/$$b.expected; \
+	  b=`basename $$f .exl`; exp=tests/escape-divergence/$$b.expected; ref=tests/escape-divergence/$$b.reference; \
 	  test -s $$exp || { echo "selfhost-escape-divergence: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/ed_o.c $(C_OUT)/ed_o.err $(C_OUT)/ed_p.c $(C_OUT)/ed_p.err $(C_OUT)/ed_p_host.c $(C_OUT)/ed_run.txt $(HOST_OUT)/ed_p; \
-	  $(EXILE) --target c --c-out $(C_OUT)/ed_o.c $$f >/dev/null 2>$(C_OUT)/ed_o.err; \
+	  rm -f $(C_OUT)/ed_p.c $(C_OUT)/ed_p.err $(C_OUT)/ed_p_host.c $(C_OUT)/ed_run.txt $(HOST_OUT)/ed_p; \
 	  case "$$b" in \
 	    refuse_*) \
 	      nr=$$((nr+1)); \
-	      test -s $(C_OUT)/ed_o.c || { echo "selfhost-escape-divergence: $$b - the reference refuses it now, so the divergence closed; it belongs in tests/escape"; fail=1; continue; }; \
+	      test "`head -1 $$ref`" = accepts || { echo "selfhost-escape-divergence: $$b - the reference refuses it now, so the divergence closed; it belongs in tests/escape"; fail=1; continue; }; \
 	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ed_p.c $$f >/dev/null 2>$(C_OUT)/ed_p.err; \
 	      test ! -f $(C_OUT)/ed_p.c || { echo "selfhost-escape-divergence: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
 	      got=`grep -m1 'error:' $(C_OUT)/ed_p.err`; want=`cat $$exp`; \
@@ -6774,8 +6672,8 @@ selfhost-escape-divergence: $(EXILC_BIN)
 	      ;; \
 	    accept_*) \
 	      na=$$((na+1)); \
-	      test ! -s $(C_OUT)/ed_o.c || { echo "selfhost-escape-divergence: $$b - the reference accepts it now, so the divergence closed; it belongs in tests/escape"; fail=1; continue; }; \
-	      grep -q '$(ESCDIV_WORDS)' $(C_OUT)/ed_o.err || { echo "selfhost-escape-divergence: $$b - the reference refuses it for another reason: `grep -m1 'error:' $(C_OUT)/ed_o.err`"; fail=1; continue; }; \
+	      test "`head -1 $$ref`" = refuses || { echo "selfhost-escape-divergence: $$b - the reference accepts it now, so the divergence closed; it belongs in tests/escape"; fail=1; continue; }; \
+	      sed -n 2p $$ref | grep -q '$(ESCDIV_WORDS)' || { echo "selfhost-escape-divergence: $$b - the reference refuses it for another reason: `sed -n 2p $$ref`"; fail=1; continue; }; \
 	      $(EXILC_BIN) --target host --c-out $(C_OUT)/ed_p_host.c --link $(SYS_HOST) -o $(HOST_OUT)/ed_p $$f >/dev/null 2>&1; \
 	      test -x $(HOST_OUT)/ed_p || { echo "selfhost-escape-divergence: $$b - the port did not build it"; fail=1; continue; }; \
 	      $(HOST_OUT)/ed_p > $(C_OUT)/ed_run.txt 2>&1; \
@@ -6784,24 +6682,15 @@ selfhost-escape-divergence: $(EXILC_BIN)
 	    *) echo "selfhost-escape-divergence: $$b has no class prefix (refuse_ or accept_) - nothing would walk it"; fail=1;; \
 	  esac; \
 	done; \
-	rm -f $(C_OUT)/ed_o.c $(C_OUT)/ed_p.c $(C_OUT)/ed_p_host.c $(HOST_OUT)/ed_p; \
+	rm -f $(C_OUT)/ed_p.c $(C_OUT)/ed_p_host.c $(HOST_OUT)/ed_p; \
 	if [ $$nr -lt 1 ] || [ $$na -lt 1 ]; then echo "selfhost-escape-divergence: $$nr refuse_ and $$na accept_ fixtures - each direction needs one"; exit 1; fi; \
 	asan=""; \
 	for w in $(ESCDIV_ASAN); do \
 	  test -f tests/escape-divergence/$$w.exl || { echo "selfhost-escape-divergence: MISSING the witness tests/escape-divergence/$$w.exl"; exit 1; }; \
-	  rm -f $(C_OUT)/ed_w.c $(HOST_OUT)/ed_w $(C_OUT)/ed_w.txt; \
-	  $(EXILE) --target c --c-out $(C_OUT)/ed_w.c tests/escape-divergence/$$w.exl >/dev/null 2>&1; \
-	  test -s $(C_OUT)/ed_w.c || { echo "selfhost-escape-divergence: $$w - the reference wrote no C"; exit 1; }; \
-	  cc -g -fsanitize=address -I src -o $(HOST_OUT)/ed_w $(C_OUT)/ed_w.c $(SYS_HOST) \
-	    || { echo "selfhost-escape-divergence: $$w - the reference's C does not build under AddressSanitizer"; exit 1; }; \
-	  ASAN_OPTIONS=detect_stack_use_after_return=1 $(HOST_OUT)/ed_w > $(C_OUT)/ed_w.txt 2>&1; \
-	  ! grep -q 'AddressSanitizer failed to allocate' $(C_OUT)/ed_w.txt \
-	    || { echo "selfhost-escape-divergence: $$w - AddressSanitizer cannot map its shadow memory under a virtual-memory limit (ulimit -v); run this gate without one"; exit 1; }; \
-	  grep -q 'AddressSanitizer: stack-use-after-return' $(C_OUT)/ed_w.txt \
-	    || { echo "selfhost-escape-divergence: $$w - the reference's program no longer reads a dead frame under AddressSanitizer: `grep -m1 . $(C_OUT)/ed_w.txt`"; exit 1; }; \
+	  grep -qx 'asan stack-use-after-return' tests/escape-divergence/$$w.reference \
+	    || { echo "selfhost-escape-divergence: $$w - the reference's program no longer reads a dead frame under AddressSanitizer, by its capture"; exit 1; }; \
 	  asan="$$asan $$w"; \
 	done; \
-	rm -f $(C_OUT)/ed_w.c $(HOST_OUT)/ed_w $(C_OUT)/ed_w.txt; \
 	if [ $$fail -eq 0 ]; then \
 	  echo "selfhost-escape-divergence: clean ($$nr refused by the port with its line pinned while the reference writes C, $$na built and run by the port while the reference refuses in its escape words; under AddressSanitizer the reference's$$asan read a dead frame)"; \
 	else exit 1; fi
@@ -7531,12 +7420,13 @@ selfhost-port-parse-errors: host-selfhost-parser $(EXILC_BIN)
 # differs, NO marker) / SIG-DIVERGE (differs after body-masking).  Examples
 # whose oracle dump is empty (amiga-only / typecheck-rejected) are skipped.
 selfhost-port-ir: host-selfhost-tc $(EXILC_BIN)
-	@clean=0; defer=0; bodyregr=0; sig=0; skip=0; fail=0; xd=0; \
+	@$(CAPTURE) check golden-ir || exit 1; \
+	clean=0; defer=0; bodyregr=0; sig=0; skip=0; fail=0; xd=0; \
 	mask='s/(body .*$$/(body ))/'; \
 	for name in $(EXAMPLE_NAMES); do \
 		[ -f examples/$$name.exl ] || continue; \
 		oc=$$(mktemp); pt=$$(mktemp); ocm=$$(mktemp); ptm=$$(mktemp); px=$$(mktemp); \
-		$(EXILE) --emit-typed-ir --user-only examples/$$name.exl >$$oc 2>/dev/null; \
+		cp $(SELFHOST_IR)/$$name.ir $$oc; \
 		echo "examples/$$name.exl" | $(HOST_OUT)/selfhost_tc >$$pt 2>/dev/null; \
 		$(EXILC_BIN) --emit-typed-ir --user-only examples/$$name.exl >$$px 2>/dev/null; \
 		if [ ! -s $$oc ]; then skip=$$((skip+1)); rm $$oc $$pt $$ocm $$ptm $$px; continue; fi; \
@@ -7616,12 +7506,13 @@ selfhost-port-drop-errors: host-selfhost-drop $(EXILC_BIN)
 	else exit 1; fi
 
 selfhost-port-drop-ir: host-selfhost-drop $(EXILC_BIN)
-	@clean=0; unported=0; sig=0; skip=0; xd=0; \
+	@$(CAPTURE) check golden-ir-drop || exit 1; \
+	clean=0; unported=0; sig=0; skip=0; xd=0; \
 	mask='s/(body .*$$/(body ))/'; \
 	for name in $(EXAMPLE_NAMES); do \
 		[ -f examples/$$name.exl ] || continue; \
 		oc=$$(mktemp); pt=$$(mktemp); ocm=$$(mktemp); ptm=$$(mktemp); px=$$(mktemp); \
-		$(EXILE) --emit-typed-ir --after-drop --user-only examples/$$name.exl >$$oc 2>/dev/null; \
+		cp $(SELFHOST_IR_DROP)/$$name.ir $$oc; \
 		echo "examples/$$name.exl" | $(HOST_OUT)/selfhost_drop >$$pt 2>/dev/null; \
 		$(EXILC_BIN) --emit-typed-ir --after-drop --user-only examples/$$name.exl >$$px 2>/dev/null; \
 		if [ ! -s $$oc ]; then skip=$$((skip+1)); rm $$oc $$pt $$ocm $$ptm $$px; continue; fi; \

@@ -1,0 +1,6 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+accept_enum efc006867b4642510a8f725a5b6e25b1 tests/derivegen/accept_enum.exl
+accept_eq_operator_generic_impl 9d266c68fd0c3df851dfd40bc4c55299 tests/derivegen/accept_eq_operator_generic_impl.exl
+accept_struct 3891f528512e9c693e0bbd111dc68150 tests/derivegen/accept_struct.exl
+refuse_field_without_eq 1c76808604c9faaea910bf7e28c41639 tests/derivegen/refuse_field_without_eq.exl
+refuse_float_instance fd1c1cc6b646466d676dca554509be1d tests/derivegen/refuse_float_instance.exl
