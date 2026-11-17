@@ -1,2 +1,3 @@
 cc-fails
+c 2df19ec3358f14647f3af558b73721bd
 'pp' is a pointer to pointer; did you mean to dereference it before applying '->' to it?

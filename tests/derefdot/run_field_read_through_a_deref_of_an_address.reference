@@ -1,2 +1,3 @@
 cc-fails
+c 61b4c8d0da14204ed519c1ed7a63210a
 invalid type argument of '->' (have 'struct ex_S')

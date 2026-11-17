@@ -1,1 +1,2 @@
+refuses
 tests/loopexit/refuse_break_runs_arm_defer.exl:9:70: error: 'defer' inside a defer body is not supported

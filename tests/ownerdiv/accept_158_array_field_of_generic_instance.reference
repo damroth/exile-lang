@@ -1,1 +1,2 @@
-expected [G<i32>; 2], got [G_i32; 2]
+refuses
+tests/ownerdiv/accept_158_array_field_of_generic_instance.exl:4:98: error: field 'gs' of struct 'A': expected [G<i32>; 2], got [G_i32; 2]

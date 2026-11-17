@@ -1,0 +1,2 @@
+refuses
+tests/ownerdiv/accept_158_array_of_generic_instance.exl:2:171: error: variable 'a' declared as [Vec<i32>; 2] but initializer has type [Vec_i32; 2]

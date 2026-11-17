@@ -1,0 +1,5 @@
+accepts
+c 3dd48929a8499c8e3f92477f4d42fd9e
+exit 0
+sanitizer none
+alloc-balance 0

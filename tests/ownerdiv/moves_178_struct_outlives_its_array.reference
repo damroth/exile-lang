@@ -1,0 +1,5 @@
+accepts
+c 6bdb1b2e822c2621b490759ee21e36ab
+exit 1
+sanitizer heap-use-after-free
+alloc-balance 0
