@@ -19,7 +19,7 @@ A fixture edited after its capture is stale, and `check` names it.
 The reference is `--ref CMD` (default `_build/default/bin/main.exe`), run from the
 repository's root.
 """
-import glob, hashlib, os, re, shutil, subprocess, sys, tempfile
+import fnmatch, glob, hashlib, os, re, shutil, subprocess, sys, tempfile
 
 SYS_HOST = 'runtime/sys_host.c'
 
@@ -74,6 +74,95 @@ SETS = {
                               flags=['--emit-typed-ir', '--after-drop', '--user-only']),
 }
 
+# The sets whose answer a script gathers from the reference's outputs: the facts
+# its gate asks, one per line. The script runs with REF (the reference), F (the
+# fixture), B (its name), D (its directory) and T (a scratch directory); `ref`
+# is the reference, stopping the script if a signal killed it and saying so in
+# T, past any redirection of the call; `m5` is an md5 and `cee` the md5 line of
+# a C file (`c none` where there is none).
+SCRIPT_PRELUDE = '''
+ref() { $REF "$@"; rc=$?; if [ $rc -ge 128 ]; then echo "the reference was killed by signal $((rc-128))" > $T/killed; exit 3; fi; return $rc; }
+m5() { md5sum < "$1" | cut -c1-32; }
+cee() { if [ -s "$1" ]; then echo "c `m5 $1`"; else echo "c none"; fi; }
+'''
+# The status and C of `--target c`, then the program the reference builds for the
+# host (with the fixture's stub, if it has one) and its run.
+HOSTRUN = '''
+ref --target c --c-out $T/o.c $F >/dev/null 2>&1; echo "exit $?"; cee $T/o.c
+stub=; [ -f $D/${B}_stub.c ] && stub="--link $D/${B}_stub.c"
+ref --target host --c-out $T/h.c $stub -o $T/h $F >/dev/null 2>&1
+if [ -x $T/h ]; then echo runs; timeout 60 $T/h 2>&1; [ $? != 124 ] || echo "the run hangs past 60 s"; else echo "host build fails"; fi
+'''
+# The status and C of `--target c`, then everything it said on stderr.
+CERR = '''
+ref --target c --c-out $T/o.c $F >/dev/null 2>$T/e; echo "exit $?"; cee $T/o.c; cat $T/e
+'''
+LINT = '''
+ref --target c --c-out $T/o.c $F > $T/raw 2>&1; echo "exit $?"; cee $T/o.c; grep -v '^wrote ' $T/raw || true
+'''
+def script(src, run, **kw):
+    kw.setdefault('dir', src)
+    return dict(kind='script', script=run, src=src, **kw)
+SETS.update({
+    'xprod':              script('tests/xprod', HOSTRUN, ext='.reference', links=['{D}/{b}_stub.c', SYS_HOST]),
+    'mono-modules':       script('tests/mono', HOSTRUN, ext='.reference', links=[SYS_HOST]),
+    'port-lint':          script('tests/lint', LINT, ext='.lint', exclude='tier_*'),
+    'port-lint-examples': script('examples', LINT, dir='tests/golden/lint', ext='.reference', exclude='error_*'),
+    'freestanding':       script('examples', '''
+ref --target c --freestanding --c-out $T/o.c $F 2>$T/e >/dev/null; echo "exit $?"; cee $T/o.c; head -1 $T/e
+''', dir='tests/golden/freestanding', ext='.reference'),
+    'fnptr-tags':         script('tests/fnptrtags', '''
+ref --target c --c-out $T/o.c $F >/dev/null 2>&1; echo "exit $?"; cee $T/o.c
+if cc -ansi -w -c -o /dev/null $T/o.c 2>/dev/null; then echo "builds 1"; else echo "builds 0"; fi
+if cc -ansi -w -I $D -c -o /dev/null $T/o.c 2>/dev/null; then echo "builds-with-its-headers 1"; else echo "builds-with-its-headers 0"; fi
+if cc -ansi -pedantic -Wall -Werror -I $D -c -o /dev/null $T/o.c 2>/dev/null; then echo "werror 1"; else echo "werror 0"; fi
+''', ext='.reference', incl=['tests/fnptrtags'], headers=True),
+    'blockdefer':         script('tests/blockdefer', CERR, ext='.reference'),
+    'armexit':            script('tests/armexit', CERR, ext='.reference'),
+    'noentry-externs':    script('tests/noentry', '''
+ref --target c --c-out $T/o.c $F >/dev/null 2>&1; echo "exit $?"; cee $T/o.c
+[ -s $T/o.c ] || exit 0
+if cc -O2 -ansi -pedantic -Wall -Werror -I src -c -o /dev/null $T/o.c 2>/dev/null; then echo "werror 1"; else echo "werror 0"; fi
+echo "externs `grep -c '^extern .*sys_' $T/o.c`"
+grep -v '^extern .*sys_' $T/o.c > $T/s; echo "without-externs `m5 $T/s`"
+sed '/^extern .*sys_/{ /sys_close/!d; }' $T/o.c > $T/u; echo "with-sys-close-only `m5 $T/u`"
+''', ext='.reference'),
+    'armsplit':           script('tests/armsplit', '''
+ref --target c --c-out $T/o.c $F >/dev/null 2>&1; echo "exit $?"; cee $T/o.c
+if ref --target host --c-out $T/h.c --link runtime/sys_host.c -o $T/h $F >/dev/null 2>&1 && [ -x $T/h ]; then
+  echo "host-c `m5 $T/h.c`"; EXILE_ALLOC_WITNESS=1 timeout 60 $T/h > $T/w 2>&1
+  bal=`grep '^alloc-balance ' $T/w | tail -1`; echo "${bal:-no alloc-balance}"
+else echo "host build fails"; fi
+''', ext='.reference', links=[SYS_HOST]),
+    'tier':               script('tests/lint', '''
+ref --target c --profile standard --c-out $T/o.c $F 2>$T/e >/dev/null; echo "exit $?"
+echo "instances `grep -c Vec__with_capacity $T/o.c 2>/dev/null`"
+grep 'is tier=' $T/e | sort
+''', ext='.tier', match='tier_*', keys='capture.tier.keys'),
+    'tier-examples':      script('examples', '''
+ref --target c --profile standard --c-out $T/o.c $F >/dev/null 2>$T/e; echo "exit $?"
+grep "generic fn '" $T/e | sed "s/.*generic fn '\\([^']*\\)'.*/warned \\1/" | sort -u
+for fn in `grep "^$B:" tests/lint/tier_exceptions.txt | cut -d: -f2`; do echo "instance $fn `grep -c "${fn}_" $T/o.c`"; done
+''', dir='tests/golden/tier', ext='.reference', exclude='error_*', links=['tests/lint/tier_exceptions.txt']),
+    # Where the reference's host build fails, `dropped` names the functions its
+    # errors declare implicitly and `defined` those of them its C defines: a
+    # dropped callee is one dropped and not defined; with none dropped, the
+    # build's first two lines say why it failed. Then the C itself, which the
+    # gate diffs one way against the port's.
+    'refemit':            script('tests/refemit', '''
+ref --target c --c-out $T/o.c $F >/dev/null 2>&1; echo "exit $?"; cee $T/o.c
+ref --target host --c-out $T/h.c --link runtime/sys_host.c -o $T/h $F >$T/lk 2>&1
+if [ -x $T/h ]; then echo "host builds"; else
+  echo "host build fails"; if [ -s $T/h.c ]; then echo "host-c `m5 $T/h.c`"; else echo "host-c none"; fi
+  dropped=`sed -nE 's/.*implicit declaration of function [^A-Za-z0-9_]*([A-Za-z0-9_]+).*/\\1/p' $T/lk | sort -u | xargs`
+  defined=""; for fn in $dropped; do if grep -qE "[ *]$fn\\(.*\\) \\{$" $T/h.c 2>/dev/null; then defined="$defined $fn"; fi; done
+  echo "dropped${dropped:+ $dropped}"; echo "defined$defined"
+  [ -n "$dropped" ] || head -2 $T/lk | sed "s|$T/||g; s/^/says /"
+fi
+echo "the C:"; [ ! -f $T/o.c ] || cat $T/o.c
+''', ext='.reference', links=[SYS_HOST]),
+})
+
 class Refused(Exception):
     pass
 
@@ -84,7 +173,12 @@ def md5(path):
 def fixtures(s):
     if s['kind'] == 'dump':
         return sorted(f for f in glob.glob('examples/*.exl') if not os.path.basename(f).startswith('error_'))
-    return sorted(glob.glob(os.path.join(s['dir'], '*.exl')))
+    fx = sorted(glob.glob(os.path.join(s.get('src', s['dir']), '*.exl')))
+    if s.get('match'):
+        fx = [f for f in fx if fnmatch.fnmatch(os.path.basename(f), s['match'])]
+    if s.get('exclude'):
+        fx = [f for f in fx if not fnmatch.fnmatch(os.path.basename(f), s['exclude'])]
+    return fx
 
 def capture_path(s, fx):
     b = os.path.basename(fx)[:-4]
@@ -179,6 +273,18 @@ def answer(ref, s, fx, tmp):
     kind, d = s['kind'], s['dir']
     b = os.path.basename(fx)[:-4]
     c = os.path.join(tmp, 'o.c')
+    if kind == 'script':
+        env = dict(os.environ, REF=' '.join(ref), F=fx, B=b, D=os.path.dirname(fx), T=tmp)
+        try:
+            r = subprocess.run(['sh', '-c', SCRIPT_PRELUDE + s['script']], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               text=True, errors='replace', env=env, timeout=600)
+        except subprocess.TimeoutExpired:
+            raise Refused('the script does not finish in 600 s')
+        if os.path.isfile(os.path.join(tmp, 'killed')):
+            raise Refused(open(os.path.join(tmp, 'killed')).read().strip())
+        if r.returncode != 0:
+            raise Refused('the script failed: ' + ((r.stderr.strip().splitlines() or ['exit %d' % r.returncode])[-1]))
+        return r.stdout
     if kind == 'dump':
         out = os.path.join(tmp, 'o.dump')
         r = run(ref + s['flags'] + ['-o', out, fx])
@@ -302,24 +408,23 @@ def answer(ref, s, fx, tmp):
         return 'accepts\nc %s\n%s\n' % (md5(c), lines[-1] if lines else 'no alloc-balance')
     raise SystemExit('capture: unknown kind ' + kind)
 
-# The headers a build of the fixture's C reads: what `@c_include` names in the
+# The headers a build of the fixture's C may read: what `@c_include` names in the
 # fixture and the files its `use` items reach, and what `#include "..."` names in
-# the stub and in those headers - each from its file's directory or the set's
-# `incl`, as cc looks for it.
+# the stub and in those headers - from every directory cc may find it in (its
+# file's, the set's `incl`, `src`), so the set is wider than what cc reads, never
+# narrower.
 C_INCLUDE = re.compile(r'@c_include\(\s*"([^"]+)"\s*\)')
 HASH_INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 
 def headers(s, fx, stub):
     found = []
     def reach(name, base):
-        for d in [base] + list(s.get('incl', ())):
+        for d in [base] + list(s.get('incl', ())) + ['src']:
             p = os.path.normpath(os.path.join(d, name))
-            if os.path.isfile(p):
-                if p not in found:
-                    found.append(p)
-                    for m in HASH_INCLUDE.finditer(open(p, encoding='utf-8', errors='replace').read()):
-                        reach(m.group(1), os.path.dirname(p))
-                return
+            if os.path.isfile(p) and p not in found:
+                found.append(p)
+                for m in HASH_INCLUDE.finditer(open(p, encoding='utf-8', errors='replace').read()):
+                    reach(m.group(1), os.path.dirname(p))
     for f in inputs(fx):
         for m in C_INCLUDE.finditer(open(f, encoding='utf-8', errors='replace').read()):
             reach(m.group(1), os.path.dirname(f))
@@ -336,6 +441,10 @@ def run_links(s, fx, text):
     b = os.path.basename(fx)[:-4]
     stub = stub_of(s, b)
     kind = s['kind']
+    if kind == 'script':
+        named = [p.format(b=b, D=os.path.dirname(fx)) for p in s.get('links', ())]
+        named = [p for p in named if os.path.isfile(p)]
+        return named + (headers(s, fx, []) if s.get('headers') else [])
     built = (kind in ('verdict', 'pcv') and first in ('runs', 'cc-fails')) or (kind == 'ledger' and first == 'accepts') \
         or (kind == 'pc' and first == 'runs') or (kind == 'escdiv' and b.startswith('refuse_')) \
         or (kind in ('loopexit', 'ownerdiv') and first == 'accepts')
@@ -343,8 +452,9 @@ def run_links(s, fx, text):
         return []
     return stub + headers(s, fx, stub) + [SYS_HOST] + ([s['balance']] if kind == 'ownerdiv' else [])
 
+# A set's keys, in its directory; a set sharing the directory names its own file.
 def keys_path(s):
-    return os.path.join(s['dir'], 'capture.keys')
+    return os.path.join(s['dir'], s.get('keys', 'capture.keys'))
 
 def read_keys(s):
     keys = {}
@@ -387,6 +497,7 @@ def do_write(ref, name, wanted):
             shutil.rmtree(tmp)
         if not text.strip() or says_nothing(s, text):
             print('capture %s: %s - the reference\'s verdict says nothing past its class; nothing written' % (name, b)); bad += 1; continue
+        os.makedirs(s['dir'], exist_ok=True)
         with open(capture_path(s, fx), 'w') as out:
             out.write(text)
         keys[b] = [(md5(p), p) for p in inputs(fx) + run_links(s, fx, text)]
@@ -446,11 +557,20 @@ def do_check(name):
 # fixture, the C the runs linked edited or missing from a run's key, a file of a
 # key gone, a run's stub edited, a verdict that says nothing past its class (a
 # `refuses` alone, a `runs` with only its C's md5, a `cc-fails` alone, an empty
-# line), a header a build reads edited, a key naming a file the capture was not
-# made from.
+# line), a header a build reads edited - the fixture's, the stub's, one a header
+# includes, one in the set's `incl`, one only `src` holds, one a module the
+# fixture uses includes - and a key naming a file the capture was not made from.
+# The set is typename's kind with an `incl`, entered in SETS for the run alone.
 def selftest():
     home = os.getcwd()
-    s = SETS['typename']
+    s = dict(SETS['typename'], incl=['tests/inc'])
+    SETS['_selftest'] = s
+    try:
+        return selftest_on(home, s)
+    finally:
+        del SETS['_selftest']
+
+def selftest_on(home, s):
     def drop_keys(keep):
         lines = open(keys_path(s)).readlines()
         open(keys_path(s), 'w').write(''.join(l for l in lines if keep(l)))
@@ -473,6 +593,11 @@ def selftest():
         ('a header the fixture includes edited', lambda: open(os.path.join(s['dir'], 'a.h'), 'a').write('/* edited */\n'), 'a is stale'),
         ('a header the stub includes edited', lambda: open(os.path.join(s['dir'], 's.h'), 'a').write('/* edited */\n'), 'a is stale'),
         ('a key naming a file the capture was not made from', lambda: open(keys_path(s), 'a').write('b %s %s\n' % (md5(os.path.join(s['dir'], 'a.h')), os.path.join(s['dir'], 'a.h'))), 'which it was not made from'),
+        ('a header a header includes edited', lambda: open(os.path.join(s['dir'], 'deep.h'), 'a').write('/* edited */\n'), 'a is stale'),
+        ('a header in the set\'s incl edited', lambda: open('tests/inc/inc.h', 'a').write('/* edited */\n'), 'a is stale'),
+        ('a header only src holds edited', lambda: open('src/srconly.h', 'a').write('/* edited */\n'), 'a is stale'),
+        ('a header of a name an earlier directory holds edited', lambda: open('src/inc.h', 'a').write('/* edited */\n'), 'a is stale'),
+        ('a header a module the fixture uses includes edited', lambda: open(os.path.join(s['dir'], 'lib', 'lib.h'), 'a').write('/* edited */\n'), 'b is stale'),
     ]
     # `write` with a reference that answers nothing: it writes no capture.
     writes = [
@@ -480,18 +605,28 @@ def selftest():
         ('a reference that refuses in no words', 'typename', '#!/bin/sh\nexit 1\n', 'says nothing past its class'),
         ('a status with no line', 'port-move', '#!/bin/sh\nexit 1\n', 'says nothing past its class'),
         ('a first line that is none', 'port-errors', '#!/bin/sh\nexit 1\n', 'says nothing past its class'),
+        ('a script whose reference a signal killed', 'blockdefer', '#!/bin/sh\nkill -SEGV $$\n', 'killed by signal 11'),
+        ('a script that fails', 'blockdefer', '#!/bin/sh\nrm -f "$T/e"\n', 'the script failed'),
     ]
     def make(root):
         d = os.path.join(root, s['dir'])
         os.makedirs(os.path.join(d, 'lib'))
-        files = {'a.exl': '@c_include("a.h")\nfn main() { println(1); }\n', 'b.exl': 'use lib::*;\nfn main() { println(two()); }\n',
-                 'a.h': '/* the header a includes */\n', 's.h': '/* the header the stub includes */\n',
-                 'lib/mod.exl': 'use inner::*;\npub fn two() -> int { return deep(); }\n',
+        files = {'a.exl': '@c_include("a.h")\n@c_include("inc.h")\n@c_include("srconly.h")\nfn main() { println(1); }\n',
+                 'b.exl': 'use lib::*;\nfn main() { println(two()); }\n',
+                 'a.h': '#include "deep.h"\n/* the header a includes */\n', 'deep.h': '/* a header a header includes */\n',
+                 's.h': '/* the header the stub includes */\n',
+                 'lib/mod.exl': 'use inner::*;\n@c_include("lib.h")\npub fn two() -> int { return deep(); }\n',
+                 'lib/lib.h': '/* the header a module includes */\n',
                  'lib/inner.exl': 'pub fn deep() -> int { return 2; }\n',
                  'a_stub.c': '#include "s.h"\n/* the stub of a */\n',
                  'a.reference': 'runs\n1\n', 'b.reference': 'runs\n2\n'}
         for name, text in files.items():
             open(os.path.join(d, name), 'w').write(text)
+        os.makedirs('tests/inc')
+        open('tests/inc/inc.h', 'w').write('/* a header in the set\'s incl */\n')
+        os.makedirs('src')
+        open('src/srconly.h', 'w').write('/* a header only src holds */\n')
+        open('src/inc.h', 'w').write('/* a name the set\'s incl holds too */\n')
         os.makedirs(os.path.dirname(SYS_HOST))
         open(SYS_HOST, 'w').write('/* the host runtime */\n')
         keys = {}
@@ -503,7 +638,7 @@ def selftest():
     def checked():
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            bad, n = do_check('typename')
+            bad, n = do_check('_selftest')
         return bad, n, out.getvalue()
     bad = 0
     for name, plant, want in [(None, None, None)] + plants:
@@ -524,7 +659,8 @@ def selftest():
         elif plant is not None and want.startswith('a ') and ' b ' in text:
             print('capture selftest: %s names b too, which it does not touch: %s' % (name, text.strip())); bad += 1
     # `check` on a capture of another kind that says nothing.
-    others = [('an empty first line', 'port-errors', '\n'), ('a status with no line', 'port-move', 'exit 1\n')]
+    others = [('an empty first line', 'port-errors', '\n'), ('a status with no line', 'port-move', 'exit 1\n'),
+              ('a status with an empty line', 'port-move', 'exit 1\n\n')]
     for name, setname, text in others:
         root = tempfile.mkdtemp(prefix='capture-selftest-')
         try:
@@ -559,7 +695,7 @@ def selftest():
             before = open(cap).read()
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
-                nbad = do_write([os.path.join(root, 'ref.sh')], setname, ['a'])
+                nbad = do_write([os.path.join(root, 'ref.sh')], setname if setname != 'typename' else '_selftest', ['a'])
             kept = open(cap).read() == before
         finally:
             os.chdir(home)

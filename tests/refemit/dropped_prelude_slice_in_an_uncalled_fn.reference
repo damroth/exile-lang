@@ -1,0 +1,28 @@
+exit 0
+c 1326dc7226c6385118aa69c0ef000af8
+host build fails
+host-c 1326dc7226c6385118aa69c0ef000af8
+dropped Vec__as_slice_i32
+defined
+the C:
+#include <stdio.h>
+
+typedef void *(*fn2_ptr_cvoid_u32_to_ptr_cvoid)(void *, unsigned long);
+typedef void (*fn3_ptr_cvoid_ptr_cvoid_u32_to_void)(void *, void *, unsigned long);
+
+struct ex_Allocator { void *state; fn2_ptr_cvoid_u32_to_ptr_cvoid alloc_fn; fn3_ptr_cvoid_ptr_cvoid_u32_to_void free_fn; };
+struct ex_Vec_i32 { long *ptr; unsigned long count; unsigned long cap; struct ex_Allocator alloc; };
+struct ex_Slice_i32 { const long *ptr; unsigned long len; };
+
+static unsigned long ex_unused(const struct ex_Vec_i32 *v);
+
+static unsigned long ex_unused(const struct ex_Vec_i32 *v) {
+    struct ex_Slice_i32 s;
+    s = Vec__as_slice_i32(v);
+    return s.len;
+}
+
+int main(void) {
+    printf("%ld\n", (long)(1));
+    return 0;
+}

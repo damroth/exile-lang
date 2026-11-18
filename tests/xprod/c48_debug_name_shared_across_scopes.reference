@@ -1,0 +1,9 @@
+exit 0
+c 1c7fcf3dc006c5487ca4ad41e11f13ce
+runs
+nums::Foo { a: 1 }
+nums::Tag::On
+nums::Pair<i32> { first: 7, second: 8 }
+2
+3
+4

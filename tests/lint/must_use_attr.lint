@@ -1,0 +1,5 @@
+exit 0
+c ef5f9aee3ab6c6e7a77934d5f228a751
+tests/lint/must_use_attr.exl:18:5: warning: unused 'Cell<i32>' value (marked `@must_use`); bind it or use `let _ = ...`
+tests/lint/must_use_attr.exl:17:5: warning: unused 'Ticket' value (marked `@must_use`); bind it or use `let _ = ...`
+tests/lint/must_use_attr.exl:16:5: warning: call result is `@must_use`; bind it or use `let _ = ...`

@@ -1,0 +1,5 @@
+exit 1
+c none
+tests/armexit/arm_value_diverges.exl:9:82: error: block expression `{ ... }` must end with a trailing value expression (no `;` after the last expression) when used in a value position
+fn count(i: int) -> u32 { let n = match pick(i) { S::A => { 5 as u32 } | S::B => { return 9 as u32; } }; return n; }
+                                                                                 ^

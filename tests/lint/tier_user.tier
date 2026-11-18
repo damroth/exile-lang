@@ -1,0 +1,4 @@
+exit 0
+instances 0
+tests/lint/tier_user.exl:15:13: warning: generic fn 'pick' is tier=full but compiled under --profile=standard; each instantiation adds a body copy (use --profile=full to silence, or refactor to a mono alternative)
+tests/lint/tier_user.exl:16:18: warning: generic fn 'pick' is tier=full but compiled under --profile=standard; each instantiation adds a body copy (use --profile=full to silence, or refactor to a mono alternative)

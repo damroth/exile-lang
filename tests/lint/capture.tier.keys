@@ -1,0 +1,3 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+tier_prelude 58b2481704eccba2250b6133c42b7d03 tests/lint/tier_prelude.exl
+tier_user fa4b840d37f3157ddf844ae4867ba9f8 tests/lint/tier_user.exl

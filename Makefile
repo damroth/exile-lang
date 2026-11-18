@@ -896,31 +896,24 @@ selfhost-loopdrop: $(EXILC_BIN)
 	  echo "selfhost-loopdrop: clean ($$sig $$n fixtures RUN with the witness on, every one ending at alloc-balance 0 - break, continue, nesting, an owner declared before the loop, one reassigned inside it, an outer jump after an inner loop, an owner the iteration's defer consumes, and a loop with no jump)"; \
 	else exit 1; fi
 
-# A dropped callee, the one definition both arms read: from the reference's
-# failed build ($(1), its errors; $(2), its C) it sets `dropped` to the functions
-# the build names in an implicit declaration and `defined` to those of them the
-# C defines.  The reference dropped a callee when `dropped` is set and
-# `defined` is empty.
-define refemit_dropped_callees
-dropped=`sed -nE 's/.*implicit declaration of function [^A-Za-z0-9_]*([A-Za-z0-9_]+).*/\1/p' $(1) | sort -u | xargs`; defined=""; for fn in $$dropped; do if grep -qE "[ *]$$fn\(.*\) \{$$" $(2); then defined="$$defined $$fn"; fi; done
-endef
-
 selfhost-refemit: $(EXILC_BIN)
-	@na=0; nb=0; fail=0; \
+	@$(CAPTURE) check refemit || exit 1; \
+	na=0; nb=0; fail=0; \
 	rm -rf $(C_OUT)/re; mkdir -p $(C_OUT)/re; \
 	for f in tests/refemit/*.exl; do \
 	  b=`basename $$f .exl`; exp=tests/refemit/$$b.expected; \
 	  test -s $$f || { echo "selfhost-refemit: MISSING/EMPTY $$f"; fail=1; continue; }; \
 	  test -s $$exp || { echo "selfhost-refemit: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/re/o.c $(C_OUT)/re/p.c $(C_OUT)/re/d.txt $(C_OUT)/re/lk.err $(C_OUT)/re/o_host.c \
-	        $(HOST_OUT)/re_o $(HOST_OUT)/re_p $(C_OUT)/re/run.txt; \
-	  $(EXILE) --target c --c-out $(C_OUT)/re/o.c $$f >/dev/null 2>&1; oe=$$?; \
+	  rm -f $(C_OUT)/re/o.c $(C_OUT)/re/p.c $(C_OUT)/re/d.txt \
+	        $(HOST_OUT)/re_p $(C_OUT)/re/run.txt; \
+	  cap=tests/refemit/$$b.reference; oe=`sed -n '1s/^exit //p' $$cap`; sed '1,/^the C:$$/d' $$cap > $(C_OUT)/re/o.c; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/re/p.c $$f >/dev/null 2>&1; pe=$$?; \
 	  if [ $$oe -ne 0 ] || [ $$pe -ne 0 ]; then \
 	    echo "selfhost-refemit: $$b is REFUSED (oracle=$$oe port=$$pe) - this directory is for programs both sides accept"; \
 	    fail=1; continue; \
 	  fi; \
 	  test -s $(C_OUT)/re/o.c || { echo "selfhost-refemit: EMPTY reference C for $$b"; fail=1; continue; }; \
+	  [ "c `md5sum < $(C_OUT)/re/o.c | cut -c1-32`" = "`sed -n 2p $$cap`" ] || { echo "selfhost-refemit: $$cap - its C is not the C its md5 line names"; fail=1; continue; }; \
 	  test -s $(C_OUT)/re/p.c || { echo "selfhost-refemit: EMPTY port C for $$b"; fail=1; continue; }; \
 	  case "$$b" in \
 	    named_*) \
@@ -929,15 +922,12 @@ selfhost-refemit: $(EXILC_BIN)
 	      if [ `grep -c '^>' $(C_OUT)/re/d.txt` -ne 0 ]; then \
 	        echo "selfhost-refemit: $$b - the PORT emits lines the reference does not; the registered difference is one-way"; \
 	        grep '^>' $(C_OUT)/re/d.txt | head -4; \
-	        rm -f $(HOST_OUT)/re_x $(C_OUT)/re/x_host.c $(C_OUT)/re/x.err; \
-	        $(EXILE) --target host --c-out $(C_OUT)/re/x_host.c --link $(SYS_HOST) -o $(HOST_OUT)/re_x $$f >$(C_OUT)/re/x.err 2>&1; \
-	        if [ ! -x $(HOST_OUT)/re_x ] && [ -s $(C_OUT)/re/x_host.c ]; then \
-	          $(call refemit_dropped_callees,$(C_OUT)/re/x.err,$(C_OUT)/re/x_host.c); \
+	        if grep -q '^host-c [0-9a-f]' $$cap; then \
+	          dropped=`sed -n 's/^dropped //p' $$cap`; defined=`sed -n 's/^defined//p' $$cap`; \
 	          if [ -n "$$dropped" ] && [ -z "$$defined" ]; then \
 	            echo "  the reference does not BUILD this one either: it calls $$dropped and never defines it, so those lines are a callee it dropped - the file belongs under dropped_"; \
 	          fi; \
 	        fi; \
-	        rm -f $(HOST_OUT)/re_x; \
 	        fail=1; continue; \
 	      fi; \
 	      if [ `grep -c '^<' $(C_OUT)/re/d.txt` -eq 0 ]; then \
@@ -964,16 +954,15 @@ selfhost-refemit: $(EXILC_BIN)
 	      ;; \
 	    dropped_*) \
 	      nb=`expr $$nb + 1`; \
-	      $(EXILE) --target host --c-out $(C_OUT)/re/o_host.c --link $(SYS_HOST) -o $(HOST_OUT)/re_o $$f >$(C_OUT)/re/lk.err 2>&1; \
-	      if [ -x $(HOST_OUT)/re_o ]; then \
+	      if grep -qx 'host builds' $$cap; then \
 	        echo "selfhost-refemit: $$b - the reference now BUILDS its own output, so retire its register entry"; \
 	        fail=1; continue; \
 	      fi; \
-	      test -s $(C_OUT)/re/o_host.c || { echo "selfhost-refemit: EMPTY reference host C for $$b - no callee can be shown undefined in nothing"; fail=1; continue; }; \
-	      $(call refemit_dropped_callees,$(C_OUT)/re/lk.err,$(C_OUT)/re/o_host.c); \
+	      grep -q '^host-c [0-9a-f]' $$cap || { echo "selfhost-refemit: EMPTY reference host C for $$b - no callee can be shown undefined in nothing"; fail=1; continue; }; \
+	      dropped=`sed -n 's/^dropped //p' $$cap`; defined=`sed -n 's/^defined//p' $$cap`; \
 	      if [ -z "$$dropped" ]; then \
 	        echo "selfhost-refemit: $$b - the reference's build fails for some OTHER reason than a dropped callee"; \
-	        head -2 $(C_OUT)/re/lk.err; fail=1; continue; \
+	        sed -n 's/^says //p' $$cap; fail=1; continue; \
 	      fi; \
 	      if [ -n "$$defined" ]; then \
 	        echo "selfhost-refemit: $$b - the reference DEFINES$$defined, so its implicit declaration is not a dropped callee"; \
@@ -992,7 +981,7 @@ selfhost-refemit: $(EXILC_BIN)
 	    echo "selfhost-refemit: OUTPUT $$b"; diff $$exp $(C_OUT)/re/run.txt | head -6; fail=1; \
 	  fi; \
 	done; \
-	rm -rf $(C_OUT)/re; rm -f $(HOST_OUT)/re_o $(HOST_OUT)/re_p; \
+	rm -rf $(C_OUT)/re; rm -f $(HOST_OUT)/re_p; \
 	if [ $$na -lt 2 ]; then echo "selfhost-refemit: only $$na class-A fixture(s) - one shape is a lower bound, the trigger is a SET"; exit 1; fi; \
 	if [ $$nb -lt 1 ]; then echo "selfhost-refemit: no class-B fixture - the dropped-callee failure would go unwatched"; exit 1; fi; \
 	if [ $$fail -eq 0 ]; then \
@@ -4797,26 +4786,27 @@ selfhost-derive-generic: $(EXILC_BIN)
 # `accept_both_branches_in_defer` is pinned at four blocks freed twice, and the
 # port's C for it differs.
 selfhost-armsplit: $(EXILC_BIN)
-	@n=0; fail=0; \
+	@$(CAPTURE) check armsplit || exit 1; \
+	n=0; fail=0; \
 	for f in tests/armsplit/refuse_*.exl; do \
 	  n=$$((n+1)); b=`basename $$f .exl`; exp=tests/armsplit/$$b.expected; \
 	  test -s $$exp || { echo "selfhost-armsplit: MISSING/EMPTY $$exp"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/as_o.c $(C_OUT)/as_p.err; \
-	  $(EXILE) --target c --c-out $(C_OUT)/as_o.c $$f >/dev/null 2>&1 \
+	  rm -f $(C_OUT)/as_p.err; \
+	  [ "`sed -n 1p tests/armsplit/$$b.reference`" = "exit 0" ] \
 	    || { echo "selfhost-armsplit: the reference now REFUSES $$b - the defect this diverges from is gone, re-measure"; fail=1; continue; }; \
 	  if $(EXILC_BIN) --target c --c-out /dev/null $$f >/dev/null 2>$(C_OUT)/as_p.err; then \
 	    echo "selfhost-armsplit: the port ACCEPTED $$b - an owner kept on one path would leak"; fail=1; continue; fi; \
 	  if [ "`awk '/error:/{print; exit}' $(C_OUT)/as_p.err`" != "`cat $$exp`" ]; then \
 	    echo "selfhost-armsplit: $$b refused with another line:"; echo "  want: `cat $$exp`"; echo "  got:  `awk '/error:/{print; exit}' $(C_OUT)/as_p.err`"; fail=1; fi; \
 	done; \
-	rm -f $(C_OUT)/as_o.c $(C_OUT)/as_p.err; \
+	rm -f $(C_OUT)/as_p.err; \
 	want=$(call tracked_present,tests/armsplit/refuse_*.exl); if [ $$n -lt $$want ]; then echo "selfhost-armsplit: walked $$n fixtures, $$want are tracked"; exit 1; fi; \
 	if [ $$n -lt 16 ]; then echo "selfhost-armsplit: only $$n refusal fixtures - one per position the check reads"; exit 1; fi; \
 	for r in refuse_let refuse_branch_value_let; do \
-	  rm -f $(HOST_OUT)/as_ref $(C_OUT)/as_ref.out; \
-	  $(EXILE) --target host --c-out $(C_OUT)/as_ref.c --link $(SYS_HOST) -o $(HOST_OUT)/as_ref tests/armsplit/$$r.exl >/dev/null 2>&1 \
+	  rm -f $(C_OUT)/as_ref.out; \
+	  grep -q '^host-c ' tests/armsplit/$$r.reference \
 	    || { echo "selfhost-armsplit: the reference no longer BUILDS $$r"; exit 1; }; \
-	  EXILE_ALLOC_WITNESS=1 $(HOST_OUT)/as_ref > $(C_OUT)/as_ref.out 2>&1; \
+	  sed -n '/alloc-balance/p' tests/armsplit/$$r.reference > $(C_OUT)/as_ref.out; \
 	  grep -q '^alloc-balance 1$$' $(C_OUT)/as_ref.out \
 	    || { echo "selfhost-armsplit: the reference's $$r no longer leaks one block: `tail -1 $(C_OUT)/as_ref.out`"; exit 1; }; \
 	done; \
@@ -4835,17 +4825,17 @@ selfhost-armsplit: $(EXILC_BIN)
 	done; \
 	$(EXILC_BIN) --target c --c-out /dev/null tests/armsplit/accept_diverging_arm.exl >/dev/null 2>&1 \
 	  || { echo "selfhost-armsplit: the port REJECTED an arm that leaves the function - it reaches no code after the match"; exit 1; }; \
-	rm -f $(HOST_OUT)/as_ref $(C_OUT)/as_ref.out $(C_OUT)/as_dref.c $(C_OUT)/as_dport.c; \
-	$(EXILE) --target host --c-out $(C_OUT)/as_dref.c --link $(SYS_HOST) -o $(HOST_OUT)/as_ref tests/armsplit/accept_both_branches_in_defer.exl >/dev/null 2>&1 \
+	rm -f $(C_OUT)/as_ref.out $(C_OUT)/as_dport.c; \
+	grep -q '^host-c ' tests/armsplit/accept_both_branches_in_defer.reference \
 	  || { echo "selfhost-armsplit: the reference no longer BUILDS accept_both_branches_in_defer"; exit 1; }; \
-	EXILE_ALLOC_WITNESS=1 $(HOST_OUT)/as_ref > $(C_OUT)/as_ref.out 2>&1; \
+	sed -n '/alloc-balance/p' tests/armsplit/accept_both_branches_in_defer.reference > $(C_OUT)/as_ref.out; \
 	grep -qx 'alloc-balance -4' $(C_OUT)/as_ref.out \
 	  || { echo "selfhost-armsplit: the reference's accept_both_branches_in_defer no longer frees four blocks twice: `tail -1 $(C_OUT)/as_ref.out`"; exit 1; }; \
 	$(EXILC_BIN) --target c --c-out $(C_OUT)/as_dport.c tests/armsplit/accept_both_branches_in_defer.exl >/dev/null 2>&1 \
 	  || { echo "selfhost-armsplit: the port REJECTED accept_both_branches_in_defer"; exit 1; }; \
-	if cmp -s $(C_OUT)/as_dref.c $(C_OUT)/as_dport.c; then \
+	if [ "host-c `md5sum < $(C_OUT)/as_dport.c | cut -c1-32`" = "`grep '^host-c ' tests/armsplit/accept_both_branches_in_defer.reference`" ]; then \
 	  echo "selfhost-armsplit: the port's C for accept_both_branches_in_defer is the reference's - the owner a defer consumed is released again"; exit 1; fi; \
-	rm -f $(C_OUT)/as_dref.c $(C_OUT)/as_dport.c; \
+	rm -f $(C_OUT)/as_dport.c; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	echo "selfhost-armsplit: clean ($$n splits refused by the port and accepted by the reference, whose refuse_let and refuse_branch_value_let leak one block each; the every-path controls RUN$$ctls; a diverging arm is not compared; the reference frees accept_both_branches_in_defer's four owners twice and the port's C differs)"
 
@@ -5118,13 +5108,13 @@ selfhost-copper: $(EXILC_BIN)
 # be a gate born red, which is not a gate.
 .PHONY: selfhost-tier
 selfhost-tier: $(EXILC_BIN)
-	@for f in tests/lint/tier_user.exl tests/lint/tier_prelude.exl tests/lint/tier_exceptions.txt; do \
+	@$(CAPTURE) check tier tier-examples || exit 1; \
+	for f in tests/lint/tier_user.exl tests/lint/tier_prelude.exl tests/lint/tier_exceptions.txt; do \
 	  test -s $$f || { echo "selfhost-tier: MISSING/EMPTY $$f"; exit 1; }; \
 	done; \
 	rm -rf $(C_OUT)/tier; mkdir -p $(C_OUT)/tier; \
-	$(EXILE) --target c --profile standard --c-out /dev/null tests/lint/tier_user.exl 2>$(C_OUT)/tier/u.o >/dev/null || true; \
 	$(EXILC_BIN) --target c --profile standard --c-out /dev/null tests/lint/tier_user.exl 2>$(C_OUT)/tier/u.p >/dev/null || true; \
-	grep 'is tier=' $(C_OUT)/tier/u.o | sort > $(C_OUT)/tier/u.os || true; \
+	grep 'is tier=' tests/lint/tier_user.tier | sort > $(C_OUT)/tier/u.os || true; \
 	grep 'is tier=' $(C_OUT)/tier/u.p | sort > $(C_OUT)/tier/u.ps || true; \
 	test -s $(C_OUT)/tier/u.os \
 	  || { echo "selfhost-tier: the REFERENCE says nothing about a user generic under --profile=standard - the class is unreachable here and nothing below proves anything"; exit 1; }; \
@@ -5133,23 +5123,22 @@ selfhost-tier: $(EXILC_BIN)
 	diff -q $(C_OUT)/tier/u.os $(C_OUT)/tier/u.ps >/dev/null \
 	  || { echo "selfhost-tier: the two warning sets differ on a generic the program DECLARED, where the port must say exactly what the reference says:"; \
 	       diff $(C_OUT)/tier/u.os $(C_OUT)/tier/u.ps | head -6; exit 1; }; \
-	$(EXILE) --target c --profile standard --c-out $(C_OUT)/tier/pre.c tests/lint/tier_prelude.exl 2>$(C_OUT)/tier/pre.o >/dev/null || true; \
 	$(EXILC_BIN) --target c --profile standard --c-out /dev/null tests/lint/tier_prelude.exl 2>$(C_OUT)/tier/pre.p >/dev/null || true; \
-	test `grep -c 'is tier=' $(C_OUT)/tier/pre.o` -ge 1 \
+	test `grep -c 'is tier=' tests/lint/tier_prelude.tier` -ge 1 \
 	  || { echo "selfhost-tier: the reference no longer warns about a PRELUDE generic - the divergence this gate records has nothing left to diverge from"; exit 1; }; \
 	test `grep -c 'is tier=' $(C_OUT)/tier/pre.p` -eq 0 \
 	  || { echo "selfhost-tier: the port warned about a generic the PRELUDE declares - the registered rule says it does not, because the reader cannot refactor or annotate what they did not write"; exit 1; }; \
-	grep -q 'Vec__with_capacity' $(C_OUT)/tier/pre.c \
+	test "`sed -n 's/^instances //p' tests/lint/tier_prelude.tier`" -ge 1 \
 	  || { echo "selfhost-tier: the reference's emission for the prelude fixture has NO instance in it, so this fixture proves nothing about silence over a REAL body copy - it has drifted into the other case"; exit 1; }; \
 	rows=0; \
 	while IFS=: read -r ex fn; do \
 	  case "$$ex" in ''|'#'*) continue;; esac; \
 	  rows=`expr $$rows + 1`; \
 	  test -f examples/$$ex.exl || { echo "selfhost-tier: exception names examples/$$ex.exl, which does not exist"; exit 1; }; \
-	  $(EXILE) --target c --profile standard --c-out $(C_OUT)/tier/$$ex.c examples/$$ex.exl >/dev/null 2>$(C_OUT)/tier/$$ex.err || true; \
-	  grep -q "generic fn '$$fn'" $(C_OUT)/tier/$$ex.err \
+	  cap=tests/golden/tier/$$ex.reference; grep -q "^instance $$fn " $$cap || { echo "selfhost-tier: $$cap has no row for '$$fn' - the capture was made before the row, write it again"; exit 1; }; \
+	  grep -qx "warned $$fn" $$cap \
 	    || { echo "selfhost-tier: the reference no longer warns about '$$fn' in $$ex - the exception is stale and must be removed, not carried"; exit 1; }; \
-	  if grep -q "$${fn}_" $(C_OUT)/tier/$$ex.c; then \
+	  if ! grep -qx "instance $$fn 0" $$cap; then \
 	    echo "selfhost-tier: the reference's emission for $$ex NOW CONTAINS an instance of '$$fn' - it is a real body copy after all, so that row is no longer a record of a false positive and the register entry has expired"; exit 1; fi; \
 	done < tests/lint/tier_exceptions.txt; \
 	test $$rows -ge 1 || { echo "selfhost-tier: the false-positive table is empty - if there is nothing left to record, delete the entry rather than the evidence"; exit 1; }; \
@@ -5622,14 +5611,15 @@ selfhost-bare: $(EXILC_BIN)
 # the source-line echo being a driver presentation layer the port has never had.
 .PHONY: selfhost-freestanding
 selfhost-freestanding: $(EXILC_BIN)
-	@test -f runtime/freestanding.c || { echo "selfhost-freestanding: MISSING runtime/freestanding.c"; exit 1; }; \
+	@$(CAPTURE) check freestanding || exit 1; \
+	test -f runtime/freestanding.c || { echo "selfhost-freestanding: MISSING runtime/freestanding.c"; exit 1; }; \
 	n=`ls examples/*.exl 2>/dev/null | wc -l`; \
 	test "$$n" -ge 90 || { echo "selfhost-freestanding: the corpus walk found only $$n examples - the walk is broken, not the corpus"; exit 1; }; \
 	rm -rf $(C_OUT)/fsm; mkdir -p $(C_OUT)/fsm; \
 	agree=0; rboth=0; bad=0; \
 	for f in examples/*.exl; do \
-	  b=`basename $$f .exl`; rm -f $(C_OUT)/fsm/o.c $(C_OUT)/fsm/p.c; \
-	  oe=`$(EXILE) --target c --freestanding --c-out $(C_OUT)/fsm/o.c $$f 2>&1 >/dev/null`; orc=$$?; \
+	  b=`basename $$f .exl`; rm -f $(C_OUT)/fsm/p.c; \
+	  ref=tests/golden/freestanding/$$b.reference; orc=`sed -n '1s/^exit //p' $$ref`; oe=`sed -n 3p $$ref`; \
 	  pe=`$(EXILC_BIN) --target c --freestanding --c-out $(C_OUT)/fsm/p.c $$f 2>&1 >/dev/null`; prc=$$?; \
 	  if [ $$orc -ne 0 ] && [ $$prc -ne 0 ]; then \
 	    ol=`echo "$$oe" | head -1`; pl=`echo "$$pe" | head -1`; \
@@ -5639,9 +5629,9 @@ selfhost-freestanding: $(EXILC_BIN)
 	  elif [ $$orc -ne 0 ] || [ $$prc -ne 0 ]; then \
 	    echo "selfhost-freestanding: $$b - one compiler refused and the other did not (oracle=$$orc port=$$prc)"; \
 	    echo "  oracle: `echo "$$oe" | head -1`"; echo "  port:   `echo "$$pe" | head -1`"; bad=`expr $$bad + 1`; \
-	  elif cmp -s $(C_OUT)/fsm/o.c $(C_OUT)/fsm/p.c; then agree=`expr $$agree + 1`; \
+	  elif [ "c `md5sum < $(C_OUT)/fsm/p.c | cut -c1-32`" = "`sed -n 2p $$ref`" ]; then agree=`expr $$agree + 1`; \
 	  else echo "selfhost-freestanding: $$b DIVERGED in freestanding emission"; \
-	       diff $(C_OUT)/fsm/o.c $(C_OUT)/fsm/p.c | head -8; bad=`expr $$bad + 1`; fi; \
+	       echo "  md5 `md5sum < $(C_OUT)/fsm/p.c | cut -c1-32`, the capture's `sed -n 2p $$ref`"; bad=`expr $$bad + 1`; fi; \
 	done; \
 	test $$bad -eq 0 || exit 1; \
 	test $$agree -ge 90 || { echo "selfhost-freestanding: only $$agree emissions compared - the walk lost members"; exit 1; }; \
@@ -5837,39 +5827,39 @@ docs-selfsufficient:
 # differ" would also pass on a port that emitted nothing, which is precisely the
 # misreading this gate exists to make unrepresentable.
 selfhost-noentry-externs: $(EXILC_BIN)
-	@sig=""; pin=13; \
+	@$(CAPTURE) check noentry-externs || exit 1; \
+	sig=""; pin=13; \
 	for f in entry_uses_seam noentry_plain noentry_uses_seam; do \
 	  test -f tests/noentry/$$f.exl || { echo "selfhost-noentry-externs: MISSING tests/noentry/$$f.exl"; exit 1; }; \
 	done; \
 	rm -f $(C_OUT)/ne_*.c; \
 	for f in entry_uses_seam noentry_plain noentry_uses_seam; do \
-	  $(EXILE) --target c --c-out $(C_OUT)/ne_$$f.o.c tests/noentry/$$f.exl >/dev/null 2>&1 \
+	  ref=tests/noentry/$$f.reference; [ "`sed -n 1p $$ref`" = "exit 0" ] \
 	    || { echo "selfhost-noentry-externs: the REFERENCE rejected tests/noentry/$$f.exl"; exit 1; }; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/ne_$$f.p.c tests/noentry/$$f.exl >/dev/null 2>&1 \
 	    || { echo "selfhost-noentry-externs: the PORT rejected tests/noentry/$$f.exl"; exit 1; }; \
-	  test -s $(C_OUT)/ne_$$f.o.c || { echo "selfhost-noentry-externs: EMPTY reference emission for $$f (floor)"; exit 1; }; \
+	  test "`sed -n 2p $$ref`" != "c none" || { echo "selfhost-noentry-externs: EMPTY reference emission for $$f (floor)"; exit 1; }; \
 	  test -s $(C_OUT)/ne_$$f.p.c || { echo "selfhost-noentry-externs: EMPTY port emission for $$f (floor)"; exit 1; }; \
-	  cc -O2 -ansi -pedantic -Wall -Werror -I src -c -o /dev/null $(C_OUT)/ne_$$f.o.c \
+	  grep -qx 'werror 1' $$ref \
 	    || { echo "selfhost-noentry-externs: the REFERENCE emission for $$f fails the project -Werror standard"; exit 1; }; \
 	  cc -O2 -ansi -pedantic -Wall -Werror -I src -c -o /dev/null $(C_OUT)/ne_$$f.p.c \
 	    || { echo "selfhost-noentry-externs: the PORT emission for $$f fails the project -Werror standard"; exit 1; }; \
 	done; \
-	if ! diff -q $(C_OUT)/ne_entry_uses_seam.o.c $(C_OUT)/ne_entry_uses_seam.p.c >/dev/null; then \
+	if [ "c `md5sum < $(C_OUT)/ne_entry_uses_seam.p.c | cut -c1-32`" != "`grep '^c ' tests/noentry/entry_uses_seam.reference`" ]; then \
 	  echo "selfhost-noentry-externs: WITH an entry point the two emissions must be byte-identical - the divergence has escaped its confinement:"; \
-	  diff $(C_OUT)/ne_entry_uses_seam.o.c $(C_OUT)/ne_entry_uses_seam.p.c | head -8; exit 1; fi; \
+	  echo "  md5 `md5sum < $(C_OUT)/ne_entry_uses_seam.p.c | cut -c1-32`, the capture's `grep '^c ' tests/noentry/entry_uses_seam.reference`"; exit 1; fi; \
 	n=`grep -c '^extern .*sys_' $(C_OUT)/ne_entry_uses_seam.p.c`; \
 	if [ "$$n" != "1" ]; then echo "selfhost-noentry-externs: with an entry point both sides should declare the ONE called seam fn, found $$n"; exit 1; fi; \
 	sig="$$sig entry=byte-identical(1 extern)"; \
-	o=`grep -c '^extern .*sys_' $(C_OUT)/ne_noentry_plain.o.c`; \
+	o=`sed -n 's/^externs //p' tests/noentry/noentry_plain.reference`; \
 	p=`grep -c '^extern .*sys_' $(C_OUT)/ne_noentry_plain.p.c`; \
 	if [ "$$o" != "$$pin" ]; then echo "selfhost-noentry-externs: the reference's no-root fallback emitted $$o seam externs, not the pinned $$pin - the divergence changed size"; exit 1; fi; \
 	if [ "$$p" != "0" ]; then echo "selfhost-noentry-externs: the port declared $$p seam externs for a file that references none"; exit 1; fi; \
-	grep -v '^extern .*sys_' $(C_OUT)/ne_noentry_plain.o.c > $(C_OUT)/ne_plain.stripped; \
-	if ! diff -q $(C_OUT)/ne_plain.stripped $(C_OUT)/ne_noentry_plain.p.c >/dev/null; then \
+	if [ "without-externs `md5sum < $(C_OUT)/ne_noentry_plain.p.c | cut -c1-32`" != "`grep '^without-externs ' tests/noentry/noentry_plain.reference`" ]; then \
 	  echo "selfhost-noentry-externs: with no entry point the difference must be EXACTLY the seam-extern block, but something else moved too:"; \
-	  diff $(C_OUT)/ne_plain.stripped $(C_OUT)/ne_noentry_plain.p.c | head -8; exit 1; fi; \
+	  echo "  md5 `md5sum < $(C_OUT)/ne_noentry_plain.p.c | cut -c1-32`, the capture's `grep '^without-externs ' tests/noentry/noentry_plain.reference`"; exit 1; fi; \
 	sig="$$sig plain=$$pin-vs-0(nothing-else-differs)"; \
-	o=`grep -c '^extern .*sys_' $(C_OUT)/ne_noentry_uses_seam.o.c`; \
+	o=`sed -n 's/^externs //p' tests/noentry/noentry_uses_seam.reference`; \
 	if [ "$$o" != "$$pin" ]; then echo "selfhost-noentry-externs: the reference emitted $$o seam externs for the one-call file, not the pinned $$pin"; exit 1; fi; \
 	used=`grep -c '^extern int sys_close(int fd);' $(C_OUT)/ne_noentry_uses_seam.p.c`; \
 	if [ "$$used" != "1" ]; then \
@@ -5877,10 +5867,9 @@ selfhost-noentry-externs: $(EXILC_BIN)
 	  grep -n '^extern ' $(C_OUT)/ne_noentry_uses_seam.p.c | head -4; exit 1; fi; \
 	unused=`grep '^extern .*sys_' $(C_OUT)/ne_noentry_uses_seam.p.c | grep -vc 'sys_close'`; \
 	if [ "$$unused" != "0" ]; then echo "selfhost-noentry-externs: the port declared $$unused of the $$pin seam fns the file never calls"; exit 1; fi; \
-	sed '/^extern .*sys_/{ /sys_close/!d; }' $(C_OUT)/ne_noentry_uses_seam.o.c > $(C_OUT)/ne_used.stripped; \
-	if ! diff -q $(C_OUT)/ne_used.stripped $(C_OUT)/ne_noentry_uses_seam.p.c >/dev/null; then \
+	if [ "with-sys-close-only `md5sum < $(C_OUT)/ne_noentry_uses_seam.p.c | cut -c1-32`" != "`grep '^with-sys-close-only ' tests/noentry/noentry_uses_seam.reference`" ]; then \
 	  echo "selfhost-noentry-externs: the port's emission is not the reference minus exactly the 12 UNCALLED externs:"; \
-	  diff $(C_OUT)/ne_used.stripped $(C_OUT)/ne_noentry_uses_seam.p.c | head -8; exit 1; fi; \
+	  echo "  md5 `md5sum < $(C_OUT)/ne_noentry_uses_seam.p.c | cut -c1-32`, the capture's `grep '^with-sys-close-only ' tests/noentry/noentry_uses_seam.reference`"; exit 1; fi; \
 	sig="$$sig used=1-kept/12-dropped(exact-referenced-set)"; \
 	echo "selfhost-noentry-externs: clean -$$sig, both sides -Werror clean"
 
@@ -5927,26 +5916,27 @@ selfhost-parens: $(EXILC_BIN)
 # #159). The next kind of block gets its rows here.
 BLOCKDEFER_DIR := tests/blockdefer
 selfhost-blockdefer: $(EXILC_BIN)
-	@sig=""; \
+	@$(CAPTURE) check blockdefer || exit 1; \
+	sig=""; \
 	for f in arm_defers arm_defer_jumps arm_defer_value_jump arm_defer_reads_owner arm_defer_reads_owner_return arm_without_defer \
 	         arm_bind_only_in_defer arm_bind_only_in_defer_in_if arm_two_binds_one_only_in_defer arm_bind_only_in_defer_in_with \
 	         arm_bind_only_in_defer_in_nested_match arm_bind_only_in_defer_in_loop arm_bind_in_defer_and_after arm_let_only_in_defer \
 	         with_defers with_defer_jumps with_defer_reads_owner with_without_defer; do \
 	  test -f $(BLOCKDEFER_DIR)/$$f.exl || { echo "selfhost-blockdefer: MISSING $(BLOCKDEFER_DIR)/$$f.exl"; exit 1; }; \
 	  test -s $(BLOCKDEFER_DIR)/$$f.expected || { echo "selfhost-blockdefer: MISSING/EMPTY $(BLOCKDEFER_DIR)/$$f.expected"; exit 1; }; \
-	  rm -f $(C_OUT)/bd_$$f.o.c $(C_OUT)/bd_$$f.o.err $(C_OUT)/bd_$$f.p.c $(C_OUT)/bd_$$f.p.err $(HOST_OUT)/bd_$$f $(C_OUT)/bd_$$f.out; \
-	  $(EXILE) --target c --c-out $(C_OUT)/bd_$$f.o.c $(BLOCKDEFER_DIR)/$$f.exl >/dev/null 2>$(C_OUT)/bd_$$f.o.err; \
+	  rm -f $(C_OUT)/bd_$$f.o.err $(C_OUT)/bd_$$f.p.c $(C_OUT)/bd_$$f.p.err $(HOST_OUT)/bd_$$f $(C_OUT)/bd_$$f.out; \
+	  ref=$(BLOCKDEFER_DIR)/$$f.reference; tail -n +3 $$ref > $(C_OUT)/bd_$$f.o.err; \
 	  case $$f in \
 	    *_without_defer) marker="";; \
 	    arm_defer_value_jump) marker='block expression `{ ... }` must end with a trailing value expression';; \
 	    *) marker="'defer' inside a defer body is not supported";; \
 	  esac; \
 	  if [ -n "$$marker" ]; then \
-	    if [ -s $(C_OUT)/bd_$$f.o.c ]; then echo "selfhost-blockdefer: $$f - the frozen reference now writes C for it: registers #83 and #126 are stale, re-measure them"; exit 1; fi; \
+	    if [ "`sed -n 2p $$ref`" != "c none" ]; then echo "selfhost-blockdefer: $$f - the frozen reference now writes C for it: registers #83 and #126 are stale, re-measure them"; exit 1; fi; \
 	    grep -q -F "$$marker" $(C_OUT)/bd_$$f.o.err \
 	      || { echo "selfhost-blockdefer: $$f - the reference refuses it, but not with the pinned message:"; head -2 $(C_OUT)/bd_$$f.o.err; exit 1; }; \
 	  else \
-	    test -s $(C_OUT)/bd_$$f.o.c || { echo "selfhost-blockdefer: $$f - EMPTY reference C (floor)"; exit 1; }; \
+	    test "`sed -n 2p $$ref`" != "c none" || { echo "selfhost-blockdefer: $$f - EMPTY reference C (floor)"; exit 1; }; \
 	  fi; \
 	  case $$f in *_reads_owner*) refused=1;; *) refused=0;; esac; \
 	  if [ $$refused = 1 ]; then \
@@ -5962,9 +5952,9 @@ selfhost-blockdefer: $(EXILC_BIN)
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/bd_$$f.p.c $(BLOCKDEFER_DIR)/$$f.exl >/dev/null 2>&1 \
 	    || { echo "selfhost-blockdefer: $$f - the port REJECTED it"; exit 1; }; \
 	  test -s $(C_OUT)/bd_$$f.p.c || { echo "selfhost-blockdefer: $$f - EMPTY port C (floor)"; exit 1; }; \
-	  if [ -z "$$marker" ] && ! cmp -s $(C_OUT)/bd_$$f.o.c $(C_OUT)/bd_$$f.p.c; then \
+	  if [ -z "$$marker" ] && [ "c `md5sum < $(C_OUT)/bd_$$f.p.c | cut -c1-32`" != "`sed -n 2p $$ref`" ]; then \
 	    echo "selfhost-blockdefer: $$f - a block with no defer no longer emits the reference's C:"; \
-	    diff $(C_OUT)/bd_$$f.o.c $(C_OUT)/bd_$$f.p.c | head -8; exit 1; fi; \
+	    echo "  md5 `md5sum < $(C_OUT)/bd_$$f.p.c | cut -c1-32`, the capture's `sed -n 2p $$ref`"; exit 1; fi; \
 	  cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/bd_$$f $(C_OUT)/bd_$$f.p.c $(SYS_HOST) \
 	    || { echo "selfhost-blockdefer: $$f - the port's C fails -Werror"; exit 1; }; \
 	  $(HOST_OUT)/bd_$$f > $(C_OUT)/bd_$$f.out 2>&1; \
@@ -6074,7 +6064,8 @@ selfhost-prelude-boundary: $(EXILC_BIN)
 # An owner a `defer` the return runs consumes is the defer's to release (#130).
 ARMEXIT_DIR := tests/armexit
 selfhost-armexit: $(EXILC_BIN)
-	@sig=""; \
+	@$(CAPTURE) check armexit || exit 1; \
+	sig=""; \
 	rm -rf $(C_OUT)/ax; mkdir -p $(C_OUT)/ax; \
 	test -s tests/loopdrop/witness_control.c || { echo "selfhost-armexit: MISSING/EMPTY tests/loopdrop/witness_control.c"; exit 1; }; \
 	cc -ansi -pedantic -Wall -Werror -o $(C_OUT)/ax/wc tests/loopdrop/witness_control.c $(SYS_HOST) \
@@ -6086,7 +6077,7 @@ selfhost-armexit: $(EXILC_BIN)
 	  test -s $(ARMEXIT_DIR)/$$f.expected || { echo "selfhost-armexit: MISSING/EMPTY $(ARMEXIT_DIR)/$$f.expected"; exit 1; }; \
 	  test "`tail -1 $(ARMEXIT_DIR)/$$f.expected`" = "alloc-balance 0" \
 	    || { echo "selfhost-armexit: $$f.expected does not end at a zero balance - it would pin the values and not the leak"; exit 1; }; \
-	  $(EXILE) --target c --c-out $(C_OUT)/ax/$$f.o.c $(ARMEXIT_DIR)/$$f.exl >/dev/null 2>$(C_OUT)/ax/$$f.o.err; \
+	  ref=$(ARMEXIT_DIR)/$$f.reference; tail -n +3 $$ref > $(C_OUT)/ax/$$f.o.err; \
 	  case $$f in \
 	    arm_without_return) marker="";; \
 	    arm_value_return_drops|arm_value_diverges|arm_value_break) marker='block expression `{ ... }` must end with a trailing value expression';; \
@@ -6095,18 +6086,18 @@ selfhost-armexit: $(EXILC_BIN)
 	    *) marker="'return' inside a defer body is not supported";; \
 	  esac; \
 	  if [ -n "$$marker" ]; then \
-	    if [ -s $(C_OUT)/ax/$$f.o.c ]; then echo "selfhost-armexit: $$f - the frozen reference now writes C for it: register #86 is stale, re-measure it"; exit 1; fi; \
+	    if [ "`sed -n 2p $$ref`" != "c none" ]; then echo "selfhost-armexit: $$f - the frozen reference now writes C for it: register #86 is stale, re-measure it"; exit 1; fi; \
 	    grep -q -F "$$marker" $(C_OUT)/ax/$$f.o.err \
 	      || { echo "selfhost-armexit: $$f - the reference refuses it, but not with the pinned message:"; head -2 $(C_OUT)/ax/$$f.o.err; exit 1; }; \
 	  else \
-	    test -s $(C_OUT)/ax/$$f.o.c || { echo "selfhost-armexit: $$f - EMPTY reference C (floor)"; exit 1; }; \
+	    test "`sed -n 2p $$ref`" != "c none" || { echo "selfhost-armexit: $$f - EMPTY reference C (floor)"; exit 1; }; \
 	  fi; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/ax/$$f.p.c $(ARMEXIT_DIR)/$$f.exl >/dev/null 2>$(C_OUT)/ax/$$f.p.err \
 	    || { echo "selfhost-armexit: $$f - the port REJECTED it:"; head -2 $(C_OUT)/ax/$$f.p.err; exit 1; }; \
 	  test -s $(C_OUT)/ax/$$f.p.c || { echo "selfhost-armexit: $$f - EMPTY port C (floor)"; exit 1; }; \
-	  if [ -z "$$marker" ] && ! cmp -s $(C_OUT)/ax/$$f.o.c $(C_OUT)/ax/$$f.p.c; then \
+	  if [ -z "$$marker" ] && [ "c `md5sum < $(C_OUT)/ax/$$f.p.c | cut -c1-32`" != "`sed -n 2p $$ref`" ]; then \
 	    echo "selfhost-armexit: $$f - arms and a with body that finish no longer emit the reference's C:"; \
-	    diff $(C_OUT)/ax/$$f.o.c $(C_OUT)/ax/$$f.p.c | head -8; exit 1; fi; \
+	    echo "  md5 `md5sum < $(C_OUT)/ax/$$f.p.c | cut -c1-32`, the capture's `sed -n 2p $$ref`"; exit 1; fi; \
 	  cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(C_OUT)/ax/$$f $(C_OUT)/ax/$$f.p.c $(SYS_HOST) \
 	    || { echo "selfhost-armexit: $$f - the port's C fails -Werror"; exit 1; }; \
 	  EXILE_ALLOC_WITNESS=1 $(C_OUT)/ax/$$f > $(C_OUT)/ax/$$f.out 2>&1; \
@@ -6137,36 +6128,37 @@ selfhost-armexit: $(EXILC_BIN)
 # is clean and the port's repeated declaration must change nothing.
 FNPTR_TAGS_DIR := tests/fnptrtags
 selfhost-fnptr-tags: $(EXILC_BIN)
-	@sig=""; \
+	@$(CAPTURE) check fnptr-tags || exit 1; \
+	sig=""; \
 	for f in by_value by_pointer return_only opaque_extern opaque_with_header; do \
 	  test -f $(FNPTR_TAGS_DIR)/$$f.exl || { echo "selfhost-fnptr-tags: MISSING $(FNPTR_TAGS_DIR)/$$f.exl"; exit 1; }; \
 	  test -s $(FNPTR_TAGS_DIR)/$$f.expected || { echo "selfhost-fnptr-tags: MISSING/EMPTY $(FNPTR_TAGS_DIR)/$$f.expected"; exit 1; }; \
-	  rm -f $(C_OUT)/ft_$$f.o.c $(C_OUT)/ft_$$f.p.c $(C_OUT)/ft_$$f.stripped $(HOST_OUT)/ft_$$f $(C_OUT)/ft_$$f.out; \
-	  $(EXILE) --target c --c-out $(C_OUT)/ft_$$f.o.c $(FNPTR_TAGS_DIR)/$$f.exl >/dev/null 2>&1; \
+	  rm -f $(C_OUT)/ft_$$f.p.c $(C_OUT)/ft_$$f.stripped $(HOST_OUT)/ft_$$f $(C_OUT)/ft_$$f.out; \
+	  cap=$(FNPTR_TAGS_DIR)/$$f.reference; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/ft_$$f.p.c $(FNPTR_TAGS_DIR)/$$f.exl >/dev/null 2>&1; \
 	  test -s $(C_OUT)/ft_$$f.p.c || { echo "selfhost-fnptr-tags: the port wrote no C for $$f"; exit 1; }; \
-	  test -s $(C_OUT)/ft_$$f.o.c || { echo "selfhost-fnptr-tags: EMPTY reference C for $$f (floor)"; exit 1; }; \
+	  test "`sed -n 2p $$cap`" != "c none" || { echo "selfhost-fnptr-tags: EMPTY reference C for $$f (floor)"; exit 1; }; \
 	  case $$f in \
 	    by_value) \
-	      if cc -ansi -w -c -o /dev/null $(C_OUT)/ft_$$f.o.c 2>/dev/null; then \
+	      if ! grep -qx 'builds 0' $$cap; then \
 	        echo "selfhost-fnptr-tags: by_value - the reference's C builds: the shape this gate pins is gone, re-read register #81"; exit 1; fi; \
 	      ref="reference-does-not-build";; \
 	    by_pointer|opaque_extern) \
-	      cc -ansi -w -I $(FNPTR_TAGS_DIR) -c -o /dev/null $(C_OUT)/ft_$$f.o.c 2>/dev/null \
+	      grep -qx 'builds-with-its-headers 1' $$cap \
 	        || { echo "selfhost-fnptr-tags: $$f - the reference's C does not build at all; it is pinned as building with warnings"; exit 1; }; \
-	      if cc -ansi -pedantic -Wall -Werror -I $(FNPTR_TAGS_DIR) -c -o /dev/null $(C_OUT)/ft_$$f.o.c 2>/dev/null; then \
+	      if ! grep -qx 'werror 0' $$cap; then \
 	        echo "selfhost-fnptr-tags: $$f - the reference's C is -Werror clean: the shape this gate pins is gone, re-read register #81"; exit 1; fi; \
 	      ref="reference-fails-Werror";; \
 	    opaque_with_header) \
-	      cc -ansi -pedantic -Wall -Werror -I $(FNPTR_TAGS_DIR) -c -o /dev/null $(C_OUT)/ft_$$f.o.c 2>/dev/null \
+	      grep -qx 'werror 1' $$cap \
 	        || { echo "selfhost-fnptr-tags: opaque_with_header - the reference's C fails -Werror although the header declares the struct first"; exit 1; }; \
 	      ref="header-declares-it-reference-clean";; \
 	    *) ref="byte-identical";; \
 	  esac; \
 	  grep -v -E '^struct [A-Za-z0-9_]+;$$' $(C_OUT)/ft_$$f.p.c > $(C_OUT)/ft_$$f.stripped; \
-	  if ! cmp -s $(C_OUT)/ft_$$f.stripped $(C_OUT)/ft_$$f.o.c; then \
+	  if [ "c `md5sum < $(C_OUT)/ft_$$f.stripped | cut -c1-32`" != "`sed -n 2p $$cap`" ]; then \
 	    echo "selfhost-fnptr-tags: $$f - the port's C differs from the reference's by more than declared tags:"; \
-	    diff $(C_OUT)/ft_$$f.o.c $(C_OUT)/ft_$$f.stripped | head -8; exit 1; fi; \
+	    echo "  md5 `md5sum < $(C_OUT)/ft_$$f.stripped | cut -c1-32`, the capture's `sed -n 2p $$cap`"; exit 1; fi; \
 	  n=`grep -c -E '^struct [A-Za-z0-9_]+;$$' $(C_OUT)/ft_$$f.p.c`; \
 	  if [ "$$f" = return_only ]; then \
 	    [ "$$n" = 0 ] || { echo "selfhost-fnptr-tags: return_only - $$n tags declared where none is needed (the declarations must stay conditional)"; exit 1; }; \
@@ -7022,7 +7014,8 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                    generic_impl_nested_closures_never_instantiated
 
 selfhost-xprod: $(EXILC_BIN)
-	@fail=0; n=0; \
+	@$(CAPTURE) check xprod || exit 1; \
+	fail=0; n=0; \
 	for f in tests/xprod/*.exl; do \
 	  b=`basename $$f .exl`; \
 	  echo " $(XPROD_FIXTURES) " | grep -q " $$b " \
@@ -7034,29 +7027,28 @@ selfhost-xprod: $(EXILC_BIN)
 	    echo "selfhost-xprod: MISSING fixture $$f"; fail=$$((fail+1)); continue; \
 	  fi; \
 	  n=$$((n+1)); \
-	  rm -f $(C_OUT)/xp_o.c $(C_OUT)/xp_p.c $(C_OUT)/xp_o_host.c $(C_OUT)/xp_p_host.c \
-	        $(HOST_OUT)/xp_o $(HOST_OUT)/xp_p \
+	  rm -f $(C_OUT)/xp_p.c $(C_OUT)/xp_p_host.c \
+	        $(HOST_OUT)/xp_p \
 	        $(C_OUT)/xp_o.run $(C_OUT)/xp_p.run; \
-	  $(EXILE) --target c --c-out $(C_OUT)/xp_o.c $$f >/dev/null 2>&1; oe=$$?; \
+	  ref=$${f%.exl}.reference; oe=`sed -n '1s/^exit //p' $$ref`; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/xp_p.c $$f >/dev/null 2>&1; pe=$$?; \
-	  if [ ! -s $(C_OUT)/xp_o.c ]; then \
+	  if [ "`sed -n 2p $$ref`" = "c none" ]; then \
 	    echo "selfhost-xprod: EMPTY reference C for $$f (fixture floor)"; fail=$$((fail+1)); continue; \
 	  fi; \
 	  if [ "$$oe" != "$$pe" ] || [ "$$oe" != "0" ]; then \
 	    echo "selfhost-xprod: STATUS $$f oracle=$$oe port=$$pe"; fail=$$((fail+1)); continue; \
 	  fi; \
-	  if ! cmp -s $(C_OUT)/xp_o.c $(C_OUT)/xp_p.c; then \
+	  if [ "c `md5sum < $(C_OUT)/xp_p.c | cut -c1-32`" != "`sed -n 2p $$ref`" ]; then \
 	    echo "selfhost-xprod: C DIVERGE $$f"; \
-	    diff $(C_OUT)/xp_o.c $(C_OUT)/xp_p.c | head -8; fail=$$((fail+1)); continue; \
+	    echo "  md5 `md5sum < $(C_OUT)/xp_p.c | cut -c1-32`, the capture's `sed -n 2p $$ref`"; fail=$$((fail+1)); continue; \
 	  fi; \
 	  stub=""; \
 	  if [ -f tests/xprod/$${name}_stub.c ]; then stub="--link tests/xprod/$${name}_stub.c"; fi; \
-	  $(EXILE) --target host --c-out $(C_OUT)/xp_o_host.c $$stub -o $(HOST_OUT)/xp_o $$f >/dev/null 2>&1; \
 	  $(EXILC_BIN) --target host --c-out $(C_OUT)/xp_p_host.c $$stub -o $(HOST_OUT)/xp_p $$f >/dev/null 2>&1; \
-	  if [ ! -x $(HOST_OUT)/xp_o ] || [ ! -x $(HOST_OUT)/xp_p ]; then \
+	  if [ "`sed -n 3p $$ref`" != runs ] || [ ! -x $(HOST_OUT)/xp_p ]; then \
 	    echo "selfhost-xprod: BUILD $$f"; fail=$$((fail+1)); continue; \
 	  fi; \
-	  $(HOST_OUT)/xp_o > $(C_OUT)/xp_o.run 2>&1; \
+	  tail -n +4 $$ref > $(C_OUT)/xp_o.run; \
 	  $(HOST_OUT)/xp_p > $(C_OUT)/xp_p.run 2>&1; \
 	  if [ ! -s $(C_OUT)/xp_o.run ]; then \
 	    echo "selfhost-xprod: SILENT reference run for $$f (fixture must observe something)"; \
@@ -7090,34 +7082,34 @@ MONO_FIXTURES := enum_two_modules struct_two_modules enum_mixed_qualification \
                  genfn_nested_module
 
 selfhost-mono-modules: $(EXILC_BIN)
-	@fail=0; n=0; \
+	@$(CAPTURE) check mono-modules || exit 1; \
+	fail=0; n=0; \
 	for name in $(MONO_FIXTURES); do \
 	  f=tests/mono/$$name.exl; \
 	  if [ ! -f $$f ]; then \
 	    echo "selfhost-mono-modules: MISSING fixture $$f"; fail=$$((fail+1)); continue; \
 	  fi; \
 	  n=$$((n+1)); \
-	  rm -f $(C_OUT)/mono_o.c $(C_OUT)/mono_p.c $(C_OUT)/mono_o_host.c $(C_OUT)/mono_p_host.c \
-	        $(HOST_OUT)/mono_o $(HOST_OUT)/mono_p \
+	  rm -f $(C_OUT)/mono_p.c $(C_OUT)/mono_p_host.c \
+	        $(HOST_OUT)/mono_p \
 	        $(C_OUT)/mono_o.run $(C_OUT)/mono_p.run; \
-	  $(EXILE) --target c --c-out $(C_OUT)/mono_o.c $$f >/dev/null 2>&1; oe=$$?; \
+	  ref=$${f%.exl}.reference; oe=`sed -n '1s/^exit //p' $$ref`; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/mono_p.c $$f >/dev/null 2>&1; pe=$$?; \
-	  if [ ! -s $(C_OUT)/mono_o.c ]; then \
+	  if [ "`sed -n 2p $$ref`" = "c none" ]; then \
 	    echo "selfhost-mono-modules: EMPTY reference C for $$f (fixture floor)"; fail=$$((fail+1)); continue; \
 	  fi; \
 	  if [ "$$oe" != "$$pe" ]; then \
 	    echo "selfhost-mono-modules: STATUS $$f oracle=$$oe port=$$pe"; fail=$$((fail+1)); continue; \
 	  fi; \
-	  if ! cmp -s $(C_OUT)/mono_o.c $(C_OUT)/mono_p.c; then \
+	  if [ "c `md5sum < $(C_OUT)/mono_p.c | cut -c1-32`" != "`sed -n 2p $$ref`" ]; then \
 	    echo "selfhost-mono-modules: C DIVERGE $$f"; \
-	    diff $(C_OUT)/mono_o.c $(C_OUT)/mono_p.c | head -8; fail=$$((fail+1)); continue; \
+	    echo "  md5 `md5sum < $(C_OUT)/mono_p.c | cut -c1-32`, the capture's `sed -n 2p $$ref`"; fail=$$((fail+1)); continue; \
 	  fi; \
-	  $(EXILE) --target host --c-out $(C_OUT)/mono_o_host.c -o $(HOST_OUT)/mono_o $$f >/dev/null 2>&1; \
 	  $(EXILC_BIN) --target host --c-out $(C_OUT)/mono_p_host.c -o $(HOST_OUT)/mono_p $$f >/dev/null 2>&1; \
-	  if [ ! -x $(HOST_OUT)/mono_o ] || [ ! -x $(HOST_OUT)/mono_p ]; then \
+	  if [ "`sed -n 3p $$ref`" != runs ] || [ ! -x $(HOST_OUT)/mono_p ]; then \
 	    echo "selfhost-mono-modules: BUILD $$f (oracle or port produced no binary)"; fail=$$((fail+1)); continue; \
 	  fi; \
-	  $(HOST_OUT)/mono_o > $(C_OUT)/mono_o.run 2>&1; \
+	  tail -n +4 $$ref > $(C_OUT)/mono_o.run; \
 	  $(HOST_OUT)/mono_p > $(C_OUT)/mono_p.run 2>&1; \
 	  if [ ! -s $(C_OUT)/mono_o.run ]; then \
 	    echo "selfhost-mono-modules: SILENT reference run for $$f (fixture must observe its payload)"; \
@@ -7149,7 +7141,8 @@ LINT_FIXTURES := must_use_prelude must_use_attr must_use_order must_use_modules 
                  must_use_beside_a_module_named_like_its_skeleton
 
 selfhost-port-lint: $(EXILC_BIN)
-	@fail=0; n=0; \
+	@$(CAPTURE) check port-lint port-lint-examples || exit 1; \
+	fail=0; n=0; \
 	for name in $(LINT_FIXTURES); do \
 	  if [ ! -f tests/lint/$$name.exl ]; then \
 	    echo "selfhost-port-lint: MISSING fixture tests/lint/$$name.exl"; fail=$$((fail+1)); \
@@ -7158,9 +7151,9 @@ selfhost-port-lint: $(EXILC_BIN)
 	for f in $(patsubst %,examples/%.exl,$(EXAMPLE_NAMES)) $(patsubst %,tests/lint/%.exl,$(LINT_FIXTURES)); do \
 	  [ -f $$f ] || continue; \
 	  n=$$((n+1)); \
-	  rm -f $(C_OUT)/lint_o.c $(C_OUT)/lint_p.c $(C_OUT)/lint_o.raw $(C_OUT)/lint_p.raw \
+	  rm -f $(C_OUT)/lint_p.c $(C_OUT)/lint_o.raw $(C_OUT)/lint_p.raw \
 	        $(C_OUT)/lint_o.err $(C_OUT)/lint_p.err; \
-	  $(EXILE) --target c --c-out $(C_OUT)/lint_o.c $$f > $(C_OUT)/lint_o.raw 2>&1; oe=$$?; \
+	  case $$f in tests/lint/*) ref=$${f%.exl}.lint;; *) ref=tests/golden/lint/`basename $$f .exl`.reference;; esac; oe=`sed -n '1s/^exit //p' $$ref`; tail -n +3 $$ref > $(C_OUT)/lint_o.raw; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/lint_p.c $$f > $(C_OUT)/lint_p.raw 2>&1; pe=$$?; \
 	  grep -v '^wrote ' $(C_OUT)/lint_o.raw > $(C_OUT)/lint_o.err || true; \
 	  grep -v '^wrote ' $(C_OUT)/lint_p.raw > $(C_OUT)/lint_p.err || true; \
@@ -7177,9 +7170,9 @@ selfhost-port-lint: $(EXILC_BIN)
 	    echo "selfhost-port-lint: DIVERGE $$f"; \
 	    diff $(C_OUT)/lint_o.err $(C_OUT)/lint_p.err | head -8; fail=$$((fail+1)); continue; \
 	  fi; \
-	  if [ ! -s $(C_OUT)/lint_o.c ] || ! cmp -s $(C_OUT)/lint_o.c $(C_OUT)/lint_p.c; then \
+	  if [ "`sed -n 2p $$ref`" = "c none" ] || [ "c `md5sum < $(C_OUT)/lint_p.c | cut -c1-32`" != "`sed -n 2p $$ref`" ]; then \
 	    echo "selfhost-port-lint: C DIVERGE $$f (or no reference C)"; \
-	    diff $(C_OUT)/lint_o.c $(C_OUT)/lint_p.c | head -6; fail=$$((fail+1)); \
+	    echo "  md5 `md5sum < $(C_OUT)/lint_p.c | cut -c1-32`, the capture's `sed -n 2p $$ref`"; fail=$$((fail+1)); \
 	  fi; \
 	done; \
 	echo "selfhost-port-lint: $$((n-fail))/$$n agree on the warnings and the C; $$fail diverge"; \

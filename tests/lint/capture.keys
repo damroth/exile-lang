@@ -1,0 +1,7 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+must_use_attr aed38a3e6dc8e34663b7bbf30662b3cf tests/lint/must_use_attr.exl
+must_use_beside_a_module_named_like_its_skeleton bb1f1596832f37824666997e77c79c86 tests/lint/must_use_beside_a_module_named_like_its_skeleton.exl
+must_use_modules 69b95b349df19deb40aa524b3515bdd2 tests/lint/must_use_modules.exl
+must_use_order cc61deb061cb6d486800841b189166c4 tests/lint/must_use_order.exl
+must_use_prelude 05117d37c58778e557b4b6964af64ce0 tests/lint/must_use_prelude.exl
+slot_order 1406c334999fc685c5fae4fb1a3409a2 tests/lint/slot_order.exl

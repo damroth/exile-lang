@@ -1,0 +1,5 @@
+exit 0
+c d20215317876a412d760cbe059ced619
+runs
+Rec { i: 3, b: true, s: "q", inner: Inner { a: 4 }, c: Color::Green(false) }
+Rec { i: -1, b: false, s: "", inner: Inner { a: 0 }, c: Color::Blue { s: "z" } }

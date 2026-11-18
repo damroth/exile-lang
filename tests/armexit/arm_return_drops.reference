@@ -1,0 +1,5 @@
+exit 1
+c none
+tests/armexit/arm_return_drops.exl:19:45: error: 'return' inside a defer body is not supported
+    match pick(i) { S::A => { } | S::B => { return 9; } }
+                                            ^

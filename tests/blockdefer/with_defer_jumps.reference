@@ -1,0 +1,5 @@
+exit 1
+c none
+tests/blockdefer/with_defer_jumps.exl:8:24: error: 'defer' inside a defer body is not supported
+    with x in arr[0] { defer { println(*x); } if *x > 5 { return *x; } *x = *x + 1; }
+                       ^

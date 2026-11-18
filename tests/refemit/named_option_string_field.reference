@@ -1,0 +1,23 @@
+exit 0
+c 066fb4f28c953d27b2a22bcace82ab59
+host builds
+the C:
+#include <stdio.h>
+#include <string.h>
+
+typedef void (*fn3_ptr_cvoid_ptr_cvoid_u32_to_void)(void *, void *, unsigned long);
+typedef void *(*fn2_ptr_cvoid_u32_to_ptr_cvoid)(void *, unsigned long);
+
+struct ex_Allocator { void *state; fn2_ptr_cvoid_u32_to_ptr_cvoid alloc_fn; fn3_ptr_cvoid_ptr_cvoid_u32_to_void free_fn; };
+struct ex_StringBuilder { unsigned char *buf; unsigned long len; unsigned long cap; struct ex_Allocator alloc; };
+struct ex_String { unsigned char *ptr; unsigned long len; struct ex_Allocator alloc; };
+enum ex_Option_ex_String_tag { ex_Option_ex_String_None, ex_Option_ex_String_Some };
+struct ex_Option_ex_String { enum ex_Option_ex_String_tag tag; union { struct { struct ex_String _0; } Some; } data; };
+struct ex_T { struct ex_Option_ex_String o; };
+struct ex_Slice_u8 { const unsigned char *ptr; unsigned long len; };
+struct ex_arr10_u8 { unsigned char data[10]; };
+
+int main(void) {
+    printf("%ld\n", (long)(0));
+    return 0;
+}

@@ -1,0 +1,4 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+entry_uses_seam acbca2eeca104d3acd1136e3612414fc tests/noentry/entry_uses_seam.exl
+noentry_plain 171ca71162db76ca19aec5c8793c4bf3 tests/noentry/noentry_plain.exl
+noentry_uses_seam 4f366323ae362c470e31d704d1e8b19e tests/noentry/noentry_uses_seam.exl

@@ -1,0 +1,7 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+by_pointer 1b2dcbac3ef2b6a9b33778ec8485dc5f tests/fnptrtags/by_pointer.exl
+by_value 32c69ac5f3624fe566d20f6f1ec3f722 tests/fnptrtags/by_value.exl
+opaque_extern a7ac102c6d84890708c0f2ef2d4d5431 tests/fnptrtags/opaque_extern.exl
+opaque_with_header a830a604dac05b800a540b38e2571726 tests/fnptrtags/opaque_with_header.exl
+opaque_with_header 97df2db9734e1a5868db85c550d34a94 tests/fnptrtags/opaque_with_header.h
+return_only 147b24197ad5edc0128e06636ebac424 tests/fnptrtags/return_only.exl

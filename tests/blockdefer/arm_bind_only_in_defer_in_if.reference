@@ -1,0 +1,5 @@
+exit 1
+c none
+tests/blockdefer/arm_bind_only_in_defer_in_if.exl:6:32: error: 'defer' inside a defer body is not supported
+        E::A(n) => { if true { defer { println(n); } println(0); } println(1); }
+                               ^

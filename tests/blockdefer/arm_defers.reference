@@ -1,0 +1,5 @@
+exit 1
+c none
+tests/blockdefer/arm_defers.exl:11:20: error: 'defer' inside a defer body is not supported
+        S::Go => { defer { t = t + 100; } t = t + 1; println(t); }
+                   ^

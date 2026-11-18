@@ -1,0 +1,5 @@
+exit 1
+c none
+tests/blockdefer/arm_two_binds_one_only_in_defer.exl:6:25: error: 'defer' inside a defer body is not supported
+        E::A(n, m) => { defer { println(n); } println(m); }
+                        ^

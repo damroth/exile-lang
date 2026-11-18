@@ -1,0 +1,6 @@
+exit 0
+c bc72ab06bc7a07e83c65df4c66e8f3f3
+runs
+shapes::Tag<i32>::One(3)
+shapes::Tag<i32>::None
+shapes::Box<i32> { item: 4, count: 2 }

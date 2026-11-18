@@ -1,0 +1,8 @@
+exit 0
+warned enumerate
+warned grow
+warned iter
+warned next
+warned push
+warned take
+warned with_capacity

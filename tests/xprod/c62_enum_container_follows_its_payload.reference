@@ -1,0 +1,5 @@
+exit 0
+c 3584f673e9d1d6ee93bb8ecde544297d
+runs
+Outer<i32>::W(Inner<i32>::A(5))
+Outer<i32>::N

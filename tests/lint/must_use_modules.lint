@@ -1,0 +1,3 @@
+exit 0
+c 18240d31e6226b761899cff6338a6937
+tests/lint/must_use_modules.exl:17:5: warning: unused 'tracked::Ticket' value (marked `@must_use`); bind it or use `let _ = ...`

@@ -1,0 +1,7 @@
+exit 0
+c d735943de154c1b75a04dcdb5f4c4d93
+runs
+inner::Shape::Dot
+inner::Shape::Line(7)
+inner::Point { x: 1, y: 2 }
+outer::deep::Flag::On

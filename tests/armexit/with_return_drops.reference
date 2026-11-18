@@ -1,0 +1,5 @@
+exit 1
+c none
+tests/armexit/with_return_drops.exl:15:36: error: 'return' inside a defer body is not supported
+    with x in arr[0] { if i == 2 { return 9; } *x = *x + 1; }
+                                   ^

@@ -1,0 +1,5 @@
+exit 0
+c 2c176bcb158d56b777bd112c9a9ab3fa
+runs
+Holder<i32> { one: One<i32> { v: 5 }, tag: 1 }
+Pair<i32, bool> { two: Two<i32, bool> { a: 7, b: true }, tag: 2 }

@@ -1,0 +1,5 @@
+exit 0
+warned as_slice
+warned grow
+warned push
+warned with_capacity

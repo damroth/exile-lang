@@ -1,0 +1,5 @@
+exit 1
+c none
+tests/blockdefer/arm_let_only_in_defer.exl:6:37: error: 'defer' inside a defer body is not supported
+        E::A(n) => { let q = n + 1; defer { println(q); } println(n); }
+                                    ^

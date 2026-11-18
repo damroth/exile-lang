@@ -1,0 +1,5 @@
+exit 1
+c none
+tests/blockdefer/arm_defer_reads_owner.exl:9:45: error: 'defer' inside a defer body is not supported
+    match pick(i) { S::A => { } | S::B => { defer { println(v.length() as int); } println(1); } }
+                                            ^

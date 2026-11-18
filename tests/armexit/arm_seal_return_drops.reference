@@ -1,0 +1,5 @@
+exit 1
+c none
+tests/armexit/arm_seal_return_drops.exl:15:45: error: 'seal' is a reserved word (capability model, future syntax) — pick a different name
+    match pick(i) { S::A => { } | S::B => { seal { if i > 0 { return 9; } } } }
+                                            ^

@@ -1,0 +1,5 @@
+exit 1
+c none
+tests/blockdefer/arm_defer_jumps.exl:7:26: error: 'defer' inside a defer body is not supported
+    match s { S::Go => { defer { println(8); } return 1; } | S::Stop => { } }
+                         ^

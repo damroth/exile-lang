@@ -1,0 +1,6 @@
+exit 0
+c 28e553a44ce5f3e65a72e229656703ea
+tests/lint/must_use_order.exl:10:5: warning: unused 'Option<i32>' value (marked `@must_use`); bind it or use `let _ = ...`
+tests/lint/must_use_order.exl:9:5: warning: unused 'Result<i32, str>' value (marked `@must_use`); bind it or use `let _ = ...`
+tests/lint/must_use_order.exl:16:5: warning: unused 'Result<i32, str>' value (marked `@must_use`); bind it or use `let _ = ...`
+tests/lint/must_use_order.exl:15:5: warning: unused 'Option<i32>' value (marked `@must_use`); bind it or use `let _ = ...`

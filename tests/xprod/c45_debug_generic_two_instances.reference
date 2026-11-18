@@ -1,0 +1,6 @@
+exit 0
+c c4f8b916d7339549c7875ae3cba193b6
+runs
+pair::Cell<i32>::Full(7)
+pair::Cell<bool>::Full(true)
+pair::Cell<i32>::Empty

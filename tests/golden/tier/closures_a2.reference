@@ -1,0 +1,4 @@
+exit 0
+warned add_base
+warned run_binary
+warned run_unary

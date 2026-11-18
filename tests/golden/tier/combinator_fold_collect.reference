@@ -1,0 +1,10 @@
+exit 0
+warned collect
+warned fold
+warned grow
+warned iter
+warned map
+warned next
+warned push
+warned take
+warned with_capacity

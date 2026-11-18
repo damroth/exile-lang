@@ -1,0 +1,7 @@
+exit 0
+c 3293f30fbb8e83b13fa44ec8ea8111e1
+runs
+Leaf { n: 3, flag: true }
+Tree { root: Branch::One(Leaf { n: 3, flag: true }), label: "top", count: 2 }
+Branch::Two(7, "pair")
+Branch::Nil

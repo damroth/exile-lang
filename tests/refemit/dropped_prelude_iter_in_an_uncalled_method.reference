@@ -1,0 +1,48 @@
+exit 0
+c 05fa2243fc8b8364b67045928d3c9edf
+host build fails
+host-c 05fa2243fc8b8364b67045928d3c9edf
+dropped VecIter__next_cptr_ex_S Vec__iter_cptr_ex_S
+defined
+the C:
+#include <stdio.h>
+
+typedef void *(*fn2_ptr_cvoid_u32_to_ptr_cvoid)(void *, unsigned long);
+typedef void (*fn3_ptr_cvoid_ptr_cvoid_u32_to_void)(void *, void *, unsigned long);
+
+struct ex_Allocator { void *state; fn2_ptr_cvoid_u32_to_ptr_cvoid alloc_fn; fn3_ptr_cvoid_ptr_cvoid_u32_to_void free_fn; };
+struct ex_S { long n; };
+struct ex_Vec_cptr_ex_S { const struct ex_S * *ptr; unsigned long count; unsigned long cap; struct ex_Allocator alloc; };
+struct ex_H { struct ex_Vec_cptr_ex_S v; };
+struct ex_VecIter_cptr_ex_S { const struct ex_S * *data; unsigned long len; unsigned long pos; };
+struct ex_Slice_cptr_ex_S { const struct ex_S * *ptr; unsigned long len; };
+enum ex_Option_cptr_ex_S_tag { ex_Option_cptr_ex_S_None, ex_Option_cptr_ex_S_Some };
+struct ex_Option_cptr_ex_S { enum ex_Option_cptr_ex_S_tag tag; union { struct { const struct ex_S *_0; } Some; } data; };
+
+static long H__sum(const struct ex_H *self);
+
+int main(void) {
+    printf("%ld\n", (long)(1));
+    return 0;
+}
+
+static long H__sum(const struct ex_H *self) {
+    long t;
+    struct ex_VecIter_cptr_ex_S __it0;
+    t = 0;
+    __it0 = Vec__iter_cptr_ex_S(&self->v);
+    while (1) {
+        {
+            struct ex_Option_cptr_ex_S __m;
+            __m = VecIter__next_cptr_ex_S(&__it0);
+            if (__m.tag == ex_Option_cptr_ex_S_Some) {
+                const struct ex_S *__fv0 = __m.data.Some._0;
+                t = t + __fv0->n;
+            }
+            else {
+                break;
+            }
+        }
+    }
+    return t;
+}

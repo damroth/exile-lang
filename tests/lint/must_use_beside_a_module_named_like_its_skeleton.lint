@@ -1,0 +1,3 @@
+exit 0
+c 1aef64ce484688668454d844b72d6244
+tests/lint/must_use_beside_a_module_named_like_its_skeleton.exl:8:19: warning: unused 'G<i32>' value (marked `@must_use`); bind it or use `let _ = ...`

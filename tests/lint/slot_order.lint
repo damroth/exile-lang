@@ -1,0 +1,7 @@
+exit 0
+c c7a1fae993ba384a6934a0ab1f58672c
+tests/lint/slot_order.exl:15:9: warning: unused variable 'unused_let' (prefix name with '_' to silence)
+tests/lint/slot_order.exl:14:4: warning: unused parameter 'unused_param' (prefix name with '_' to silence)
+tests/lint/slot_order.exl:14:4: warning: unused function 'never_called' (mark `pub` if intended for external use)
+tests/lint/slot_order.exl:24:5: warning: call result is `@must_use`; bind it or use `let _ = ...`
+tests/lint/slot_order.exl:21:27: warning: 'Vec__with_capacity_i32' called with hint 2; the prelude clamps growable collections to a minimum of 8, so any hint < 8 only hides intent (use 8 if you want the default, or a realistic estimate to avoid the first one or two `grow` calls)

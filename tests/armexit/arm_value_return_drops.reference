@@ -1,0 +1,5 @@
+exit 1
+c none
+tests/armexit/arm_value_return_drops.exl:15:49: error: block expression `{ ... }` must end with a trailing value expression (no `;` after the last expression) when used in a value position
+    let n = match pick(i) { S::A => 5 | S::B => { return 9; } };
+                                                ^

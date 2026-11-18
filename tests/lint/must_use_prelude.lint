@@ -1,0 +1,4 @@
+exit 0
+c 52ef8b752f39d9c4ed1c888ce62272a3
+tests/lint/must_use_prelude.exl:15:5: warning: unused 'Option<i32>' value (marked `@must_use`); bind it or use `let _ = ...`
+tests/lint/must_use_prelude.exl:14:5: warning: unused 'Result<i32, str>' value (marked `@must_use`); bind it or use `let _ = ...`

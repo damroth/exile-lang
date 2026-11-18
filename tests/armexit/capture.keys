@@ -1,0 +1,9 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+arm_defer_exits 60423ffa68c6d0b297a67bd4ae93db56 tests/armexit/arm_defer_exits.exl
+arm_return_drops c23ddf5a1f0b5db8074df74e3c97b0aa tests/armexit/arm_return_drops.exl
+arm_seal_return_drops 4654be01c6bd3b9ba1f272fd32fc0a9e tests/armexit/arm_seal_return_drops.exl
+arm_value_break 743ccac9f862a4cefa638f5612be8289 tests/armexit/arm_value_break.exl
+arm_value_diverges b12a5b15bc3d0a135b7d392bde190b30 tests/armexit/arm_value_diverges.exl
+arm_value_return_drops b5dc427983ac44693416ba41a63a2275 tests/armexit/arm_value_return_drops.exl
+arm_without_return 1b9a52c5fc76b8f5fc80dd0111f341f9 tests/armexit/arm_without_return.exl
+with_return_drops c3b8212661a84c417d4c1e159878de33 tests/armexit/with_return_drops.exl

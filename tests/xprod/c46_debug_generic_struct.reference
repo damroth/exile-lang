@@ -1,0 +1,6 @@
+exit 0
+c 5ca36f3938ba95afa2880998f0a40d05
+runs
+Inner<i32> { v: 3 }
+Outer<i32> { head: Inner<i32> { v: 1 }, tag: 10 }
+Outer<i32> { head: Inner<i32> { v: 2 }, tag: 20 }

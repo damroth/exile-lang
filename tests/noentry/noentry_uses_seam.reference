@@ -1,0 +1,6 @@
+exit 0
+c a5bbef6bb1214f1aeb052eca112fc864
+werror 1
+externs 13
+without-externs dcb61142355b99a94c05fd0842e6b7e7
+with-sys-close-only 29d021bbeb8ddd57f41ada0b524ac227

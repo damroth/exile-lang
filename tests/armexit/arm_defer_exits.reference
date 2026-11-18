@@ -1,0 +1,5 @@
+exit 1
+c none
+tests/armexit/arm_defer_exits.exl:19:74: error: 'defer' inside a defer body is not supported
+    match pick(i) { S::A => { let k = take(v); println(k); } | S::B => { defer { let k = take(v); println(k + 100); } return 9; } }
+                                                                         ^

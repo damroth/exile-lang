@@ -1,0 +1,5 @@
+exit 1
+c none
+tests/armexit/arm_value_break.exl:8:59: error: block expression `{ ... }` must end with a trailing value expression (no `;` after the last expression) when used in a value position
+            K::Go => { let v = match kind(i) { K::Stop => { break; } | K::Go => i }; last = v; }
+                                                          ^

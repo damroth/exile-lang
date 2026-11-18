@@ -1,0 +1,6 @@
+exit 0
+c bf1b5c0d8124ad4936be04f30282d94e
+runs
+G<i32>::A(5)
+G<i32>::B
+G<i32>::A(9)
