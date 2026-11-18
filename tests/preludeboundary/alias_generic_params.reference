@@ -1,0 +1,5 @@
+exit 1
+c none
+twin 8d5afb494e39bb3f822db9887fbf28e9
+twin-c none
+<prelude>:1:1: error: type alias 'T' expects 1 generic argument(s), got 0

@@ -1,0 +1,7 @@
+program eb9b92c3771d7243bf2f340e36ad4b4a
+--target c --c-out:x.c|exit 0
+--target c --c-out:x.c|wrote 1
+--emit-ast -o:a.txt|exit 0
+--emit-ast -o:a.txt|wrote 1
+--target host --link runtime/sys_host.c -o:bin|exit 0
+--target host --link runtime/sys_host.c -o:bin|wrote 1

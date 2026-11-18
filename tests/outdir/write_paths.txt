@@ -1,0 +1,3 @@
+--target c --c-out:x.c
+--emit-ast -o:a.txt
+--target host --link runtime/sys_host.c -o:bin

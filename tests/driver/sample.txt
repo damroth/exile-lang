@@ -1,0 +1,14 @@
+examples/enums.exl
+examples/traits.exl
+examples/generics.exl
+examples/closures_a2.exl
+examples/let_else.exl
+examples/exhaustiveness.exl
+examples/combinator_map.exl
+examples/pattern_guards.exl
+examples/modules.exl
+examples/reexport.exl
+examples/derive.exl
+examples/floats.exl
+tests/xprod/large_integer_literals.exl
+tests/xprod/integer_literal_63_bit_edges.exl

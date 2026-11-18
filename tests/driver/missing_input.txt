@@ -1,0 +1,4 @@
+--emit-tokens
+--emit-ast
+--emit-typed-ir
+--target c --c-out OUT/mi.c

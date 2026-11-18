@@ -1,0 +1,2 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+missing_input 41f3fb250c35595d852c9382a4c241d0 tests/driver/missing_input.txt

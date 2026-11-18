@@ -6,15 +6,27 @@
     capture.py check  SET... | all      no reference: every capture present and not
                                         empty, and its key naming the files it was
                                         made from as they are now
+    capture.py drop   SET NAME...       after the tag: a capture whose question
+                                        changed leaves its set, its key saying so
     capture.py selftest                 no reference: `check` names each defect
                                         planted in a set made for it, and passes
-                                        the set as made
+                                        the set as made - before the tag and after
 
 A capture is the reference's answer for one fixture, in the file the gate reads
 (`.reference`, `.oracle`, a golden dump). Its key, one line per file in the set's
-`capture.keys`, is the md5 of every file the answer was made from: the fixture,
-every file its `use` items reach, and the C linked into a run the answer reports.
-A fixture edited after its capture is stale, and `check` names it.
+`capture.keys`, is the md5 of every file the answer was made from: the question -
+the fixture and every file its `use` items reach - and the environment - the C
+linked into a run the answer reports, the headers that build reads, a table its
+script reads. A fixture edited after its capture is stale, and `check` names it.
+A fixture is a program, or a file of the questions a gate asks where it has none.
+
+After the tag (`tools/capture/AFTER-TAG` names it) nothing writes a capture
+again, and `check` holds the question alone. An edited fixture is stale, and its
+capture is dropped explicitly: a gate that walks the examples skips a dropped
+one, and a dropped fixture of any other set leaves the set's directory. The
+environment is not held: the key records what the capture was made with, and a
+change in it is the gate's to judge, by the run it compares. The golden dumps
+are the port's to write.
 
 The reference is `--ref CMD` (default `_build/default/bin/main.exe`), run from the
 repository's root.
@@ -22,6 +34,12 @@ repository's root.
 import fnmatch, glob, hashlib, os, re, shutil, subprocess, sys, tempfile
 
 SYS_HOST = 'runtime/sys_host.c'
+
+# The commit that removes the reference adds this file, naming the tag.
+AFTER_TAG = 'tools/capture/AFTER-TAG'
+
+def after_tag():
+    return os.path.isfile(AFTER_TAG)
 
 def tests(d, kind, **kw):
     return dict(dir='tests/' + d, kind=kind, ext=kw.pop('ext', '.reference'), **kw)
@@ -97,6 +115,11 @@ if [ -x $T/h ]; then echo runs; timeout 60 $T/h 2>&1; [ $? != 124 ] || echo "the
 CERR = '''
 ref --target c --c-out $T/o.c $F >/dev/null 2>$T/e; echo "exit $?"; cee $T/o.c; cat $T/e
 '''
+# The escape pass's line in what the host build prints, or `escape: ok`.
+ESCAPE = '''
+ref --target host --c-out $T/h.c -o $T/h $F > $T/o 2>&1; echo "exit $?"
+l=`grep -m1 'embeds the address\\|use of borrow' $T/o`; echo "${l:-escape: ok}"
+'''
 LINT = '''
 ref --target c --c-out $T/o.c $F > $T/raw 2>&1; echo "exit $?"; cee $T/o.c; grep -v '^wrote ' $T/raw || true
 '''
@@ -107,10 +130,11 @@ SETS.update({
     'xprod':              script('tests/xprod', HOSTRUN, ext='.reference', links=['{D}/{b}_stub.c', SYS_HOST]),
     'mono-modules':       script('tests/mono', HOSTRUN, ext='.reference', links=[SYS_HOST]),
     'port-lint':          script('tests/lint', LINT, ext='.lint', exclude='tier_*'),
-    'port-lint-examples': script('examples', LINT, dir='tests/golden/lint', ext='.reference', exclude='error_*'),
+    'port-lint-examples': script('examples', LINT, dir='tests/golden/lint', ext='.reference', exclude='error_*',
+                                skips_dropped=True),
     'freestanding':       script('examples', '''
 ref --target c --freestanding --c-out $T/o.c $F 2>$T/e >/dev/null; echo "exit $?"; cee $T/o.c; head -1 $T/e
-''', dir='tests/golden/freestanding', ext='.reference'),
+''', dir='tests/golden/freestanding', ext='.reference', skips_dropped=True),
     'fnptr-tags':         script('tests/fnptrtags', '''
 ref --target c --c-out $T/o.c $F >/dev/null 2>&1; echo "exit $?"; cee $T/o.c
 if cc -ansi -w -c -o /dev/null $T/o.c 2>/dev/null; then echo "builds 1"; else echo "builds 0"; fi
@@ -143,7 +167,8 @@ grep 'is tier=' $T/e | sort
 ref --target c --profile standard --c-out $T/o.c $F >/dev/null 2>$T/e; echo "exit $?"
 grep "generic fn '" $T/e | sed "s/.*generic fn '\\([^']*\\)'.*/warned \\1/" | sort -u
 for fn in `grep "^$B:" tests/lint/tier_exceptions.txt | cut -d: -f2`; do echo "instance $fn `grep -c "${fn}_" $T/o.c`"; done
-''', dir='tests/golden/tier', ext='.reference', exclude='error_*', links=['tests/lint/tier_exceptions.txt']),
+''', dir='tests/golden/tier', ext='.reference', exclude='error_*', links=['tests/lint/tier_exceptions.txt'],
+       skips_dropped=True),
     # Where the reference's host build fails, `dropped` names the functions its
     # errors declare implicitly and `defined` those of them its C defines: a
     # dropped callee is one dropped and not defined; with none dropped, the
@@ -161,6 +186,49 @@ if [ -x $T/h ]; then echo "host builds"; else
 fi
 echo "the C:"; [ ! -f $T/o.c ] || cat $T/o.c
 ''', ext='.reference', links=[SYS_HOST]),
+    # The fixture is the list of write paths; the program is the gate's own.
+    'outdir':             script('tests/outdir', '''
+printf 'fn main() { println(1); }\\n' > $T/tiny.exl; echo "program `m5 $T/tiny.exl`"
+while IFS= read -r spec; do
+  flags=${spec%%:*}; want=${spec##*:}
+  ref $flags $T/missing/$want $T/tiny.exl >/dev/null 2>&1; rc=$?
+  if [ -f $T/missing/$want ]; then w=1; else w=0; fi
+  echo "$spec|exit $rc"; echo "$spec|wrote $w"; rm -rf $T/missing
+done < $F
+''', question='tests/outdir/write_paths.txt', ext='.reference', links=[SYS_HOST]),
+    # Each sample's four dumps and C as md5s, its host build's status and line
+    # (the output directory and the binary's name made `<out>/exilc_hX`), its run.
+    'exilc-driver':       script('tests/driver', '''
+for m in "--emit-tokens" "--emit-ast" "--emit-typed-ir --user-only" "--emit-typed-ir --user-only --after-drop"; do
+  rm -f $T/d; ref $m $F -o $T/d >/dev/null 2>&1
+  if [ -s $T/d ]; then echo "dump $m|`m5 $T/d`"; else echo "dump $m|none"; fi
+done
+ref --target c --c-out $T/o.c $F >/dev/null 2>&1; cee $T/o.c
+ref --target host --c-out $T/exilc_ho.c -o $T/exilc_ho --link runtime/sys_host.c $F > $T/line 2>/dev/null; echo "host-exit $?"
+sed "s#$T/#<out>/#g; s#exilc_h[eo]#exilc_hX#g; s/^/host-line /" $T/line
+if [ -x $T/exilc_ho ]; then echo runs; timeout 60 $T/exilc_ho 2>&1; [ $? != 124 ] || echo "the run hangs past 60 s"; fi
+''', listed='tests/driver/sample.txt', ext='.reference', links=[SYS_HOST], skips_dropped=True),
+    # The fixture is the list of modes asked of an input that does not exist
+    # (`OUT` a directory); each answer's path made `<input>`.
+    'exilc-driver-missing': script('tests/driver', '''
+while IFS= read -r m; do
+  args=`echo "$m" | sed "s#OUT#$T#"`
+  ref $args $T/no_such_input.exl >/dev/null 2>$T/e; rc=$?
+  echo "$m|exit $rc"; echo "$m|stderr `grep -c '' $T/e`"; echo "$m|ice `grep -c 'internal compiler error' $T/e`"
+  if [ -s $T/e ]; then echo "$m|first `head -1 $T/e | sed "s#$T/no_such_input.exl#<input>#g"`"; fi
+done < $F
+''', question='tests/driver/missing_input.txt', ext='.reference', keys='capture.missing.keys'),
+    # The fixture's C and stderr, and the C of its twin with the type aliases
+    # blanked as the gate blanks them.
+    'prelude-boundary':   script('tests/preludeboundary', '''
+ref --target c --c-out $T/o.c $F >/dev/null 2>$T/e; echo "exit $?"; cee $T/o.c
+sed -E 's/^type [A-Za-z]+(<X>)? = .*;$//' $F > $T/$B.twin.exl; echo "twin `m5 $T/$B.twin.exl`"
+ref --target c --c-out $T/t.c $T/$B.twin.exl >/dev/null 2>&1; echo "twin-`cee $T/t.c`"
+cat $T/e
+''', ext='.reference'),
+    'port-escape':        script('tests/escape', ESCAPE, ext='.reference'),
+    'port-escape-examples': script('examples', ESCAPE, dir='tests/golden/escape', ext='.reference', exclude='error_*',
+                                  skips_dropped=True),
 })
 
 class Refused(Exception):
@@ -173,6 +241,12 @@ def md5(path):
 def fixtures(s):
     if s['kind'] == 'dump':
         return sorted(f for f in glob.glob('examples/*.exl') if not os.path.basename(f).startswith('error_'))
+    if s.get('question'):
+        return [s['question']]
+    if s.get('listed'):
+        if not os.path.isfile(s['listed']):
+            return []
+        return [l.strip() for l in open(s['listed']) if l.strip() and not l.startswith('#')]
     fx = sorted(glob.glob(os.path.join(s.get('src', s['dir']), '*.exl')))
     if s.get('match'):
         fx = [f for f in fx if fnmatch.fnmatch(os.path.basename(f), s['match'])]
@@ -180,8 +254,11 @@ def fixtures(s):
         fx = [f for f in fx if not fnmatch.fnmatch(os.path.basename(f), s['exclude'])]
     return fx
 
+def stem(fx):
+    return os.path.splitext(os.path.basename(fx))[0]
+
 def capture_path(s, fx):
-    b = os.path.basename(fx)[:-4]
+    b = stem(fx)
     return os.path.join(s['dir'], b + s['ext'])
 
 # Every file a `use` item can name, from the fixture's directory: `a::b` is
@@ -206,6 +283,8 @@ def uses(path, seen):
                         uses(os.path.normpath(cand), seen)
 
 def inputs(fx):
+    if not fx.endswith('.exl'):
+        return [os.path.normpath(fx)]
     seen = set()
     uses(os.path.normpath(fx), seen)
     rest = sorted(p for p in seen if p != os.path.normpath(fx))
@@ -271,7 +350,7 @@ def ran(exe):
 # The answer for one fixture: the capture's text.
 def answer(ref, s, fx, tmp):
     kind, d = s['kind'], s['dir']
-    b = os.path.basename(fx)[:-4]
+    b = stem(fx)
     c = os.path.join(tmp, 'o.c')
     if kind == 'script':
         env = dict(os.environ, REF=' '.join(ref), F=fx, B=b, D=os.path.dirname(fx), T=tmp)
@@ -438,7 +517,7 @@ def headers(s, fx, stub):
 # runtime (and owner-divergence's counting allocator).
 def run_links(s, fx, text):
     first = text.split('\n', 1)[0]
-    b = os.path.basename(fx)[:-4]
+    b = stem(fx)
     stub = stub_of(s, b)
     kind = s['kind']
     if kind == 'script':
@@ -476,8 +555,8 @@ def write_keys(s, keys):
 def names_of(s, wanted):
     fx = fixtures(s)
     if wanted:
-        fx = [f for f in fx if os.path.basename(f)[:-4] in wanted]
-        missing = set(wanted) - {os.path.basename(f)[:-4] for f in fx}
+        fx = [f for f in fx if stem(f) in wanted]
+        missing = set(wanted) - {stem(f) for f in fx}
         if missing:
             raise SystemExit('capture: no fixture ' + ' '.join(sorted(missing)))
     return fx
@@ -487,7 +566,7 @@ def do_write(ref, name, wanted):
     keys = read_keys(s)
     bad = 0
     for fx in names_of(s, wanted):
-        b = os.path.basename(fx)[:-4]
+        b = stem(fx)
         tmp = tempfile.mkdtemp(prefix='capture-')
         try:
             text = answer(ref, s, fx, tmp)
@@ -508,7 +587,7 @@ def do_verify(ref, name):
     s = SETS[name]
     bad = n = 0
     for fx in fixtures(s):
-        b = os.path.basename(fx)[:-4]
+        b = stem(fx)
         cap = capture_path(s, fx)
         n += 1
         tmp = tempfile.mkdtemp(prefix='capture-')
@@ -522,16 +601,35 @@ def do_verify(ref, name):
             print('capture verify %s: %s - the reference answers otherwise than %s' % (name, b, cap)); bad += 1
     return bad, n
 
+# A key's line is the question where it names the fixture or a file a `use`
+# reaches; the rest - stubs, headers, the runtime, a table - is the environment.
+def is_question(p, fx):
+    return p == os.path.normpath(fx) or p.endswith('.exl')
+
+def dropped(keys, b):
+    return bool(keys.get(b)) and keys[b][0][0] == 'dropped'
+
 def do_check(name):
     s = SETS[name]
+    after = after_tag()
+    if after and s['kind'] == 'dump':
+        print('capture check %s: after the tag %s holds the port\'s goldens, not the reference\'s answers' % (name, s['dir']))
+        return 0, len(fixtures(s))
     keys = read_keys(s)
     bad = n = 0
+    drift = {}
     if not os.path.isfile(keys_path(s)):
         print('capture check %s: MISSING %s' % (name, keys_path(s))); return 1, 0
     for fx in fixtures(s):
-        b = os.path.basename(fx)[:-4]
+        b = stem(fx)
         cap = capture_path(s, fx)
         n += 1
+        if after and dropped(keys, b):
+            if os.path.isfile(cap):
+                print('capture check %s: %s was dropped after the tag, but %s is still there' % (name, b, cap)); bad += 1
+            elif not s.get('skips_dropped'):
+                print('capture check %s: %s was dropped after the tag, but %s is still in the set, and its gate walks it - move it out' % (name, b, fx)); bad += 1
+            continue
         if not os.path.isfile(cap) or os.path.getsize(cap) == 0:
             print('capture check %s: MISSING/EMPTY %s' % (name, cap)); bad += 1; continue
         if b not in keys:
@@ -540,6 +638,18 @@ def do_check(name):
         text = open(cap, encoding='utf-8', errors='replace').read()
         if says_nothing(s, text):
             print('capture check %s: %s says nothing past its class - %s' % (name, b, cap)); bad += 1; continue
+        if after:
+            asked = {q: m for m, q in keys[b] if is_question(q, fx)}
+            now = inputs(fx)
+            changed = [q for q in sorted(asked) if q not in now or not os.path.isfile(q) or md5(q) != asked[q]] \
+                + [q for q in now if q not in asked]
+            if changed:
+                print('capture check %s: %s is stale - %s changed since its capture, and after the tag nothing writes it again: drop it (capture.py drop %s %s)'
+                      % (name, b, ' '.join(changed), name, b)); bad += 1
+            for m, q in keys[b]:
+                if not is_question(q, fx) and (not os.path.isfile(q) or md5(q) != m):
+                    drift[q] = drift.get(q, 0) + 1
+            continue
         made = inputs(fx) + run_links(s, fx, text)
         keyed = {q for _, q in keys[b]}
         new = [p for p in made if p not in keyed]
@@ -547,9 +657,39 @@ def do_check(name):
             print('capture check %s: %s is stale - %s changed since its capture' % (name, b, ' '.join(stale + new))); bad += 1
         elif keyed - set(made):
             print('capture check %s: %s - its key names %s, which it was not made from' % (name, b, ' '.join(sorted(keyed - set(made))))); bad += 1
-    for b in sorted(set(keys) - {os.path.basename(f)[:-4] for f in fixtures(s)}):
+    for b in sorted(set(keys) - {stem(f) for f in fixtures(s)}):
+        if after and dropped(keys, b):
+            continue
         print('capture check %s: a key for %s, which is no fixture' % (name, b)); bad += 1
+    for q in sorted(drift):
+        print('capture check %s: after the tag the environment is not held - %s changed since %d of its captures were made'
+              % (name, q, drift[q]))
     return bad, n
+
+def do_drop(name, wanted):
+    s = SETS[name]
+    if not after_tag():
+        print('capture drop %s: before the tag the reference writes a stale capture again (capture.py write %s %s)'
+              % (name, name, ' '.join(wanted)))
+        return 1
+    if s['kind'] == 'dump':
+        print('capture drop %s: after the tag %s holds the port\'s goldens, which the port writes again' % (name, s['dir']))
+        return 1
+    keys = read_keys(s)
+    fx = {stem(f): f for f in fixtures(s)}
+    bad = 0
+    for b in wanted:
+        if b not in fx and b not in keys:
+            print('capture drop %s: no capture %s' % (name, b)); bad += 1; continue
+        path = os.path.normpath(fx[b] if b in fx else keys[b][0][1])
+        cap = os.path.join(s['dir'], b + s['ext'])
+        if os.path.isfile(cap):
+            os.remove(cap)
+        keys[b] = [('dropped', path)]
+        print('capture drop %s: %s dropped%s' % (name, b, '' if s.get('skips_dropped') or b not in fx
+              else ' - move %s out of the set: its gate walks the set\'s directory' % path))
+    write_keys(s, keys)
+    return bad
 
 # `check` on a set made in a scratch directory: clean as made, and each planted
 # defect named - a capture missing or empty, a fixture or a file two `use`s away
@@ -702,10 +842,106 @@ def selftest_on(home, s):
             shutil.rmtree(root)
         if not nbad or want not in out.getvalue() or not kept:
             print('capture selftest: write with %s is not refused (wanted "%s"%s): %s' % (name, want, '' if kept else ', the capture overwritten', out.getvalue().strip() or 'written')); bad += 1
+    # After the tag: the question held, the environment recorded, a stale capture
+    # dropped by name; nothing written or verified again, and the golden dumps the
+    # port's.
+    def tagged():
+        os.makedirs(os.path.dirname(AFTER_TAG), exist_ok=True)
+        open(AFTER_TAG, 'w').write('the tag\n')
+    def edit(path):
+        open(path, 'a').write('// edited\n' if path.endswith('.exl') else '/* edited */\n')
+    def drop(b):
+        with contextlib.redirect_stdout(io.StringIO()):
+            do_drop('_selftest', [b])
+    def at(*p):
+        return os.path.join(s['dir'], *p)
+    afters = [
+        ('the set as made', lambda: None, None, None),
+        ('the C every run linked edited', lambda: edit(SYS_HOST), None, SYS_HOST + ' changed since 2 of its captures'),
+        ('a run\'s stub edited', lambda: edit(at('a_stub.c')), None, 'a_stub.c changed since 1 of its captures'),
+        ('a header a header includes edited', lambda: edit(at('deep.h')), None, 'deep.h changed since 1 of its captures'),
+        ('a fixture edited', lambda: edit(at('a.exl')), 'a is stale', 'capture.py drop _selftest a'),
+        ('a file two uses away edited', lambda: edit(at('lib', 'inner.exl')), 'b is stale', None),
+        ('a file a use can name created', lambda: (os.makedirs(at('lib', 'inner')), open(at('lib', 'inner', 'mod.exl'), 'w').write(
+            'pub fn deep() -> int { return 3; }\n')), 'b is stale', None),
+        ('a capture dropped, its fixture still in the set', lambda: (edit(at('a.exl')), drop('a')), 'a was dropped after the tag, but', 'move it out'),
+        ('a capture dropped, its fixture moved out', lambda: (edit(at('a.exl')), drop('a'), os.remove(at('a.exl'))), None, None),
+        ('a dropped capture written back', lambda: (drop('a'), open(at('a.reference'), 'w').write('runs\n1\n')), 'is still there', None),
+        ('a dropped capture a gate skips', lambda: (s.__setitem__('skips_dropped', True), edit(at('a.exl')), drop('a')), None, None),
+    ]
+    for name, plant, named, said in afters:
+        root = tempfile.mkdtemp(prefix='capture-selftest-')
+        try:
+            os.chdir(root)
+            make(root)
+            tagged()
+            plant()
+            nbad, n, text = checked()
+        finally:
+            s.pop('skips_dropped', None)
+            os.chdir(home)
+            shutil.rmtree(root)
+        if named and (not nbad or named not in text or (said and said not in text)):
+            print('capture selftest: after the tag, %s is not named (wanted "%s"%s): %s' % (name, named, ' and "%s"' % said if said else '', text.strip() or 'clean')); bad += 1
+        elif not named and (nbad or (said and said not in text)):
+            print('capture selftest: after the tag, %s does not pass%s: %s' % (name, ' saying "%s"' % said if said else '', text.strip() or 'clean')); bad += 1
+    # The modes a tag closes or opens, each refused on its wrong side.
+    modes = [('write after the tag', True, ['write', '_selftest', 'a'], 'nothing writes or verifies'),
+             ('verify after the tag', True, ['verify', '_selftest'], 'nothing writes or verifies'),
+             ('drop before the tag', False, ['drop', '_selftest', 'a'], 'before the tag the reference writes')]
+    for name, tag, argv, want in modes:
+        root = tempfile.mkdtemp(prefix='capture-selftest-')
+        try:
+            os.chdir(root)
+            make(root)
+            if tag:
+                tagged()
+            before = open(at('a.reference')).read()
+            out = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(out):
+                    rc = main(['--ref', os.path.join(root, 'no-reference')] + argv)
+            except (Exception, SystemExit) as e:
+                rc = 1
+                out.write('the call went on and raised %s' % e.__class__.__name__)
+            kept = os.path.isfile(at('a.reference')) and open(at('a.reference')).read() == before
+        finally:
+            os.chdir(home)
+            shutil.rmtree(root)
+        if not rc or want not in out.getvalue() or not kept:
+            print('capture selftest: %s is not refused (wanted "%s"%s): %s' % (name, want, '' if kept else ', the capture touched', out.getvalue().strip() or 'rc 0')); bad += 1
+    # A golden dump: stale before the tag, the port's after it, and not dropped.
+    g = SETS['golden-ir']
+    for name, tag, call, want, named in [
+            ('a golden\'s example edited before the tag', False, lambda: do_check('golden-ir'), 'x is stale', True),
+            ('a golden\'s example edited after the tag', True, lambda: do_check('golden-ir'), 'holds the port\'s goldens', False),
+            ('a golden dropped after the tag', True, lambda: (do_drop('golden-ir', ['x']), 0), 'which the port writes again', True)]:
+        root = tempfile.mkdtemp(prefix='capture-selftest-')
+        try:
+            os.chdir(root)
+            os.makedirs('examples')
+            os.makedirs(g['dir'])
+            open('examples/x.exl', 'w').write('fn main() { println(1); }\n')
+            open(os.path.join(g['dir'], 'x.ir'), 'w').write('the golden\n')
+            write_keys(g, {'x': [(md5('examples/x.exl'), 'examples/x.exl')]})
+            edit('examples/x.exl')
+            if tag:
+                tagged()
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                r = call()
+            nbad = r[0]
+        finally:
+            os.chdir(home)
+            shutil.rmtree(root)
+        if bool(nbad) != named or want not in out.getvalue():
+            print('capture selftest: %s - wanted %s "%s": %s' % (name, 'a refusal' if named else 'a pass', want, out.getvalue().strip() or 'nothing')); bad += 1
     if bad:
         return 1
-    print('capture selftest: clean (the set as made passes; %d planted defects each named: %s; write refuses %s)' % (
-        len(plants), ', '.join(p[0] for p in plants), ' and '.join(w[0] for w in writes)))
+    print('capture selftest: clean (the set as made passes; %d planted defects each named: %s; write refuses %s; '
+          'after the tag %d plants: %s; %s refused; a golden stale before the tag and the port\'s after it)' % (
+        len(plants), ', '.join(p[0] for p in plants), ' and '.join(w[0] for w in writes),
+        len(afters), ', '.join(a[0] for a in afters), ', '.join(m[0] for m in modes)))
     return 0
 
 # `verify`'s control: a set's copy with one capture corrupted on purpose, which
@@ -719,7 +955,7 @@ def verify_control(ref):
         shutil.copytree(s['dir'], os.path.join(root, s['dir']))
         os.chdir(root)
         victim = fixtures(s)[-1]
-        b = os.path.basename(victim)[:-4]
+        b = stem(victim)
         open(capture_path(s, victim), 'a').write('corrupted on purpose\n')
         import io, contextlib
         out = io.StringIO()
@@ -739,9 +975,17 @@ def main(argv):
         i = argv.index('--ref'); ref = argv[i + 1].split(); argv = argv[:i] + argv[i + 2:]
     if argv == ['selftest']:
         return selftest()
-    if len(argv) < 2 or argv[0] not in ('write', 'verify', 'check'):
+    if len(argv) < 2 or argv[0] not in ('write', 'verify', 'check', 'drop'):
         raise SystemExit(__doc__)
     mode, args = argv[0], argv[1:]
+    if mode in ('write', 'verify') and after_tag():
+        print('capture %s: the reference left at the tag %s names - nothing writes or verifies a capture again;'
+              ' a stale one is dropped (capture.py drop SET NAME)' % (mode, AFTER_TAG))
+        return 1
+    if mode == 'drop':
+        if args[0] not in SETS:
+            raise SystemExit('capture: no set ' + args[0])
+        return 1 if do_drop(args[0], args[1:]) else 0
     if mode == 'write':
         if args[0] not in SETS:
             raise SystemExit('capture: no set ' + args[0])

@@ -1,0 +1,10 @@
+dump --emit-tokens|6e21f5c4f8589cbc02314620f8a4d18f
+dump --emit-ast|1ee6f4799aceaccac3b198a57202dd67
+dump --emit-typed-ir --user-only|28df4cfb856b404eaf92a7f6dac64035
+dump --emit-typed-ir --user-only --after-drop|28df4cfb856b404eaf92a7f6dac64035
+c 201092aa7138c58fdef2c45029dd0ed3
+host-exit 0
+host-line built host binary: <out>/exilc_hX [profile=full, target=host]
+runs
+hello from the prelude
+goodbye from the prelude

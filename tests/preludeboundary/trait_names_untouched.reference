@@ -1,0 +1,7 @@
+exit 1
+c none
+twin c7bf5422a057c307a8383e1799ed9abc
+twin-c none
+tests/preludeboundary/trait_names_untouched.exl:27:5: error: `for v in ...` needs a `..` / `..=` range, a `Range<T>` / `RangeInclusive<T>` value, or a type that `impl Iterator`, got VecIter_bool
+    for x in v.iter() { if x { n = n + 1; } else { n = n + 2; } n = n + 0; }
+    ^

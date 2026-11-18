@@ -1,0 +1,2 @@
+exit 1
+tests/escape/p13.exl:15:13: error: use of borrow 's' after it was invalidated by 'Vec::push' at tests/escape/p13.exl:14:6 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

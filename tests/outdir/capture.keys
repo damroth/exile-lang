@@ -1,0 +1,3 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+write_paths 73f5b42877e2486b02de5f23a6c9e0cb tests/outdir/write_paths.txt
+write_paths 22ab7cffe4bbcd1189b420172441e40e runtime/sys_host.c

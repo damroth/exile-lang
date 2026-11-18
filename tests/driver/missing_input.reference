@@ -1,0 +1,16 @@
+--emit-tokens|exit 1
+--emit-tokens|stderr 2
+--emit-tokens|ice 1
+--emit-tokens|first internal compiler error: Sys_error("<input>: No such file or directory")
+--emit-ast|exit 1
+--emit-ast|stderr 1
+--emit-ast|ice 0
+--emit-ast|first <unknown>:1:1: error: cannot read file: <input>
+--emit-typed-ir|exit 1
+--emit-typed-ir|stderr 1
+--emit-typed-ir|ice 0
+--emit-typed-ir|first <unknown>:1:1: error: cannot read file: <input>
+--target c --c-out OUT/mi.c|exit 1
+--target c --c-out OUT/mi.c|stderr 1
+--target c --c-out OUT/mi.c|ice 0
+--target c --c-out OUT/mi.c|first <unknown>:1:1: error: cannot read file: <input>

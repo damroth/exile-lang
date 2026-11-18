@@ -1,0 +1,2 @@
+exit 1
+tests/escape/p7.exl:7:13: error: use of borrow 'vw' after it was invalidated by 'String::free' at tests/escape/p7.exl:6:6 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

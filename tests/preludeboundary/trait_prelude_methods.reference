@@ -1,0 +1,7 @@
+exit 1
+c none
+twin e7fbe1022a3fceee2a8368359356c698
+twin-c none
+tests/preludeboundary/trait_prelude_methods.exl:12:15: error: no method 'clone' on type 'String'
+    let s2 = s.clone();
+              ^

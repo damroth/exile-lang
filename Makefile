@@ -10,6 +10,11 @@ CAPTURE := python3 tools/capture/capture.py
 # them off the capture: its second line where stderr went, its status (`exit N`)
 # the subshell's.
 captured_run = ( sed -n 2p $(1) > $(2); exit `sed -n '1s/^exit //p' $(1)` )
+# After the tag a capture whose question changed is dropped (`capture.py drop`):
+# its key says `NAME dropped`, and a gate that walks the examples skips it.
+capture_dropped = grep -q "^$(2) dropped " $(1)
+# The commit that removes the reference adds it, naming the tag.
+AFTER_TAG := tools/capture/AFTER-TAG
 CC      := cc
 CFLAGS  := -ansi -pedantic -Wall
 
@@ -1041,16 +1046,20 @@ selfhost-refdefect: $(EXILC_BIN)
 .PHONY: selfhost-outdir
 
 selfhost-outdir: $(EXILC_BIN)
-	@fail=0; n=0; d=$(C_OUT)/outdir; \
+	@$(CAPTURE) check outdir || exit 1; \
+	fail=0; n=0; d=$(C_OUT)/outdir; cap=tests/outdir/write_paths.reference; \
+	test -s tests/outdir/write_paths.txt || { echo "selfhost-outdir: MISSING/EMPTY tests/outdir/write_paths.txt"; exit 1; }; \
 	rm -rf $$d; mkdir -p $$d; \
 	printf 'fn main() { println(1); }\n' > $$d/tiny.exl; \
 	if [ ! -s $$d/tiny.exl ]; then echo "selfhost-outdir: the fixture is empty"; exit 1; fi; \
-	for spec in "--target c --c-out:x.c" "--emit-ast -o:a.txt" "--target host --link runtime/sys_host.c -o:bin"; do \
+	if [ "program `md5sum < $$d/tiny.exl | cut -c1-32`" != "`sed -n 1p $$cap`" ]; then \
+	  echo "selfhost-outdir: the program is not the one the capture asked the reference about"; exit 1; fi; \
+	while IFS= read -r spec; do \
 	  n=$$((n+1)); \
 	  flags=$${spec%%:*}; want=$${spec##*:}; \
-	  rm -rf $$d/missing; \
-	  $(EXILE) $$flags $$d/missing/$$want $$d/tiny.exl >/dev/null 2>&1; oe=$$?; \
-	  if [ $$oe -ne 0 ] || [ ! -f $$d/missing/$$want ]; then \
+	  oe=`grep -F -e "$$spec|exit " $$cap | sed 's/.*|exit //'`; ow=`grep -F -e "$$spec|wrote " $$cap | sed 's/.*|wrote //'`; \
+	  if [ -z "$$oe" ] || [ -z "$$ow" ]; then echo "selfhost-outdir: $$cap has no answer for $$spec"; fail=1; continue; fi; \
+	  if [ $$oe -ne 0 ] || [ "$$ow" != 1 ]; then \
 	    echo "selfhost-outdir: the REFERENCE did not write $$want (rc=$$oe) - the gate is asserting the wrong thing"; \
 	    fail=1; continue; \
 	  fi; \
@@ -1064,7 +1073,7 @@ selfhost-outdir: $(EXILC_BIN)
 	    echo "  a compiler that says it wrote a file the reader cannot find is worse than one that refuses"; \
 	    fail=1; \
 	  fi; \
-	done; \
+	done < tests/outdir/write_paths.txt; \
 	rm -rf $$d; \
 	if [ $$n -lt 3 ]; then echo "selfhost-outdir: only $$n path(s) walked - the writer has three callers"; exit 1; fi; \
 	if [ $$fail -eq 0 ]; then \
@@ -1120,11 +1129,10 @@ bootstrap-fixpoint: $(SEEDC_CG)
 # ORACLE byte-for-byte on every mode.  This gate builds exilc (oracle host
 # build) and diffs its output against `dune exec exilc` — the reference — over
 # a representative slice of the corpus.  Byte-drift is a driver bug.
-EXILC_SAMPLE := enums traits generics closures_a2 let_else exhaustiveness \
-                combinator_map pattern_guards modules reexport derive floats
-# Samples outside the catalogue: integer literals wider than ten digits, which
-# every dump and the C must carry whole (register #141).
-EXILC_SAMPLE_FILES := tests/xprod/large_integer_literals.exl tests/xprod/integer_literal_63_bit_edges.exl
+# The samples, one path a line: twelve of the catalogue and two outside it,
+# integer literals wider than ten digits, which every dump and the C must carry
+# whole (register #141).
+EXILC_SAMPLE := tests/driver/sample.txt
 # Every port module, not just the driver's own file: `src/exilc.exl` merely
 # `use`s the rest, so a change to codegen / typecheck / drop left this binary
 # stale. That made the plant in `fuzz-witness` land in the source and never reach
@@ -1134,63 +1142,77 @@ $(EXILC_BIN): src/exilc.exl $(SEEDC_SRCS) build
 	@$(EXILE) --target host --c-out $(C_OUT)/exilc.c --link $(SYS_HOST) -o $(EXILC_BIN) src/exilc.exl >/dev/null
 
 selfhost-exilc-driver: $(EXILC_BIN)
-	@fail=0; \
-	for f in $(patsubst %,examples/%.exl,$(EXILC_SAMPLE)) $(EXILC_SAMPLE_FILES); do \
+	@$(CAPTURE) check exilc-driver exilc-driver-missing || exit 1; \
+	fail=0; \
+	test -s $(EXILC_SAMPLE) || { echo "selfhost-exilc-driver: MISSING/EMPTY $(EXILC_SAMPLE)"; exit 1; }; \
+	for f in `cat $(EXILC_SAMPLE)`; do \
 	  name=`basename $$f .exl`; \
 	  if [ ! -f $$f ]; then echo "selfhost-exilc-driver: MISSING sample $$f"; fail=1; continue; fi; \
+	  if $(call capture_dropped,tests/driver/capture.keys,$$name); then continue; fi; \
+	  sed '/^runs$$/,$$d' tests/driver/$$name.reference > $(C_OUT)/exilc_o.head; \
 	  for mode in "--emit-tokens" "--emit-ast" "--emit-typed-ir --user-only" "--emit-typed-ir --user-only --after-drop"; do \
 	    $(EXILC_BIN) $$mode $$f > $(C_OUT)/exilc_e.out 2>/dev/null; \
-	    $(EXILE) $$mode $$f -o $(C_OUT)/exilc_o.out 2>/dev/null; \
-	    if [ ! -s $(C_OUT)/exilc_o.out ]; then \
+	    od=`grep -F -e "dump $$mode|" $(C_OUT)/exilc_o.head | sed 's/.*|//'`; \
+	    if [ -z "$$od" ]; then \
+	      echo "selfhost-exilc-driver: the capture of $$name has no [$$mode]"; fail=1; \
+	    elif [ "$$od" = none ]; then \
 	      echo "selfhost-exilc-driver: EMPTY reference $$name [$$mode] (mutual-failure floor)"; fail=1; \
-	    elif ! diff -q $(C_OUT)/exilc_o.out $(C_OUT)/exilc_e.out >/dev/null; then \
+	    elif [ "$$od" != "`md5sum < $(C_OUT)/exilc_e.out | cut -c1-32`" ]; then \
 	      echo "selfhost-exilc-driver: DRIFT $$name [$$mode]"; fail=1; \
 	    fi; \
 	  done; \
+	  rm -f $(C_OUT)/exilc_e.c; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/exilc_e.c $$f 2>/dev/null; \
-	  $(EXILE) --target c --c-out $(C_OUT)/exilc_o.c $$f 2>/dev/null; \
-	  if [ ! -s $(C_OUT)/exilc_o.c ]; then \
+	  oc=`sed -n 's/^c //p' $(C_OUT)/exilc_o.head`; \
+	  if [ -z "$$oc" ] || [ "$$oc" = none ]; then \
 	    echo "selfhost-exilc-driver: EMPTY reference $$name [--target c] (mutual-failure floor)"; fail=1; \
-	  elif ! diff -q $(C_OUT)/exilc_o.c $(C_OUT)/exilc_e.c >/dev/null; then \
+	  elif [ ! -f $(C_OUT)/exilc_e.c ] || [ "$$oc" != "`md5sum < $(C_OUT)/exilc_e.c | cut -c1-32`" ]; then \
 	    echo "selfhost-exilc-driver: DRIFT $$name [--target c]"; fail=1; \
 	  fi; \
 	  $(EXILC_BIN) --target host --c-out $(C_OUT)/exilc_he.c -o $(HOST_OUT)/exilc_he --link $(SYS_HOST) $$f > $(C_OUT)/exilc_he.line 2>/dev/null; rce=$$?; \
-	  $(EXILE)     --target host --c-out $(C_OUT)/exilc_ho.c -o $(HOST_OUT)/exilc_ho --link $(SYS_HOST) $$f > $(C_OUT)/exilc_ho.line 2>/dev/null; rco=$$?; \
-	  sed 's#exilc_h[eo]#exilc_hX#' $(C_OUT)/exilc_ho.line > $(C_OUT)/exilc_ho.norm; \
-	  sed 's#exilc_h[eo]#exilc_hX#' $(C_OUT)/exilc_he.line > $(C_OUT)/exilc_he.norm; \
-	  if [ $$rco -ne 0 ]; then \
+	  rco=`sed -n 's/^host-exit //p' $(C_OUT)/exilc_o.head`; \
+	  sed -n 's/^host-line //p' $(C_OUT)/exilc_o.head > $(C_OUT)/exilc_ho.norm; \
+	  sed 's#$(HOST_OUT)/#<out>/#g; s#$(C_OUT)/#<out>/#g; s#exilc_h[eo]#exilc_hX#g' $(C_OUT)/exilc_he.line > $(C_OUT)/exilc_he.norm; \
+	  if [ "$$rco" != 0 ]; then \
 	    echo "selfhost-exilc-driver: reference build failed $$name [--target host] (mutual-failure floor)"; fail=1; \
 	  elif [ $$rce -ne $$rco ]; then \
 	    echo "selfhost-exilc-driver: DRIFT $$name [--target host: build-result exilc=$$rce oracle=$$rco]"; fail=1; \
 	  elif ! diff -q $(C_OUT)/exilc_ho.norm $(C_OUT)/exilc_he.norm >/dev/null; then \
 	    echo "selfhost-exilc-driver: DRIFT $$name [--target host: success line]"; fail=1; \
 	  else \
-	    $(HOST_OUT)/exilc_ho > $(C_OUT)/exilc_ho.run 2>&1; \
+	    sed '1,/^runs$$/d' tests/driver/$$name.reference > $(C_OUT)/exilc_ho.run; \
 	    $(HOST_OUT)/exilc_he > $(C_OUT)/exilc_he.run 2>&1; \
 	    if ! diff -q $(C_OUT)/exilc_ho.run $(C_OUT)/exilc_he.run >/dev/null; then \
 	      echo "selfhost-exilc-driver: DRIFT $$name [--target host: run output]"; fail=1; \
 	    fi; \
 	  fi; \
 	done; \
-	for probe in "--emit-tokens" "--emit-ast" "--emit-typed-ir" "--target c --c-out $(C_OUT)/mi.c"; do \
-	  rm -f $(C_OUT)/mi_o.err $(C_OUT)/mi_p.err $(C_OUT)/mi.c; \
-	  $(EXILE) $$probe $(C_OUT)/no_such_input.exl >/dev/null 2>$(C_OUT)/mi_o.err; mo=$$?; \
+	cap=tests/driver/missing_input.reference; \
+	while IFS= read -r m; do \
+	  probe=`echo "$$m" | sed 's#OUT#$(C_OUT)#'`; \
+	  rm -f $(C_OUT)/mi_p.err $(C_OUT)/mi.c; \
+	  mo=`grep -F -e "$$m|exit " $$cap | sed 's/.*|exit //'`; \
+	  ne=`grep -F -e "$$m|stderr " $$cap | sed 's/.*|stderr //'`; \
+	  ice=`grep -F -e "$$m|ice " $$cap | sed 's/.*|ice //'`; \
+	  first=`grep -F -e "$$m|first " $$cap | sed 's/^[^|]*|first //'`; \
 	  $(EXILC_BIN) $$probe $(C_OUT)/no_such_input.exl >/dev/null 2>$(C_OUT)/mi_p.err; mp=$$?; \
-	  if [ $$mo -eq 0 ]; then \
+	  if [ -z "$$mo" ] || [ -z "$$ne" ] || [ -z "$$ice" ]; then \
+	    echo "selfhost-exilc-driver: $$cap has no answer for [$$probe]"; fail=1; \
+	  elif [ $$mo -eq 0 ]; then \
 	    echo "selfhost-exilc-driver: reference ACCEPTED a missing input [$$probe] (floor)"; fail=1; \
-	  elif [ ! -s $(C_OUT)/mi_o.err ]; then \
+	  elif [ "$$ne" = 0 ]; then \
 	    echo "selfhost-exilc-driver: EMPTY reference diagnostic for a missing input [$$probe] (floor)"; fail=1; \
 	  elif [ $$mo -ne $$mp ]; then \
 	    echo "selfhost-exilc-driver: MISSING-INPUT STATUS [$$probe] (oracle=$$mo exilc=$$mp)"; fail=1; \
-	  elif grep -q "internal compiler error" $(C_OUT)/mi_o.err; then \
+	  elif [ "$$ice" != 0 ]; then \
 	    grep -q "cannot read file" $(C_OUT)/mi_p.err \
 	      || { echo "selfhost-exilc-driver: MISSING-INPUT [$$probe] — reference ICEs here (register #2); the port must still give a clean diagnostic"; fail=1; }; \
-	  elif ! diff -q <(head -1 $(C_OUT)/mi_o.err) <(head -1 $(C_OUT)/mi_p.err) >/dev/null; then \
+	  elif [ "$$first" != "`head -1 $(C_OUT)/mi_p.err | sed 's#$(C_OUT)/no_such_input.exl#<input>#g'`" ]; then \
 	    echo "selfhost-exilc-driver: MISSING-INPUT TEXT [$$probe]"; \
-	    echo "  oracle: `head -1 $(C_OUT)/mi_o.err`"; \
+	    echo "  oracle: $$first"; \
 	    echo "  port:   `head -1 $(C_OUT)/mi_p.err`"; fail=1; \
 	  fi; \
-	done; \
+	done < tests/driver/missing_input.txt; \
 	if [ $$fail -eq 0 ]; then \
 	  echo "selfhost-exilc-driver: clean (exilc == oracle on tokens/ast/typed-ir/after-drop/c; host build+run parity; missing-input text+status)"; \
 	else exit 1; fi
@@ -5135,7 +5157,11 @@ selfhost-tier: $(EXILC_BIN)
 	  case "$$ex" in ''|'#'*) continue;; esac; \
 	  rows=`expr $$rows + 1`; \
 	  test -f examples/$$ex.exl || { echo "selfhost-tier: exception names examples/$$ex.exl, which does not exist"; exit 1; }; \
-	  cap=tests/golden/tier/$$ex.reference; grep -q "^instance $$fn " $$cap || { echo "selfhost-tier: $$cap has no row for '$$fn' - the capture was made before the row, write it again"; exit 1; }; \
+	  if $(call capture_dropped,tests/golden/tier/capture.keys,$$ex); then \
+	    echo "selfhost-tier: the capture of $$ex was dropped after the tag, so the row for '$$fn' has nothing to be checked against - remove the row"; exit 1; fi; \
+	  cap=tests/golden/tier/$$ex.reference; grep -q "^instance $$fn " $$cap || { if [ -f $(AFTER_TAG) ]; \
+	    then echo "selfhost-tier: $$cap has no row for '$$fn' - a row added after the tag has no reference to answer it; remove it"; \
+	    else echo "selfhost-tier: $$cap has no row for '$$fn' - the capture was made before the row, write it again"; fi; exit 1; }; \
 	  grep -qx "warned $$fn" $$cap \
 	    || { echo "selfhost-tier: the reference no longer warns about '$$fn' in $$ex - the exception is stale and must be removed, not carried"; exit 1; }; \
 	  if ! grep -qx "instance $$fn 0" $$cap; then \
@@ -5616,9 +5642,10 @@ selfhost-freestanding: $(EXILC_BIN)
 	n=`ls examples/*.exl 2>/dev/null | wc -l`; \
 	test "$$n" -ge 90 || { echo "selfhost-freestanding: the corpus walk found only $$n examples - the walk is broken, not the corpus"; exit 1; }; \
 	rm -rf $(C_OUT)/fsm; mkdir -p $(C_OUT)/fsm; \
-	agree=0; rboth=0; bad=0; \
+	agree=0; rboth=0; bad=0; skip=0; \
 	for f in examples/*.exl; do \
 	  b=`basename $$f .exl`; rm -f $(C_OUT)/fsm/p.c; \
+	  if $(call capture_dropped,tests/golden/freestanding/capture.keys,$$b); then skip=$$((skip+1)); continue; fi; \
 	  ref=tests/golden/freestanding/$$b.reference; orc=`sed -n '1s/^exit //p' $$ref`; oe=`sed -n 3p $$ref`; \
 	  pe=`$(EXILC_BIN) --target c --freestanding --c-out $(C_OUT)/fsm/p.c $$f 2>&1 >/dev/null`; prc=$$?; \
 	  if [ $$orc -ne 0 ] && [ $$prc -ne 0 ]; then \
@@ -5634,7 +5661,7 @@ selfhost-freestanding: $(EXILC_BIN)
 	       echo "  md5 `md5sum < $(C_OUT)/fsm/p.c | cut -c1-32`, the capture's `sed -n 2p $$ref`"; bad=`expr $$bad + 1`; fi; \
 	done; \
 	test $$bad -eq 0 || exit 1; \
-	test $$agree -ge 90 || { echo "selfhost-freestanding: only $$agree emissions compared - the walk lost members"; exit 1; }; \
+	test $$((agree+skip)) -ge 90 || { echo "selfhost-freestanding: only $$agree emissions compared and $$skip dropped - the walk lost members"; exit 1; }; \
 	test $$rboth -ge 1 || { echo "selfhost-freestanding: NO example was refused by both - the mode's one refusal (a float print) is not being exercised, so the limit is unmeasured"; exit 1; }; \
 	rm -f $(C_OUT)/fsm/fp.c $(C_OUT)/fsm/fp.o $(C_OUT)/fsm/fp $(C_OUT)/fsm/fp.out; \
 	$(EXILC_BIN) --target c --freestanding --c-out $(C_OUT)/fsm/fp.c examples/freestanding_print.exl >/dev/null 2>&1 \
@@ -5985,13 +6012,14 @@ selfhost-blockdefer: $(EXILC_BIN)
 # reference's C byte for byte.
 PRELUDEBOUNDARY_DIR := tests/preludeboundary
 selfhost-prelude-boundary: $(EXILC_BIN)
-	@sig=""; \
+	@$(CAPTURE) check prelude-boundary || exit 1; \
+	sig=""; \
 	rm -rf $(C_OUT)/pb; mkdir -p $(C_OUT)/pb; \
 	for f in trait_eq trait_prelude_methods trait_iterator trait_names_untouched \
 	         alias_type_params alias_generic_params alias_unused alias_in_closure other_names; do \
 	  test -f $(PRELUDEBOUNDARY_DIR)/$$f.exl || { echo "selfhost-prelude-boundary: MISSING $(PRELUDEBOUNDARY_DIR)/$$f.exl"; exit 1; }; \
 	  test -s $(PRELUDEBOUNDARY_DIR)/$$f.expected || { echo "selfhost-prelude-boundary: MISSING/EMPTY $(PRELUDEBOUNDARY_DIR)/$$f.expected"; exit 1; }; \
-	  $(EXILE) --target c --c-out $(C_OUT)/pb/$$f.o.c $(PRELUDEBOUNDARY_DIR)/$$f.exl >/dev/null 2>$(C_OUT)/pb/$$f.o.err; \
+	  cap=$(PRELUDEBOUNDARY_DIR)/$$f.reference; tail -n +5 $$cap > $(C_OUT)/pb/$$f.o.err; \
 	  case $$f in \
 	    other_names|alias_unused) marker="";; \
 	    trait_eq) marker="<prelude>:1:1: error: 'Hash' requires supertrait 'Eq', but 'String' does not implement it";; \
@@ -6002,18 +6030,18 @@ selfhost-prelude-boundary: $(EXILC_BIN)
 	    *) marker='error: `for v in ...` needs a `..` / `..=` range';; \
 	  esac; \
 	  if [ -n "$$marker" ]; then \
-	    if [ -s $(C_OUT)/pb/$$f.o.c ]; then echo "selfhost-prelude-boundary: $$f - the frozen reference now writes C for it: register #116 is stale, re-measure it"; exit 1; fi; \
+	    if [ "`sed -n 2p $$cap`" != "c none" ]; then echo "selfhost-prelude-boundary: $$f - the frozen reference now writes C for it: register #116 is stale, re-measure it"; exit 1; fi; \
 	    grep -q -F "$$marker" $(C_OUT)/pb/$$f.o.err \
 	      || { echo "selfhost-prelude-boundary: $$f - the reference refuses it, but not with the pinned message:"; head -2 $(C_OUT)/pb/$$f.o.err; exit 1; }; \
 	  else \
-	    test -s $(C_OUT)/pb/$$f.o.c || { echo "selfhost-prelude-boundary: $$f - EMPTY reference C (floor)"; exit 1; }; \
+	    test "`sed -n 2p $$cap`" != "c none" || { echo "selfhost-prelude-boundary: $$f - EMPTY reference C (floor)"; exit 1; }; \
 	  fi; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/pb/$$f.p.c $(PRELUDEBOUNDARY_DIR)/$$f.exl >/dev/null 2>$(C_OUT)/pb/$$f.p.err \
 	    || { echo "selfhost-prelude-boundary: $$f - the port REJECTED it - a user's trait or alias reached the prelude:"; head -2 $(C_OUT)/pb/$$f.p.err; exit 1; }; \
 	  test -s $(C_OUT)/pb/$$f.p.c || { echo "selfhost-prelude-boundary: $$f - EMPTY port C (floor)"; exit 1; }; \
-	  if [ $$f = other_names ] && ! cmp -s $(C_OUT)/pb/$$f.o.c $(C_OUT)/pb/$$f.p.c; then \
+	  if [ $$f = other_names ] && [ "c `md5sum < $(C_OUT)/pb/$$f.p.c | cut -c1-32`" != "`sed -n 2p $$cap`" ]; then \
 	    echo "selfhost-prelude-boundary: $$f - the control no longer emits the reference's C:"; \
-	    diff $(C_OUT)/pb/$$f.o.c $(C_OUT)/pb/$$f.p.c | head -8; exit 1; fi; \
+	    echo "  md5 `md5sum < $(C_OUT)/pb/$$f.p.c | cut -c1-32`, the capture's `sed -n 2p $$cap`"; exit 1; fi; \
 	  case $$f in alias_unused) \
 	    sed -E 's/^type [A-Za-z]+(<X>)? = .*;$$//' $(PRELUDEBOUNDARY_DIR)/$$f.exl > $(C_OUT)/pb/$$f.twin.exl; \
 	    test `grep -c '^type ' $(C_OUT)/pb/$$f.twin.exl` = 0 || { echo "selfhost-prelude-boundary: $$f - the twin still declares an alias"; exit 1; }; \
@@ -6024,9 +6052,10 @@ selfhost-prelude-boundary: $(EXILC_BIN)
 	           diff $(C_OUT)/pb/$$f.twin.p.c $(C_OUT)/pb/$$f.p.c | head -8; exit 1; };; \
 	  esac; \
 	  if [ $$f = alias_unused ]; then \
-	    $(EXILE) --target c --c-out $(C_OUT)/pb/$$f.twin.o.c $(C_OUT)/pb/$$f.twin.exl >/dev/null 2>&1; \
-	    test -s $(C_OUT)/pb/$$f.twin.o.c || { echo "selfhost-prelude-boundary: $$f - EMPTY reference C for the twin (floor)"; exit 1; }; \
-	    if cmp -s $(C_OUT)/pb/$$f.o.c $(C_OUT)/pb/$$f.twin.o.c; then \
+	    [ "twin `md5sum < $(C_OUT)/pb/$$f.twin.exl | cut -c1-32`" = "`sed -n 3p $$cap`" ] \
+	      || { echo "selfhost-prelude-boundary: $$f - the twin is not the one the capture asked the reference about"; exit 1; }; \
+	    test "`sed -n 4p $$cap`" != "twin-c none" || { echo "selfhost-prelude-boundary: $$f - EMPTY reference C for the twin (floor)"; exit 1; }; \
+	    if [ "twin-`sed -n 2p $$cap`" = "`sed -n 4p $$cap`" ]; then \
 	      echo "selfhost-prelude-boundary: $$f - the frozen reference no longer reacts to an unused alias: registers #116 and #136 are stale, re-measure them"; exit 1; fi; \
 	  fi; \
 	  cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(C_OUT)/pb/$$f $(C_OUT)/pb/$$f.p.c $(SYS_HOST) \
@@ -6735,12 +6764,15 @@ selfhost-borrow-list-ice: $(EXILC_BIN)
 	echo "selfhost-borrow-list-ice: clean (a compiler whose borrow list lost Vec::as_slice aborts with exit $$rc naming it and writes no C; the real one takes the same program)"
 
 selfhost-port-escape: host-selfhost-escape $(EXILC_BIN)
-	@fail=0; n=0; \
+	@$(CAPTURE) check port-escape port-escape-examples || exit 1; \
+	fail=0; n=0; \
 	for f in $(patsubst %,examples/%.exl,$(EXAMPLE_NAMES)) tests/escape/*.exl; do \
+	  case $$f in examples/*) cap=tests/golden/escape/`basename $$f .exl`.reference; \
+	    if $(call capture_dropped,tests/golden/escape/capture.keys,`basename $$f .exl`); then continue; fi;; \
+	    *) cap=$${f%.exl}.reference;; esac; \
 	  n=$$((n+1)); \
 	  port=$$(echo $$f | $(HOST_OUT)/selfhost_escape 2>&1 | head -1); \
-	  orac=$$($(EXILE) --target host --c-out $(C_OUT)/escgate.c -o $(HOST_OUT)/escgate_bin $$f 2>&1 \
-	          | grep -m1 'embeds the address\|use of borrow' || echo 'escape: ok'); \
+	  orac=`sed -n 2p $$cap`; \
 	  rm -f $(C_OUT)/escgate_x.c; \
 	  viax=$$($(EXILC_BIN) --target c --c-out $(C_OUT)/escgate_x.c $$f 2>&1 \
 	          | grep -m1 'embeds the address\|use of borrow' || echo 'escape: ok'); \
@@ -7150,6 +7182,7 @@ selfhost-port-lint: $(EXILC_BIN)
 	done; \
 	for f in $(patsubst %,examples/%.exl,$(EXAMPLE_NAMES)) $(patsubst %,tests/lint/%.exl,$(LINT_FIXTURES)); do \
 	  [ -f $$f ] || continue; \
+	  case $$f in examples/*) if $(call capture_dropped,tests/golden/lint/capture.keys,`basename $$f .exl`); then continue; fi;; esac; \
 	  n=$$((n+1)); \
 	  rm -f $(C_OUT)/lint_p.c $(C_OUT)/lint_o.raw $(C_OUT)/lint_p.raw \
 	        $(C_OUT)/lint_o.err $(C_OUT)/lint_p.err; \

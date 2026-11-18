@@ -1,0 +1,5 @@
+exit 1
+c none
+twin bc8c38a752696b04a28d2421c339b290
+twin-c none
+<prelude>:1:1: error: 'Hash' requires supertrait 'Eq', but 'String' does not implement it (add `impl Eq for String`)

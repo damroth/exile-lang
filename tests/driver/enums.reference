@@ -1,0 +1,20 @@
+dump --emit-tokens|55d4f1af8e304bf15e0692d36785b949
+dump --emit-ast|c109fb4e6049a0ab1e974ca25421d55b
+dump --emit-typed-ir --user-only|d8d9306e48c17d3e0f00bcd63b8a73ce
+dump --emit-typed-ir --user-only --after-drop|d8d9306e48c17d3e0f00bcd63b8a73ce
+c 015785cb565317ff95bce45b383f2da2
+host-exit 0
+host-line built host binary: <out>/exilc_hX [profile=full, target=host]
+runs
+sideways
+a square
+7
+10
+75
+12
+24
+3
+3
+42
+5
+7

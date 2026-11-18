@@ -1,0 +1,7 @@
+exit 1
+c none
+twin b4a9832e906d7a420ec1ebe9158453fd
+twin-c none
+tests/preludeboundary/alias_in_closure.exl:10:30: error: unknown type 'Word'
+    let s = v.iter().fold(z, |acc: Word, x: Word| -> Word acc + x + z);
+                             ^

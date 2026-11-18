@@ -1,0 +1,5 @@
+exit 1
+c none
+twin 786df8c62e941017df82f308d4261ced
+twin-c none
+<prelude>:1:1: error: could not infer type parameter 'T' from arguments (add a type annotation on the surrounding let / return)

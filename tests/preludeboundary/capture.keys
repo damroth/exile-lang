@@ -1,0 +1,10 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+alias_generic_params e559b169e1fa27f474f1365406dfd0de tests/preludeboundary/alias_generic_params.exl
+alias_in_closure 572590ead3b6508d386681b54962f9e2 tests/preludeboundary/alias_in_closure.exl
+alias_type_params 9135feec4bebb35be25a40be690eb2b1 tests/preludeboundary/alias_type_params.exl
+alias_unused 6465681870a893de474bb7caa6a45c27 tests/preludeboundary/alias_unused.exl
+other_names 6397edd613d67d64af3e71604ff6d952 tests/preludeboundary/other_names.exl
+trait_eq bc8c38a752696b04a28d2421c339b290 tests/preludeboundary/trait_eq.exl
+trait_iterator e64954e09272de7b44d50f8aa9f8324e tests/preludeboundary/trait_iterator.exl
+trait_names_untouched c7bf5422a057c307a8383e1799ed9abc tests/preludeboundary/trait_names_untouched.exl
+trait_prelude_methods e7fbe1022a3fceee2a8368359356c698 tests/preludeboundary/trait_prelude_methods.exl
