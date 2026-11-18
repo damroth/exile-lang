@@ -1256,7 +1256,7 @@ selfhost-port-module-roots: $(SEEDC_TC)
 	  echo "selfhost-port-module-roots: clean ($$n module files typecheck as standalone roots)"; \
 	else exit 1; fi
 
-selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfhost-port-errors \
+selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfhost-port-errors selfhost-port-lex-divergence \
 	selfhost-port-module-roots selfhost-exilc-driver selfhost-exilc-fixpoint \
                  selfhost-port-ast selfhost-port-parse-errors selfhost-port-ir \
                  selfhost-port-drop-ir selfhost-port-drop-errors selfhost-port-escape selfhost-escape-divergence selfhost-owner-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-borrow-list-ice selfhost-port-move selfhost-port-tc-errors \
@@ -1282,7 +1282,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
 # It costs one pass of each gate, so it runs on its own, not in selfhost-verify.
 .PHONY: selfhost-exilc-bin-control
 EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port-tc-errors \
-  selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
+  selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
   selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control
 selfhost-exilc-bin-control:
@@ -7043,7 +7043,8 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                    generic_method_closure_never_instantiated_beside_a_fns_closure \
                    generic_impl_lambda_never_instantiated_with_a_c_keyword_parameter \
                    generic_impl_closure_never_instantiated_with_an_unused_by_ref_capture \
-                   generic_impl_nested_closures_never_instantiated
+                   generic_impl_nested_closures_never_instantiated \
+                   nul_in_line_comment nul_in_block_comment nul_between_star_and_slash nul_char_literal
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \
@@ -7235,6 +7236,53 @@ selfhost-port-errors: host-selfhost-lexer $(EXILC_BIN)
 	want=$(call tracked_present,src/lex_errors/*.exl); \
 	if [ $$n -lt $$want ] || [ $$n -lt 1 ]; then echo "selfhost-port-errors: walked $$n fixtures, $$want are tracked"; exit 1; fi; \
 	if [ $$fail -eq 0 ]; then echo "selfhost-port-errors: clean ($$n fixtures, the lexer root and $(EXILC_BIN) == oracle line 1)"; else exit 1; fi
+
+# The lexer's registered divergences (register #319). A NUL byte in a string
+# literal: the reference keeps it and its C string ends there, the truncation it
+# refuses for `\0`; the port refuses it in its own words. A NUL after a
+# backslash: both refuse `unknown escape`, the reference printing the byte, and a
+# port message is a `str` - the reference's line less the NUL. A fixture is
+# `string_*` or `escape_*`; its capture holds the reference's status, C, the NUL
+# bytes in its first line and that line without them, so a reference that stops
+# doing what the register says is named, not read as agreement.
+selfhost-port-lex-divergence: $(EXILC_BIN)
+	@$(CAPTURE) check port-lex-divergence || exit 1; \
+	fail=0; n=0; \
+	ls src/lex_divergence/*.exl >/dev/null 2>&1 || { echo "selfhost-port-lex-divergence: MISSING src/lex_divergence fixtures"; exit 1; }; \
+	for f in src/lex_divergence/*.exl; do \
+	  n=$$((n+1)); b=`basename $$f .exl`; ref=src/lex_divergence/$$b.reference; exp=src/lex_divergence/$$b.expected; \
+	  if [ ! -s $$exp ]; then echo "selfhost-port-lex-divergence: MISSING/EMPTY $$exp"; fail=1; continue; fi; \
+	  rm -f $(C_OUT)/ld_p.c $(C_OUT)/ld_p.err; \
+	  $(EXILC_BIN) --target c --c-out $(C_OUT)/ld_p.c $$f >/dev/null 2>$(C_OUT)/ld_p.err; pe=$$?; \
+	  if [ $$pe -ne 1 ] || [ -f $(C_OUT)/ld_p.c ]; then \
+	    echo "selfhost-port-lex-divergence: the port does not refuse $$b (status $$pe`[ -f $(C_OUT)/ld_p.c ] && echo ', C written'`)"; fail=1; continue; \
+	  fi; \
+	  if [ "`head -1 $(C_OUT)/ld_p.err`" != "`cat $$exp`" ]; then \
+	    echo "selfhost-port-lex-divergence: TEXT $$b"; \
+	    echo "  expected: `cat $$exp`"; echo "  port:     `head -1 $(C_OUT)/ld_p.err`"; fail=1; continue; \
+	  fi; \
+	  oe=`sed -n '1s/^exit //p' $$ref`; oc=`sed -n 2p $$ref`; nul=`sed -n '3s/^nul //p' $$ref`; line=`sed -n '4s/^line //p' $$ref`; \
+	  case $$b in \
+	    string_*) \
+	      if [ "$$oe" != 0 ] || [ "$$oc" = "c none" ] || [ "$$nul" != 0 ]; then \
+	        echo "selfhost-port-lex-divergence: the reference no longer accepts $$b with C (exit $$oe, $$oc, nul $$nul) - re-measure register #319"; fail=1; \
+	      fi ;; \
+	    escape_*) \
+	      if [ "$$oe" != 1 ] || [ "$$nul" != 1 ] || [ -z "$$line" ]; then \
+	        echo "selfhost-port-lex-divergence: the reference no longer refuses $$b in a line holding a NUL (exit $$oe, nul $$nul) - re-measure register #319"; fail=1; \
+	      elif [ "$$line" != "`cat $$exp`" ]; then \
+	        echo "selfhost-port-lex-divergence: $$b - the port's line is not the reference's less its NUL"; \
+	        echo "  the reference's less its NUL: $$line"; echo "  expected:                     `cat $$exp`"; fail=1; \
+	      fi ;; \
+	    *) echo "selfhost-port-lex-divergence: $$b is neither string_ nor escape_ - no arm checks it"; fail=1 ;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/ld_p.c $(C_OUT)/ld_p.err; \
+	want=$(call tracked_present,src/lex_divergence/*.exl); \
+	if [ $$n -lt $$want ]; then echo "selfhost-port-lex-divergence: walked $$n fixtures, $$want are tracked"; exit 1; fi; \
+	if [ $$fail -eq 0 ]; then \
+	  echo "selfhost-port-lex-divergence: clean ($$n fixtures: the port refuses each in its registered words; the reference accepts each string_ one with C, and refuses each escape_ one in a line holding a NUL that the port's line is less)"; \
+	else exit 1; fi
 
 # Run the PORTED parser (`parser::parse_program`) over the corpus and diff
 # its `--emit-ast` dump against the golden.  Honest bucketing — an example

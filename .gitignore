@@ -35,6 +35,12 @@ src/drop_accepts/*
 !src/drop_accepts/*.exl
 !src/drop_accepts/*.reference
 !src/drop_accepts/capture.keys
+!src/lex_divergence/
+src/lex_divergence/*
+!src/lex_divergence/*.exl
+!src/lex_divergence/*.reference
+!src/lex_divergence/*.expected
+!src/lex_divergence/capture.keys
 
 # the compiler `make compiler` hands the user
 /exilc

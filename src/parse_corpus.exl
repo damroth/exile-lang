@@ -63,9 +63,8 @@ fn main() {
     let mut src_sb = StringBuilder::with_capacity(a, 16384 as u32);
     read_all(fd, &src_sb);
     sys::sys_close(fd);
-    let src = str::from_slice(&ar, src_sb.as_slice());
 
-    match tokenize(a, &ar, path, src) {
+    match tokenize(a, &ar, path, src_sb.as_slice()) {
         Result::Ok(toks) => {
             match parse_program(a, &ar, toks.as_slice(), toks.length()) {
                 Result::Ok(prog) => {

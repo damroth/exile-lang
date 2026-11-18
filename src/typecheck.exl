@@ -20444,7 +20444,7 @@ struct PreludeMethod {
 // input): report it and abort rather than returning an empty registry, which
 // would silently disable the whole prelude.
 fn parse_prelude_items(a: Allocator, ar: *Arena) -> Vec<Item> {
-    return match tokenize(a, ar, "<prelude>", prelude_source(a, ar)) {
+    return match tokenize(a, ar, "<prelude>", str::as_bytes(prelude_source(a, ar))) {
         Result::Ok(toks) => match parse_program(a, ar, toks.as_slice(), toks.length()) {
             Result::Ok(pit) => pit
             | Result::Err(e) => { prelude_ice(a, e); Vec::with_capacity(a, 8 as u32) }

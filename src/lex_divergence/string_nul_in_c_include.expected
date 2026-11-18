@@ -1,0 +1,1 @@
+src/lex_divergence/string_nul_in_c_include.exl:1:16: error: a NUL byte would silently truncate the string (exile str is NUL-terminated) - use a byte buffer for binary data

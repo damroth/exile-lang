@@ -1,0 +1,1 @@
+src/lex_errors/nul_between_items.exl:2:1: error: unexpected character '\000'

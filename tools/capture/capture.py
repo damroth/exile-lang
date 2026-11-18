@@ -229,6 +229,12 @@ cat $T/e
     'port-escape':        script('tests/escape', ESCAPE, ext='.reference'),
     'port-escape-examples': script('examples', ESCAPE, dir='tests/golden/escape', ext='.reference', exclude='error_*',
                                   skips_dropped=True),
+    # The reference's status and C, the number of NUL bytes in its first line of
+    # stderr and that line without them: a line no `str` of the port can hold.
+    'port-lex-divergence': script('src/lex_divergence', '''
+ref --target c --c-out $T/o.c $F >/dev/null 2>$T/e; echo "exit $?"; cee $T/o.c
+head -1 $T/e > $T/l; echo "nul `tr -cd '\\\\000' < $T/l | wc -c`"; l=`tr -d '\\\\000' < $T/l`; echo "line${l:+ $l}"
+''', ext='.reference'),
 })
 
 class Refused(Exception):
@@ -627,13 +633,17 @@ def do_check(name):
         if after and dropped(keys, b):
             if os.path.isfile(cap):
                 print('capture check %s: %s was dropped after the tag, but %s is still there' % (name, b, cap)); bad += 1
-            elif not s.get('skips_dropped'):
+            elif not s.get('skips_dropped') and os.path.isfile(fx):
                 print('capture check %s: %s was dropped after the tag, but %s is still in the set, and its gate walks it - move it out' % (name, b, fx)); bad += 1
             continue
+        out = ': drop it (capture.py drop %s %s)' % (name, b) if after else ''
+        if not os.path.isfile(fx):
+            print('capture check %s: %s - its fixture %s is not there%s%s' % (
+                name, b, fx, ' (%s lists it)' % s['listed'] if s.get('listed') else '', out)); bad += 1; continue
         if not os.path.isfile(cap) or os.path.getsize(cap) == 0:
-            print('capture check %s: MISSING/EMPTY %s' % (name, cap)); bad += 1; continue
+            print('capture check %s: MISSING/EMPTY %s%s' % (name, cap, ' - after the tag nothing writes it' + out if after else '')); bad += 1; continue
         if b not in keys:
-            print('capture check %s: %s has no key - capture it' % (name, b)); bad += 1; continue
+            print('capture check %s: %s has no key - %s' % (name, b, 'after the tag nothing captures it' + out if after else 'capture it')); bad += 1; continue
         stale = [p for m, p in keys[b] if not os.path.isfile(p) or md5(p) != m]
         text = open(cap, encoding='utf-8', errors='replace').read()
         if says_nothing(s, text):
@@ -641,7 +651,7 @@ def do_check(name):
         if after:
             asked = {q: m for m, q in keys[b] if is_question(q, fx)}
             now = inputs(fx)
-            changed = [q for q in sorted(asked) if q not in now or not os.path.isfile(q) or md5(q) != asked[q]] \
+            changed = [q for q in sorted(asked) if q not in now or md5(q) != asked[q]] \
                 + [q for q in now if q not in asked]
             if changed:
                 print('capture check %s: %s is stale - %s changed since its capture, and after the tag nothing writes it again: drop it (capture.py drop %s %s)'
@@ -660,7 +670,8 @@ def do_check(name):
     for b in sorted(set(keys) - {stem(f) for f in fixtures(s)}):
         if after and dropped(keys, b):
             continue
-        print('capture check %s: a key for %s, which is no fixture' % (name, b)); bad += 1
+        print('capture check %s: a key for %s, which is no fixture%s' % (
+            name, b, ' - after the tag nothing removes it: drop it (capture.py drop %s %s)' % (name, b) if after else '')); bad += 1
     for q in sorted(drift):
         print('capture check %s: after the tag the environment is not held - %s changed since %d of its captures were made'
               % (name, q, drift[q]))
@@ -775,10 +786,13 @@ def selftest_on(home, s):
             keys[b] = [(md5(f), f) for f in inputs(fx) + run_links(s, fx, files[b + '.reference'])]
         write_keys(s, keys)
     import io, contextlib
-    def checked():
+    def checked(name='_selftest'):
         out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            bad, n = do_check('_selftest')
+        try:
+            with contextlib.redirect_stdout(out):
+                bad, n = do_check(name)
+        except Exception as e:
+            return 1, 0, 'the check raised %s' % type(e).__name__
         return bad, n, out.getvalue()
     bad = 0
     for name, plant, want in [(None, None, None)] + plants:
@@ -868,6 +882,11 @@ def selftest_on(home, s):
         ('a capture dropped, its fixture moved out', lambda: (edit(at('a.exl')), drop('a'), os.remove(at('a.exl'))), None, None),
         ('a dropped capture written back', lambda: (drop('a'), open(at('a.reference'), 'w').write('runs\n1\n')), 'is still there', None),
         ('a dropped capture a gate skips', lambda: (s.__setitem__('skips_dropped', True), edit(at('a.exl')), drop('a')), None, None),
+        ('a capture missing', lambda: os.remove(at('a.reference')), 'MISSING/EMPTY', 'capture.py drop _selftest a'),
+        ('a fixture with no key', lambda: drop_keys(lambda l: not l.startswith('a ')), 'a has no key', 'capture.py drop _selftest a'),
+        ('a key with no fixture', lambda: open(keys_path(s), 'a').write('gone 0123456789abcdef0123456789abcdef %s\n' % at('gone.exl')),
+         'a key for gone', 'capture.py drop _selftest gone'),
+        ('a file a use reached deleted', lambda: os.remove(at('lib', 'inner.exl')), 'b is stale', 'capture.py drop _selftest b'),
     ]
     for name, plant, named, said in afters:
         root = tempfile.mkdtemp(prefix='capture-selftest-')
@@ -885,6 +904,72 @@ def selftest_on(home, s):
             print('capture selftest: after the tag, %s is not named (wanted "%s"%s): %s' % (name, named, ' and "%s"' % said if said else '', text.strip() or 'clean')); bad += 1
         elif not named and (nbad or (said and said not in text)):
             print('capture selftest: after the tag, %s does not pass%s: %s' % (name, ' saying "%s"' % said if said else '', text.strip() or 'clean')); bad += 1
+    # A fixture that is a file of questions, and fixtures a list names: the
+    # question held after the tag, a fixture gone named on either side of it, a
+    # key saying `dropped` honoured only after it.
+    sq = dict(kind='firstline', dir='tests/qset', question='tests/qset/questions.txt', ext='.reference', flags=['--emit-tokens'])
+    sl = dict(kind='firstline', dir='tests/lset', listed='tests/lset/list.txt', ext='.reference', flags=['--emit-tokens'], skips_dropped=True)
+    def make_ql():
+        for w, files in ((sq, {'questions.txt': 'one\ntwo\n', 'questions.reference': 'the answer\n'}),
+                         (sl, {'list.txt': 'tests/lset/x.exl\ntests/lset/y.exl\n', 'x.exl': 'fn main() { println(1); }\n',
+                               'y.exl': 'fn main() { println(2); }\n', 'x.reference': 'the answer\n', 'y.reference': 'the answer\n'})):
+            os.makedirs(w['dir'])
+            for f, text in files.items():
+                open(os.path.join(w['dir'], f), 'w').write(text)
+            write_keys(w, {stem(fx): [(md5(q), q) for q in inputs(fx)] for fx in fixtures(w)})
+    def drop_in(setname, b):
+        with contextlib.redirect_stdout(io.StringIO()):
+            do_drop(setname, [b])
+    def key_dropped(w, b, path):
+        k = read_keys(w)
+        k[b] = [('dropped', path)]
+        write_keys(w, k)
+    qls = [
+        ('the question set as made', False, '_selftest_q', lambda: None, None, None),
+        ('the listed set as made', False, '_selftest_l', lambda: None, None, None),
+        ('the question set as made after the tag', True, '_selftest_q', lambda: None, None, None),
+        ('the listed set as made after the tag', True, '_selftest_l', lambda: None, None, None),
+        ('a question file edited after the tag', True, '_selftest_q', lambda: edit('tests/qset/questions.txt'),
+         'questions is stale', 'capture.py drop _selftest_q questions'),
+        ('a question file gone before the tag', False, '_selftest_q', lambda: os.remove('tests/qset/questions.txt'),
+         'its fixture tests/qset/questions.txt is not there', None),
+        ('a question file gone after the tag', True, '_selftest_q', lambda: os.remove('tests/qset/questions.txt'),
+         'its fixture tests/qset/questions.txt is not there', 'capture.py drop _selftest_q questions'),
+        ('a question file gone and dropped', True, '_selftest_q', lambda: (os.remove('tests/qset/questions.txt'), drop_in('_selftest_q', 'questions')),
+         None, None),
+        ('a listed fixture gone before the tag', False, '_selftest_l', lambda: os.remove('tests/lset/y.exl'),
+         'y - its fixture tests/lset/y.exl is not there (tests/lset/list.txt lists it)', None),
+        ('a listed fixture gone after the tag', True, '_selftest_l', lambda: os.remove('tests/lset/y.exl'),
+         'y - its fixture tests/lset/y.exl is not there', 'capture.py drop _selftest_l y'),
+        ('a listed fixture gone and dropped', True, '_selftest_l', lambda: (os.remove('tests/lset/y.exl'), drop_in('_selftest_l', 'y')),
+         None, None),
+        ('a key saying dropped before the tag, its capture gone', False, '_selftest_l',
+         lambda: (key_dropped(sl, 'y', 'tests/lset/y.exl'), os.remove('tests/lset/y.reference')), 'MISSING/EMPTY tests/lset/y.reference', None),
+        ('a key saying dropped before the tag, its capture there', False, '_selftest_l',
+         lambda: key_dropped(sl, 'y', 'tests/lset/y.exl'), 'y is stale', None),
+    ]
+    SETS['_selftest_q'], SETS['_selftest_l'] = sq, sl
+    try:
+        for name, tag, setname, plant, named, said in qls:
+            root = tempfile.mkdtemp(prefix='capture-selftest-')
+            try:
+                os.chdir(root)
+                make_ql()
+                if tag:
+                    tagged()
+                plant()
+                nbad, n, text = checked(setname)
+            finally:
+                os.chdir(home)
+                shutil.rmtree(root)
+            if named and (not nbad or named not in text or (said and said not in text)):
+                print('capture selftest: %s is not named (wanted "%s"%s): %s' % (name, named, ' and "%s"' % said if said else '', text.strip() or 'clean')); bad += 1
+            elif not named and nbad:
+                print('capture selftest: %s does not pass: %s' % (name, text.strip())); bad += 1
+            elif not tag and 'capture.py drop' in text:
+                print('capture selftest: %s names drop, which is refused before the tag: %s' % (name, text.strip())); bad += 1
+    finally:
+        del SETS['_selftest_q'], SETS['_selftest_l']
     # The modes a tag closes or opens, each refused on its wrong side.
     modes = [('write after the tag', True, ['write', '_selftest', 'a'], 'nothing writes or verifies'),
              ('verify after the tag', True, ['verify', '_selftest'], 'nothing writes or verifies'),
@@ -939,9 +1024,10 @@ def selftest_on(home, s):
     if bad:
         return 1
     print('capture selftest: clean (the set as made passes; %d planted defects each named: %s; write refuses %s; '
-          'after the tag %d plants: %s; %s refused; a golden stale before the tag and the port\'s after it)' % (
+          'after the tag %d plants: %s; a file of questions and a list, %d plants: %s; %s refused; '
+          'a golden stale before the tag and the port\'s after it)' % (
         len(plants), ', '.join(p[0] for p in plants), ' and '.join(w[0] for w in writes),
-        len(afters), ', '.join(a[0] for a in afters), ', '.join(m[0] for m in modes)))
+        len(afters), ', '.join(a[0] for a in afters), len(qls), ', '.join(q[0] for q in qls), ', '.join(m[0] for m in modes)))
     return 0
 
 # `verify`'s control: a set's copy with one capture corrupted on purpose, which

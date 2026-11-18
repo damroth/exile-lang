@@ -1,0 +1,1 @@
+src/lex_errors/nul_then_second_main_body.exl:3:1: error: unexpected character '\000'

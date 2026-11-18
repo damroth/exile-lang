@@ -76,15 +76,14 @@ fn file_exists(path: str) -> bool {
     return false;
 }
 
-@escapes
-fn read_file_src(a: Allocator, ar: *Arena, path: str) -> str {
+// Every byte of the file at `path` into `sb`: the source is as long as the
+// read, and a NUL in it is a byte the lexer sees.
+fn read_file(path: str, sb: *StringBuilder) {
     let fd: c_int = sys::sys_open(path as *const c_char, 0 as c_int);
-    let mut sb = StringBuilder::with_capacity(a, 16384 as u32);
     if fd >= 0 as c_int {
-        read_all_fd(fd, &sb);
+        read_all_fd(fd, sb);
         sys::sys_close(fd);
     }
-    return str::from_slice(ar, sb.as_slice());
 }
 
 // ===== Path resolution =====
@@ -246,8 +245,9 @@ fn parse_file(a: Allocator, ar: *Arena, path: str, errs: *Vec<*const CompileErro
         errs.push(error::alloc(ar, pos::Pos::zero(), cat2(a, ar, "cannot read file: ", path)));
         return empty_items(a);
     }
-    let src = read_file_src(a, ar, path);
-    return match tokenize(a, ar, path, src) {
+    let mut src = StringBuilder::with_capacity(a, 16384 as u32);
+    read_file(path, &src);
+    return match tokenize(a, ar, path, src.as_slice()) {
         Result::Ok(toks) => match parse_program(a, ar, toks.as_slice(), toks.length()) {
             Result::Ok(its) => its
             | Result::Err(e) => { errs.push(e); empty_items(a) }

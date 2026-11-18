@@ -1,7 +1,7 @@
 // Self-host port — `lib/lexer.ml`.
 //
-// The first real processing stage: source `str` -> `Vec<TokenPos>`.  A
-// byte-at-a-time scanner over `str::as_bytes(src)`, tracking line/col so
+// The first real processing stage: the source's bytes -> `Vec<TokenPos>`.  A
+// byte-at-a-time scanner over every byte the reader read, tracking line/col so
 // each token carries its start `Pos`.  Identifiers and string literals
 // are slices of the source; `str::from_slice(arena, …)` materialises
 // them as NUL-terminated `str`s owned by the arena (so a name lives as
@@ -264,6 +264,37 @@ fn mk_dyn(lx: *const Lexer, p: Pos, sb: *const StringBuilder) -> *const CompileE
     return alloc(lx.ar, p, str::from_slice(lx.ar, sb.as_slice()));
 }
 
+// The byte quoted as OCaml's `%C` quotes it: a backslash and a backspace by
+// their escapes, a printable byte as itself, any other as `\DDD` in decimal.
+// A quote, a tab, a newline and a return, which `%C` escapes by name, are
+// scanned before `unexpected character` and never reach it.
+fn push_quoted(sb: *StringBuilder, c: u8) {
+    let n = c as int;
+    sb.push_str("'");
+    match n {
+        '\\' => { sb.push_str("\\\\"); }
+        | '\b' => { sb.push_str("\\b"); }
+        | _ if n >= ' ' && n <= '~' => { sb.push_byte(c); }
+        | _ => {
+            sb.push_str("\\");
+            if n < 100 { sb.push_str("0"); }
+            if n < 10 { sb.push_str("0"); }
+            sb.push_int(n);
+        }
+    }
+    sb.push_str("'");
+}
+
+// The byte as `%c` prints it, but a NUL, which a `str` cannot hold: the
+// reference's message less that one byte (a deliberate divergence, register
+// #319).
+fn push_raw(sb: *StringBuilder, c: u8) {
+    match c {
+        '\0' => { }
+        | _ => { sb.push_byte(c); }
+    }
+}
+
 // Char-literal escapes accept `\0` (the byte 0); string escapes do NOT
 // (an embedded NUL truncates a NUL-terminated str — its own error).
 fn is_char_escape(b: u8) -> bool {
@@ -405,9 +436,9 @@ fn lex_char(lx: *Lexer, toks: *Vec<TokenPos>, p: Pos)
         }
         let ec = lx.cur();
         if !is_char_escape(ec) {
-            let mut sb = StringBuilder::with_capacity(lx.a, 40 as u32);
+            let mut sb = StringBuilder::with_capacity(lx.a, 40);
             sb.push_str("unknown escape \\");
-            sb.push_byte(ec);
+            push_raw(&sb, ec);
             sb.push_str(" in char literal");
             return Result::Err(mk_dyn(lx, p, &sb));
         }
@@ -450,13 +481,19 @@ fn lex_string(lx: *Lexer, toks: *Vec<TokenPos>, p: Pos)
                     "embedded \\0 would silently truncate the string (exile str is NUL-terminated) — use a byte buffer for binary data"));
             }
             if !is_string_escape(ec) {
-                let mut eb = StringBuilder::with_capacity(lx.a, 24 as u32);
+                let mut eb = StringBuilder::with_capacity(lx.a, 24);
                 eb.push_str("unknown escape \\");
-                eb.push_byte(ec);
+                push_raw(&eb, ec);
                 return Result::Err(mk_dyn(lx, esc_pos, &eb));
             }
             sb.push_byte(char_escape(ec) as u8);
             lx.advance();                 // consume escape char
+        } else if lx.cur() == '\0' as u8 {
+            // The reference keeps the NUL and its C string ends there, the
+            // truncation it refuses for `\0`; the port refuses it too
+            // (a deliberate divergence, register #319).
+            return Result::Err(alloc(lx.ar, lx.here(),
+                "a NUL byte would silently truncate the string (exile str is NUL-terminated) - use a byte buffer for binary data"));
         } else {
             sb.push_byte(lx.cur());
             lx.advance();
@@ -572,10 +609,9 @@ fn lex_one(lx: *Lexer, toks: *Vec<TokenPos>) -> Result<bool, *const CompileError
     else if is_digit(c) { return lex_number(lx, toks, start_i, p); }
     else if is_alpha(c) { return lex_word(lx, toks, start_i, p); }
     else {
-        let mut sb = StringBuilder::with_capacity(lx.a, 32 as u32);
-        sb.push_str("unexpected character '");
-        sb.push_byte(c);
-        sb.push_str("'");
+        let mut sb = StringBuilder::with_capacity(lx.a, 32);
+        sb.push_str("unexpected character ");
+        push_quoted(&sb, c);
         return Result::Err(mk_dyn(lx, p, &sb));
     }
     // Every successful branch consumes at least one byte; report that
@@ -584,12 +620,13 @@ fn lex_one(lx: *Lexer, toks: *Vec<TokenPos>) -> Result<bool, *const CompileError
 }
 
 // `tokenize` — scan `src` into the token stream, terminated by `Eof`.
-// Mirrors OCaml `tokenize`.
-pub fn tokenize(a: Allocator, ar: *Arena, file: str, src: str)
+// Mirrors OCaml `tokenize`.  The source ends where its bytes end: a NUL is
+// a byte like any other, so `src` is the bytes read, never a `str`.
+pub fn tokenize(a: Allocator, ar: *Arena, file: str, src: Slice<u8>)
         -> Result<Vec<TokenPos>, *const CompileError> {
     let mut lx = Lexer {
-        bytes: str::as_bytes(src),
-        len: str::length(src),
+        bytes: src,
+        len: src.length(),
         i: 0 as u32,
         line: 1,
         col: 1,

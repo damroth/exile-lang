@@ -78,10 +78,9 @@ fn main() {
     let mut src_sb = StringBuilder::with_capacity(a, 16384 as u32);
     read_all(fd, &src_sb);
     sys::sys_close(fd);
-    let src = str::from_slice(&ar, src_sb.as_slice());
 
     // 3. Lex + emit the token dump (or report a lexical error to stderr).
-    match tokenize(a, &ar, path, src) {
+    match tokenize(a, &ar, path, src_sb.as_slice()) {
         Result::Ok(toks) => {
             let mut out = StringBuilder::with_capacity(a, 16384 as u32);
             dump_tokens(&toks, path, &out);

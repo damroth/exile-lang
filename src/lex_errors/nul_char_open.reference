@@ -1,0 +1,1 @@
+src/lex_errors/nul_char_open.exl:2:13: error: char literal holds exactly one byte — missing closing '

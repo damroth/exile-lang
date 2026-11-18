@@ -269,8 +269,9 @@ fn arena_cap_for(srclen: u32) -> u32 {
 }
 
 fn run_emit_tokens(a: Allocator, ar: *Arena, ca: *const CliArgs) {
-    let src = read_source(a, ar, ca.ca_input);
-    match tokenize(a, ar, ca.ca_input, src) {
+    let mut src = StringBuilder::with_capacity(a, 8192 as u32);
+    read_source(a, ar, ca.ca_input, &src);
+    match tokenize(a, ar, ca.ca_input, src.as_slice()) {
         Result::Ok(toks) => {
             let mut out = StringBuilder::with_capacity(a, 16384 as u32);
             dump_tokens(&toks, ca.ca_input, &out);
@@ -724,8 +725,9 @@ fn report_amiga(a: Allocator, out: str, profile: Tier) {
     return;
 }
 
-fn read_source(a: Allocator, ar: *Arena, path: str) -> str {
-    // The lexer path needs the raw bytes; load() re-reads for the AST/IR paths.
+fn read_source(a: Allocator, ar: *Arena, path: str, sb: *StringBuilder) {
+    // The lexer path needs the raw bytes, every one the read returns; load()
+    // re-reads for the AST/IR paths.
     let fd: c_int = sys::sys_open(path as *const c_char, 0 as c_int);
     // Same contract as the loader: an unreadable input is an error, not an
     // empty program.  This path bypasses the loader, so it needs its own gate.
@@ -733,9 +735,8 @@ fn read_source(a: Allocator, ar: *Arena, path: str) -> str {
         let mut eb = StringBuilder::with_capacity(a, 64 as u32);
         eb.push_str("cannot read file: "); eb.push_str(path);
         report_error(a, error::alloc(ar, pos::Pos::zero(), str::from_slice(ar, eb.as_slice())));
-        return "";
+        return;
     }
-    let mut sb = StringBuilder::with_capacity(a, 8192 as u32);
     let mut buf: [u8; 4096] = [0 as u8; 4096];
     loop {
         let n: c_long = sys::sys_read(fd, &buf as *u8 as *c_uchar, 4096 as c_ulong);
@@ -744,7 +745,6 @@ fn read_source(a: Allocator, ar: *Arena, path: str) -> str {
         while k < n as u32 { sb.push_byte(buf[k]); k = k + 1 as u32; }
     }
     sys::sys_close(fd);
-    return str::from_slice(ar, sb.as_slice());
 }
 
 

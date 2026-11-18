@@ -1,0 +1,4 @@
+exit 1
+c none
+nul 1
+line src/lex_divergence/escape_nul_in_char.exl:1:21: error: unknown escape \ in char literal
