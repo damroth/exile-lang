@@ -1,0 +1,5 @@
+// A trait's default in a module calls the module's alias of `g`, not the root's.
+mod a { pub fn g() -> int { return 2; } }
+fn g() -> int { return 5; }
+mod b { pub use a::g; pub trait Tq { fn q(*const self) -> int { return g(); } } pub struct S { x: int } impl Tq for S { } pub fn go() -> int { let s = S { x: 1 }; return s.q(); } }
+fn main() { println(b::go() + g()); }

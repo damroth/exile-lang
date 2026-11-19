@@ -1,0 +1,4 @@
+// The same in an array size: `b::N` is no constant of `b`.
+mod a { pub fn g() -> int { return 2; } pub const N: int = 2; }
+mod b { pub use a::N; }
+fn main() { let xs: [int; b::N] = [7, 8]; println(xs[1]); }

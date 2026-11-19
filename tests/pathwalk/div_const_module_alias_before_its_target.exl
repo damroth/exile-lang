@@ -1,0 +1,6 @@
+// A module's alias of a constant written before its target answers in the module: 2, not the
+// root's 3.  The reference refuses the alias.
+mod b { pub use a::N; pub fn go() -> int { return N; } }
+mod a { pub const N: int = 2; }
+const N: int = 3;
+fn main() { println(b::go()); }

@@ -1,0 +1,5 @@
+// A module's alias answers in that module and in the modules inside it, not at
+// the root.
+mod a { pub fn g() -> int { return 2; } pub const N: int = 2; pub struct T { v: int } pub enum E { A | B } }
+mod b { pub use a::g; }
+fn main() { println(g()); }

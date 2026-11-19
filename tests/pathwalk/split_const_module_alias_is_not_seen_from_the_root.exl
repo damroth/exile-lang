@@ -1,0 +1,5 @@
+// A module's alias of a constant is not seen from the root, as a fn's is not:
+// the port refuses the name where it is read, the reference the alias.
+mod a { pub fn g() -> int { return 2; } pub const N: int = 2; pub struct T { v: int } pub enum E { A | B } }
+mod b { pub use a::N; }
+fn main() { println(N); }

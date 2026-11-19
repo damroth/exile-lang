@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/refuse_module_alias_of_an_enum_beside_a_root_struct.exl:4:48: error: variable 't' declared as T but initializer has type a::T

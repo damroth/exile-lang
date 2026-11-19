@@ -1,0 +1,4 @@
+// The same with the module's glob bringing in a `T`.
+struct T { v: int, w: int }
+mod b { use wild::types::*; pub trait Tr { fn tr(*const self) -> int; } impl Tr for T { fn tr(*const self) -> int { return self.v; } } pub fn go() -> int { let t = T { v: 3 }; return t.tr(); } }
+fn main() { println(b::go()); }

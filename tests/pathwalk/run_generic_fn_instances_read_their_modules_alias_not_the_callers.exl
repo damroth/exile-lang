@@ -1,0 +1,6 @@
+// A generic fn's instances read its module's alias of `g`, whichever module calls them.
+mod a { pub struct T { v: int } pub fn g() -> int { return 2; } pub const N: int = 2; pub enum E { A | B } }
+mod a2 { pub struct T { v: int, w: int } pub fn g() -> int { return 7; } pub const N: int = 7; pub enum E { C | D } }
+mod b { pub use a::g; pub fn run<Q>(q: Q) -> int { return g(); } }
+mod c { pub use a2::g; pub fn go() -> int { return b::run(1) + b::run(true) + g(); } }
+fn main() { println(c::go()); }

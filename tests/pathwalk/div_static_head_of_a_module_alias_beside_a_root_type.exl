@@ -1,0 +1,7 @@
+// A module's alias of a type names its static methods in that module, a root
+// type of its name beside it: `T::mk()` is `a::T`'s.  The reference refuses a
+// static method through an alias.
+mod a { pub struct T { v: int } impl T { pub fn mk() -> T { return T { v: 4 }; } } }
+struct T { w: int }
+mod b { pub use a::T; pub fn go() -> int { return T::mk().v; } }
+fn main() { let t = T { w: 1 }; println(b::go() + t.w); }

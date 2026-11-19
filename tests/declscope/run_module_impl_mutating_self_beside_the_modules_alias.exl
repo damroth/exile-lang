@@ -1,0 +1,5 @@
+// The same through `*self`.
+mod a { pub struct T { v: int } }
+struct T { v: int, w: int }
+mod b { pub use a::T; impl T { pub fn bump(*self) { self.w = self.w + 1; } } }
+fn main() { let mut t = T { v: 1, w: 2 }; t.bump(); println(t.w); }

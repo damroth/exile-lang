@@ -1,0 +1,1 @@
+tests/pathwalk/refuse_derive_eq_through_a_module_alias_field.exl:4:141: error: type 'b::H' does not implement Eq, so `==` cannot compare two values of it (add `@derive(Eq)` to the decl or write `impl Eq for b::H` to define content equality)

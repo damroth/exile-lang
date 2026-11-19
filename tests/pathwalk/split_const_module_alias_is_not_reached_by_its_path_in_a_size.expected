@@ -1,0 +1,1 @@
+tests/pathwalk/split_const_module_alias_is_not_reached_by_its_path_in_a_size.exl:4:27: error: array size must be an integer literal or `const`

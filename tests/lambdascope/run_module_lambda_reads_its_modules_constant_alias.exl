@@ -1,0 +1,5 @@
+// A lambda in a module reads the module's alias of `N` (2).
+mod a { pub const N: int = 2; }
+const N: int = 5;
+mod b { pub use a::N; pub fn go() -> int { let c = |z: int| -> int N + z; return c(0); } }
+fn main() { println(b::go()); }

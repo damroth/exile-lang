@@ -1,0 +1,6 @@
+// A struct literal in a module walks past the module's alias of an enum of its
+// name to the root's struct: an alias answers only the kind its target is.
+mod a { pub enum E { A | B } }
+struct E { w: int }
+mod b { pub use a::E; pub fn go() -> int { let e = E { w: 4 }; return e.w; } pub fn v() -> int { return match a::E::B { E::A => 1 | E::B => 2 }; } }
+fn main() { println(b::go() + b::v()); }

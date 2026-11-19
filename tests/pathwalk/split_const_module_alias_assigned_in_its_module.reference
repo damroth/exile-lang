@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/split_const_module_alias_assigned_in_its_module.exl:3:13: error: 'pub use a::N' refers to unknown item — no fn, struct, enum, or type alias with that path is visible from this scope

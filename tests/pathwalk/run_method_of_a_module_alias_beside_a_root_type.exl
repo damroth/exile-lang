@@ -1,0 +1,5 @@
+// A method called on the module's alias of `T` is the alias target's, not the root type's.
+mod a { pub struct T { v: int } impl T { pub fn get(*const self) -> int { return self.v; } } }
+struct T { v: int } impl T { pub fn get(*const self) -> int { return 50; } }
+mod b { pub use a::T; pub fn go() -> int { let t = T { v: 2 }; return t.get(); } }
+fn main() { println(b::go()); }

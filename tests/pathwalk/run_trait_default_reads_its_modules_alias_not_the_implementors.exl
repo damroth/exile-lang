@@ -1,0 +1,6 @@
+// A trait's default reads its module's alias of `g`, not its implementor's module's.
+mod a { pub struct T { v: int } pub fn g() -> int { return 2; } pub const N: int = 2; pub enum E { A | B } }
+mod a2 { pub struct T { v: int, w: int } pub fn g() -> int { return 7; } pub const N: int = 7; pub enum E { C | D } }
+mod b { pub use a::g; pub trait Tq { fn q(*const self) -> int { return g(); } } }
+mod c { pub use a2::g; pub struct S { x: int } impl b::Tq for S { } pub fn go() -> int { let s = S { x: 1 }; return s.q() + g(); } }
+fn main() { println(c::go()); }

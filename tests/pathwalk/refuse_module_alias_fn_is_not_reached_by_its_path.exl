@@ -1,0 +1,4 @@
+// A module's alias answers a bare name only: `b::g` names no fn of `b`.
+mod a { pub fn g() -> int { return 2; } pub const N: int = 2; }
+mod b { pub use a::g; }
+fn main() { println(b::g()); }

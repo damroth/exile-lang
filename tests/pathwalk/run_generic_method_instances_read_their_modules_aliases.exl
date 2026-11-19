@@ -1,0 +1,6 @@
+// A generic method's instances read its module's aliases of `g` and `T`.
+mod a { pub struct T { v: int } pub fn g() -> int { return 2; } pub const N: int = 2; pub enum E { A | B } }
+mod a2 { pub struct T { v: int, w: int } pub fn g() -> int { return 7; } pub const N: int = 7; pub enum E { C | D } }
+mod b { pub use a::g; pub use a::T; pub struct G<Q> { q: Q } impl<Q> G<Q> { pub fn run(*const self) -> int { let t = T { v: 1 }; return g() + t.v; } } }
+mod c { pub use a2::g; pub use a2::T; pub fn go() -> int { let x: b::G<int> = b::G { q: 1 }; let y: b::G<bool> = b::G { q: true }; return x.run() + y.run() + g(); } }
+fn main() { println(c::go()); }

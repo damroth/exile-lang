@@ -1,0 +1,1 @@
+tests/declscope/refuse_trait_impl_in_a_module_for_its_alias_target_beside_a_root_type.exl:4:179: error: no method 'tr' on type 'a::T'

@@ -1,0 +1,5 @@
+// A module's alias of `E` in the module, the root's `E` of other variants at the root.
+mod a { pub enum E { A | B } }
+enum E { C | D }
+mod b { pub use a::E; pub fn go() -> int { let e = E::B; return match e { E::A => 1 | E::B => 2 }; } }
+fn main() { let r = E::D; println(b::go() + match r { E::C => 10 | E::D => 20 }); }

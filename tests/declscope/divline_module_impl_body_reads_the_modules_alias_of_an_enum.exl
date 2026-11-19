@@ -1,0 +1,7 @@
+// The receiver is the impl's target, the root's `E`; the body reads its names where the impl is
+// written, and `E::C` there is the module's alias's `a::E`.  The reference reads the body from
+// the target's path.
+mod a { pub enum E { A | B } }
+enum E { C | D }
+mod b { pub use a::E; impl E { pub fn n(*const self) -> int { return match *self { E::C => 1 | E::D => 2 }; } } }
+fn main() { let e = E::D; println(e.n()); }

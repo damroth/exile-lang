@@ -1,0 +1,2 @@
+pub struct T { v: int }
+pub enum E { A | B }

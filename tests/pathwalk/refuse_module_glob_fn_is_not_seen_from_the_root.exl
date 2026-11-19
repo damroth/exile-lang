@@ -1,0 +1,3 @@
+// The same for the aliases a module's `use m::*` makes.
+mod b { use wild::glob::*; }
+fn main() { println(g()); }

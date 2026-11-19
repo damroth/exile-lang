@@ -1,0 +1,6 @@
+// A constant a module's `pub use` brings in answers in that module before the
+// root's constant of its name, as a fn does: 2.  The reference refuses the alias.
+mod a { pub fn g() -> int { return 2; } pub const N: int = 2; pub struct T { v: int } pub enum E { A | B } }
+const N: int = 3;
+mod b { pub use a::N; pub fn go() -> int { return N; } }
+fn main() { println(b::go()); }

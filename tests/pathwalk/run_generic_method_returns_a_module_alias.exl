@@ -1,0 +1,5 @@
+// A generic method in a module returns the module's alias of `T`.
+mod a { pub struct T { v: int } }
+struct T { v: int, w: int }
+mod b { pub use a::T; pub struct G<Q> { q: Q } impl<Q> G<Q> { pub fn mk(*const self) -> T { return T { v: 6 }; } } }
+fn main() { let x: b::G<int> = b::G { q: 1 }; let y: b::G<bool> = b::G { q: true }; println(x.mk().v + y.mk().v); }

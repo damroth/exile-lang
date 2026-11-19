@@ -1,0 +1,4 @@
+// The root's `g` answers its name while the glob's `h` answers its own: 5 + 3.
+use wild::glob::*;
+fn g() -> int { return 5; }
+fn main() { println(g() + h()); }

@@ -1,0 +1,5 @@
+// A derived `Eq` in a module over a field of the module's alias of `T`.
+mod a { @derive(Eq) pub struct T { v: int } }
+struct T { v: int, w: int }
+mod b { pub use a::T; @derive(Eq) pub struct H { t: T } pub fn go() -> int { let x = H { t: T { v: 1 } }; let y = H { t: T { v: 1 } }; if x == y { return 1; } return 0; } }
+fn main() { println(b::go()); }

@@ -1,6 +1,8 @@
 # capture.py: each capture, the md5 of a file it was made from, the file
 escape_nul_in_char 2150c7acf6ec65a137ff744704362516 src/lex_divergence/escape_nul_in_char.exl
 escape_nul_in_string 733736dde9a30a162f6deba8d966f655 src/lex_divergence/escape_nul_in_string.exl
+refused_unknown_escape f294aee79c466e5c4eb1c2c601416113 src/lex_divergence/refused_unknown_escape.exl
+refused_unterminated c1da2a0283b51848b8132af2ced02998 src/lex_divergence/refused_unterminated.exl
 string_nul_alone 3916f56fb08403f88ba5dd2fc25b3fe6 src/lex_divergence/string_nul_alone.exl
 string_nul_in_c_include 83c5db163ff6c3930dbe9edfe07a4589 src/lex_divergence/string_nul_in_c_include.exl
 string_raw_nul 2ba2eca83a50e44739393658c0b74cca src/lex_divergence/string_raw_nul.exl

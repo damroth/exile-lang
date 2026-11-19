@@ -1,0 +1,4 @@
+// A lambda at the root calls the root's own `g` before the glob's alias of it.
+use wild::glob::*;
+fn g() -> int { return 5; }
+fn main() { let c = |z: int| -> int g() + z; println(c(0)); }

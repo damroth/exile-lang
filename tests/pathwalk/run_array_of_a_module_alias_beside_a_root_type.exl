@@ -1,0 +1,5 @@
+// An array's element in a module is the module's alias of `T`.
+mod a { pub struct T { v: int } }
+struct T { v: int, w: int }
+mod b { pub use a::T; pub fn go() -> int { let xs: [T; 2] = [T { v: 1 }, T { v: 5 }]; return xs[1].v; } }
+fn main() { println(b::go()); }

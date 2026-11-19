@@ -1,0 +1,1 @@
+tests/pathwalk/refuse_module_alias_of_a_generic_enum_beside_a_root_generic_struct.exl:4:48: error: variable 'o' declared as O_i32 but initializer has type a::O_i32

@@ -1,0 +1,4 @@
+// A module's alias of a constant is no name at the root to assign either.
+mod a { pub const N: int = 2; }
+mod b { pub use a::N; }
+fn main() { N = 5; println(1); }

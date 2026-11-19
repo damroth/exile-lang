@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/div_static_head_of_a_module_alias_beside_a_root_type.exl:6:51: error: unknown function 'T::mk'

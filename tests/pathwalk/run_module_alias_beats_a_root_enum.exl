@@ -1,0 +1,5 @@
+// The same for an enum: `E::B` is `a::E`'s variant.
+mod a { pub fn g() -> int { return 2; } pub const N: int = 2; pub struct T { v: int } pub enum E { A | B } }
+enum E { X | Y }
+mod b { pub use a::E; pub fn go() -> int { return match E::B { E::A => 1 | E::B => 2 }; } }
+fn main() { println(b::go()); }

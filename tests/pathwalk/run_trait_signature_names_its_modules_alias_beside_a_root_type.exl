@@ -1,0 +1,5 @@
+// A trait's signature in a module names the module's alias of `T`, the root's beside it.
+mod a { pub struct T { v: int } }
+struct T { v: int, w: int }
+mod b { pub use a::T; pub trait Q { fn q(*const self, t: *const T) -> int; } pub struct S { x: int } impl Q for S { fn q(*const self, t: *const T) -> int { return t.v + self.x; } } pub fn go() -> int { let s = S { x: 1 }; let t = T { v: 2 }; return s.q(&t); } }
+fn main() { println(b::go()); }

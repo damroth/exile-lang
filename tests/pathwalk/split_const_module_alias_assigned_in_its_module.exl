@@ -1,0 +1,4 @@
+// A module's alias of a constant assigned in its module is refused as the root's alias is.
+mod a { pub const N: int = 2; }
+mod b { pub use a::N; pub fn go() -> int { N = 3; return N; } }
+fn main() { println(b::go()); }

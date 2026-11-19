@@ -1,0 +1,1 @@
+tests/pathwalk/refuse_enum_alias_is_no_struct_literal.exl:4:52: error: unknown struct 'E'

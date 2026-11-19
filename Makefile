@@ -3262,7 +3262,11 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         refuse_trait_default_closure_capturing_a_parameter_of_type_self \
                         refuse_trait_default_closure_capturing_a_copy_of_self \
                         refuse_trait_default_closure_capturing_self_for_a_generic_implementor \
-                        refuse_free_fn_closure_capturing_a_let_of_type_self
+                        refuse_free_fn_closure_capturing_a_let_of_type_self \
+                        run_module_lambda_calls_its_modules_alias_not_the_roots_fn \
+                        run_module_lambda_calls_its_globs_fn_not_the_roots run_child_lambda_calls_its_parents_alias \
+                        run_method_lambda_calls_its_modules_alias run_module_lambda_reads_its_modules_constant_alias \
+                        run_root_lambda_calls_the_roots_fn_beside_a_glob
 selfhost-lambdascope: $(EXILC_BIN)
 	@$(CAPTURE) check lambdascope || exit 1; \
 	nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
@@ -3883,7 +3887,17 @@ DECLSCOPE_FIXTURES := div_generic_root_impl_value div_module_impl_calls_the_help
                       run_root_impl_private_static_method_of_the_type \
                       run_trait_signature_type_read_from_the_impls_module \
                       run_view_body_in_a_module_reads_its_constant \
-                      run_view_parameter_in_a_module_reads_its_constant
+                      run_view_parameter_in_a_module_reads_its_constant \
+                      run_module_impl_of_a_root_type_beside_the_modules_alias \
+                      run_module_impl_of_a_root_type_beside_the_modules_glob \
+                      run_trait_impl_in_the_traits_module_beside_its_alias \
+                      run_module_impl_mutating_self_beside_the_modules_alias \
+                      run_child_impl_of_its_parents_type_beside_its_alias \
+                      refuse_method_of_a_root_type_on_the_modules_alias \
+                      refuse_trait_impl_for_a_module_alias_is_an_orphan \
+                      refuse_trait_impl_in_a_module_for_its_alias_target_beside_a_root_type \
+                      refuse_trait_impl_in_a_module_for_its_glob_type_beside_a_root_type \
+                      divline_module_impl_body_reads_the_modules_alias_of_an_enum
 selfhost-declscope: $(EXILC_BIN)
 	@$(CAPTURE) check declscope || exit 1; \
 	nd=0; nl=0; nr=0; nf=0; fail=0; \
@@ -4195,7 +4209,8 @@ RUNENAME_FIXTURES := run_two_modules_one_name run_root_rune_named_like_libc run_
                      run_rune_two_modules_deep_named_with_a_c_keyword \
                      refuse_module_rune_from_another_module refuse_module_rune_from_the_root \
                      refuse_module_rune_from_a_sibling_nested_module refuse_module_register_file_from_the_root \
-                     refuse_amp_of_a_module_rune_by_its_path
+                     refuse_amp_of_a_module_rune_by_its_path \
+                     refuse_path_constant_beside_a_root_rune_of_its_name
 selfhost-runename: $(EXILC_BIN)
 	@$(CAPTURE) check runename || exit 1; \
 	nr=0; nf=0; na=0; rr=0; fail=0; \
@@ -4403,10 +4418,54 @@ PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum refuse_extern_
                      refuse_private_fn_of_a_parents_child_beside_a_pub_root_one \
                      run_view_payload_in_a_nested_module run_view_payload_names_its_modules_enum \
                      run_view_payload_names_its_modules_struct \
-                     run_view_payload_points_to_its_modules_struct
+                     run_view_payload_points_to_its_modules_struct \
+                     run_root_fn_beats_a_glob_alias_of_its_name run_root_fn_beats_a_glob_alias_from_a_module \
+                     run_root_fn_value_beats_a_glob_alias run_root_fn_beats_a_glob_alias_beside_another_import \
+                     run_module_alias_beats_a_root_fn_declared_before run_module_alias_beats_a_root_struct \
+                     run_module_alias_beats_a_root_enum run_module_alias_types_an_annotation_beside_a_root_struct \
+                     refuse_module_alias_fn_is_not_seen_from_the_root refuse_module_glob_fn_is_not_seen_from_the_root \
+                     refuse_module_alias_struct_is_not_seen_from_the_root \
+                     div_const_module_alias_beats_a_root_const div_const_module_alias_sizes_an_array_in_its_module \
+                     split_const_module_alias_is_not_seen_from_the_root \
+                     run_fn_value_through_a_glob_alias div_root_const_beats_a_glob_alias_of_its_name \
+                     refuse_module_alias_fn_is_not_reached_by_its_path \
+                     split_const_module_alias_is_not_reached_by_its_path_in_a_size \
+                     run_struct_walk_passes_a_module_alias_of_an_enum split_const_module_alias_is_not_assigned_from_the_root \
+                     div_static_head_of_a_module_alias_beside_a_root_type \
+                     run_generic_struct_through_a_glob_alias run_module_alias_of_a_generic_struct_beats_a_root_one \
+                     run_generic_fn_instances_read_their_modules_alias_not_the_callers \
+                     run_generic_method_instances_read_their_modules_aliases \
+                     run_trait_default_reads_its_modules_alias_not_the_implementors \
+                     run_generic_fn_instances_read_their_modules_alias_of_an_enum \
+                     run_view_payload_names_its_modules_alias_beside_a_root_type \
+                     run_trait_signature_names_its_modules_alias_beside_a_root_type \
+                     run_child_alias_of_a_generic_struct_beats_its_parents \
+                     run_type_path_does_not_reach_a_modules_alias_of_its_last_segment \
+                     run_enum_path_does_not_reach_a_modules_alias_of_its_last_segment \
+                     run_module_alias_before_its_target_beats_a_root_fn run_module_alias_before_its_target \
+                     run_module_alias_before_its_target_as_a_value run_module_alias_of_a_struct_before_its_target \
+                     run_enum_payload_names_a_module_alias_beside_a_root_type \
+                     run_array_of_a_module_alias_beside_a_root_type \
+                     run_module_alias_of_an_enum_beside_a_root_enum_of_other_variants \
+                     run_variant_constructor_through_a_module_alias_of_an_enum \
+                     run_generic_fn_signature_names_a_module_alias run_generic_struct_field_names_a_module_alias \
+                     run_generic_method_returns_a_module_alias run_trait_default_in_a_module_calls_its_alias \
+                     run_for_loop_in_a_module_calls_its_alias run_method_of_a_module_alias_beside_a_root_type \
+                     run_module_alias_of_a_two_parameter_generic_struct run_module_alias_of_a_struct_beside_a_root_enum \
+                     run_child_reads_its_parents_alias_of_a_struct_beside_a_root_enum \
+                     run_module_alias_of_an_enum_types_an_annotation_beside_a_root_enum \
+                     refuse_child_alias_of_an_enum_beats_its_parents_alias_of_a_struct \
+                     refuse_pub_use_of_nothing_beside_another_modules_alias \
+                     refuse_pub_use_of_an_alias_beside_a_root_type refuse_pub_use_of_an_alias_of_a_type_alias \
+                     refuse_derive_eq_through_a_module_alias_field refuse_static_head_of_a_module_alias_of_an_enum \
+                     refuse_module_alias_of_a_generic_enum_beside_a_root_generic_struct \
+                     refuse_module_alias_of_an_enum_beside_a_root_struct refuse_enum_alias_is_no_struct_literal \
+                     div_const_module_alias_before_its_target div_const_module_alias_before_its_target_sizes_an_array \
+                     split_const_module_alias_assigned_in_its_module \
+                     run_free_fn_self_parameter_reads_its_modules_alias split_module_own_constant_assigned_in_its_module
 selfhost-pathwalk: $(EXILC_BIN)
 	@$(CAPTURE) check pathwalk || exit 1; \
-	nr=0; nf=0; nd=0; fail=0; \
+	nr=0; nf=0; nd=0; ns=0; fail=0; \
 	for b in $(PATHWALK_FIXTURES); do \
 	  test -f tests/pathwalk/$$b.exl || { echo "selfhost-pathwalk: MISSING tests/pathwalk/$$b.exl"; exit 1; }; \
 	done; \
@@ -4455,14 +4514,24 @@ selfhost-pathwalk: $(EXILC_BIN)
 	      $(HOST_OUT)/pw_p > $(C_OUT)/pw_run.txt 2>&1; \
 	      cmp -s $(C_OUT)/pw_run.txt $$exp || { echo "selfhost-pathwalk: $$b - OUTPUT"; diff $$exp $(C_OUT)/pw_run.txt | head -4; fail=1; continue; }; \
 	      ;; \
-	    *) echo "selfhost-pathwalk: $$b has no class prefix (run_, refuse_ or div_)"; fail=1;; \
+	    split_*) \
+	      ns=$$((ns+1)); \
+	      test "`head -1 $$ref`" = refuses || { echo "selfhost-pathwalk: $$b - a split_ row the reference does not refuse"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/pw_p.c $$f >/dev/null 2>$(C_OUT)/pw_p.err; \
+	      test ! -f $(C_OUT)/pw_p.c || { echo "selfhost-pathwalk: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/pw_p.err`; want=`cat $$exp`; rline=`sed -n 2p $$ref`; \
+	      test "$$want" != "$$rline" || { echo "selfhost-pathwalk: $$b - .expected is the reference's line, so the row is a refuse_ one"; fail=1; continue; }; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-pathwalk: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    *) echo "selfhost-pathwalk: $$b has no class prefix (run_, refuse_, div_ or split_)"; fail=1;; \
 	  esac; \
 	done; \
 	rm -f \
 	      $(C_OUT)/pw_p.c $(C_OUT)/pw_p.err $(C_OUT)/pw_run.txt $(HOST_OUT)/pw_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
-	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ] || [ $$nd -lt 1 ]; then echo "selfhost-pathwalk: $$nr run_, $$nf refuse_ and $$nd div_ fixtures - each class needs one"; exit 1; fi; \
-	echo "selfhost-pathwalk: clean ($$nr run_ fixtures whose C is the reference's byte for byte and runs to its output - a constant and a function, generic or not, bare or by a path, found in the module, a child, a parent's child or two levels up, the nearest of several winning and an item of the other kind passed, a bare value's constant before a fn, a static method's head walked with the module fns; $$nf refuse_ fixtures the port refuses with the reference's line - a constant or an extern asked before an enum, no root constant for a missing module, an extern const before the constants, an extern's fn pointer before a fn, a fn private to the module the walk found; $$nd div_ fixtures the reference refuses and the port runs to its output - a static method through a type a pub use brought in, where no prefix answers, and a constant a pub use or a use m::* brought in, before a fn or an extern var of its name)"
+	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ] || [ $$nd -lt 1 ] || [ $$ns -lt 1 ]; then echo "selfhost-pathwalk: $$nr run_, $$nf refuse_, $$nd div_ and $$ns split_ fixtures - each class needs one"; exit 1; fi; \
+	echo "selfhost-pathwalk: clean ($$nr run_ fixtures whose C is the reference's byte for byte and runs to its output - a constant and a function, generic or not, bare or by a path, found in the module, a child, a parent's child or two levels up, the nearest of several winning and an item of the other kind passed, a bare value's constant before a fn, a static method's head walked with the module fns, a prefix's own item before the use alias it declares; $$nf refuse_ fixtures the port refuses with the reference's line - a constant or an extern asked before an enum, no root constant for a missing module, an extern const before the constants, an extern's fn pointer before a fn, a fn private to the module the walk found, a module's alias unseen from the root; $$nd div_ fixtures the reference refuses and the port runs to its output - a static method through a type a pub use brought in, where no prefix answers, and a constant a pub use or a use m::* brought in, before a fn or an extern var of its name and in its module before the root's; $$ns split_ fixtures each side refuses in its own words - a module's alias of a constant unseen from the root)"
 
 # ===== register #249 - the reference's bound on a generic fn instance =====
 #
@@ -7241,10 +7310,12 @@ selfhost-port-errors: host-selfhost-lexer $(EXILC_BIN)
 # literal: the reference keeps it and its C string ends there, the truncation it
 # refuses for `\0`; the port refuses it in its own words. A NUL after a
 # backslash: both refuse `unknown escape`, the reference printing the byte, and a
-# port message is a `str` - the reference's line less the NUL. A fixture is
-# `string_*` or `escape_*`; its capture holds the reference's status, C, the NUL
-# bytes in its first line and that line without them, so a reference that stops
-# doing what the register says is named, not read as agreement.
+# port message is a `str` - the reference's line less the NUL. A NUL in a string
+# of a file the reference refuses for another reason: the port's line is the
+# NUL's, the reference's its own. A fixture is `string_*`, `escape_*` or
+# `refused_*`; its capture holds the reference's status, C, the NUL bytes in its
+# first line and that line without them, so a reference that stops doing what
+# the register says is named, not read as agreement.
 selfhost-port-lex-divergence: $(EXILC_BIN)
 	@$(CAPTURE) check port-lex-divergence || exit 1; \
 	fail=0; n=0; \
@@ -7274,14 +7345,20 @@ selfhost-port-lex-divergence: $(EXILC_BIN)
 	        echo "selfhost-port-lex-divergence: $$b - the port's line is not the reference's less its NUL"; \
 	        echo "  the reference's less its NUL: $$line"; echo "  expected:                     `cat $$exp`"; fail=1; \
 	      fi ;; \
-	    *) echo "selfhost-port-lex-divergence: $$b is neither string_ nor escape_ - no arm checks it"; fail=1 ;; \
+	    refused_*) \
+	      if [ "$$oe" != 1 ] || [ "$$oc" != "c none" ] || [ "$$nul" != 0 ] || [ -z "$$line" ]; then \
+	        echo "selfhost-port-lex-divergence: the reference no longer refuses $$b in a line of its own (exit $$oe, $$oc, nul $$nul) - re-measure register #319"; fail=1; \
+	      elif [ "$$line" = "`cat $$exp`" ]; then \
+	        echo "selfhost-port-lex-divergence: $$b - the reference's line is the port's, so the two agree and the fixture belongs in src/lex_errors"; fail=1; \
+	      fi ;; \
+	    *) echo "selfhost-port-lex-divergence: $$b is none of string_, escape_, refused_ - no arm checks it"; fail=1 ;; \
 	  esac; \
 	done; \
 	rm -f $(C_OUT)/ld_p.c $(C_OUT)/ld_p.err; \
 	want=$(call tracked_present,src/lex_divergence/*.exl); \
 	if [ $$n -lt $$want ]; then echo "selfhost-port-lex-divergence: walked $$n fixtures, $$want are tracked"; exit 1; fi; \
 	if [ $$fail -eq 0 ]; then \
-	  echo "selfhost-port-lex-divergence: clean ($$n fixtures: the port refuses each in its registered words; the reference accepts each string_ one with C, and refuses each escape_ one in a line holding a NUL that the port's line is less)"; \
+	  echo "selfhost-port-lex-divergence: clean ($$n fixtures: the port refuses each in its registered words; the reference accepts each string_ one with C, refuses each escape_ one in a line holding a NUL that the port's line is less, and each refused_ one in a line of its own)"; \
 	else exit 1; fi
 
 # Run the PORTED parser (`parser::parse_program`) over the corpus and diff

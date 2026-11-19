@@ -1,0 +1,4 @@
+// The same for the module's glob.
+fn g() -> int { return 5; }
+mod b { use wild::glob::*; pub fn go() -> int { let c = |z: int| -> int g() + z; return c(0); } }
+fn main() { println(b::go() + g()); }

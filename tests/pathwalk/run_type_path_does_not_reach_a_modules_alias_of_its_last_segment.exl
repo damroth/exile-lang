@@ -1,0 +1,5 @@
+// `a2::T` is `a2`'s type: a module's alias answers a bare name only, not a path's last segment.
+mod a { pub struct T { v: int } }
+mod a2 { pub struct T { v: int, w: int } }
+mod b { pub use a::T; pub fn go() -> int { let t = a2::T { v: 1, w: 5 }; let u: a2::T = a2::T { v: 1, w: 6 }; return t.w + u.w; } }
+fn main() { println(b::go()); }

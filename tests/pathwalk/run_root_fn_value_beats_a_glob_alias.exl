@@ -1,0 +1,4 @@
+// The same for a fn named as a value.
+use wild::glob::*;
+fn g() -> int { return 5; }
+fn main() { let f = g; println(f()); }

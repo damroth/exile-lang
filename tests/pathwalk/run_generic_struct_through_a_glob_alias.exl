@@ -1,0 +1,4 @@
+// A generic struct a glob brings in is applied by its bare name: `W<int>` is
+// `m::W<int>`.
+use wild::generic::*;
+fn main() { let w: W<int> = W { v: 3 }; println(w.v); }

@@ -1,0 +1,6 @@
+// A free fn's parameter named `self` is a parameter, not a receiver: its `T` in the
+// module is the module's alias, `a::T`, as the reference's fn context reads it.
+mod a { pub struct T { v: int } }
+struct T { w: int }
+mod b { pub use a::T; pub fn f(self: T) -> int { return self.v; } pub fn go() -> int { return f(T { v: 4 }); } }
+fn main() { let t = T { w: 1 }; println(b::go() + t.w); }

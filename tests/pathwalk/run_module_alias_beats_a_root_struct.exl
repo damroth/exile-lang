@@ -1,0 +1,6 @@
+// A module's alias of a type answers in that module before the root's type of
+// the name: the literal is `a::T`'s.
+mod a { pub fn g() -> int { return 2; } pub const N: int = 2; pub struct T { v: int } pub enum E { A | B } }
+struct T { w: int }
+mod b { pub use a::T; pub fn go() -> int { let t = T { v: 2 }; return t.v; } }
+fn main() { println(b::go()); }

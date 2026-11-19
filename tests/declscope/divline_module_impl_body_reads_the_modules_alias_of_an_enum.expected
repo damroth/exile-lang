@@ -1,0 +1,1 @@
+tests/declscope/divline_module_impl_body_reads_the_modules_alias_of_an_enum.exl:6:84: error: pattern matches 'a::E' but the value has type 'E'

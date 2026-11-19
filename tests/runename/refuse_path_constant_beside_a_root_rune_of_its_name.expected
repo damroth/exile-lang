@@ -1,0 +1,1 @@
+tests/runename/refuse_path_constant_beside_a_root_rune_of_its_name.exl:4:28: error: method call '.write()' requires a struct or enum value (or a pointer to one), got i32

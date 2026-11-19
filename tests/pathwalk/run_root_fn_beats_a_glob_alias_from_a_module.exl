@@ -1,0 +1,6 @@
+// The same from a module: its walk reaches the root, whose own `g` answers
+// before the root's alias of it.
+use wild::glob::*;
+fn g() -> int { return 5; }
+mod m { pub fn go() -> int { return g(); } }
+fn main() { println(m::go()); }

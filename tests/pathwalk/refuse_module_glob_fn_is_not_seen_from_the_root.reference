@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/refuse_module_glob_fn_is_not_seen_from_the_root.exl:3:21: error: unknown function 'g'

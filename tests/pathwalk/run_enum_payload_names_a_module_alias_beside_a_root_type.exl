@@ -1,0 +1,5 @@
+// An enum's payload in a module names the module's alias of `T`.
+mod a { pub struct T { v: int } }
+struct T { v: int, w: int }
+mod b { pub use a::T; pub enum X { A(T) | B } pub fn go() -> int { let x = X::A(T { v: 4 }); return match x { X::A(t) => t.v | X::B => 0 }; } }
+fn main() { println(b::go()); }

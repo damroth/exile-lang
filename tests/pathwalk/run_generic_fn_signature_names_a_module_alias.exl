@@ -1,0 +1,5 @@
+// A generic fn's signature in a module names the module's alias of `T`.
+mod a { pub struct T { v: int } }
+struct T { v: int, w: int }
+mod b { pub use a::T; pub fn h<Q>(t: *const T, q: Q) -> int { return t.v; } pub fn mk() -> T { return T { v: 2 }; } }
+fn main() { let t = b::mk(); println(b::h(&t, 1)); println(b::h(&t, true)); }

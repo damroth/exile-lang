@@ -1,0 +1,1 @@
+tests/pathwalk/split_const_module_alias_assigned_in_its_module.exl:3:44: error: cannot assign to immutable 'N' — declare it with `let mut`

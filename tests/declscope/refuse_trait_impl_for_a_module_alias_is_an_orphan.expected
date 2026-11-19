@@ -1,0 +1,1 @@
+tests/declscope/refuse_trait_impl_for_a_module_alias_is_an_orphan.exl:5:23: error: orphan 'impl Tr for T': a trait impl must live in the trait's module or the target type's module

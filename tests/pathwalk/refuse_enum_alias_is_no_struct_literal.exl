@@ -1,0 +1,5 @@
+// A struct literal's name is asked of the structs and their aliases: a module's alias of an
+// enum is none.
+mod a { pub enum E { A | B } }
+mod b { pub use a::E; pub fn go() -> int { let x = E { v: 1 }; return 1; } }
+fn main() { println(b::go()); }

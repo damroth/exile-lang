@@ -1,0 +1,5 @@
+// A module's alias of an enum `T` beside a root struct `T`.
+mod a { pub enum T { A | B } }
+struct T { v: int }
+mod b { pub use a::T; pub fn go() -> int { let t: T = T::B; return match t { T::A => 1 | T::B => 2 }; } }
+fn main() { let s = T { v: 30 }; println(b::go() + s.v); }

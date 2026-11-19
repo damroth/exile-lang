@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/refuse_pub_use_of_nothing_beside_another_modules_alias.exl:4:13: error: 'pub use nowhere::T' refers to unknown item — no fn, struct, enum, or type alias with that path is visible from this scope

@@ -1,0 +1,4 @@
+// The same with no root fn of the name: the alias written before its target is made.
+pub use a::g;
+mod a { pub fn g() -> int { return 2; } }
+fn main() { println(g()); }

@@ -1,0 +1,5 @@
+// A module's `pub use a::g` written before `mod a` answers in the module before the root's `g`.
+fn g() -> int { return 5; }
+mod b { pub use a::g; pub fn go() -> int { return g(); } }
+mod a { pub fn g() -> int { return 2; } }
+fn main() { println(b::go() + g()); }

@@ -1,0 +1,5 @@
+// A view's payload in a module names the module's alias of `T`, the root's beside it.
+mod a { pub struct T { v: int } }
+struct T { v: int, w: int }
+mod b { pub use a::T; pub view Pick(n: int) -> One(T) | Other { if n > 0 { return Pick::One(T { v: n }); } return Pick::Other; } pub fn go() -> int { return match 4 { Pick::One(t) => t.v | Pick::Other => 0 }; } }
+fn main() { println(b::go()); }

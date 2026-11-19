@@ -1,0 +1,6 @@
+// The same for an alias of a `type`: `m1::TA` is no `type` of `m1`.
+mod a { pub type TA = int; }
+type TA = u8;
+mod m1 { pub use a::TA; }
+mod b { pub use m1::TA; pub fn go() -> int { let x: TA = 3; return x as int; } }
+fn main() { println(b::go()); }

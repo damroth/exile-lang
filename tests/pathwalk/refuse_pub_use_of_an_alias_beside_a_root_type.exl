@@ -1,0 +1,6 @@
+// A `pub use` of another module's alias names no item, a root type of the name beside it.
+mod a { pub struct T { v: int } impl T { pub fn mk() -> T { return T { v: 2 }; } } }
+struct T { v: int } impl T { pub fn mk() -> T { return T { v: 5 }; } }
+mod m1 { pub use a::T; }
+mod b { pub use m1::T; pub fn go() -> int { return T::mk().v; } }
+fn main() { println(b::go()); }

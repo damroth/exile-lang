@@ -1,0 +1,5 @@
+// `E::mk()` through a module's alias of an enum names a variant of the alias's enum.
+mod a { pub enum E { A | B } impl E { pub fn mk() -> E { return E::B; } } }
+enum E { A | B }
+mod b { pub use a::E; pub fn go() -> int { return match E::mk() { E::A => 1 | E::B => 2 }; } }
+fn main() { println(b::go()); }

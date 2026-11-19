@@ -1,0 +1,5 @@
+// A `for` loop's body in a module calls the module's alias of `g`.
+mod a { pub fn g() -> int { return 2; } }
+fn g() -> int { return 5; }
+mod b { pub use a::g; pub fn go() -> int { let mut t = 0; for i in 0..2 { t = t + g(); } return t; } }
+fn main() { println(b::go() + g()); }

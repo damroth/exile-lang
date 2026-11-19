@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/refuse_module_alias_fn_is_not_reached_by_its_path.exl:4:21: error: unknown function 'b::g'

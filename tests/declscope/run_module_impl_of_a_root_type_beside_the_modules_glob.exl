@@ -1,0 +1,4 @@
+// The same with the module's glob bringing in a `T`.
+struct T { v: int, w: int }
+mod b { use wild::types::*; impl T { pub fn seven(*const self) -> int { return 7 + self.w; } } }
+fn main() { let t = T { v: 1, w: 2 }; println(t.seven()); }

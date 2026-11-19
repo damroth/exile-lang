@@ -1,0 +1,2 @@
+refuses
+tests/runename/refuse_path_constant_beside_a_root_rune_of_its_name.exl:2:5: error: 'rune' is a reserved word (capability model, future syntax) — pick a different name

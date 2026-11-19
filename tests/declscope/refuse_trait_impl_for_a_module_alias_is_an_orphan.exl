@@ -1,0 +1,6 @@
+// A trait impl for the root's `T` in a module of neither is an orphan.
+mod a { pub struct T { v: int } }
+struct T { v: int, w: int }
+trait Tr { fn tr(*const self) -> int; }
+mod b { pub use a::T; impl Tr for T { fn tr(*const self) -> int { return self.v; } } pub fn go() -> int { let t = T { v: 3 }; return t.tr(); } }
+fn main() { println(b::go()); }

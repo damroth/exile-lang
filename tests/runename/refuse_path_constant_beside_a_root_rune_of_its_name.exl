@@ -1,0 +1,4 @@
+// `m::x` is m's constant, not the root's rune of its bare name: no `.write` on it.
+pub rune x: u16 at 0xDFF058 write;
+mod m { pub const x: int = 3; }
+fn main() { if false { m::x.write(1); } println(m::x); }

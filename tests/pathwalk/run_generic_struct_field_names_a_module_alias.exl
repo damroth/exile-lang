@@ -1,0 +1,5 @@
+// A generic struct's field in a module names the module's alias of `T`.
+mod a { pub struct T { v: int } }
+struct T { v: int, w: int }
+mod b { pub use a::T; pub struct G<Q> { t: T, q: Q } pub fn mk() -> T { return T { v: 2 }; } }
+fn main() { let x: b::G<int> = b::G { t: b::mk(), q: 1 }; let y: b::G<bool> = b::G { t: b::mk(), q: true }; println(x.t.v + y.t.v); }

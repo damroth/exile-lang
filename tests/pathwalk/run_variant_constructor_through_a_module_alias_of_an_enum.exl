@@ -1,0 +1,5 @@
+// A variant constructor through a module's alias builds the alias's enum, its payload an int.
+mod a { pub enum E { S(int) | Z } }
+enum E { S(bool) | Z }
+mod b { pub use a::E; pub fn go() -> int { let e = E::S(3); return match e { E::S(x) => x | E::Z => 0 }; } }
+fn main() { println(b::go()); }

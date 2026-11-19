@@ -1,0 +1,4 @@
+exit 1
+c none
+nul 0
+line src/lex_divergence/refused_unknown_escape.exl:1:26: error: unknown escape \q

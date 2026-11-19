@@ -1,0 +1,5 @@
+// A root fn declared after `use m::*` that exports a fn of its name answers the
+// name: the root's own item before the root's alias - 5, not `m::g`'s 2.
+use wild::glob::*;
+fn g() -> int { return 5; }
+fn main() { println(g()); }

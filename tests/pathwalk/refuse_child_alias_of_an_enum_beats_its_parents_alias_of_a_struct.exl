@@ -1,0 +1,5 @@
+// A child's alias of `T` (an enum) answers in the child before its parent's (a struct).
+mod a { pub struct T { v: int } }
+mod a2 { pub enum T { A | B } }
+mod b { pub use a::T; pub mod c { pub use a2::T; pub fn go() -> int { let t: T = T::B; return match t { T::A => 1 | T::B => 2 }; } pub fn st() -> int { let s = T { v: 5 }; return s.v; } } }
+fn main() { println(b::c::go() + b::c::st()); }

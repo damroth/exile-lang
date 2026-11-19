@@ -1,0 +1,3 @@
+// A fn the root reaches by its glob's alias, named as a value.
+use wild::glob::*;
+fn main() { let f = h; println(f()); }

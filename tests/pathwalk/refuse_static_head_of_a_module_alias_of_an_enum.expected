@@ -1,0 +1,1 @@
+tests/pathwalk/refuse_static_head_of_a_module_alias_of_an_enum.exl:4:57: error: enum 'a::E' has no variant 'mk'

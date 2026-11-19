@@ -1,0 +1,5 @@
+// A lambda in a child calls its parent's alias of `g`.
+mod a { pub fn g() -> int { return 2; } }
+fn g() -> int { return 5; }
+mod b { pub use a::g; pub mod c { pub fn go() -> int { let k = |z: int| -> int g() + z; return k(0); } } }
+fn main() { println(b::c::go() + g()); }

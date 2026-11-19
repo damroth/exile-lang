@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/refuse_pub_use_of_an_alias_beside_a_root_type.exl:5:13: error: 'pub use m1::T' refers to unknown item — no fn, struct, enum, or type alias with that path is visible from this scope

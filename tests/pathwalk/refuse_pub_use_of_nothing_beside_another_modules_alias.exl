@@ -1,0 +1,5 @@
+// A `pub use` of no item is refused, whatever alias of its name stands elsewhere.
+mod a { pub struct T { v: int } }
+mod m1 { pub use a::T; }
+mod b { pub use nowhere::T; pub fn go() -> int { return 1; } }
+fn main() { println(b::go()); }

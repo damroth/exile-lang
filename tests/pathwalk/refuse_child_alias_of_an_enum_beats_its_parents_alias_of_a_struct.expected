@@ -1,0 +1,1 @@
+tests/pathwalk/refuse_child_alias_of_an_enum_beats_its_parents_alias_of_a_struct.exl:4:75: error: variable 't' declared as a::T but initializer has type a2::T

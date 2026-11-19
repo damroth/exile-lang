@@ -1,0 +1,5 @@
+// A module's alias of a two-parameter `P` is applied as it, the root's `P` of one beside it.
+mod a { pub struct P<X, Y> { x: X, y: Y } }
+struct P<X> { z: X }
+mod b { pub use a::P; pub fn go() -> int { let p: P<int, bool> = P { x: 3, y: true }; return p.x; } }
+fn main() { let q: P<int> = P { z: 1 }; println(b::go() + q.z); }

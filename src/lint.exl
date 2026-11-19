@@ -17,6 +17,7 @@
 use pos::*;
 use tier::*;
 use ast::*;
+use error::*;
 use ir::*;
 use typecheck::*;
 use escape::*;

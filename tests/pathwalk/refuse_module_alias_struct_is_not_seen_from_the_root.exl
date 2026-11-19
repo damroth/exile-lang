@@ -1,0 +1,4 @@
+// The same for a type.
+mod a { pub fn g() -> int { return 2; } pub const N: int = 2; pub struct T { v: int } pub enum E { A | B } }
+mod b { pub use a::T; }
+fn main() { let t = T { v: 2 }; println(t.v); }

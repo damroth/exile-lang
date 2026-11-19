@@ -1,0 +1,5 @@
+// A child's alias of `W` answers in the child before its parent's alias of the name.
+mod a { pub struct W<X> { v: X } }
+mod a2 { pub struct W<X> { u: X } }
+mod b { pub use a::W; pub mod c { pub use a2::W; pub fn go() -> int { let w: W<int> = W { u: 3 }; return w.u; } } pub fn go() -> int { let w: W<int> = W { v: 4 }; return w.v; } }
+fn main() { println(b::c::go() + b::go()); }

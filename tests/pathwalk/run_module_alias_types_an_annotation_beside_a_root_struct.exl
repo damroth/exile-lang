@@ -1,0 +1,5 @@
+// The same in an annotation: `t: T` in the module is `a::T`.
+mod a { pub fn g() -> int { return 2; } pub const N: int = 2; pub struct T { v: int } pub enum E { A | B } }
+struct T { w: int }
+mod b { pub use a::T; pub fn go(t: T) -> int { return t.v; } }
+fn main() { println(b::go(a::T { v: 9 })); }

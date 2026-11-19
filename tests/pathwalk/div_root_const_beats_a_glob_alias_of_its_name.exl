@@ -1,0 +1,5 @@
+// The root's own constant answers its name before the alias `use m::*` makes
+// of `m`'s: K is 3, not 6, and `f()` adds 3.  The reference refuses the alias.
+use wild::consts::*;
+const K: int = 3;
+fn main() { println(K + f()); }

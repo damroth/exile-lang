@@ -812,6 +812,8 @@ def selftest_on(home, s):
             print('capture selftest: %s is not named (wanted "%s"): %s' % (name, want, text.strip() or 'clean')); bad += 1
         elif plant is not None and want.startswith('a ') and ' b ' in text:
             print('capture selftest: %s names b too, which it does not touch: %s' % (name, text.strip())); bad += 1
+        elif 'capture.py drop' in text:
+            print('capture selftest: %s names drop, which is refused before the tag: %s' % (name or 'the set as made', text.strip())); bad += 1
     # `check` on a capture of another kind that says nothing.
     others = [('an empty first line', 'port-errors', '\n'), ('a status with no line', 'port-move', 'exit 1\n'),
               ('a status with an empty line', 'port-move', 'exit 1\n\n')]

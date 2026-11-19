@@ -1,0 +1,1 @@
+tests/pathwalk/split_module_own_constant_assigned_in_its_module.exl:3:52: error: assignment to undefined variable 'N'

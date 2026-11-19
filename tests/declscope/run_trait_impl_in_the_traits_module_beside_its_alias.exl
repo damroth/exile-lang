@@ -1,0 +1,5 @@
+// A trait impl in the trait's module for the root's `T`, the module aliasing `a::T`.
+mod a { pub struct T { v: int } }
+struct T { v: int, w: int }
+mod b { pub use a::T; pub trait Tr { fn tr(*const self) -> int; } impl Tr for T { fn tr(*const self) -> int { return self.w; } } }
+fn main() { let t = T { v: 1, w: 2 }; println(t.tr()); }

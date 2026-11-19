@@ -1,0 +1,5 @@
+// The same for an enum: `a2::E` is `a2`'s.
+mod a { pub enum E { A | B } }
+mod a2 { pub enum E { C | D } }
+mod b { pub use a::E; pub fn go() -> int { let e = a2::E::D; return match e { a2::E::C => 1 | a2::E::D => 2 }; } }
+fn main() { println(b::go()); }

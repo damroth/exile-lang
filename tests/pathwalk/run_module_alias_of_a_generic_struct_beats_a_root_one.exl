@@ -1,0 +1,6 @@
+// A module's alias of a generic struct answers in that module before the root's
+// generic struct of its name: `W<int>` there is `a::W<int>`.
+mod a { pub struct W<T> { v: T } }
+struct W<T> { u: T }
+mod b { pub use a::W; pub fn go() -> int { let w: W<int> = W { v: 6 }; return w.v; } }
+fn main() { let r: W<int> = W { u: 1 }; println(b::go() + r.u); }

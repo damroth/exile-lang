@@ -1,0 +1,6 @@
+// A `pub use` in a module answers its name in that module before the root's
+// fn of the name, wherever the root declares it: the root's 5 and `a::g`'s 2.
+mod a { pub fn g() -> int { return 2; } pub const N: int = 2; pub struct T { v: int } pub enum E { A | B } }
+fn g() -> int { return 5; }
+mod b { pub use a::g; pub fn go() -> int { return g(); } }
+fn main() { println(g() + b::go()); }

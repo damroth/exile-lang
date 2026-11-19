@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_module_lambda_reads_its_modules_constant_alias.exl:4:13: error: 'pub use a::N' refers to unknown item — no fn, struct, enum, or type alias with that path is visible from this scope

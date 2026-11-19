@@ -1,0 +1,5 @@
+// A module's alias of a struct written before its target, a root struct of the name beside it.
+struct T { v: int, w: int }
+mod b { pub use a::T; pub fn go() -> int { let t = T { v: 2 }; return t.v; } }
+mod a { pub struct T { v: int } }
+fn main() { println(b::go()); }

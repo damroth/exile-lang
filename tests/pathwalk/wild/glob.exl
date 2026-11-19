@@ -1,0 +1,2 @@
+pub fn g() -> int { return 2; }
+pub fn h() -> int { return 3; }

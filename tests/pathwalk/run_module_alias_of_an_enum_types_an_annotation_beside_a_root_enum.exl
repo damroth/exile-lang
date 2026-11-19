@@ -1,0 +1,5 @@
+// An annotation in a module names the module's alias of `E`, a root enum of the name beside it.
+mod a { pub enum E { A | B } }
+enum E { A | B }
+mod b { pub use a::E; pub fn go() -> int { let e: E = E::B; return match e { E::A => 1 | E::B => 2 }; } }
+fn main() { println(b::go()); }

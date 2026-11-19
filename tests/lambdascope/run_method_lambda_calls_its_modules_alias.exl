@@ -1,0 +1,5 @@
+// A lambda in a method in a module calls the module's alias of `g`.
+mod a { pub fn g() -> int { return 2; } }
+fn g() -> int { return 5; }
+mod b { pub use a::g; pub struct S { x: int } impl S { pub fn go(*const self) -> int { let c = |z: int| -> int g() + z; return c(0); } } }
+fn main() { let s = b::S { x: 1 }; println(s.go() + g()); }

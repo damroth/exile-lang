@@ -1,0 +1,5 @@
+// The same for the fn named as a value.
+fn g() -> int { return 5; }
+mod b { pub use a::g; pub fn go() -> int { let f: fn() -> int = g; return f(); } }
+mod a { pub fn g() -> int { return 2; } }
+fn main() { println(b::go() + g()); }
