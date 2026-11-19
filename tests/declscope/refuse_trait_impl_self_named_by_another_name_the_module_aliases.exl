@@ -1,0 +1,6 @@
+// The same in a trait impl.
+mod a2 { pub struct U { v: int } }
+struct U { v: int } struct T { v: int }
+trait Tr { fn tr(*const self) -> int; }
+mod b { pub use a2::U; pub trait Tq { fn tq(*const self) -> int; } impl Tq for T { fn tq(self: *const U) -> int { return 1; } } }
+fn main() { println(1); }

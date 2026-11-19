@@ -1,0 +1,4 @@
+// A module's `pub use a::g` of the root's `a`, with no nested `a`: unchanged.
+mod a { pub fn g() -> int { return 2; } }
+mod b { pub use a::g; pub fn go() -> int { return g(); } }
+fn main() { println(b::go()); }

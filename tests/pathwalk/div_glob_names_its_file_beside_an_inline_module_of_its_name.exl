@@ -1,0 +1,3 @@
+// A glob's names are its file's (2), an inline `b::glob` beside it; the reference takes the inline module's (7).
+mod b { mod glob { pub fn g() -> int { return 7; } } use wild::glob::*; pub fn go() -> int { return g(); } }
+fn main() { println(b::go()); }

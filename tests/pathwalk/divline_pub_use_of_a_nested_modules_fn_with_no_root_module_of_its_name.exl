@@ -1,0 +1,3 @@
+// The same with no root `a`: the line gives the absolute spelling, not an unknown item.
+mod b { mod a { pub fn g() -> int { return 7; } } pub use a::g; pub fn go() -> int { return g(); } }
+fn main() { println(b::go()); }

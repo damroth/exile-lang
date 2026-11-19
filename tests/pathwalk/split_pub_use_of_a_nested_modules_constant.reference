@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/split_pub_use_of_a_nested_modules_constant.exl:3:45: error: 'pub use a::N' refers to unknown item — no fn, struct, enum, or type alias with that path is visible from this scope

@@ -3162,14 +3162,14 @@ fn use_group(s: *Parser, out: *Vec<Item>, prefix: *const Vec<str>, is_pub: bool,
 fn mk_use_path(s: *Parser, prefix: *const Vec<str>, wild: bool, is_pub: bool, p: Pos) -> Item {
     let mut path: Vec<str> = Vec::with_capacity(s.a, 8 as u32);
     copy_strs(prefix, &path);
-    return Item::Use { path: path, is_wildcard: wild, is_pub: is_pub, pos: p };
+    return Item::Use { path: path, is_wildcard: wild, is_pub: is_pub, pos: p, from_glob: false };
 }
 
 fn mk_use_seg(s: *Parser, prefix: *const Vec<str>, name: str, is_pub: bool, p: Pos) -> Item {
     let mut path: Vec<str> = Vec::with_capacity(s.a, 8 as u32);
     copy_strs(prefix, &path);
     path.push(name);
-    return Item::Use { path: path, is_wildcard: false, is_pub: is_pub, pos: p };
+    return Item::Use { path: path, is_wildcard: false, is_pub: is_pub, pos: p, from_glob: false };
 }
 
 fn parse_module(s: *Parser, is_pub: bool, seen: *const Vec<str>) -> ModuleDecl {

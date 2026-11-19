@@ -1,0 +1,4 @@
+// The same for a view.
+mod a { pub view X(n: int) -> Neg | Pos { if n < 0 { return X::Pos; } return X::Neg; } }
+mod b { mod a { pub view X(n: int) -> Neg | Pos { if n < 0 { return X::Neg; } return X::Pos; } } pub use a::X; pub fn go() -> int { return 7; } }
+fn main() { println(b::go()); }

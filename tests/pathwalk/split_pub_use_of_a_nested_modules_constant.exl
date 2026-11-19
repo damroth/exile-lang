@@ -1,0 +1,4 @@
+// The same for a constant; the reference refuses a `pub use` of a constant.
+mod a { pub const N: int = 2; }
+mod b { mod a { pub const N: int = 7; } pub use a::N; pub fn go() -> int { return N; } }
+fn main() { println(b::go()); }

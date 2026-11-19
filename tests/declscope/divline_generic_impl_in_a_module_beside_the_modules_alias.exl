@@ -1,0 +1,5 @@
+// A generic impl in a module of the root's `W`, the module aliasing `a::W`: the header is refused.
+mod a { pub struct W<Q> { q: Q, r: int } }
+struct W<Q> { q: Q }
+mod b { pub use a::W; impl<Q> W<Q> { pub fn seven(*const self) -> int { return 7; } } }
+fn main() { let w: W<int> = W { q: 1 }; println(w.seven()); }

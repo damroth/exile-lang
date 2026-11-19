@@ -1,0 +1,1 @@
+tests/declscope/divline_module_impl_of_a_root_enum_beside_the_modules_alias.exl:4:23: error: 'impl E' names the root's 'E', but 'E' in module 'b' is an alias of 'a::E'; write the impl beside the type it is for

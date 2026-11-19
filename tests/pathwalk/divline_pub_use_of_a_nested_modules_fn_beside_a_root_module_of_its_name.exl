@@ -1,0 +1,4 @@
+// `pub use a::g` in `b` names `b::a::g` relative to `b`: refused with the absolute spelling, whatever the root's `a::g`; the reference runs `b::a::g`.
+mod a { pub fn g() -> int { return 2; } }
+mod b { mod a { pub fn g() -> int { return 7; } } pub use a::g; pub fn go() -> int { return g(); } }
+fn main() { println(b::go()); }

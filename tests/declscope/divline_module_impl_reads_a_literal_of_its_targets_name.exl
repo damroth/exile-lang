@@ -1,0 +1,5 @@
+// An impl of the root's `T` whose body builds a `T`, the module aliasing `a::T`: refused, where it ran to the alias's value.
+mod a { pub struct T { v: int } impl T { pub fn n(*const self) -> int { return 2; } pub fn k() -> int { return 2; } } }
+struct T { v: int } impl T { pub fn n(*const self) -> int { return 5; } pub fn k() -> int { return 5; } }
+mod b { pub use a::T; impl T { pub fn f(*const self) -> int { let x = T { v: 3 }; return x.n(); } } }
+fn main() { let t = T { v: 1 }; println(t.f()); }

@@ -3888,16 +3888,28 @@ DECLSCOPE_FIXTURES := div_generic_root_impl_value div_module_impl_calls_the_help
                       run_trait_signature_type_read_from_the_impls_module \
                       run_view_body_in_a_module_reads_its_constant \
                       run_view_parameter_in_a_module_reads_its_constant \
-                      run_module_impl_of_a_root_type_beside_the_modules_alias \
-                      run_module_impl_of_a_root_type_beside_the_modules_glob \
-                      run_trait_impl_in_the_traits_module_beside_its_alias \
-                      run_module_impl_mutating_self_beside_the_modules_alias \
-                      run_child_impl_of_its_parents_type_beside_its_alias \
-                      refuse_method_of_a_root_type_on_the_modules_alias \
-                      refuse_trait_impl_for_a_module_alias_is_an_orphan \
-                      refuse_trait_impl_in_a_module_for_its_alias_target_beside_a_root_type \
-                      refuse_trait_impl_in_a_module_for_its_glob_type_beside_a_root_type \
-                      divline_module_impl_body_reads_the_modules_alias_of_an_enum
+                      divline_generic_impl_in_a_module_beside_the_modules_alias \
+                      divline_generic_method_in_a_module_impl_beside_the_modules_alias \
+                      divline_impl_in_a_child_of_the_module_holding_the_alias \
+                      divline_trait_impl_in_the_traits_module_for_a_type_of_its_aliases_shape \
+                      divline_module_impl_reads_a_literal_of_its_targets_name \
+                      divline_static_method_builds_its_alias_targets_shape \
+                      refuse_self_named_by_another_name_the_module_aliases \
+                      refuse_self_by_value_named_by_another_name_the_module_aliases \
+                      refuse_trait_impl_self_named_by_another_name_the_module_aliases \
+                      run_impl_in_a_child_beside_an_alias_of_its_own_target \
+                      run_modules_own_type_nearer_than_its_parents_alias \
+                      div_impl_body_reads_the_modules_alias_of_another_name \
+                      divline_module_impl_of_a_root_type_beside_the_modules_alias \
+                      divline_module_impl_of_a_root_type_beside_the_modules_glob \
+                      divline_trait_impl_in_the_traits_module_beside_its_alias \
+                      divline_module_impl_mutating_self_beside_the_modules_alias \
+                      divline_child_impl_of_its_parents_type_beside_its_alias \
+                      divline_module_impl_of_a_root_enum_beside_the_modules_alias \
+                      divline_method_of_a_root_type_on_the_modules_alias \
+                      divline_trait_impl_for_a_module_alias_beside_a_root_type \
+                      divline_trait_impl_in_a_module_for_its_alias_target_beside_a_root_type \
+                      divline_trait_impl_in_a_module_for_its_glob_type_beside_a_root_type
 selfhost-declscope: $(EXILC_BIN)
 	@$(CAPTURE) check declscope || exit 1; \
 	nd=0; nl=0; nr=0; nf=0; fail=0; \
@@ -3959,7 +3971,7 @@ selfhost-declscope: $(EXILC_BIN)
 	      $(C_OUT)/ds_p.c $(C_OUT)/ds_p.err $(C_OUT)/ds_run.txt $(HOST_OUT)/ds_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nd -lt 1 ] || [ $$nl -lt 1 ] || [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-declscope: $$nd div_, $$nl divline_, $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
-	echo "selfhost-declscope: clean ($$nd div_ fixtures the port runs to its output where the reference refuses or prints another - an impl's names, sizes and privates read where the impl is written; $$nl divline_ fixtures the port refuses in its own line; $$nr run_ fixtures whose C is the reference's - an impl inside its type's module, a trait's signature, a module's method signature and view; $$nf refuse_ fixtures both refuse in the reference's line)"
+	echo "selfhost-declscope: clean ($$nd div_ fixtures the port runs to its output where the reference refuses or prints another - an impl's names, sizes and privates read where the impl is written; $$nl divline_ fixtures the port refuses in its own line - an impl's header its module reads as another type than the impl's target; $$nr run_ fixtures whose C is the reference's - an impl inside its type's module, a trait's signature, a module's method signature and view, an impl's header both readings take to one type; $$nf refuse_ fixtures both refuse in the reference's line - a self named by another name the module aliases)"
 
 # ===== register #252 - a field write is checked as the reference checks it =====
 #
@@ -4462,10 +4474,23 @@ PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum refuse_extern_
                      refuse_module_alias_of_an_enum_beside_a_root_struct refuse_enum_alias_is_no_struct_literal \
                      div_const_module_alias_before_its_target div_const_module_alias_before_its_target_sizes_an_array \
                      split_const_module_alias_assigned_in_its_module \
-                     run_free_fn_self_parameter_reads_its_modules_alias split_module_own_constant_assigned_in_its_module
+                     run_free_fn_self_parameter_reads_its_modules_alias split_module_own_constant_assigned_in_its_module \
+                     divline_pub_use_of_a_nested_modules_fn_beside_a_root_module_of_its_name \
+                     divline_pub_use_of_a_nested_modules_fn_with_no_root_module_of_its_name \
+                     divline_pub_use_of_a_nested_modules_struct_beside_a_root_module_of_its_name \
+                     divline_pub_use_of_a_nested_modules_generic_fn divline_pub_use_of_a_nested_raw_modules_extern_fn \
+                     divline_pub_use_of_a_nested_modules_generic_struct divline_pub_use_of_a_nested_modules_enum \
+                     divline_pub_use_of_a_nested_modules_generic_enum divline_pub_use_of_a_nested_modules_type_alias \
+                     divline_pub_use_of_a_nested_modules_view split_pub_use_of_a_nested_modules_constant \
+                     split_pub_use_of_a_nested_modules_rune split_pub_use_of_a_nested_modules_ward_type \
+                     split_pub_use_of_a_nested_modules_ward_instance \
+                     split_pub_use_in_a_child_is_not_asked_at_its_parents_module \
+                     run_pub_use_of_a_nested_module_by_its_absolute_path run_pub_use_in_a_module_of_a_root_module \
+                     run_pub_use_in_a_child_reads_the_root_not_its_parents_module \
+                     div_glob_names_its_file_beside_an_inline_module_of_its_name
 selfhost-pathwalk: $(EXILC_BIN)
 	@$(CAPTURE) check pathwalk || exit 1; \
-	nr=0; nf=0; nd=0; ns=0; fail=0; \
+	nr=0; nf=0; nd=0; nl=0; ns=0; fail=0; \
 	for b in $(PATHWALK_FIXTURES); do \
 	  test -f tests/pathwalk/$$b.exl || { echo "selfhost-pathwalk: MISSING tests/pathwalk/$$b.exl"; exit 1; }; \
 	done; \
@@ -4504,8 +4529,8 @@ selfhost-pathwalk: $(EXILC_BIN)
 	        echo "selfhost-pathwalk: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
 	      ;; \
 	    div_*) \
-	      nd=$$((nd+1)); \
-	      test "`head -1 $$ref`" = refuses || { echo "selfhost-pathwalk: $$b - a div_ row the reference does not refuse"; fail=1; continue; }; \
+	      nd=$$((nd+1)); rv=`head -1 $$ref`; \
+	      test "$$rv" = refuses || test "$$rv" = runs || { echo "selfhost-pathwalk: $$b - a div_ row whose reference neither refuses nor runs: $$rv"; fail=1; continue; }; \
 	      $(EXILC_BIN) --target c --c-out $(C_OUT)/pw_p.c $$f >/dev/null 2>$(C_OUT)/pw_p.err \
 	        || { echo "selfhost-pathwalk: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/pw_p.err`"; fail=1; continue; }; \
 	      test -s $(C_OUT)/pw_p.c || { echo "selfhost-pathwalk: $$b - EMPTY emitted C"; fail=1; continue; }; \
@@ -4513,6 +4538,18 @@ selfhost-pathwalk: $(EXILC_BIN)
 	        || { echo "selfhost-pathwalk: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
 	      $(HOST_OUT)/pw_p > $(C_OUT)/pw_run.txt 2>&1; \
 	      cmp -s $(C_OUT)/pw_run.txt $$exp || { echo "selfhost-pathwalk: $$b - OUTPUT"; diff $$exp $(C_OUT)/pw_run.txt | head -4; fail=1; continue; }; \
+	      if [ "$$rv" = runs ] && tail -n +3 $$ref | cmp -s - $$exp; then \
+	        echo "selfhost-pathwalk: $$b - the reference runs to the same output: no divergence, a run_ row"; fail=1; fi; \
+	      ;; \
+	    divline_*) \
+	      nl=$$((nl+1)); \
+	      test "`head -1 $$ref`" = runs || { echo "selfhost-pathwalk: $$b - a divline_ row the reference does not run"; fail=1; continue; }; \
+	      test -n "`tail -n +3 $$ref`" || { echo "selfhost-pathwalk: $$b - a divline_ row whose reference prints nothing: its run would go unheld"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/pw_p.c $$f >/dev/null 2>$(C_OUT)/pw_p.err; \
+	      test ! -f $(C_OUT)/pw_p.c || { echo "selfhost-pathwalk: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/pw_p.err`; want=`cat $$exp`; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-pathwalk: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
 	      ;; \
 	    split_*) \
 	      ns=$$((ns+1)); \
@@ -4524,14 +4561,14 @@ selfhost-pathwalk: $(EXILC_BIN)
 	      if [ "$$got" != "$$want" ]; then \
 	        echo "selfhost-pathwalk: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
 	      ;; \
-	    *) echo "selfhost-pathwalk: $$b has no class prefix (run_, refuse_, div_ or split_)"; fail=1;; \
+	    *) echo "selfhost-pathwalk: $$b has no class prefix (run_, refuse_, div_, divline_ or split_)"; fail=1;; \
 	  esac; \
 	done; \
 	rm -f \
 	      $(C_OUT)/pw_p.c $(C_OUT)/pw_p.err $(C_OUT)/pw_run.txt $(HOST_OUT)/pw_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
-	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ] || [ $$nd -lt 1 ] || [ $$ns -lt 1 ]; then echo "selfhost-pathwalk: $$nr run_, $$nf refuse_, $$nd div_ and $$ns split_ fixtures - each class needs one"; exit 1; fi; \
-	echo "selfhost-pathwalk: clean ($$nr run_ fixtures whose C is the reference's byte for byte and runs to its output - a constant and a function, generic or not, bare or by a path, found in the module, a child, a parent's child or two levels up, the nearest of several winning and an item of the other kind passed, a bare value's constant before a fn, a static method's head walked with the module fns, a prefix's own item before the use alias it declares; $$nf refuse_ fixtures the port refuses with the reference's line - a constant or an extern asked before an enum, no root constant for a missing module, an extern const before the constants, an extern's fn pointer before a fn, a fn private to the module the walk found, a module's alias unseen from the root; $$nd div_ fixtures the reference refuses and the port runs to its output - a static method through a type a pub use brought in, where no prefix answers, and a constant a pub use or a use m::* brought in, before a fn or an extern var of its name and in its module before the root's; $$ns split_ fixtures each side refuses in its own words - a module's alias of a constant unseen from the root)"
+	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ] || [ $$nd -lt 1 ] || [ $$nl -lt 1 ] || [ $$ns -lt 1 ]; then echo "selfhost-pathwalk: $$nr run_, $$nf refuse_, $$nd div_, $$nl divline_ and $$ns split_ fixtures - each class needs one"; exit 1; fi; \
+	echo "selfhost-pathwalk: clean ($$nr run_ fixtures whose C is the reference's byte for byte and runs to its output - a constant and a function, generic or not, bare or by a path, found in the module, a child, a parent's child or two levels up, the nearest of several winning and an item of the other kind passed, a bare value's constant before a fn, a static method's head walked with the module fns, a prefix's own item before the use alias it declares, a pub use target by its absolute path; $$nf refuse_ fixtures the port refuses with the reference's line - a constant or an extern asked before an enum, no root constant for a missing module, an extern const before the constants, an extern's fn pointer before a fn, a fn private to the module the walk found, a module's alias unseen from the root; $$nd div_ fixtures the port runs to its output where the reference refuses or prints another - a static method through a type a pub use brought in, where no prefix answers, a constant a pub use or a use m::* brought in, before a fn or an extern var of its name and in its module before the root's, a glob's name its file's beside an inline module of the file's name; $$nl divline_ fixtures the port refuses in its own line where the reference runs to its output - a pub use target its module answers relative to itself, of each kind it may name; $$ns split_ fixtures each side refuses in its own words - a module's alias of a constant unseen from the root, a relative pub use target of a kind the reference refuses, one only a parent answers)"
 
 # ===== register #249 - the reference's bound on a generic fn instance =====
 #

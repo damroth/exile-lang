@@ -1,0 +1,5 @@
+// `self` named `*const U` in an impl of `T`, the module aliasing `a2::U`: the line names the root's `U`, as the reference reads it.
+mod a2 { pub struct U { v: int } }
+struct U { v: int } struct T { v: int }
+mod b { pub use a2::U; impl T { pub fn f(self: *const U) -> int { return 1; } } }
+fn main() { let t = T { v: 1 }; println(t.f()); }

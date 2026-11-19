@@ -1,0 +1,4 @@
+// The same for an enum.
+mod a { pub enum X { A | B } impl X { pub fn n(*const self) -> int { return 2; } } }
+mod b { mod a { pub enum X { A | B } impl X { pub fn n(*const self) -> int { return 7; } } } pub use a::X; pub fn go() -> int { let x = X::A; return x.n(); } }
+fn main() { println(b::go()); }

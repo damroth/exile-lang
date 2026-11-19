@@ -1,0 +1,1 @@
+tests/pathwalk/divline_pub_use_of_a_nested_modules_view.exl:3:102: error: 'pub use a::X' names 'b::a::X' by a path relative to its module; write 'pub use b::a::X'

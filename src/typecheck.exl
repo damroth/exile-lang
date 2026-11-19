@@ -95,7 +95,7 @@ struct StructField {
 fn check_pub_uses(a: Allocator, ar: *Arena, sc: *const TyScope, g: *const Vec<GlobalFn>, items: *const Vec<Item>) {
     let mut tads: Vec<str> = Vec::with_capacity(a, 8);
     collect_type_alias_names(a, ar, items, &empty_strs(a), &tads);
-    check_pub_uses_in(a, ar, sc, g, items, &tads);
+    check_pub_uses_in(a, ar, sc, g, items, &empty_strs(a), &tads);
     return;
 }
 // Every `type Name = ...` by its whole path, as a `pub use` names it.
@@ -111,48 +111,54 @@ fn collect_type_alias_one(a: Allocator, ar: *Arena, it: *const Item, modpath: *c
     }
 }
 fn check_pub_uses_in(a: Allocator, ar: *Arena, sc: *const TyScope, g: *const Vec<GlobalFn>,
-                     items: *const Vec<Item>, tads: *const Vec<str>) {
-    let n = items.length();
+                     items: *const Vec<Item>, modpath: *const Vec<str>, tads: *const Vec<str>) {
     let sl = items.as_slice();
-    let mut i = 0 as u32;
-    while i < n { check_pub_use_one(a, ar, sc, g, &sl[i], tads); i = i + 1 as u32; }
+    for i in 0 as u32..items.length() { check_pub_use_one(a, ar, sc, g, &sl[i], modpath, tads); }
     return;
 }
-fn check_pub_use_one(a: Allocator, ar: *Arena, sc: *const TyScope, g: *const Vec<GlobalFn>, it: *const Item, tads: *const Vec<str>) {
+fn check_pub_use_one(a: Allocator, ar: *Arena, sc: *const TyScope, g: *const Vec<GlobalFn>, it: *const Item,
+                     modpath: *const Vec<str>, tads: *const Vec<str>) {
     match *it {
-        Item::Use { path, is_wildcard, is_pub, pos } => {
-            pub_use_gate(a, ar, sc, g, &path, is_wildcard, is_pub, pos, tads);
+        Item::Use { path, is_wildcard, is_pub, pos, from_glob } if is_pub && !is_wildcard => {
+            check_use_target(a, ar, sc, g, &path, from_glob, modpath, pos, tads);
         }
-        | Item::Module(md) => { check_pub_uses_in(a, ar, sc, g, &md.mitems, tads); }
+        | Item::Module(md) => { check_pub_uses_in(a, ar, sc, g, &md.mitems, &path_push(a, modpath, md.mname), tads); }
         | _e => { }
     }
     return;
 }
-fn pub_use_gate(a: Allocator, ar: *Arena, sc: *const TyScope, g: *const Vec<GlobalFn>,
-                path: *const Vec<str>, is_wildcard: bool, is_pub: bool, pos: Pos, tads: *const Vec<str>) {
-    if !is_pub { return; }
-    if is_wildcard { return; }
-    check_use_target(a, ar, sc, g, path, pos, tads);
-    return;
-}
+// A target is asked by its absolute path, the form. Where the module that writes
+// it answers the path relative to itself, the line gives the absolute spelling;
+// a name a glob brings in names its file and is not asked so.
 fn check_use_target(a: Allocator, ar: *Arena, sc: *const TyScope, g: *const Vec<GlobalFn>,
-                    path: *const Vec<str>, p: Pos, tads: *const Vec<str>) {
-    if path.length() < 2 as u32 { return; }
+                    path: *const Vec<str>, from_glob: bool, modpath: *const Vec<str>, p: Pos, tads: *const Vec<str>) {
+    if path.length() < 2 { return; }
     let joined = path_display(a, ar, path);
-    if name_in(sc.sc_structs, joined) { return; }
-    if name_in(sc.sc_enums, joined) { return; }
-    let last = path_last(path);
-    // A `type Name = ...` decl is a fourth namespace the alias can land in —
-    // `pub use ast::Program` in the port's own ir.exl re-exports one.
-    if name_in(tads, joined) { return; }
-    if sc.names_ward_item(path) { return; }
-    let mangled = mangle_path(a, ar, &path_init(a, path), last);
-    if is_some_gf(global_lookup_by_mangled(g, mangled)) { return; }
-    let mut sb = StringBuilder::with_capacity(a, 144 as u32);
+    let rel = path_concat(a, modpath, path);
+    if modpath.length() > 0 && !from_glob && use_target_named(a, ar, sc, g, &rel, tads) {
+        let relj = path_display(a, ar, &rel);
+        let mut sb = StringBuilder::with_capacity(a, 160);
+        sb.push_str("'pub use "); sb.push_str(joined); sb.push_str("' names '"); sb.push_str(relj);
+        sb.push_str("' by a path relative to its module; write 'pub use "); sb.push_str(relj); sb.push_str("'");
+        tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
+        return;
+    }
+    if use_target_named(a, ar, sc, g, path, tads) { return; }
+    let mut sb = StringBuilder::with_capacity(a, 144);
     sb.push_str("'pub use "); sb.push_str(joined);
     sb.push_str("' refers to unknown item — no fn, struct, enum, or type alias with that path is visible from this scope");
     tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
     return;
+}
+// What a `pub use` may name: a struct, an enum, a `type` (a fourth namespace -
+// `pub use ast::Program` in the port's own ir.exl re-exports one), a ward's item,
+// a fn, a constant, a rune or a view.
+fn use_target_named(a: Allocator, ar: *Arena, sc: *const TyScope, g: *const Vec<GlobalFn>,
+                    path: *const Vec<str>, tads: *const Vec<str>) -> bool {
+    let joined = path_display(a, ar, path);
+    if name_in(sc.sc_structs, joined) || name_in(sc.sc_enums, joined) || name_in(tads, joined) { return true; }
+    if sc.names_ward_item(path) { return true; }
+    return is_some_gf(global_lookup_by_mangled(g, mangle_path(a, ar, &path_init(a, path), path_last(path))));
 }
 fn is_some_gf(o: Option<GlobalFn>) -> bool {
     return match o { Option::Some(_g) => true | Option::None => false };
@@ -2110,10 +2116,10 @@ fn resolve_fnptr_ty(a: Allocator, ar: *Arena, sc: *const TyScope, params: *const
     return ty_node(ar, Typ::TFnPtr { params: ps, ret: r });
 }
 
-fn resolve_param_tys(a: Allocator, ar: *Arena, sc: *const TyScope, params: *const Vec<Param>, receiver: bool, p: Pos) -> Vec<*const Typ> {
+fn resolve_param_tys(a: Allocator, ar: *Arena, sc: *const TyScope, params: *const Vec<Param>, p: Pos) -> Vec<*const Typ> {
     let mut out: Vec<*const Typ> = Vec::with_capacity(a, 8);
     let sl = params.as_slice();
-    for i in 0 as u32..params.length() { out.push(param_ty(a, ar, sc, &sl[i], receiver && i == 0 as u32, p)); }
+    for i in 0 as u32..params.length() { out.push(resolve_sig_ty(a, ar, sc, sl[i].pty, p)); }
     return out;
 }
 
@@ -10290,10 +10296,10 @@ fn elaborate_lifted(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *
                        sc_iconsts: idx.pi_iconsts, sc_sinfo: idx.pi_sinfo, sc_etags: idx.pi_etags, sc_efields: idx.pi_efields, sc_methods: idx.pi_methods, sc_impls: idx.pi_impls,
                        sc_mono_structs: idx.pi_mono_structs, sc_mono_sargs: idx.pi_mono_sargs, sc_mono_enums: idx.pi_mono_enums, sc_mono_eargs: idx.pi_mono_eargs, sc_mono_fields: idx.pi_mono_fields, sc_mono_efields: idx.pi_mono_efields,
                        sc_tbinds: idx.pi_tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: none_ty(), sc_gsigs: idx.pi_gsigs, sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: privmod, sc_vis: idx.pi_vis, sc_is_main: false, sc_prelude: false, };
-    let param_tys = resolve_param_tys(a, ar, &sc, &lparams, false, fpos);
+    let param_tys = resolve_param_tys(a, ar, &sc, &lparams, fpos);
     let ret = resolve_sig_ret(a, ar, &sc, ret_ty, fpos);
     let mut env: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
-    build_param_env(a, ar, &sc, &lparams, false, &env, fpos);
+    build_param_env(a, ar, &sc, &lparams, &env, fpos);
     let scb = scope_with_ret(&sc, ret);
     // A `Block` body is a void statement sequence (a synthesised fmt_debug),
     // emitted flat; any other body is the fn's tail value.
@@ -12698,10 +12704,10 @@ fn collect_top_runes(a: Allocator, ar: *Arena, items: *const Vec<Item>, path: st
         i = i + 1 as u32;
     }
 }
-fn build_param_env(a: Allocator, ar: *Arena, sc: *const TyScope, params: *const Vec<Param>, receiver: bool, env: *Vec<FieldTy>, p: Pos) {
+fn build_param_env(a: Allocator, ar: *Arena, sc: *const TyScope, params: *const Vec<Param>, env: *Vec<FieldTy>, p: Pos) {
     prepend_top_ward_insts(a, ar, sc, env);
     let sl = params.as_slice();
-    for i in 0 as u32..params.length() { env.push(FieldTy { name: sl[i].pname, ty: param_ty(a, ar, sc, &sl[i], receiver && i == 0 as u32, p) }); }
+    for i in 0 as u32..params.length() { env.push(FieldTy { name: sl[i].pname, ty: resolve_sig_ty(a, ar, sc, sl[i].pty, p) }); }
 }
 
 // ===== Function elaboration =====
@@ -13644,7 +13650,7 @@ fn privacy_module(a: Allocator, modpath: *const Vec<str>, owner: *const Vec<str>
 }
 fn elaborate_fn(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *NameCounters,
                 idx: *const ProgIdx, tbinds: *const Vec<TVarBind>, modpath: *const Vec<str>, mangled: str, f: *const Func, self_ty: Option<*const Typ>, xtparams: *const Vec<str>, origin: Option<Pos>,
-                owner: *const Vec<str>, is_method: bool) -> Tfunc {
+                owner: *const Vec<str>) -> Tfunc {
     let params = copy_params(a, &f.params);
     // The caller passes the EFFECTIVE list: a free fn its own, a method the
     // impl's spliced with its own.  There is no picking left to do here - a
@@ -13656,10 +13662,10 @@ fn elaborate_fn(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Name
                        sc_iconsts: idx.pi_iconsts, sc_sinfo: idx.pi_sinfo, sc_etags: idx.pi_etags, sc_efields: idx.pi_efields, sc_methods: idx.pi_methods, sc_impls: idx.pi_impls,
                        sc_mono_structs: idx.pi_mono_structs, sc_mono_sargs: idx.pi_mono_sargs, sc_mono_enums: idx.pi_mono_enums, sc_mono_eargs: idx.pi_mono_eargs, sc_mono_fields: idx.pi_mono_fields, sc_mono_efields: idx.pi_mono_efields,
                        sc_tbinds: tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: self_ty , sc_gsigs: idx.pi_gsigs , sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: privacy_module(a, modpath, owner), sc_vis: idx.pi_vis, sc_is_main: str::eq(mangled, "main"), sc_prelude: str::eq(f.pos.file, "<prelude>"), };
-    let param_tys = resolve_param_tys(a, ar, &sc, &f.params, is_method, f.pos);
+    let param_tys = resolve_param_tys(a, ar, &sc, &f.params, f.pos);
     let ret_ty = resolve_sig_ret(a, ar, &sc, f.ret_ty, f.pos);
     let mut env: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
-    build_param_env(a, ar, &sc, &f.params, is_method, &env, f.pos);
+    build_param_env(a, ar, &sc, &f.params, &env, f.pos);
     // A generic skeleton (type params, no bindings) carries an empty body —
     // only its monomorphic instances have real bodies.
     let is_skeleton = eff_tparams.length() > 0 as u32 && tbinds.length() == 0 as u32;
@@ -13760,7 +13766,7 @@ fn elaborate_module_fn(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym
                        path: *const Vec<str>, f: *const Func, funcs: *Vec<Tfunc>) {
     // An extern fn keeps its raw C name as the emitted symbol even in a module.
     let m = if f.is_extern { f.c_name } else { mangle_path(a, ar, path, f.name) };
-    funcs.push(elaborate_fn(a, ar, g, gensym, idx, idx.pi_tbinds, path, m, f, none_ty(), &f.tparams, no_origin(), path, false));
+    funcs.push(elaborate_fn(a, ar, g, gensym, idx, idx.pi_tbinds, path, m, f, none_ty(), &f.tparams, no_origin(), path));
 }
 fn elaborate_module_items(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *NameCounters, idx: *const ProgIdx,
                           path: *const Vec<str>, items: *const Vec<Item>, funcs: *Vec<Tfunc>) {
@@ -13784,7 +13790,7 @@ fn elaborate_module_items(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gen
 fn elaborate_item(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *NameCounters,
                   idx: *const ProgIdx, it: *const Item, funcs: *Vec<Tfunc>) {
     match *it {
-        Item::Function(f) => { funcs.push(elaborate_fn(a, ar, g, gensym, idx, idx.pi_tbinds, idx.pi_modpath, mangle_fn(a, ar, &f), &f, none_ty(), &f.tparams, no_origin(), idx.pi_modpath, false)); }
+        Item::Function(f) => { funcs.push(elaborate_fn(a, ar, g, gensym, idx, idx.pi_tbinds, idx.pi_modpath, mangle_fn(a, ar, &f), &f, none_ty(), &f.tparams, no_origin(), idx.pi_modpath)); }
         | Item::View(vd) => { elaborate_view(a, ar, g, gensym, idx, idx.pi_modpath, &vd, funcs); }
         | Item::Module(md) => {
             let mut p: Vec<str> = Vec::with_capacity(a, 8 as u32);
@@ -13831,7 +13837,7 @@ fn elaborate_method_into(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gens
     // where the reference folds it; a marker that SURVIVED is one the reference
     // refuses, and binding it in scope would answer it instead.
     funcs.push(elaborate_fn(a, ar, g, gensym, idx, idx.pi_tbinds, modpath,
-                            method_mangle(a, ar, target, f.name), f, none_ty(), &xtp, no_origin(), target, true));
+                            method_mangle(a, ar, target, f.name), f, none_ty(), &xtp, no_origin(), target));
 }
 
 // Synthesise a trait default method for `target`: like an impl method but
@@ -13863,7 +13869,7 @@ fn elaborate_default_into(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gen
     // is generic over.
     let xtp = skel_xtparams(a, f, itparams);
     funcs.push(elaborate_fn(a, ar, g, gensym, idx, idx.pi_tbinds, modpath,
-                            method_mangle(a, ar, target, f.name), f, Option::Some(self_ty), &xtp, no_origin(), target, true));
+                            method_mangle(a, ar, target, f.name), f, Option::Some(self_ty), &xtp, no_origin(), target));
 }
 
 fn emit_one_default(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *NameCounters, idx: *const ProgIdx,
@@ -14348,19 +14354,13 @@ fn scope_without_aliases(base: *const TyScope, none: *const Vec<TypeAlias>) -> T
         sc_owner: base.sc_owner, sc_privmod: base.sc_privmod, sc_vis: base.sc_vis, sc_is_main: base.sc_is_main, sc_err: base.sc_err, sc_tuples: base.sc_tuples, sc_srcnames: base.sc_srcnames, sc_srcbase: base.sc_srcbase, sc_binds: base.sc_binds, sc_bindbase: base.sc_bindbase, sc_prelude: base.sc_prelude,
     };
 }
-// A method's receiver is its impl's target: read where the reference reads it, at
-// its impl's check, where no `use` alias is in reach - a module's alias of the
-// target's name does not make `self` another type.
+// `self` is checked where the reference checks it, at its impl, where no `use`
+// alias is in reach: a `self` written with another name the module aliases is
+// named in the refusal as the type the reference reads.
 fn receiver_ty(a: Allocator, ar: *Arena, sc: *const TyScope, ann: *const TypeAnn, p: Pos) -> *const Typ {
     let none: Vec<TypeAlias> = Vec::with_capacity(a, 8);
     let bare = scope_without_aliases(sc, &none);
     return resolve_sig_ty(a, ar, &bare, ann, p);
-}
-// A parameter's type: a method's first `self` as its receiver, any other as
-// written.
-fn param_ty(a: Allocator, ar: *Arena, sc: *const TyScope, pr: *const Param, receiver: bool, p: Pos) -> *const Typ {
-    if receiver && str::eq(pr.pname, "self") { return receiver_ty(a, ar, sc, pr.pty, p); }
-    return resolve_sig_ty(a, ar, sc, pr.pty, p);
 }
 impl TyScope {
     // The lambda `e` lifted for a fn of this scope, or -1: a trait's default read
@@ -16332,10 +16332,51 @@ struct MethodDef { md_target: str, md_name: str, md_pos: Pos }
 fn impl_phase(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const Vec<Item>,
               prelude: *const Vec<Item>, sinfo: *const Vec<StructField>) {
     let root: Vec<str> = empty_strs(a);
+    check_impl_headers_in(a, ar, sc, items, &root);
     impl_assoc_in(a, ar, sc, items, prelude, items, &root);
     let mut defs: Vec<MethodDef> = Vec::with_capacity(a, 8 as u32);
     impl_phase_in(a, ar, sc, items, prelude, items, &root, sinfo, &defs);
     report_cross_block_dup(a, ar, sc, &defs);
+}
+// An impl's target is found without the module's `use` aliases, as the
+// reference's impl check finds it; every other type the block names is read with
+// them. A header whose name the two readings take to two types is refused.
+fn check_impl_headers_in(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const Vec<Item>, modpath: *const Vec<str>) {
+    let sl = items.as_slice();
+    for i in 0 as u32..items.length() { check_impl_header_one(a, ar, sc, &sl[i], modpath); }
+}
+fn check_impl_header_one(a: Allocator, ar: *Arena, sc: *const TyScope, it: *const Item, modpath: *const Vec<str>) {
+    match *it {
+        Item::Impl(ib) => { check_impl_header(a, ar, sc, &ib, modpath); }
+        | Item::Module(md) => { check_impl_headers_in(a, ar, sc, &md.mitems, &path_push(a, modpath, md.mname)); }
+        | _e => { }
+    }
+}
+fn check_impl_header(a: Allocator, ar: *Arena, sc: *const TyScope, ib: *const ImplBlock, modpath: *const Vec<str>) {
+    let target = impl_target_abs(a, ar, sc.sc_fstructs, sc.sc_fenums, modpath, &ib.itarget);
+    if target.length() == 0 { return; }
+    let read = impl_header_read(a, ar, &scope_with_modpath(sc, modpath), &ib.itarget);
+    if paths_eq(&read, &target) { return; }
+    let name = path_display(a, ar, &ib.itarget);
+    let mut sb = StringBuilder::with_capacity(a, 192);
+    sb.push_str("'impl ");
+    match ib.itrait {
+        Option::Some(tp) => { sb.push_str(path_display(a, ar, &tp)); sb.push_str(" for "); }
+        | Option::None => { }
+    }
+    sb.push_str(name); sb.push_str("' names ");
+    if target.length() == 1 { sb.push_str("the root's '"); } else { sb.push_str("'"); }
+    sb.push_str(path_display(a, ar, &target)); sb.push_str("', but '"); sb.push_str(name);
+    sb.push_str("' in module '"); sb.push_str(path_display(a, ar, modpath)); sb.push_str("' is an alias of '");
+    sb.push_str(path_display(a, ar, &read)); sb.push_str("'; write the impl beside the type it is for");
+    tc_fail(ar, sc, ib.ipos, str::from_slice(ar, sb.as_slice()));
+}
+// The header's name as the block's other type names are read: a struct, then an
+// enum, by the walk with the module's aliases.
+fn impl_header_read(a: Allocator, ar: *Arena, msc: *const TyScope, written: *const Vec<str>) -> Vec<str> {
+    let sp = scope_lookup_ty_in(a, ar, msc, msc.sc_fstructs, written);
+    if sp.length() > 0 { return sp; }
+    return scope_lookup_ty_in(a, ar, msc, msc.sc_fenums, written);
 }
 // An impl's target at its declaration's path, as the reference keys its impl
 // tables (`target_path`): the written path looked up from the impl's module,
@@ -16769,7 +16810,7 @@ fn push_call_method(a: Allocator, ar: *Arena, sc: *const TyScope, cn: str, cnpat
     while i < n { manns.push(sl[i].ty); i = i + 1 as u32; }
     // The reference resolves a closure's `Arg`s before its `Output`, at the
     // lambda, before any call: a parameter it cannot name fails here too.
-    let _arg_tys = resolve_param_tys(a, ar, sc, &lam_to_params(a, params), false, p);
+    let _arg_tys = resolve_param_tys(a, ar, sc, &lam_to_params(a, params), p);
     let ret = resolve_sig_ret(a, ar, sc, ret_ty, p);
     let empty_tp: Vec<str> = Vec::with_capacity(a, 8 as u32);
     out.push(MethodInfo {
@@ -17478,7 +17519,7 @@ fn closure_sig_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const L
     match *s.ls_lambda {
         Expr::Lambda { params, ret_ty, body, captures } => {
             let p = expr_pos(s.ls_lambda);
-            resolve_param_tys(a, ar, sc, &lam_to_params(a, &params), false, p);
+            resolve_param_tys(a, ar, sc, &lam_to_params(a, &params), p);
             resolve_sig_ret(a, ar, sc, ret_ty, p);
         }
         | _o => {}
@@ -18191,10 +18232,10 @@ fn elaborate_view(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Na
                        sc_iconsts: idx.pi_iconsts, sc_sinfo: idx.pi_sinfo, sc_etags: idx.pi_etags, sc_efields: idx.pi_efields, sc_methods: idx.pi_methods, sc_impls: idx.pi_impls,
                        sc_mono_structs: idx.pi_mono_structs, sc_mono_sargs: idx.pi_mono_sargs, sc_mono_enums: idx.pi_mono_enums, sc_mono_eargs: idx.pi_mono_eargs, sc_mono_fields: idx.pi_mono_fields, sc_mono_efields: idx.pi_mono_efields,
                        sc_tbinds: idx.pi_tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: none_ty(), sc_gsigs: idx.pi_gsigs, sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: owner, sc_vis: idx.pi_vis, sc_is_main: false, sc_prelude: false, };
-    let param_tys = resolve_param_tys(a, ar, &sc, &lparams, false, vd.vpos);
+    let param_tys = resolve_param_tys(a, ar, &sc, &lparams, vd.vpos);
     let ret = resolve_sig_ret(a, ar, &sc, ret_ann, vd.vpos);
     let mut env: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
-    build_param_env(a, ar, &sc, &lparams, false, &env, vd.vpos);
+    build_param_env(a, ar, &sc, &lparams, &env, vd.vpos);
     let scb = scope_with_ret(&sc, ret);
     let raw_body = elab_body(a, ar, g, &scb, gensym, &env, ret, &vd.vbody);
     let mut lift_ctr: u32 = 0 as u32;
@@ -18245,10 +18286,10 @@ fn push_free_inst(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Na
                   tbinds: *const Vec<TVarBind>, modpath: *const Vec<str>, mangled: str, f: *const Func, origin: Option<Pos>,
                   funcs: *Vec<Tfunc>) {
     if modpath.length() == 0 as u32 {
-        funcs.push(elaborate_fn(a, ar, g, gensym, idx, tbinds, idx.pi_modpath, mangled, f, none_ty(), &f.tparams, origin, idx.pi_modpath, false));
+        funcs.push(elaborate_fn(a, ar, g, gensym, idx, tbinds, idx.pi_modpath, mangled, f, none_ty(), &f.tparams, origin, idx.pi_modpath));
         return;
     }
-    funcs.push(elaborate_fn(a, ar, g, gensym, idx, tbinds, modpath, mangled, f, none_ty(), &f.tparams, origin, modpath, false));
+    funcs.push(elaborate_fn(a, ar, g, gensym, idx, tbinds, modpath, mangled, f, none_ty(), &f.tparams, origin, modpath));
 }
 // Walk to the item list `modpath` names, then elaborate the free fn there.
 fn elaborate_instance_at_path(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *NameCounters, idx: *const ProgIdx,
@@ -18297,10 +18338,10 @@ fn push_method_inst(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *
                     itparams: *const Vec<str>, self_ty: Option<*const Typ>, origin: Option<Pos>, owner: *const Vec<str>, funcs: *Vec<Tfunc>) {
     let xtp = splice_tparams(a, itparams, &f.tparams);
     if modpath.length() == 0 as u32 {
-        funcs.push(elaborate_fn(a, ar, g, gensym, idx, tbinds, idx.pi_modpath, mangled, f, self_ty, &xtp, origin, owner, true));
+        funcs.push(elaborate_fn(a, ar, g, gensym, idx, tbinds, idx.pi_modpath, mangled, f, self_ty, &xtp, origin, owner));
         return;
     }
-    funcs.push(elaborate_fn(a, ar, g, gensym, idx, tbinds, modpath, mangled, f, self_ty, &xtp, origin, owner, true));
+    funcs.push(elaborate_fn(a, ar, g, gensym, idx, tbinds, modpath, mangled, f, self_ty, &xtp, origin, owner));
 }
 fn elaborate_impl_method_at(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *NameCounters, idx: *const ProgIdx,
                             methods: *const Vec<Func>, meth_idx: u32, tbinds: *const Vec<TVarBind>,
@@ -18402,7 +18443,7 @@ fn elaborate_method_instance(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, 
                 Item::Function(mf) => {
                     let mut mp: Vec<str> = Vec::with_capacity(a, 8 as u32);
                     mp.push(md.mname);
-                    funcs.push(elaborate_fn(a, ar, g, gensym, idx, tbinds, &mp, mangled, &mf, none_ty(), &mf.tparams, origin, &mp, false));
+                    funcs.push(elaborate_fn(a, ar, g, gensym, idx, tbinds, &mp, mangled, &mf, none_ty(), &mf.tparams, origin, &mp));
                 }
                 | _mo => { }
             }
@@ -18654,7 +18695,7 @@ fn collect_fn_sigs_one(a: Allocator, ar: *Arena, sc: *const TyScope, it: *const 
             // a first error is found, return first.  Resolved here for that
             // side effect; collect_globals re-resolves it for the global table.
             resolve_ret_for_order(a, ar, &fsc, &f);
-            out.push(FnSig { fs_mangled: fn_lookup_key(a, ar, &f, path), fs_params: resolve_param_tys(a, ar, &fsc, &f.params, false, f.pos) });
+            out.push(FnSig { fs_mangled: fn_lookup_key(a, ar, &f, path), fs_params: resolve_param_tys(a, ar, &fsc, &f.params, f.pos) });
         }
         | Item::View(vd) => {
             let mut vp: Vec<*const Typ> = Vec::with_capacity(a, 8 as u32);
@@ -18776,7 +18817,7 @@ fn register_method_sig(a: Allocator, ar: *Arena, sc: *const TyScope, target: *co
         Option::Some(rt) => { resolve_sig_ty(a, ar, &fsc, rt, p); }
         | Option::None => { }
     }
-    let _ps = resolve_param_tys(a, ar, &fsc, params, true, p);
+    let _ps = resolve_param_tys(a, ar, &fsc, params, p);
 }
 fn default_sigs_at(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const Vec<Item>, tmod: *const Vec<str>, depth: u32, tidx: u32,
                    ib: *const ImplBlock, target: *const Vec<str>) {

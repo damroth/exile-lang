@@ -1,0 +1,2 @@
+refuses
+tests/declscope/refuse_self_by_value_named_by_another_name_the_module_aliases.exl:4:40: error: first parameter 'self' must have type 'T', '*T', or '*const T', got U

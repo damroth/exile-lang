@@ -1,0 +1,4 @@
+// The absolute spelling of a nested module's fn runs on both sides.
+mod a { pub fn g() -> int { return 2; } }
+mod b { mod a { pub fn g() -> int { return 7; } } pub use b::a::g; pub fn go() -> int { return g(); } }
+fn main() { println(b::go()); }

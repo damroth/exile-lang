@@ -1,0 +1,1 @@
+tests/declscope/refuse_trait_impl_self_named_by_another_name_the_module_aliases.exl:5:87: error: first parameter 'self' must have type 'T', '*T', or '*const T', got *const U

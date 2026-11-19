@@ -1,0 +1,5 @@
+// An impl in a child of the module that aliases `a::T`, of the root's `T`: the parent's alias is read in the child.
+mod a { pub struct T { v: int } impl T { pub fn n(*const self) -> int { return 2; } } pub enum E { C | D } impl E { pub fn n(*const self) -> int { return 2; } } pub struct W<Q> { q: Q } impl<Q> W<Q> { pub fn n(*const self) -> int { return 2; } } }
+struct T { v: int } impl T { pub fn n(*const self) -> int { return 5; } } enum E { C | D } impl E { pub fn n(*const self) -> int { return 5; } } struct W<Q> { q: Q } impl<Q> W<Q> { pub fn n(*const self) -> int { return 5; } }
+mod b { pub use a::T; pub mod c { impl T { pub fn f(*const self) -> int { let x = T { v: 3 }; return x.n(); } } } }
+fn main() { let t = T { v: 1 }; println(t.f()); }

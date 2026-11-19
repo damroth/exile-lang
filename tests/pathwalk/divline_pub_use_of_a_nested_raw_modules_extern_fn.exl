@@ -1,0 +1,3 @@
+// The same for an extern fn of a nested `raw`.
+mod b { mod raw { extern fn abs(n: int) -> int; } pub use raw::abs; pub fn go() -> int { return abs(-7); } }
+fn main() { println(b::go()); }

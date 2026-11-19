@@ -1,0 +1,5 @@
+// A generic method of an impl in a module of the root's `T`, the module aliasing `a::T`: the header is refused.
+mod a { pub struct T { v: int, w: int } }
+struct T { v: int }
+mod b { pub use a::T; impl T { pub fn idq<Q>(*const self, q: Q) -> Q { return q; } } }
+fn main() { let t = T { v: 1 }; println(t.idq(3)); println(t.idq(true)); }

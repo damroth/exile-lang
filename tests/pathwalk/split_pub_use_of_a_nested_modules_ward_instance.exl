@@ -1,0 +1,4 @@
+// The same for a ward instance.
+mod a { ward W { r: u32 at 0x00 write; } ward x: W at 0xDFF000; }
+mod b { mod a { ward W { r: u32 at 0x00 write; } ward x: W at 0xDE0000; } pub use a::x; }
+fn main() { println(1); }

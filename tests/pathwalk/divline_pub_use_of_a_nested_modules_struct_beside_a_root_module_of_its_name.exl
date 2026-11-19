@@ -1,0 +1,4 @@
+// The same for a struct.
+mod a { pub struct T { v: int } impl T { pub fn n(*const self) -> int { return 2; } } }
+mod b { mod a { pub struct T { v: int } impl T { pub fn n(*const self) -> int { return 7; } } } pub use a::T; pub fn go() -> int { let t = T { v: 1 }; return t.n(); } }
+fn main() { println(b::go()); }

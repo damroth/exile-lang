@@ -1,0 +1,4 @@
+// A child's `pub use a::g` is the root's `a::g`, its parent's `b::a::g` beside it: not asked.
+mod a { pub fn g() -> int { return 2; } }
+mod b { pub mod a { pub fn g() -> int { return 7; } } pub mod c { pub use a::g; pub fn go() -> int { return g(); } } }
+fn main() { println(b::c::go()); }

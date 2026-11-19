@@ -354,7 +354,7 @@ fn mk_use_alias(a: Allocator, _ar: *Arena, modname: str, name: str, pos: Pos) ->
     let mut p: Vec<str> = Vec::with_capacity(a, 8 as u32);
     p.push(modname);
     p.push(name);
-    return Item::Use { path: p, is_wildcard: false, is_pub: true, pos: pos };
+    return Item::Use { path: p, is_wildcard: false, is_pub: true, pos: pos, from_glob: true };
 }
 
 // Hoist `dep` as a root-level `mod modname { <expanded items> }`, once.

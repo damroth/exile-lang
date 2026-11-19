@@ -1,0 +1,3 @@
+// Only the declaring module is asked: `b::a::g` is its parent's, and the target is the root's unknown item.
+mod b { pub mod a { pub fn g() -> int { return 7; } } pub mod c { pub use a::g; pub fn go() -> int { return g(); } } }
+fn main() { println(b::c::go()); }

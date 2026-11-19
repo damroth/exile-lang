@@ -1,0 +1,6 @@
+// An impl of the root's `T` whose body builds `U`, the module aliasing `a2::U`: the body reads it where the impl is written.
+mod a { pub struct T { v: int } impl T { pub fn n(*const self) -> int { return 2; } } pub enum E { C | D } impl E { pub fn n(*const self) -> int { return 2; } } pub struct W<Q> { q: Q } impl<Q> W<Q> { pub fn n(*const self) -> int { return 2; } } }
+struct T { v: int } impl T { pub fn n(*const self) -> int { return 5; } } struct U { v: int } impl U { pub fn n(*const self) -> int { return 5; } }
+mod a2 { pub struct U { v: int } impl U { pub fn n(*const self) -> int { return 2; } } }
+mod b { pub use a2::U; impl T { pub fn f(*const self) -> int { let x = U { v: 3 }; return x.n(); } } }
+fn main() { let t = T { v: 1 }; println(t.f()); }

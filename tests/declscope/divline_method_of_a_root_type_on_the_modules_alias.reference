@@ -1,0 +1,2 @@
+refuses
+tests/declscope/divline_method_of_a_root_type_on_the_modules_alias.exl:4:139: error: no method 'seven' on type 'a::T'

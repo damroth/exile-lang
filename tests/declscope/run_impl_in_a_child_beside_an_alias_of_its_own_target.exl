@@ -1,0 +1,3 @@
+// An impl in `a::c` of `a::T`, the child aliasing `a::T` itself: one type, unchanged.
+mod a { pub struct T { v: int } pub mod c { pub use a::T; impl T { pub fn mk() -> T { return T { v: 7 }; } pub fn n(*const self) -> int { return self.v; } } } }
+fn main() { println(a::T::mk().n()); }

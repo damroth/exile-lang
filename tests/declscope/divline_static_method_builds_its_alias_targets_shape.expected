@@ -1,0 +1,1 @@
+tests/declscope/divline_static_method_builds_its_alias_targets_shape.exl:4:23: error: 'impl T' names the root's 'T', but 'T' in module 'b' is an alias of 'a::T'; write the impl beside the type it is for

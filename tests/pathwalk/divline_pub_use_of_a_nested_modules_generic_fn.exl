@@ -1,0 +1,4 @@
+// The same for a generic fn.
+mod a { pub fn x<Q>(q: Q) -> int { return 2; } }
+mod b { mod a { pub fn x<Q>(q: Q) -> int { return 7; } } pub use a::x; pub fn go() -> int { return x(true); } }
+fn main() { println(b::go()); }

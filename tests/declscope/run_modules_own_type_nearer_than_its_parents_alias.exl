@@ -1,0 +1,4 @@
+// An impl in `b::c` of its own `T`, its parent aliasing `a::T`: the nearer type, unchanged.
+mod a { pub struct T { v: int } }
+mod b { pub use a::T; pub mod c { pub struct T { w: int } impl T { pub fn n(*const self) -> int { return self.w; } } pub fn go() -> int { let t = T { w: 3 }; return t.n(); } } }
+fn main() { println(b::c::go()); }

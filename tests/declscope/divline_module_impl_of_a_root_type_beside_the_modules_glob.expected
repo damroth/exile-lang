@@ -1,0 +1,1 @@
+tests/declscope/divline_module_impl_of_a_root_type_beside_the_modules_glob.exl:3:29: error: 'impl T' names the root's 'T', but 'T' in module 'b' is an alias of 'types::T'; write the impl beside the type it is for

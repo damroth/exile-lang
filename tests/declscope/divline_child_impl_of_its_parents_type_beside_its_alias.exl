@@ -1,0 +1,4 @@
+// An impl in a child of its parent's `T`, the child aliasing `a::T`: the line names the parent's type.
+mod a { pub struct T { v: int } }
+mod p { pub struct T { v: int, w: int } pub mod c { pub use a::T; impl T { pub fn seven(*const self) -> int { return 7 + self.w; } } } pub fn go() -> int { let t = T { v: 1, w: 2 }; return t.seven(); } }
+fn main() { println(p::go()); }

@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/split_pub_use_of_a_nested_modules_ward_instance.exl:2:9: error: 'ward' is a reserved word (capability model, future syntax) — pick a different name

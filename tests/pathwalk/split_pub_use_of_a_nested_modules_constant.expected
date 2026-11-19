@@ -1,0 +1,1 @@
+tests/pathwalk/split_pub_use_of_a_nested_modules_constant.exl:3:45: error: 'pub use a::N' names 'b::a::N' by a path relative to its module; write 'pub use b::a::N'

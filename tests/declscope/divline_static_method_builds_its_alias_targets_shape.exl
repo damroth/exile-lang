@@ -1,0 +1,5 @@
+// A static method of the root's `T` building `a::T`'s shape, the module aliasing `a::T`: refused, where it ran.
+mod a { pub struct T { v: int, w: int } impl T { pub fn n(*const self) -> int { return 2; } } }
+struct T { v: int } impl T { pub fn n(*const self) -> int { return 5; } }
+mod b { pub use a::T; impl T { pub fn mk() -> T { return T { v: 1, w: 2 }; } } }
+fn main() { println(T::mk().n()); }

@@ -1,0 +1,1 @@
+tests/declscope/divline_trait_impl_in_a_module_for_its_alias_target_beside_a_root_type.exl:4:67: error: 'impl Tr for T' names the root's 'T', but 'T' in module 'b' is an alias of 'a::T'; write the impl beside the type it is for

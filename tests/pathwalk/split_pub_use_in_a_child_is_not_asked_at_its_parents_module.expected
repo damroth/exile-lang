@@ -1,0 +1,1 @@
+tests/pathwalk/split_pub_use_in_a_child_is_not_asked_at_its_parents_module.exl:2:71: error: 'pub use a::g' refers to unknown item — no fn, struct, enum, or type alias with that path is visible from this scope

@@ -1,0 +1,5 @@
+// A trait impl in the trait's module for the root's `T`, the module aliasing `a::T` of the same shape: refused.
+mod a { pub struct T { v: int } }
+struct T { v: int }
+mod b { pub use a::T; pub trait Tr { fn k(*const self) -> int; } impl Tr for T { fn k(*const self) -> int { return 5; } } }
+fn main() { let t = T { v: 1 }; println(t.k()); }

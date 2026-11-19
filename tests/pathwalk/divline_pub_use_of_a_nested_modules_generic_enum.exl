@@ -1,0 +1,4 @@
+// The same for a generic enum.
+mod a { pub enum X<Q> { C(Q) | D } }
+mod b { mod a { pub enum X<Q> { A(Q) | B } } pub use a::X; pub fn go() -> int { let x: X<int> = X::A(7); return match x { X::A(q) => q | X::B => 0 }; } }
+fn main() { println(b::go()); }

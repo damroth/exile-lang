@@ -1,0 +1,1 @@
+tests/declscope/divline_child_impl_of_its_parents_type_beside_its_alias.exl:3:67: error: 'impl T' names 'p::T', but 'T' in module 'p::c' is an alias of 'a::T'; write the impl beside the type it is for

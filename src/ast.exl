@@ -437,7 +437,8 @@ pub struct TypeAliasDecl {
 pub enum Item {
     Function(Func)
     | Module(ModuleDecl)
-    | Use { path: Vec<str>, is_wildcard: bool, is_pub: bool, pos: Pos }
+    // `from_glob`: the loader wrote it for a name a `use m::*` brings in.
+    | Use { path: Vec<str>, is_wildcard: bool, is_pub: bool, pos: Pos, from_glob: bool }
     | Struct(StructDecl)
     | ExternStruct(ExternStruct)
     | ExternType(ExternType)

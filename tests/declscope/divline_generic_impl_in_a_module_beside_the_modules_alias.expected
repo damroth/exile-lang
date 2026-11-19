@@ -1,0 +1,1 @@
+tests/declscope/divline_generic_impl_in_a_module_beside_the_modules_alias.exl:4:23: error: 'impl W' names the root's 'W', but 'W' in module 'b' is an alias of 'a::W'; write the impl beside the type it is for

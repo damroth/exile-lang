@@ -1,0 +1,2 @@
+refuses
+tests/declscope/divline_static_method_builds_its_alias_targets_shape.exl:4:58: error: struct literal 'T' has unknown field(s): w

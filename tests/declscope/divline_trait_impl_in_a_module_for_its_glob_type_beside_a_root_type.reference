@@ -1,0 +1,2 @@
+refuses
+tests/declscope/divline_trait_impl_in_a_module_for_its_glob_type_beside_a_root_type.exl:3:185: error: no method 'tr' on type 'types::T'

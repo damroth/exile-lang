@@ -1,0 +1,1 @@
+tests/declscope/divline_module_impl_reads_a_literal_of_its_targets_name.exl:4:23: error: 'impl T' names the root's 'T', but 'T' in module 'b' is an alias of 'a::T'; write the impl beside the type it is for

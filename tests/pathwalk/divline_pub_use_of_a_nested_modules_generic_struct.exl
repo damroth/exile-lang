@@ -1,0 +1,4 @@
+// The same for a generic struct.
+mod a { pub struct X<Q> { q: Q } impl<Q> X<Q> { pub fn n(*const self) -> int { return 2; } } }
+mod b { mod a { pub struct X<Q> { q: Q } impl<Q> X<Q> { pub fn n(*const self) -> int { return 7; } } } pub use a::X; pub fn go() -> int { let x: X<int> = X { q: 1 }; return x.n(); } }
+fn main() { println(b::go()); }

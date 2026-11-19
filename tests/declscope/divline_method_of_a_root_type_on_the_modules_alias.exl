@@ -1,0 +1,5 @@
+// An impl in a module of the root's `T`, the module aliasing `a::T`: refused at the header, before the literal finds no method.
+mod a { pub struct T { v: int } }
+struct T { v: int, w: int }
+mod b { pub use a::T; impl T { pub fn seven(*const self) -> int { return 7 + self.v; } } pub fn go() -> int { let t = T { v: 1 }; return t.seven(); } }
+fn main() { println(b::go()); }

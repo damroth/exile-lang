@@ -1,0 +1,5 @@
+// An impl in a module of the root's `E`, the module aliasing `a::E`: refused at the header, before its body reads `E::C`.
+mod a { pub enum E { A | B } }
+enum E { C | D }
+mod b { pub use a::E; impl E { pub fn n(*const self) -> int { return match *self { E::C => 1 | E::D => 2 }; } } }
+fn main() { let e = E::D; println(e.n()); }
