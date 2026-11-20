@@ -1,0 +1,2 @@
+fn g(v: i32) -> i32 { return v; }
+fn main() { let x: i16 = 30000; let y: i32 = 30000; println(g(x | y)); }

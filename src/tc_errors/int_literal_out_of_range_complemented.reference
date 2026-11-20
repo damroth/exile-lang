@@ -1,0 +1,1 @@
+src/tc_errors/int_literal_out_of_range_complemented.exl:1:17: error: variable 'x' declared as u8 but initializer has type i32

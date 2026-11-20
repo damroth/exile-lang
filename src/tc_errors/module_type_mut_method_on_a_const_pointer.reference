@@ -1,0 +1,1 @@
+src/tc_errors/module_type_mut_method_on_a_const_pointer.exl:25:26: error: method 'mm::Q::sz' takes a mutable receiver (`*self`) but receiver is *const mm::Q (read-only) — call a `*const self` method, or pass a `*T` to the value

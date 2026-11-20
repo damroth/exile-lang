@@ -1,0 +1,25 @@
+struct S { x: int }
+impl S {
+    pub fn bump(*self) { self.x = self.x + 1; }
+    pub fn peek(*const self) -> int { return self.x; }
+    pub fn set<T>(*self, v: T) { self.x = self.x + 10; }
+    pub fn add(*self, k: int) { self.x = self.x + k; }
+    pub fn twice(*self) { self.bump(); self.bump(); }
+    pub fn from_const(*const self) -> int { return self.x; }
+    pub fn by_value(self) -> int { return self.x; }
+}
+struct O { s: S }
+struct G<T> { x: T, n: int }
+impl<T> G<T> { pub fn bump(*self) { self.n = self.n + 1; } pub fn peek(*const self) -> int { return self.n; } }
+trait Bump { fn tbump(*self); }
+impl Bump for S { fn tbump(*self) { self.x = self.x + 100; } }
+trait Deflt { fn dbump(*self) { } }
+impl Deflt for S { }
+enum E { A | B }
+impl E { pub fn flip(*self) { } pub fn look(*const self) -> int { return 1; } }
+mod mm {
+    pub struct Q { x: int }
+    impl Q { pub fn sz(*self) { self.x = self.x + 1; } }
+}
+fn mk() -> S { return S { x: 5 }; }
+fn main() { let s = S { x: 1 }; s.tbump(); println(1); }

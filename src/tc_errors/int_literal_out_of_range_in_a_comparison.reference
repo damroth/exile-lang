@@ -1,0 +1,1 @@
+src/tc_errors/int_literal_out_of_range_in_a_comparison.exl:1:39: error: operator '<' between incompatible types u8 and i32

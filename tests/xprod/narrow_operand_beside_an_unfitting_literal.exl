@@ -1,0 +1,1 @@
+fn main() { let y: i8 = 1; let z = y + 128; println(z); }

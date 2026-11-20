@@ -1,0 +1,1 @@
+src/tc_errors/operator_result_wider_than_its_narrow_left_operand.exl:1:52: error: variable 'z' declared as i8 but initializer has type i32

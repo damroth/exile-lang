@@ -1,0 +1,2 @@
+refuses
+tests/fieldwrite/refuse_element_of_a_local_named_like_an_extern.exl:1:73: error: cannot assign into immutable 'A' — declare it with `let mut`

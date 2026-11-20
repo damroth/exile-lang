@@ -1,0 +1,1 @@
+src/tc_errors/int_literal_out_of_range_in_a_fn_tail.exl:1:16: error: trailing expression: expected u8, got i32

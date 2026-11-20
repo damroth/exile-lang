@@ -1,0 +1,1 @@
+src/tc_errors/module_type_mut_method_named_by_its_path.exl:25:38: error: method 'mm::Q::sz' takes a mutable receiver (`*self`); the call expression is not a mutable place — declare the binding `let mut` (or mark the parameter `mut`), or use a `*const self` method if no mutation is needed

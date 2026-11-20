@@ -1,0 +1,1 @@
+src/tc_errors/generic_method_void_result_before_a_mut_receiver.exl:3:42: error: 'S::put' returns void, cannot use as a value

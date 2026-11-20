@@ -1,4 +1,5 @@
 # capture.py: each capture, the md5 of a file it was made from, the file
+div_names_read_only_in_a_guard 2919ae17823409ce7c2c137983e36783 tests/lint/div_names_read_only_in_a_guard.exl
 must_use_attr aed38a3e6dc8e34663b7bbf30662b3cf tests/lint/must_use_attr.exl
 must_use_beside_a_module_named_like_its_skeleton bb1f1596832f37824666997e77c79c86 tests/lint/must_use_beside_a_module_named_like_its_skeleton.exl
 must_use_modules 69b95b349df19deb40aa524b3515bdd2 tests/lint/must_use_modules.exl

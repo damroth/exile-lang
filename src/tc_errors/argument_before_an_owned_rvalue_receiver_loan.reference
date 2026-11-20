@@ -1,0 +1,1 @@
+src/tc_errors/argument_before_an_owned_rvalue_receiver_loan.exl:25:61: error: argument 1 of 'S::add': expected i32, got bool

@@ -1,0 +1,1 @@
+src/tc_errors/int_literal_out_of_range_beside_an_operand.exl:1:44: error: operator '+' between incompatible types u8 and i32

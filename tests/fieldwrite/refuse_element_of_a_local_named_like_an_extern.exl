@@ -1,0 +1,2 @@
+mod raw { extern var A: [int; 4]; pub fn set() { let A = [1, 2, 3, 4]; A[0] = 3; } }
+fn main() { raw::set(); println(1); }

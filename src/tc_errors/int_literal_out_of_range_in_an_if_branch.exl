@@ -1,0 +1,1 @@
+fn main() { let b = true; let x: u8 = if b { 300 } else { 3 }; println(x); }

@@ -1,0 +1,1 @@
+fn main() { let x: i8 = 100; let y: i32 = 100; let z: i8 = x & y; println(z); }

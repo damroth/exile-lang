@@ -1,0 +1,2 @@
+fn f(n: int) -> u8 { match n { 0 => 300 | _ => 1 } }
+fn main() { println(f(0)); }

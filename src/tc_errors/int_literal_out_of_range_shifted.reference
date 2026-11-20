@@ -1,0 +1,1 @@
+src/tc_errors/int_literal_out_of_range_shifted.exl:1:17: error: variable 'z' declared as u8 but initializer has type i32

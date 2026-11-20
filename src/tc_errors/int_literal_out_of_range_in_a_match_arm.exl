@@ -1,0 +1,1 @@
+fn main() { let b = true; let x: u8 = match b { true => 300 | false => 3 }; println(x); }

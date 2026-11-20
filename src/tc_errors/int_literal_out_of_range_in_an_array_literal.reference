@@ -1,0 +1,1 @@
+src/tc_errors/int_literal_out_of_range_in_an_array_literal.exl:1:17: error: variable 'a' declared as [u8; 2] but initializer has type [i32; 2]

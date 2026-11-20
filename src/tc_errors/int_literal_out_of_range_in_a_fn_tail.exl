@@ -1,0 +1,2 @@
+fn g() -> u8 { 256 }
+fn main() { println(g()); }

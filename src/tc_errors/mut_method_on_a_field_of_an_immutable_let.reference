@@ -1,0 +1,1 @@
+src/tc_errors/mut_method_on_a_field_of_an_immutable_let.exl:25:45: error: method 'S::bump' takes a mutable receiver (`*self`); the call expression is not a mutable place — declare the binding `let mut` (or mark the parameter `mut`), or use a `*const self` method if no mutation is needed

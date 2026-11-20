@@ -78,9 +78,23 @@ fn reads_in_expr(a: Allocator, te: *const Texpr, out: *Vec<str>) {
         | _o2 => {
             let mut kids: Vec<*const Texpr> = Vec::with_capacity(a, 8 as u32);
             esc_children(a, te, &kids);
-            let ks = kids.as_slice();
-            let mut i = 0 as u32;
-            while i < kids.length() { reads_in_expr(a, ks[i], out); i = i + 1 as u32; }
+            for k in kids.iter() { reads_in_expr(a, k, out); }
+        }
+    }
+    // An arm's guard reads names as its body does; the child walker, which the
+    // other passes share, does not surface it.
+    match te.e {
+        TexprNode::TMatch { scrutinee, ename_path, arms } => { reads_in_guards(a, &arms, out); }
+        | _o3 => { }
+    }
+    return;
+}
+fn reads_in_guards(a: Allocator, arms: *const Vec<TmatchArm>, out: *Vec<str>) {
+    let sl = arms.as_slice();
+    for i in 0 as u32..arms.length() {
+        match sl[i].tguard {
+            Option::Some(gd) => { reads_in_expr(a, gd, out); }
+            | Option::None => { }
         }
     }
     return;

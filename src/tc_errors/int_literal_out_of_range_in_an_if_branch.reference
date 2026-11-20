@@ -1,0 +1,1 @@
+src/tc_errors/int_literal_out_of_range_in_an_if_branch.exl:1:39: error: `if` branches have inconsistent types: i32 vs u8

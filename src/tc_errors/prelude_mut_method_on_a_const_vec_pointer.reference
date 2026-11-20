@@ -1,0 +1,1 @@
+src/tc_errors/prelude_mut_method_on_a_const_vec_pointer.exl:25:29: error: method 'Vec::push' takes a mutable receiver (`*self`) but receiver is *const Vec_i32 (read-only) — call a `*const self` method, or pass a `*T` to the value

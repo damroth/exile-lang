@@ -1,0 +1,1 @@
+src/tc_errors/mut_method_on_a_const_pointer_parameter.exl:25:22: error: method 'S::bump' takes a mutable receiver (`*self`) but receiver is *const S (read-only) — call a `*const self` method, or pass a `*T` to the value

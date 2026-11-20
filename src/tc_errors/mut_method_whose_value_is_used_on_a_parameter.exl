@@ -1,0 +1,4 @@
+struct S { x: int }
+impl S { pub fn bumpv(*self) -> int { self.x = self.x + 1; return self.x; } }
+fn g(s: S) -> int { return s.bumpv(); }
+fn main() { println(g(S { x: 1 })); }

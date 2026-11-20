@@ -1,0 +1,20 @@
+fn big(x: int) -> bool { return x > 10; }
+fn pick(o: Option<int>, n: int) -> int {
+    return match o {
+        Option::Some(t) if big(t) && t > n => t
+        | _o => 0
+    };
+}
+fn count(k: int, lim: int) -> int {
+    let low = 3;
+    match k {
+        v if v > low && v < lim => { println(v); }
+        | _w => { }
+    }
+    return k;
+}
+fn main() {
+    let unused = 5;
+    println(pick(Option::Some(50), 20));
+    println(count(4, 9));
+}

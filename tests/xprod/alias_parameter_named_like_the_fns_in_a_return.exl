@@ -1,0 +1,8 @@
+type A<X> = *const X;
+type Avec<X> = [X; 2];
+type Apair<X, Y> = (X, Y);
+type Anest<X> = A<X>;
+struct B<X> { v: X }
+type Abox<X> = B<X>;
+fn f<X>(a: X, q: *const int) -> A<int> { return q; }
+fn main() { let z = 9; println(*f(true, &z)); }

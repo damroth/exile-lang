@@ -1249,8 +1249,11 @@ fn expand_type_alias(a: Allocator, ar: *Arena, sc: *const TyScope, ti: u32, name
     sc.sc_tyvisited.push(name);
     *sc.sc_tydepth = *sc.sc_tydepth + 1 as u32;
     // An alias is substituted where it is named, its body read in the reader's
-    // scope: what is hidden from a lambda naming it stays hidden.
-    let mut inner = scope_with_tparams(sc, &sl[ti].tatparams);
+    // scope with its own parameters abstract: a reader's binding of a type
+    // parameter of the same name does not answer for the alias's.  What is
+    // hidden from a lambda naming it stays hidden.
+    let kept = binds_without(a, sc.sc_tbinds, &sl[ti].tatparams);
+    let mut inner = scope_with_tbinds(sc, &sl[ti].tatparams, &kept);
     inner.sc_hidden = sc.sc_hidden;
     let body = resolve_sig_ty(a, ar, &inner, sl[ti].tatarget, p);
     *sc.sc_tydepth = *sc.sc_tydepth - 1 as u32;
@@ -1261,6 +1264,15 @@ fn expand_type_alias(a: Allocator, ar: *Arena, sc: *const TyScope, ti: u32, name
     // instance the arguments name. The plain substitution leaves the application
     // abstract, and everything downstream then reads `c_void`.
     return subst_typ_reg(a, ar, sc, &binds, body);
+}
+// The bindings less those of the names an alias declares as its parameters.
+fn binds_without(a: Allocator, binds: *const Vec<TVarBind>, names: *const Vec<str>) -> Vec<TVarBind> {
+    let mut out: Vec<TVarBind> = Vec::with_capacity(a, 8);
+    let sl = binds.as_slice();
+    for i in 0 as u32..binds.length() {
+        if !name_in(names, sl[i].tvb_name) { out.push(sl[i]); }
+    }
+    return out;
 }
 fn bind_alias_params(tparams: *const Vec<str>, args: *const Vec<*const Typ>, out: *Vec<TVarBind>) {
     let asl = args.as_slice();
@@ -2228,17 +2240,13 @@ fn env_lookup(env: *const Vec<FieldTy>, name: str) -> Option<*const Typ> {
     return none_ty();
 }
 
-// An int literal adopts a fitting `TInt` expected type (bidirectional),
-// else defaults to i32.  (The fit check is deferred — examples are valid.)
-fn int_lit_ty(ar: *Arena, expected: Option<*const Typ>) -> *const Typ {
+// An int literal adopts the expected `TInt` only where its value fits it, else
+// it is i32 and the site's own type check names the mismatch.
+fn int_lit_ty(ar: *Arena, expected: Option<*const Typ>, n: int) -> *const Typ {
     return match expected {
-        Option::Some(t) => pick_int_ty(ar, t)
-        | Option::None => t_i32(ar)
+        Option::Some(t) if is_tint(t) && int_fits(n, t) => t
+        | _o => t_i32(ar)
     };
-}
-fn pick_int_ty(ar: *Arena, t: *const Typ) -> *const Typ {
-    if is_tint(t) { return t; }
-    return t_i32(ar);
 }
 
 // ===== Global symbol table (top-level fns + consts) =====
@@ -2596,13 +2604,16 @@ fn right_expected(op: BinOp, expected: Option<*const Typ>) -> Option<*const Typ>
     };
 }
 
-// Arithmetic / bitwise / shift take the left operand's type (matching-type
-// case; mixed-width promotion deferred); comparisons / logical → bool.
-fn binop_result_ty(ar: *Arena, op: BinOp, l: *const Texpr) -> *const Typ {
+// Arithmetic and bitwise operators take the wider of two integers of one
+// signedness, else the left operand's type, as a shift does; comparisons and
+// logical operators give bool.
+fn binop_result_ty(ar: *Arena, op: BinOp, l: *const Texpr, r: *const Texpr) -> *const Typ {
     return match op {
         BinOp::Lt => t_bool(ar) | BinOp::Gt => t_bool(ar) | BinOp::LtEq => t_bool(ar)
         | BinOp::GtEq => t_bool(ar) | BinOp::EqEq => t_bool(ar) | BinOp::NotEq => t_bool(ar)
         | BinOp::And => t_bool(ar) | BinOp::Or => t_bool(ar)
+        | _w if (is_arith_op(op) || is_bit_op(op)) && same_signedness_ints(l.ty, r.ty)
+                && int_bits_of(r.ty) > int_bits_of(l.ty) => r.ty
         | _e => l.ty
     };
 }
@@ -3072,7 +3083,7 @@ fn finish_binop(a: Allocator, ar: *Arena, sc: *const TyScope, op: BinOp, l2: *co
         return mk_eq_call(a, ar, op, &apath, l2, r2, p);
     }
     check_binop_tys(a, ar, sc, op, l2, r2, rexpr, p);
-    let ty = binop_result_ty(ar, op, l2);
+    let ty = binop_result_ty(ar, op, l2, r2);
     return te_node(ar, TexprNode::TBinOp(op, l2, r2), ty, p);
 }
 // An int-expected (arithmetic op under an int annotation) drives both
@@ -3426,9 +3437,12 @@ fn lit_fits_slot(raw: *const Expr, exp: *const Typ) -> bool {
     if is_addr_slot(exp) {
         return match expr_int_lit(raw) { Option::Some(_n) => true | Option::None => false };
     }
-    if !is_int_like_ty(exp) { return false; }
-    return match expr_int_lit(raw) {
-        Option::Some(n) => int_fits(n, exp)
+    return int_lit_fits(raw, exp);
+}
+// An integer literal, read through `-` and `as`, whose value fits an integer type.
+fn int_lit_fits(e: *const Expr, t: *const Typ) -> bool {
+    return match expr_int_lit(e) {
+        Option::Some(n) => is_int_like_ty(t) && int_fits(n, t)
         | Option::None => false
     };
 }
@@ -3678,36 +3692,29 @@ fn mk_enum_lit_node(a: Allocator, ar: *Arena, epath: *const Vec<str>, variant: s
                                              tag: tag, args: tfields }, ety, p);
 }
 
-// Tuple-variant payload: positional args get names `_0`, `_1`, … and
-// elaborate against their declared payload-field types.
+// Tuple-variant payload: positional args get names `_0`, `_1`, … and are
+// elaborated with no expected type; the declared field's type is the loan's slot.
 fn enum_tuple_args(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
                    epath: *const Vec<str>, variant: str, args: *const Vec<*const Expr>) -> Vec<TexprField> {
-    let mut out: Vec<TexprField> = Vec::with_capacity(a, 8 as u32);
-    let n = args.length();
+    let mut out: Vec<TexprField> = Vec::with_capacity(a, 8);
     let sl = args.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
+    for i in 0 as u32..args.length() {
         let fname = tuple_field_name(a, ar, i);
         let exp = enum_field_ty(sc.sc_efields, epath, variant, fname);
         // A variant payload is a borrow slot too.
-        out.push(TexprField { name: fname, value: loan_into(a, ar, sc, elab_expr(a, ar, g, sc, env, exp, sl[i]), exp) });
-        i = i + 1 as u32;
+        out.push(TexprField { name: fname, value: loan_into(a, ar, sc, elab_expr(a, ar, g, sc, env, none_ty(), sl[i]), exp) });
     }
     return out;
 }
 
-// Struct-variant payload: declared field names, each elaborated against its
-// declared payload-field type.
+// Struct-variant payload: declared field names, each elaborated with no
+// expected type; the declared field's type is the loan's slot.
 fn enum_struct_args(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
                     epath: *const Vec<str>, variant: str, fields: *const Vec<Field>) -> Vec<TexprField> {
-    let mut out: Vec<TexprField> = Vec::with_capacity(a, 8 as u32);
-    let n = fields.length();
-    let sl = fields.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
-        let exp = enum_field_ty(sc.sc_efields, epath, variant, sl[i].name);
-        out.push(TexprField { name: sl[i].name, value: loan_into(a, ar, sc, elab_expr(a, ar, g, sc, env, exp, sl[i].value), exp) });
-        i = i + 1 as u32;
+    let mut out: Vec<TexprField> = Vec::with_capacity(a, 8);
+    for f in fields.iter() {
+        let exp = enum_field_ty(sc.sc_efields, epath, variant, f.name);
+        out.push(TexprField { name: f.name, value: loan_into(a, ar, sc, elab_expr(a, ar, g, sc, env, none_ty(), f.value), exp) });
     }
     return out;
 }
@@ -5205,6 +5212,7 @@ fn struct_gen_call_typed(a: Allocator, ar: *Arena, sc: *const TyScope, midx: u32
                         &sl[midx].mi_params, 1 as u32, &rargs, args, p);
     let cret = resolve_sig_ret(a, ar, &cscope, sl[midx].mi_ret_ann, p);
     void_ret_guard(a, ar, sc, allow_void, cret, method_disp(a, ar, &sl[midx].mi_path, sl[midx].mi_name), p);
+    check_mut_receiver(a, ar, sc, midx, trecv, p);
     let oargs = binds_in_tparam_order(a, ar, &sl[midx].mi_tparams, binds);
     let inst = fn_instance_mangled(a, ar, base, &oargs);
     // A prelude method's instance body is injected (filtered from the dump), so
@@ -5276,6 +5284,7 @@ fn mk_gen_method_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *co
                         method_disp(a, ar, &sl[midx].mi_path, sl[midx].mi_name),
                         &sl[midx].mi_params, 1 as u32, &rargs, args, p);
     void_ret_guard(a, ar, sc, allow_void, cret, method_disp(a, ar, &sl[midx].mi_path, sl[midx].mi_name), p);
+    check_mut_receiver(a, ar, sc, midx, trecv, p);
     let oargs = binds_in_tparam_order(a, ar, &sl[midx].mi_tparams, &binds);
     let inst = fn_instance_mangled(a, ar, base, &oargs);
     // A prelude method's instance body is injected — register its type for the
@@ -5440,6 +5449,52 @@ fn method_miss_after_args(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc:
     let _targs = elab_args(a, ar, g, sc, env, args);
     return method_miss(a, ar, sc, name, trecv.ty, p);
 }
+// A `*self` method is called on a `*T`, or on a mutable place: a `let mut`
+// binding or a `mut` parameter, a field or an element of one, or a place reached
+// through a `*T`.  A `*const T` receiver is read-only.  The method is named by
+// its type's whole path.
+fn check_mut_receiver(a: Allocator, ar: *Arena, sc: *const TyScope, midx: u32, trecv: *const Texpr, p: Pos) {
+    let sl = sc.sc_methods.as_slice();
+    if !sl[midx].mi_self_ptr || sl[midx].mi_self_const { return; }
+    let disp = msg3(a, ar, path_display(a, ar, &sl[midx].mi_path), "::", sl[midx].mi_name, "", "");
+    if is_const_ptr_ty(trecv.ty) {
+        tc_fail(ar, sc, p, msg3(a, ar, "method '", disp, "' takes a mutable receiver (`*self`) but receiver is ",
+                                typ_name(a, ar, trecv.ty), " (read-only) — call a `*const self` method, or pass a `*T` to the value"));
+        return;
+    }
+    if is_mut_ptr_ty(trecv.ty) || is_mut_recv(sc, trecv) { return; }
+    tc_fail(ar, sc, p, msg3(a, ar, "method '", disp,
+                            "' takes a mutable receiver (`*self`); the call expression is not a mutable place — declare the binding `let mut` (or mark the parameter `mut`), or use a `*const self` method if no mutation is needed",
+                            "", ""));
+    return;
+}
+// A name is a mutable place where it is a `let mut` binding or a `mut`
+// parameter; a field or an element is mutable through a `*T`, read-only through
+// a `*const T`, and otherwise as the place it is read from; `*q` is mutable where
+// `q` is a `*T`.
+fn is_mut_recv(sc: *const TyScope, te: *const Texpr) -> bool {
+    return match te.e {
+        TexprNode::TVar(n) => is_mut_bind(sc, n)
+        | TexprNode::TFieldAccess { target, field } => is_mut_step(sc, target)
+        | TexprNode::TIndex { base, index } => is_mut_step(sc, base)
+        | TexprNode::TDeref(q) => is_mut_ptr_ty(q.ty)
+        | _o => false
+    };
+}
+fn is_mut_step(sc: *const TyScope, t: *const Texpr) -> bool {
+    return match *t.ty {
+        Typ::TPtr(_i) => true
+        | Typ::TConstPtr(_i) => false
+        | _o => is_mut_recv(sc, t)
+    };
+}
+fn is_mut_ptr_ty(t: *const Typ) -> bool {
+    return match *t { Typ::TPtr(_i) => true | _o => false };
+}
+fn is_mut_bind(sc: *const TyScope, n: str) -> bool {
+    let tag = bind_tag(sc, n);
+    return str::eq(tag, "P") || str::eq(tag, "m");
+}
 fn elab_method_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
                     expected: Option<*const Typ>, recv: *const Expr, name: str, args: *const Vec<*const Expr>, p: Pos,
                     allow_void: bool) -> *const Texpr {
@@ -5479,7 +5534,6 @@ fn elab_method_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *cons
     let sptr = sl[idx as u32].mi_self_ptr;
     let scst = sl[idx as u32].mi_self_const;
     if sl[idx as u32].mi_prelude { register_prelude_method_use(a, ar, sc, &sl[idx as u32].mi_path, mret); }
-    let adj = adjust_recv(a, ar, sc, trecv, is_ptr_ty(trecv.ty), sptr, scst);
     let mself: Option<*const Typ> = Option::Some(ty_node(ar, Typ::TStruct(copy_strs(a, &sl[idx as u32].mi_path))));
     let mdisp = method_disp(a, ar, &sl[idx as u32].mi_path, sl[idx as u32].mi_name);
     let targs = elab_args(a, ar, g, sc, env, args);
@@ -5487,10 +5541,13 @@ fn elab_method_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *cons
     if mcnt > 0 as int {
         check_arity(a, ar, sc, "method", mdisp, mcnt as u32 - 1 as u32, args.length(), false, p);
     }
-    let mut cargs: Vec<*const Texpr> = Vec::with_capacity(a, 8 as u32);
-    cargs.push(adj);
-    append_args_meth(a, ar, sc, mm, mdisp, &sl[idx as u32].mi_params, &sl[idx as u32].mi_sigmod, sl[idx as u32].mi_prelude, mself, args, &targs, p, &cargs);
+    let mut rest: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+    append_args_meth(a, ar, sc, mm, mdisp, &sl[idx as u32].mi_params, &sl[idx as u32].mi_sigmod, sl[idx as u32].mi_prelude, mself, args, &targs, p, &rest);
     void_ret_guard(a, ar, sc, allow_void, mret, mdisp, p);
+    check_mut_receiver(a, ar, sc, idx as u32, trecv, p);
+    let mut cargs: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+    cargs.push(adjust_recv(a, ar, sc, trecv, is_ptr_ty(trecv.ty), sptr, scst));
+    push_texprs(&rest, &cargs);
     return te_node(ar, TexprNode::TCall { mangled: mm, args: cargs }, ret_or_void(ar, mret), p);
 }
 
@@ -8512,18 +8569,11 @@ fn assign_target_ty(env: *const Vec<FieldTy>, path: *const Vec<str>) -> Option<*
 }
 // A bare `x = 5` with no `x` in scope is not a declaration — exile has no
 // implicit binding.  Qualified paths and extern vars are mutable globals.
-// The written value must fit the pointee — same rules as any slot.
-fn check_deref_value(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
-                     env: *const Vec<FieldTy>, dexp: Option<*const Typ>, value: *const Expr, p: Pos) {
-    match dexp {
-        Option::Some(want) => { deref_value_agree(a, ar, g, sc, env, want, value, p); }
-        | Option::None => { }
-    }
-    return;
-}
-fn deref_value_agree(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
-                     env: *const Vec<FieldTy>, want: *const Typ, value: *const Expr, p: Pos) {
-    let tv = elab_expr(a, ar, g, sc, env, Option::Some(want), value);
+// The written value, elaborated with no expected type, must fit the pointee:
+// coercible to it, or an integer literal whose value fits it.
+fn check_deref_value(a: Allocator, ar: *Arena, sc: *const TyScope, dexp: Option<*const Typ>,
+                     value: *const Expr, tv: *const Texpr, p: Pos) {
+    let Option::Some(want) = dexp else { return; };
     if coercible_to(tv.ty, want) { return; }
     if lit_fits_slot(value, want) { return; }
     if ty_has_tvar(want) || ty_has_tvar(tv.ty) { return; }
@@ -9290,23 +9340,22 @@ fn array_elem_ty(t: *const Typ) -> Option<*const Typ> {
 
 // `[e0, e1, ..]` — every element shares one type; the size is the count.
 // An array is ONE type repeated; `[1, true]` is not a shorter way to write a
-// tuple.  The first element sets the type and every other must match it.
-fn check_array_elems(a: Allocator, ar: *Arena, sc: *const TyScope, tes: *const Vec<*const Texpr>,
-                     elem: *const Typ, _p: Pos) {
+// tuple.  The first element sets the type and every other must match it, or be
+// an integer literal whose value fits it.
+fn check_array_elems(a: Allocator, ar: *Arena, sc: *const TyScope, es: *const Vec<*const Expr>,
+                     tes: *const Vec<*const Texpr>, elem: *const Typ, _p: Pos) {
     if ty_has_tvar(elem) { return; }
-    let n = tes.length();
+    let raw = es.as_slice();
     let sl = tes.as_slice();
-    let mut i = 1 as u32;
-    while i < n {
-        if !typ_eq(sl[i].ty, elem) && !ty_has_tvar(sl[i].ty) {
-            let mut sb = StringBuilder::with_capacity(a, 72 as u32);
+    for i in 1 as u32..tes.length() {
+        if !typ_eq(sl[i].ty, elem) && !ty_has_tvar(sl[i].ty) && !int_lit_fits(raw[i], elem) {
+            let mut sb = StringBuilder::with_capacity(a, 72);
             sb.push_str("array elements must share one type: ");
             sb.push_str(typ_name(a, ar, elem)); sb.push_str(" vs ");
             sb.push_str(typ_name(a, ar, sl[i].ty));
             tc_fail(ar, sc, sl[i].pos, str::from_slice(ar, sb.as_slice()));
             return;
         }
-        i = i + 1 as u32;
     }
     return;
 }
@@ -9353,7 +9402,7 @@ fn elab_array_lit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const 
     while i < n { tes.push(elab_expr(a, ar, g, sc, env, eexp, sl[i])); i = i + 1 as u32; }
     let tsl = tes.as_slice();
     let elem_ty = if n == 0 as u32 { t_i32(ar) } else { tsl[0 as u32].ty };
-    check_array_elems(a, ar, sc, &tes, elem_ty, p);
+    check_array_elems(a, ar, sc, es, &tes, elem_ty, p);
     check_array_count(a, ar, sc, expected, n as int, "array literal has", p);
     let aty = ty_node(ar, Typ::TArray { elem: elem_ty, size: n as int });
     return te_node(ar, TexprNode::TArrayLit(tes), aty, p);
@@ -9832,7 +9881,7 @@ fn elab_expr_av(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const Ty
                 expected: Option<*const Typ>, e: *const Expr, allow_void: bool) -> *const Texpr {
     let p = expr_pos(e);
     return match *e {
-        Expr::IntLit(n, _q) => te_node(ar, TexprNode::TIntLit(n), int_lit_ty(ar, expected), p)
+        Expr::IntLit(n, _q) => te_node(ar, TexprNode::TIntLit(n), int_lit_ty(ar, expected, n), p)
         | Expr::BoolLit(b, _q) => te_node(ar, TexprNode::TBoolLit(b), t_bool(ar), p)
         | Expr::StringLit(s, _q) => te_node(ar, TexprNode::TStringLit(s), t_str(ar), p)
         | Expr::NullLit(_q) => te_node(ar, TexprNode::TNullLit, ty_node(ar, Typ::TNullPtr), p)
@@ -11679,8 +11728,9 @@ fn elab_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
             let tad = elab_expr(a, ar, g, sc, env, none_ty(), target);
             check_assign_deref(a, ar, sc, tad.ty, pos);
             let dexp = deref_pointee(tad.ty);
-            check_deref_value(a, ar, g, sc, env, dexp, value, pos);
-            let vad = loan_into(a, ar, sc, elab_expr(a, ar, g, sc, env, dexp, value), dexp);
+            let tvd = elab_expr(a, ar, g, sc, env, none_ty(), value);
+            check_deref_value(a, ar, sc, dexp, value, tvd, pos);
+            let vad = loan_into(a, ar, sc, tvd, dexp);
             out.push(Tstmt::TAssignDeref { target: tad, value: vad, pos: pos });
         }
         | Stmt::AssignIndex { base, index, value, pos } => {
@@ -11688,7 +11738,7 @@ fn elab_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
             check_index_target(a, ar, sc, tbi.ty, pos);
             let tii = elab_expr(a, ar, g, sc, env, none_ty(), index);
             check_index_int(a, ar, sc, tii, pos);
-            require_mut_root_ast(a, ar, sc, base, tbi, "assign into", pos);
+            require_mut_local_root(a, ar, sc, env, base, tbi, "assign into", pos);
             let tvi0 = elab_expr(a, ar, g, sc, env, none_ty(), value);
             check_elem_value(a, ar, sc, tbi.ty, value, tvi0.ty, pos);
             let tvi = loan_into(a, ar, sc, tvi0, elem_of(tbi.ty));
@@ -21193,17 +21243,8 @@ fn assign_root_ast(e: *const Expr) -> Option<str> {
         | _o => none
     };
 }
-fn require_mut_root_ast(a: Allocator, ar: *Arena, sc: *const TyScope, raw_e: *const Expr,
-                        t: *const Texpr, what: str, pos: Pos) {
-    if !ty_is_value(t.ty) { return; }
-    match assign_root_ast(raw_e) {
-        Option::Some(n) => { require_mut(a, ar, sc, n, what, pos); }
-        | Option::None => { }
-    }
-    return;
-}
-// Only a local is asked for its `mut`: a field of an extern var is a mutable
-// global's, by its path or bare in its module.
+// Only a local is asked for its `mut`: a field or an element of an extern var is
+// a mutable global's, by its path or bare in its module.
 fn require_mut_local_root(a: Allocator, ar: *Arena, sc: *const TyScope, env: *const Vec<FieldTy>,
                           raw_e: *const Expr, t: *const Texpr, what: str, pos: Pos) {
     if !ty_is_value(t.ty) { return; }

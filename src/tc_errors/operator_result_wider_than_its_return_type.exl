@@ -1,0 +1,2 @@
+fn h(x: i8, y: i32) -> i8 { return x + y; }
+fn main() { println(h(1, 2)); }

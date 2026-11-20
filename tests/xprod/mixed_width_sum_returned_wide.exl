@@ -1,0 +1,2 @@
+fn h(x: u8, y: u32) -> u32 { return x + y; }
+fn main() { let x: u8 = 200; let y: u32 = 100; println(h(x, y)); }

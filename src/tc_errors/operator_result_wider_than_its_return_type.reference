@@ -1,0 +1,1 @@
+src/tc_errors/operator_result_wider_than_its_return_type.exl:1:29: error: return: expected i8, got i32

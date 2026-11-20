@@ -1,0 +1,1 @@
+src/tc_errors/int_literal_out_of_range_in_a_return.exl:1:16: error: return: expected u8, got i32

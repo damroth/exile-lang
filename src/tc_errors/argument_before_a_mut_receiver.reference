@@ -1,0 +1,1 @@
+src/tc_errors/argument_before_a_mut_receiver.exl:25:34: error: argument 1 of 'S::add': expected i32, got bool

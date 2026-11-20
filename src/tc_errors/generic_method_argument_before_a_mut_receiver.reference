@@ -1,0 +1,1 @@
+src/tc_errors/generic_method_argument_before_a_mut_receiver.exl:3:34: error: argument 2 of 'S::put': expected i32, got bool

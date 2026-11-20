@@ -1,0 +1,7 @@
+exit 0
+c c9a18130a5b3dd493c1381611b637bd4
+tests/lint/div_names_read_only_in_a_guard.exl:9:9: warning: unused variable 'low' (prefix name with '_' to silence)
+tests/lint/div_names_read_only_in_a_guard.exl:17:9: warning: unused variable 'unused' (prefix name with '_' to silence)
+tests/lint/div_names_read_only_in_a_guard.exl:2:4: warning: unused parameter 'n' (prefix name with '_' to silence)
+tests/lint/div_names_read_only_in_a_guard.exl:8:4: warning: unused parameter 'lim' (prefix name with '_' to silence)
+tests/lint/div_names_read_only_in_a_guard.exl:1:4: warning: unused function 'big' (mark `pub` if intended for external use)

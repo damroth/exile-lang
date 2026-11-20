@@ -1,0 +1,1 @@
+src/tc_errors/struct_variant_field_option_none.exl:7:64: error: could not infer type parameter 'T' from arguments (add a type annotation on the surrounding let / return)

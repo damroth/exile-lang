@@ -4018,7 +4018,10 @@ FIELDWRITE_FIXTURES := refuse_another_struct_into_a_struct_field refuse_bool_int
                        refuse_unknown_field_through_an_own_ptr refuse_value_error_first \
                        refuse_vec_constructor_into_a_vec_field refuse_vec_internal_field \
                        run_extern_var_field_by_path_and_bare run_field_writes_by_value_and_through_each_ptr \
-                       run_generic_fn_over_a_struct_ptr run_values_that_fit_their_field
+                       run_generic_fn_over_a_struct_ptr run_values_that_fit_their_field \
+                       run_extern_var_element_bare_in_its_module \
+                       run_extern_var_element_two_indices_bare_in_its_module \
+                       refuse_element_of_a_local_named_like_an_extern
 selfhost-fieldwrite: $(EXILC_BIN)
 	@$(CAPTURE) check fieldwrite || exit 1; \
 	nr=0; nf=0; fail=0; \
@@ -7152,7 +7155,18 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                    generic_impl_lambda_never_instantiated_with_a_c_keyword_parameter \
                    generic_impl_closure_never_instantiated_with_an_unused_by_ref_capture \
                    generic_impl_nested_closures_never_instantiated \
-                   nul_in_line_comment nul_in_block_comment nul_between_star_and_slash nul_char_literal
+                   nul_in_line_comment nul_in_block_comment nul_between_star_and_slash nul_char_literal \
+                   array_literal_fitting_after_a_narrow_element \
+                   array_literal_cast_literal_after_a_narrow_element mixed_width_sum_into_the_wide_type \
+                   mixed_width_operators_printed narrow_operand_beside_an_unfitting_literal \
+                   mixed_width_sum_returned_wide mixed_width_bitwise_passed_wide \
+                   generic_variant_payload_of_a_mixed_width_sum alias_parameter_named_like_the_fns \
+                   alias_parameter_named_like_the_fns_in_a_parameter \
+                   alias_parameter_named_like_the_fns_in_a_return \
+                   alias_parameter_named_like_the_fns_through_an_alias \
+                   alias_parameter_named_like_the_fns_of_a_struct alias_parameter_named_like_the_fns_in_a_cast \
+                   alias_parameter_named_like_the_impls alias_parameter_named_like_the_methods \
+                   mut_receivers_on_mutable_places
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \
@@ -7287,11 +7301,12 @@ selfhost-mono-modules: $(EXILC_BIN)
 # that quietly stopped warning would otherwise agree with a port that also says
 # nothing.
 LINT_FIXTURES := must_use_prelude must_use_attr must_use_order must_use_modules slot_order \
-                 must_use_beside_a_module_named_like_its_skeleton
+                 must_use_beside_a_module_named_like_its_skeleton \
+                 div_names_read_only_in_a_guard
 
 selfhost-port-lint: $(EXILC_BIN)
 	@$(CAPTURE) check port-lint port-lint-examples || exit 1; \
-	fail=0; n=0; \
+	fail=0; n=0; dv=0; \
 	for name in $(LINT_FIXTURES); do \
 	  if [ ! -f tests/lint/$$name.exl ]; then \
 	    echo "selfhost-port-lint: MISSING fixture tests/lint/$$name.exl"; fail=$$((fail+1)); \
@@ -7302,7 +7317,7 @@ selfhost-port-lint: $(EXILC_BIN)
 	  case $$f in examples/*) if $(call capture_dropped,tests/golden/lint/capture.keys,`basename $$f .exl`); then continue; fi;; esac; \
 	  n=$$((n+1)); \
 	  rm -f $(C_OUT)/lint_p.c $(C_OUT)/lint_o.raw $(C_OUT)/lint_p.raw \
-	        $(C_OUT)/lint_o.err $(C_OUT)/lint_p.err; \
+	        $(C_OUT)/lint_o.err $(C_OUT)/lint_p.err $(C_OUT)/lint_x.err; \
 	  case $$f in tests/lint/*) ref=$${f%.exl}.lint;; *) ref=tests/golden/lint/`basename $$f .exl`.reference;; esac; oe=`sed -n '1s/^exit //p' $$ref`; tail -n +3 $$ref > $(C_OUT)/lint_o.raw; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/lint_p.c $$f > $(C_OUT)/lint_p.raw 2>&1; pe=$$?; \
 	  grep -v '^wrote ' $(C_OUT)/lint_o.raw > $(C_OUT)/lint_o.err || true; \
@@ -7311,6 +7326,16 @@ selfhost-port-lint: $(EXILC_BIN)
 	    if [ ! -s $(C_OUT)/lint_o.err ]; then \
 	      echo "selfhost-port-lint: EMPTY reference $$f (fixture floor)"; fail=$$((fail+1)); continue; \
 	    fi;; \
+	  esac; \
+	  case $$f in tests/lint/div_*) \
+	    exp=$${f%.exl}.expected; \
+	    if [ ! -s $$exp ]; then \
+	      echo "selfhost-port-lint: MISSING/EMPTY $$exp - a divergence row compares the port with its own answer"; fail=$$((fail+1)); continue; \
+	    fi; \
+	    if cmp -s $(C_OUT)/lint_o.err $$exp; then \
+	      echo "selfhost-port-lint: $$f - the reference's warnings are the port's; a divergence row with no divergence pins nothing"; fail=$$((fail+1)); continue; \
+	    fi; \
+	    dv=$$((dv+1)); cp $$exp $(C_OUT)/lint_x.err; cp $(C_OUT)/lint_x.err $(C_OUT)/lint_o.err;; \
 	  esac; \
 	  if [ "$$oe" != "$$pe" ] || [ "$$oe" != "0" ]; then \
 	    echo "selfhost-port-lint: STATUS $$f oracle=$$oe port=$$pe (warnings must not fail a build)"; \
@@ -7325,7 +7350,7 @@ selfhost-port-lint: $(EXILC_BIN)
 	    echo "  md5 `md5sum < $(C_OUT)/lint_p.c | cut -c1-32`, the capture's `sed -n 2p $$ref`"; fail=$$((fail+1)); \
 	  fi; \
 	done; \
-	echo "selfhost-port-lint: $$((n-fail))/$$n agree on the warnings and the C; $$fail diverge"; \
+	echo "selfhost-port-lint: $$((n-fail))/$$n agree on the warnings and the C, $$dv of them with the port's own warnings where the reference's are registered wrong; $$fail diverge"; \
 	[ $$fail -eq 0 ]
 
 selfhost-port-errors: host-selfhost-lexer $(EXILC_BIN)

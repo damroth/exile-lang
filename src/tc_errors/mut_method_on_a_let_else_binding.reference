@@ -1,0 +1,1 @@
+src/tc_errors/mut_method_on_a_let_else_binding.exl:25:101: error: method 'S::bump' takes a mutable receiver (`*self`); the call expression is not a mutable place — declare the binding `let mut` (or mark the parameter `mut`), or use a `*const self` method if no mutation is needed

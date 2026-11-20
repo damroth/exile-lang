@@ -1,0 +1,7 @@
+struct S2 { x: int }
+fn c() -> bool { return true; }
+fn k() -> int { return 0; }
+fn ret_u8() -> u8 { return 7; }
+fn id<X>(x: X) -> X { return x; }
+enum G<X> { A(X) | N }
+fn main() { let x8: u8 = 9; let xi: int = 4; let e: G<u8> = G::A(x8 + 1); match e { G::A(_y) => println(1) | G::N => println(0) } }

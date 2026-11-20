@@ -225,3 +225,65 @@ its columns, read past its end - signal 11 where two such arms met
   tuple_variant_given_empty_struct_fields, unit_variant_given_empty_struct_fields,
   tuple_variant_given_its_internal_field_name
   let_else_payload_variant_named_bare            (let-else's own line, held before)
+
+Family - an integer literal takes the expected type only where its value fits
+it, else it is `i32` and the site's own check names the mismatch; an array's
+later element may be a literal that fits the first's type. The port let any
+expected integer type through, so an out-of-range literal was truncated in
+silence - 300 printed 44 in a branch, a return, an arm or beside an operand:
+
+  int_literal_out_of_range_in_an_if_branch, _in_an_else_branch, _in_a_match_arm,
+  _in_an_arm_tail, _in_a_fn_tail, _in_a_return, _in_an_array_literal,
+  _in_an_array_repeat, _beside_an_operand, _in_a_comparison, _shifted,
+  _complemented, _in_a_closure_return, _for_an_i8
+
+Family - an arithmetic or bitwise operator over two integers of one signedness
+takes the wider type. The port took the left operand's, so `a + b` with an `i8`
+on the left fit an `i8` and printed -56:
+
+  operator_result_wider_than_its_narrow_left_operand,
+  operator_result_beside_a_negated_unfitting_literal,
+  bitwise_result_wider_than_its_narrow_left_operand,
+  operator_result_wider_than_its_return_type
+
+Family - a value written through `*` and a variant's payload are elaborated
+with no expected type and then held to the slot: coercible, or a literal that
+fits. The port seeded them with the slot's type, so `-1` became 255 in a `u8`
+and `Option::None` inferred its parameter:
+
+  deref_store_of_a_negative_literal_into_a_u8, _of_a_sum_of_literals_into_a_u8,
+  _of_an_if_of_literals_into_a_u8, deref_store_of_option_none,
+  variant_argument_negative_literal_into_a_u8, _sum_of_literals_into_a_u8,
+  variant_argument_option_none, struct_variant_field_negative_literal_into_a_u8,
+  struct_variant_field_option_none
+
+Family - a `*self` method needs a `*T` receiver or a mutable place: a `let mut`
+binding or a `mut` parameter, a field or an element of one, or a place reached
+through a `*T`; a `*const T` receiver is read-only. Asked after the arguments
+and the void result, before an owned rvalue's loan, on every kind of method, by
+the method's whole path. The port never asked, and mutated what was declared
+immutable:
+
+  mut_method_on_an_immutable_let, _parameter, _a_const_pointer_parameter,
+  _a_field_of_an_immutable_let, _a_field_through_a_const_pointer,
+  _an_element_of_an_immutable_array, _a_field_of_an_element_of_an_immutable_array,
+  _a_deref_of_a_const_pointer, _a_call_result, _an_arm_binding,
+  _a_let_else_binding, _an_immutable_sibling_of_a_mutable_let,
+  _an_iterator_element, mut_method_through_self_in_a_const_method,
+  _through_self_taken_by_value, _on_a_captured_mutable_let,
+  _on_a_closure_parameter, mut_method_whose_value_is_used_on_a_parameter,
+  generic_mut_method_on_an_immutable_let, generic_struct_mut_method_on_an_immutable_let,
+  generic_struct_mut_method_on_a_const_pointer, prelude_mut_method_on_an_immutable_vec,
+  prelude_mut_method_on_a_const_vec_pointer,
+  prelude_mut_method_on_an_immutable_string_builder,
+  trait_mut_method_on_an_immutable_let, trait_default_mut_method_on_an_immutable_let,
+  module_type_mut_method_named_by_its_path, module_type_mut_method_on_a_const_pointer,
+  enum_mut_method_on_an_immutable_let, mut_method_on_an_immutable_owner,
+  mut_method_on_an_owned_rvalue_before_its_loan, mut_method_in_a_generic_fn_instance
+  argument_before_an_owned_rvalue_receiver_loan  the order: the loan after the arguments
+  argument_before_a_mut_receiver, arity_before_a_mut_receiver,
+  void_result_before_a_mut_receiver, argument_before_a_read_only_receiver,
+  generic_method_argument_before_a_mut_receiver,
+  generic_method_void_result_before_a_mut_receiver,
+  generic_struct_argument_before_a_mut_receiver
+                                                 the order (held before)

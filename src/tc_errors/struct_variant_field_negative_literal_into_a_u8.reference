@@ -1,0 +1,1 @@
+src/tc_errors/struct_variant_field_negative_literal_into_a_u8.exl:7:54: error: field 'f' of 'E::B': expected u8, got i32

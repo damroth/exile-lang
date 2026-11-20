@@ -1,0 +1,1 @@
+src/tc_errors/variant_argument_sum_of_literals_into_a_u8.exl:7:54: error: argument 1 of 'E::A': expected u8, got i32

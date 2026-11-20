@@ -1,0 +1,1 @@
+src/tc_errors/prelude_mut_method_on_an_immutable_string_builder.exl:25:96: error: method 'StringBuilder::push_str' takes a mutable receiver (`*self`); the call expression is not a mutable place — declare the binding `let mut` (or mark the parameter `mut`), or use a `*const self` method if no mutation is needed

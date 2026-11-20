@@ -1,0 +1,1 @@
+src/tc_errors/operator_result_beside_a_negated_unfitting_literal.exl:1:32: error: variable 'z' declared as i8 but initializer has type i32

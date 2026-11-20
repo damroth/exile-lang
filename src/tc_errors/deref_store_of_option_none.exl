@@ -1,0 +1,7 @@
+struct S2 { x: int }
+fn c() -> bool { return true; }
+fn k() -> int { return 0; }
+fn ret_u8() -> u8 { return 7; }
+fn id<X>(x: X) -> X { return x; }
+fn w(p: *Option<int>) { *p = Option::None; }
+fn main() { let x8: u8 = 9; let xi: int = 4; let mut v: Option<int> = Option::None; w(&v); println(1); }

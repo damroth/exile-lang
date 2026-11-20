@@ -1,0 +1,1 @@
+src/tc_errors/int_literal_out_of_range_in_an_arm_tail.exl:1:22: error: match arms have inconsistent types: i32 vs u8

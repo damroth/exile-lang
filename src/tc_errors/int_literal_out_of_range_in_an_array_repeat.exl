@@ -1,0 +1,1 @@
+fn main() { let a: [u8; 2] = [256; 2]; println(a[1]); }

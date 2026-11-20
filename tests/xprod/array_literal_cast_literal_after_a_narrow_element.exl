@@ -1,0 +1,1 @@
+fn main() { let x: u8 = 5; let a = [x, 1 as i32]; println(a[1]); }

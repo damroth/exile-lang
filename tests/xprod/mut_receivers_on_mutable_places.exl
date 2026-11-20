@@ -1,0 +1,49 @@
+struct S { x: int }
+impl S {
+    pub fn bump(*self) { self.x = self.x + 1; }
+    pub fn set<T>(*self, v: T) { self.x = self.x + 10; }
+    pub fn twice(*self) { self.bump(); self.bump(); }
+}
+struct O { s: S }
+struct G<T> { x: T, n: int }
+impl<T> G<T> { pub fn bump(*self) { self.n = self.n + 1; } }
+trait Bump { fn tbump(*self); }
+impl Bump for S { fn tbump(*self) { self.x = self.x + 100; } }
+mod mm {
+    pub struct Q { x: int }
+    impl Q { pub fn sz(*self) { self.x = self.x + 1; } pub fn get(*const self) -> int { return self.x; } }
+}
+fn by_mut_param(mut s: S) -> int { s.bump(); return s.x; }
+fn by_ptr(s: *S) { s.bump(); s.tbump(); }
+fn through_ptr(o: *O) { o.s.bump(); }
+fn deref_ptr(p: *S) { (*p).bump(); }
+fn main() {
+    let a = default_allocator();
+    let mut s = S { x: 1 };
+    s.bump(); s.set(true); s.tbump(); s.twice();
+    println(s.x);
+    println(by_mut_param(S { x: 5 }));
+    by_ptr(&s); deref_ptr(&s);
+    println(s.x);
+    let mut o = O { s: S { x: 0 } };
+    o.s.bump(); through_ptr(&o);
+    println(o.s.x);
+    let mut arr = [S { x: 0 }, S { x: 0 }];
+    arr[1].bump();
+    println(arr[1].x);
+    let imm = S { x: 7 };
+    (&imm).bump();
+    println(imm.x);
+    let mut g = G { x: true, n: 0 };
+    g.bump();
+    println(g.n);
+    let mut q = mm::Q { x: 2 };
+    q.sz();
+    println(q.get());
+    let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32);
+    v.push(3);
+    for k in v.iter() { println(k); }
+    let mut p = new(a) S { x: 40 };
+    p.bump();
+    println(p.x);
+}
