@@ -5841,29 +5841,40 @@ fn check_pattern_head(a: Allocator, ar: *Arena, sc: *const TyScope, tname: *cons
     }
     return true;
 }
+// The payload against the variant's form, as the reference's one case analysis
+// has it: a tuple payload binds every field of a tuple variant, a bare name being
+// one that binds none; a struct payload names fields of a struct variant; either
+// form given to the other variant is refused.
 fn check_pattern_binds_fit(a: Allocator, ar: *Arena, sc: *const TyScope, skel: *const Vec<str>,
                            variant: str, binds: *const PatBinds, p: Pos) {
     let expected = variant_field_names(a, sc, skel, variant);
+    let is_struct = variant_is_struct(sc, skel, variant);
     match *binds {
-        PatBinds::PBTuple(ps) => { check_tuple_binds(a, ar, sc, skel, variant, &expected, &ps, p); }
-        | PatBinds::PBStruct(fps) => { check_struct_binds(a, ar, sc, variant, &expected, &fps, p); }
+        PatBinds::PBTuple(ps) => { check_tuple_binds(a, ar, sc, variant, is_struct, &expected, &ps, p); }
+        | PatBinds::PBStruct(fps) => { check_struct_binds(a, ar, sc, variant, is_struct, &expected, &fps, p); }
     }
     return;
 }
-fn check_tuple_binds(a: Allocator, ar: *Arena, sc: *const TyScope, skel: *const Vec<str>,
-                     variant: str, expected: *const Vec<str>, ps: *const Vec<Pattern>, p: Pos) {
-    if variant_is_struct(sc, skel, variant) { return; }
-    if ps.length() == 0 as u32 { return; }
+fn check_tuple_binds(a: Allocator, ar: *Arena, sc: *const TyScope, variant: str, is_struct: bool,
+                     expected: *const Vec<str>, ps: *const Vec<Pattern>, p: Pos) {
+    if is_struct {
+        tc_fail(ar, sc, p, msg3(a, ar, "variant '", variant, "' is a struct variant; match it with '{ field: pat }', not '(...)'", "", ""));
+        return;
+    }
     if ps.length() == expected.length() { return; }
-    let mut sb = StringBuilder::with_capacity(a, 72 as u32);
+    let mut sb = StringBuilder::with_capacity(a, 72);
     sb.push_str("variant '"); sb.push_str(variant);
     sb.push_str("' has "); sb.push_str(int_to_str_c(a, ar, expected.length() as int));
     sb.push_str(" field(s), pattern binds "); sb.push_str(int_to_str_c(a, ar, ps.length() as int));
     tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
     return;
 }
-fn check_struct_binds(a: Allocator, ar: *Arena, sc: *const TyScope, variant: str,
+fn check_struct_binds(a: Allocator, ar: *Arena, sc: *const TyScope, variant: str, is_struct: bool,
                       expected: *const Vec<str>, fps: *const Vec<FieldPat>, p: Pos) {
+    if !is_struct {
+        tc_fail(ar, sc, p, msg3(a, ar, "variant '", variant, "' is a tuple variant; match it with '(...)', not '{ field: pat }'", "", ""));
+        return;
+    }
     let mut seen: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let sl = fps.as_slice();
     let mut i = 0 as u32;

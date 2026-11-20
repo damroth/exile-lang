@@ -1,0 +1,1 @@
+src/tc_errors/or_pattern_struct_variant_named_bare.exl:2:38: error: variant 'R' is a struct variant; match it with '{ field: pat }', not '(...)'

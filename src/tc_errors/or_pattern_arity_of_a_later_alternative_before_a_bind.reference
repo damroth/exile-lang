@@ -1,0 +1,1 @@
+src/tc_errors/or_pattern_arity_of_a_later_alternative_before_a_bind.exl:2:48: error: variant 'S' has 1 field(s), pattern binds 0

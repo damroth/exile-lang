@@ -1,0 +1,4 @@
+enum I { S(int) | N }
+enum O { W(I) | Z }
+fn f(o: O) -> int { return match o { O::W(I::S) => 0 | _ => 1 }; }
+fn main() { println(f(O::Z)); }

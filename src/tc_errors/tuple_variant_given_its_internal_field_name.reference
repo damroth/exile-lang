@@ -1,0 +1,1 @@
+src/tc_errors/tuple_variant_given_its_internal_field_name.exl:2:38: error: variant 'S' is a tuple variant; match it with '(...)', not '{ field: pat }'

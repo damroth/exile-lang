@@ -1,0 +1,3 @@
+enum O { N | S(int) | R { c: int } }
+fn f(o: O) -> int { return match o { O::R(_) => 0 | _ => 1 }; }
+fn main() { println(f(O::N)); }

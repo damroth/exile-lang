@@ -1,0 +1,1 @@
+src/tc_errors/let_else_payload_variant_named_bare.exl:3:21: error: let-else on a unit variant binds nothing — use a plain `match` instead

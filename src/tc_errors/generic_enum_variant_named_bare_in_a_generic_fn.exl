@@ -1,0 +1,3 @@
+enum E<T> { A(T) | B }
+fn f<T>(e: E<T>) -> int { return match e { E::A => 0 | _ => 1 }; }
+fn main() { let e: E<int> = E::B; println(f(e)); }

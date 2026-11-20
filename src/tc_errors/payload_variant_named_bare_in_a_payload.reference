@@ -1,0 +1,1 @@
+src/tc_errors/payload_variant_named_bare_in_a_payload.exl:3:43: error: variant 'S' has 1 field(s), pattern binds 0

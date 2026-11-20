@@ -1,0 +1,4 @@
+enum C { B | G }
+enum O { N | M | S(C) | P(int, int) | R { c: C } }
+fn f(o: O) -> int { return match o { O::P => 0 | _ => 1 }; }
+fn main() { println(f(O::P(1, 2))); println(f(O::N)); }

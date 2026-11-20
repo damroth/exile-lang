@@ -1,0 +1,1 @@
+src/tc_errors/tuple_variant_given_empty_struct_fields.exl:2:38: error: variant 'S' is a tuple variant; match it with '(...)', not '{ field: pat }'

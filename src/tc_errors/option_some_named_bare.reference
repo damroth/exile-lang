@@ -1,0 +1,1 @@
+src/tc_errors/option_some_named_bare.exl:1:48: error: variant 'Some' has 1 field(s), pattern binds 0

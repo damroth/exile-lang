@@ -1,0 +1,1 @@
+src/tc_errors/struct_variant_given_a_tuple_payload.exl:2:38: error: variant 'R' is a struct variant; match it with '{ field: pat }', not '(...)'

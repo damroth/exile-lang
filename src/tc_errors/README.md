@@ -200,3 +200,28 @@ And one of a generic instance named in its parameters' order:
 `generic_struct_literal_instance_read_as_its_parameters_order` - a literal whose
 fields name `Q<A, B>`'s parameters out of order beside an annotated `Q<bool, int>`
 took that instance's layout, and an `i32` field read as `bool` was accepted.
+
+Family - a variant pattern's payload against the variant's form, the reference's
+one case analysis: a tuple payload binds every field of a tuple variant (a bare
+name binds none), a struct payload names fields of a struct variant, either form
+given to the other variant is refused. The port held only a payload given to a
+unit variant: a payload's variant named bare was accepted and its arm matched
+every payload, and as a later arm it became an exhaustiveness query shorter than
+its columns, read past its end - signal 11 where two such arms met
+(`two_payload_variants_named_bare`, `two_field_and_struct_variants_named_bare`).
+
+  payload_variant_named_bare                     O::S => .., accepted
+  payload_variant_named_bare_in_a_later_arm      the short query, no signal
+  payload_variant_named_bare_before_its_payload_form   C that cc refused
+  two_field_variant_named_bare, struct_variant_named_bare
+  payload_variant_named_bare_where_no_arm_is_a_catch_all   the exhaustiveness line before
+  option_some_named_bare, generic_enum_variant_named_bare(_in_a_generic_fn),
+  module_enum_variant_named_bare, payload_variant_named_bare_in_a_payload,
+  payload_variant_named_bare_behind_a_guard
+  or_pattern_payload_variant_named_bare, or_pattern_struct_variant_named_bare
+  or_pattern_arity_before_a_repeat, ..._of_a_later_alternative_before_a_bind,
+  ..._before_a_payload          the arity is an alternative's own contract
+  struct_variant_given_a_tuple_payload, tuple_variant_given_struct_fields,
+  tuple_variant_given_empty_struct_fields, unit_variant_given_empty_struct_fields,
+  tuple_variant_given_its_internal_field_name
+  let_else_payload_variant_named_bare            (let-else's own line, held before)

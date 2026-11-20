@@ -1,0 +1,1 @@
+src/tc_errors/two_field_and_struct_variants_named_bare.exl:2:38: error: variant 'P' has 2 field(s), pattern binds 0

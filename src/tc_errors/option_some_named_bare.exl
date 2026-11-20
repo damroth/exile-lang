@@ -1,0 +1,2 @@
+fn f(o: Option<int>) -> int { return match o { Option::Some => 0 | Option::None => 1 }; }
+fn main() { println(f(Option::Some(3))); println(f(Option::None)); }
