@@ -1,0 +1,7 @@
+struct Q<A, B> { b: B, a: A }
+fn main() {
+    let _p: *Q<bool, int> = null;
+    let q = Q { b: true, a: 70000 };
+    let z: bool = q.a;
+    println(z);
+}

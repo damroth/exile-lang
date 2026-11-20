@@ -180,3 +180,23 @@ and value-`if` without an else / with a block branch / with disagreeing branches
 One placeholder remains and it is NOT dead: the statement catch-all swallows
 `let ... else`, which the port never implemented.  That is a feature gap, not a
 diagnostic gap, and it is recorded rather than papered over.
+
+Family - an or-pattern's rules in the reference's order: each alternative's own
+contract, no bind, no payload, no variant twice. The payload rule was never
+ported, so `O::S(C::B) | O::N` was accepted and lowered to a `case` that matched
+every `S`; two errors in one or-pattern pin the order:
+
+  or_pattern_payload_alternative            S(C::B) | N, accepted and matching every S
+  or_pattern_wildcard_payload_alternative   S(_) is a payload too
+  or_pattern_struct_payload_alternative     S { c: C::B }
+  or_pattern_payload_before_a_repeat        the payload before N twice
+  or_pattern_alternative_contract_before_a_repeat
+  or_pattern_bind_before_a_repeat
+  or_pattern_bind_before_a_payload
+  or_pattern_alternative_contract_before_a_bind      (the order held before the round)
+  or_pattern_alternative_contract_before_a_payload
+
+And one of a generic instance named in its parameters' order:
+`generic_struct_literal_instance_read_as_its_parameters_order` - a literal whose
+fields name `Q<A, B>`'s parameters out of order beside an annotated `Q<bool, int>`
+took that instance's layout, and an `i32` field read as `bool` was accepted.

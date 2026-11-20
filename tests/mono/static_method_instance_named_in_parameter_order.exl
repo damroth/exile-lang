@@ -1,0 +1,4 @@
+// A generic static method's instance, the same.
+struct T { v: int }
+impl T { pub fn s<A, B>(b: B, a: A) -> int { return 4; } }
+fn main() { println(T::s(true, 1)); println(T::s(1, true)); }

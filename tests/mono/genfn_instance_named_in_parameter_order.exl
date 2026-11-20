@@ -1,0 +1,4 @@
+// A generic fn's instance is named by its arguments in the order of its type parameters, not of their discovery.
+struct P<A, B> { a: A, b: B }
+fn g<B, A>(a: A, b: B) -> P<A, B> { return P { a: a, b: b }; }
+fn main() { let p = g(1, true); println(p.a); println(p.b); }

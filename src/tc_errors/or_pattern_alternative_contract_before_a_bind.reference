@@ -1,0 +1,1 @@
+src/tc_errors/or_pattern_alternative_contract_before_a_bind.exl:4:38: error: pattern matches 'X' but the value has type 'O'

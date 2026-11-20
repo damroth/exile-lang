@@ -1,0 +1,3 @@
+// A generic fn of a module called by its path, its arguments found out of order.
+mod m { pub fn f<A, B>(b: B, a: A) -> int { return 2; } }
+fn main() { println(m::f(true, 1)); println(m::f(1, true)); }

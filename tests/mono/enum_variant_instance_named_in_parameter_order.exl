@@ -1,0 +1,6 @@
+// A generic enum's variant names its instance in the order of the enum's parameters.
+enum E<A, B> { X(B, A) | N }
+fn main() {
+    let e = E::X(true, 1);
+    match e { E::X(b, a) => { println(a); println(b); } | E::N => { println(0); } }
+}

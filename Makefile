@@ -1908,7 +1908,7 @@ fuzz: $(EXILC_BIN)
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 1
+FUZZ_WITNESS_SEED ?= 3
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -3909,7 +3909,9 @@ DECLSCOPE_FIXTURES := div_generic_root_impl_value div_module_impl_calls_the_help
                       divline_method_of_a_root_type_on_the_modules_alias \
                       divline_trait_impl_for_a_module_alias_beside_a_root_type \
                       divline_trait_impl_in_a_module_for_its_alias_target_beside_a_root_type \
-                      divline_trait_impl_in_a_module_for_its_glob_type_beside_a_root_type
+                      divline_trait_impl_in_a_module_for_its_glob_type_beside_a_root_type \
+                      run_impl_of_a_root_struct_beside_the_modules_alias_of_an_enum \
+                      divline_impl_of_a_root_enum_beside_the_modules_alias_of_a_struct
 selfhost-declscope: $(EXILC_BIN)
 	@$(CAPTURE) check declscope || exit 1; \
 	nd=0; nl=0; nr=0; nf=0; fail=0; \
@@ -7218,7 +7220,15 @@ MONO_FIXTURES := enum_two_modules struct_two_modules enum_mixed_qualification \
                  enum_silent_layout struct_nested_module \
                  impl_in_module impl_two_modules impl_wrong_body \
                  genfn_in_module genfn_two_modules genfn_bare_in_module \
-                 genfn_nested_module
+                 genfn_nested_module \
+                 genfn_instance_named_in_parameter_order genfn_instances_of_one_shape_in_two_orders \
+                 method_instance_named_in_parameter_order struct_literal_instance_named_in_parameter_order \
+                 struct_literal_instances_in_two_orders struct_literal_beside_an_annotated_instance_of_the_other_order \
+                 struct_literal_reads_its_field_beside_the_other_order genfn_in_module_by_path_in_parameter_order \
+                 genfn_seeded_from_the_expected_return module_and_root_generic_structs_of_one_name \
+                 genfn_instance_calls_a_genfn_instance struct_literal_in_a_genfn_instance \
+                 enum_variant_instance_named_in_parameter_order static_method_instance_named_in_parameter_order \
+                 generic_structs_method_instance_named_in_parameter_order
 
 selfhost-mono-modules: $(EXILC_BIN)
 	@$(CAPTURE) check mono-modules || exit 1; \

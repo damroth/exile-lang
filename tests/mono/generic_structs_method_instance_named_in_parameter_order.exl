@@ -1,0 +1,4 @@
+// A generic struct's generic method's instance, the same.
+struct W<X> { x: X }
+impl<X> W<X> { pub fn m<A, B>(*const self, b: B, a: A) -> int { return 5; } }
+fn main() { let w: W<int> = W { x: 1 }; println(w.m(true, 1)); println(w.m(1, true)); }

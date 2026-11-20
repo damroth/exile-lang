@@ -1,0 +1,4 @@
+// A module's and the root's generic struct of one name, their parameters in other orders: each literal by its own struct's.
+mod m { pub struct Q<A, B> { b: B, a: A } }
+struct Q<B, A> { b: B, a: A }
+fn main() { let q = m::Q { b: true, a: 70000 }; let r = Q { b: 1, a: false }; println(q.a + 1); println(r.b + 1); }

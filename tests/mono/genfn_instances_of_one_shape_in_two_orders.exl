@@ -1,0 +1,10 @@
+// Two instances whose bindings are found in two orders: two names, each instance built.
+struct P<A, B> { a: A, b: B }
+fn f<A, B>(p: *const A, b: B) -> P<*const A, B> { return P { a: p, b: b }; }
+fn main() {
+    let x: P<*const int, bool> = f(null, true);
+    println(x.b);
+    let bb = false;
+    let y = f(&bb, 5);
+    println(y.b);
+}

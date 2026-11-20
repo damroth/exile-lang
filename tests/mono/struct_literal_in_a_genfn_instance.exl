@@ -1,0 +1,4 @@
+// A generic struct's literal in a generic fn's instance.
+struct Q<A, B> { b: B, a: A }
+fn mk<C, D>(c: C, d: D) -> int { let q = Q { b: c, a: d }; return 7; }
+fn main() { println(mk(true, 1)); println(mk(1, true)); }

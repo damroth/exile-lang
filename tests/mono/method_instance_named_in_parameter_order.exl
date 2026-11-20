@@ -1,0 +1,7 @@
+// A generic method's instance, the same.
+struct S { k: int }
+struct P<A, B> { a: A, b: B }
+impl S {
+    pub fn m<B, A>(self, a: A, b: B) -> int { return 1; }
+}
+fn main() { let s = S { k: 0 }; println(s.m(1, true)); }

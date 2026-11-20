@@ -1,0 +1,8 @@
+// Two literals whose fields give two instances: two C structs.
+struct Q<A, B> { b: B, a: A }
+fn main() {
+    let q = Q { b: true, a: 1 };
+    println(q.a);
+    let r = Q { b: 5, a: false };
+    println(r.b);
+}

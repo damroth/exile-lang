@@ -1,0 +1,9 @@
+// A literal beside an annotation of the instance its field order would have named: two C structs, each its own layout.
+struct Q<A, B> { b: B, a: A }
+fn main() {
+    let p: *Q<bool, int> = null;
+    let q = Q { b: true, a: 70000 };
+    println(q.a);
+    println(q.b);
+    if p == null { println(0); }
+}

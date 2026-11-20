@@ -1,0 +1,10 @@
+// A generic struct's literal names its instance in the order of the struct's parameters, not of its fields.
+struct Q<A, B> { b: B, a: A }
+fn main() {
+    let q = Q { b: true, a: 1 };
+    println(q.a);
+    let r = Q { a: 2, b: false };
+    println(r.a);
+    let s: Q<int, bool> = Q { b: true, a: 3 };
+    println(s.a);
+}

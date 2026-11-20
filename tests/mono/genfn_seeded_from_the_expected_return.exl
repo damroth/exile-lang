@@ -1,0 +1,4 @@
+// A generic fn whose parameter is found from the expected return after the argument's.
+struct P<A, B> { a: A, b: B }
+fn mk<A, B>(b: B) -> Option<P<A, B>> { let o: Option<P<A, B>> = Option::None; return o; }
+fn main() { let p: Option<P<int, bool>> = mk(true); let q: Option<P<bool, int>> = mk(1); println(1); }

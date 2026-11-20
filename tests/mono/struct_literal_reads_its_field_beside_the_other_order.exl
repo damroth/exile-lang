@@ -1,0 +1,7 @@
+// The same, the literal's field read as its own type.
+struct Q<A, B> { b: B, a: A }
+fn main() {
+    let p: *Q<bool, int> = null;
+    let q = Q { b: true, a: 70000 };
+    println(q.a + 1);
+}

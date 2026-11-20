@@ -1,0 +1,1 @@
+src/tc_errors/generic_struct_literal_instance_read_as_its_parameters_order.exl:5:9: error: variable 'z' declared as bool but initializer has type i32

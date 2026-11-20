@@ -1,0 +1,1 @@
+src/tc_errors/or_pattern_wildcard_payload_alternative.exl:4:38: error: or-pattern alternative 'S(...)' has a payload; only unit variants and `_` are allowed in `|` alternatives (use separate arms if you need to bind the payload)

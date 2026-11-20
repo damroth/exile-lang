@@ -1,0 +1,6 @@
+// The mirror: an impl of the root's enum `T`, the module aliasing the struct `a::T`, which answers first: the header is refused.
+mod a { pub struct T { v: int } impl T { pub fn n(*const self) -> int { return 2; } } }
+enum T { A | B }
+impl T { pub fn n(*const self) -> int { return 5; } }
+mod b { pub use a::T; impl T { pub fn mk() -> T { return T::B; } pub fn one(*const self) -> int { return 1; } } }
+fn main() { let e = T::A; println(e.one()); println(T::mk().n()); }

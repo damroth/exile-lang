@@ -1,0 +1,4 @@
+// A generic fn's instance calling another's, each named in its own parameters' order.
+fn f<A, B>(b: B, a: A) -> int { return 1; }
+fn g<C, D>(d: D, c: C) -> int { return f(c, d) + f(d, c); }
+fn main() { println(g(true, 1)); println(g(1, true)); }

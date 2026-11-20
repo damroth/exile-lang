@@ -4196,7 +4196,7 @@ fn elab_gen_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const T
     check_bind_conflicts(a, ar, sc, &binds, p);
     check_tparams_bound(a, ar, sc, &gsl[gfidx as u32].gn_tparams, &binds, p);
     check_bound_conformance(a, ar, sc, &gsl[gfidx as u32].gn_tbounds, &binds, gsl[gfidx as u32].gn_name, p);
-    let oargs = dedup_bind_tys(a, &binds);
+    let oargs = binds_in_tparam_order(a, ar, &gsl[gfidx as u32].gn_tparams, &binds);
     let inst = fn_instance_mangled(a, ar, base, &oargs);
     queue_gen_instance(a, ar, sc, &gsl[gfidx as u32].gn_modpath, gi, &binds, inst, p);
     // Re-resolve the return with the inferred bindings IN SCOPE so a generic
@@ -5276,7 +5276,7 @@ fn mk_gen_method_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *co
                         method_disp(a, ar, &sl[midx].mi_path, sl[midx].mi_name),
                         &sl[midx].mi_params, 1 as u32, &rargs, args, p);
     void_ret_guard(a, ar, sc, allow_void, cret, method_disp(a, ar, &sl[midx].mi_path, sl[midx].mi_name), p);
-    let oargs = dedup_bind_tys(a, &binds);
+    let oargs = binds_in_tparam_order(a, ar, &sl[midx].mi_tparams, &binds);
     let inst = fn_instance_mangled(a, ar, base, &oargs);
     // A prelude method's instance body is injected — register its type for the
     // footer but queue no drain job; a user method elaborates an instance.
@@ -5745,37 +5745,55 @@ fn check_or_variants(a: Allocator, ar: *Arena, sc: *const TyScope, alts: *const 
     tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
     return;
 }
-// An or-pattern is one arm with several spellings — a bind would have a value
-// on some spellings and none on others, so alternatives must bind nothing.
+// An or-pattern is one arm with several spellings - a bind would have a value
+// on some spellings and none on others, so alternatives must bind nothing, and a
+// payload is not matched by the `case` an alternative lowers to. The rules in the
+// reference's order: each alternative's own contract, no bind, no payload, no
+// variant twice.
 fn check_or_pattern(a: Allocator, ar: *Arena, sc: *const TyScope, scrut_ty: *const Typ,
                     alts: *const Vec<Pattern>, p: Pos) {
-    check_or_variants(a, ar, sc, alts, p);
-    // The scrutinee type was being carried here and not read.  Each alternative
-    // is a pattern in its own right and answers to the same contract a lone one
-    // does - it names an enum the value actually has - so it gets the same
-    // check.  Alternatives bind nothing (the loop below enforces that), so the
-    // bindings this collects are discarded, and so is a refusal of their names.
+    // Each alternative is a pattern in its own right and answers to the contract
+    // a lone one does - it names an enum the value actually has. Alternatives bind
+    // nothing (asked next), so the bindings this collects are discarded, and so
+    // is a refusal of their names.
     let mut sink: Vec<FieldTy> = Vec::with_capacity(a, 8);
     let mut sink_kw: Option<*const CompileError> = Option::None;
-    let asl = alts.as_slice();
-    for k in 0 as u32..alts.length() { pattern_binds(a, ar, sc, &asl[k], scrut_ty, &sink, &sink_kw); }
-    let n = alts.length();
     let sl = alts.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
+    for k in 0 as u32..alts.length() { pattern_binds(a, ar, sc, &sl[k], scrut_ty, &sink, &sink_kw); }
+    for i in 0 as u32..alts.length() {
         let mut names: Vec<str> = Vec::with_capacity(a, 8);
         pat_bound_names(a, &sl[i], &names);
-        if names.length() > 0 as u32 {
-            let mut sb = StringBuilder::with_capacity(a, 112 as u32);
+        if names.length() > 0 {
+            let mut sb = StringBuilder::with_capacity(a, 112);
             sb.push_str("or-pattern alternatives must bind zero variables (got bind '");
             sb.push_str(names.as_slice()[0 as u32]);
             sb.push_str("'); use separate arms if you need to bind");
             tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
             return;
         }
-        i = i + 1 as u32;
     }
+    for j in 0 as u32..alts.length() {
+        let variant = or_alt_payload(&sl[j]);
+        if !str::eq(variant, "") {
+            let mut sb = StringBuilder::with_capacity(a, 176);
+            sb.push_str("or-pattern alternative '"); sb.push_str(variant);
+            sb.push_str("(...)' has a payload; only unit variants and `_` are allowed in `|` alternatives (use separate arms if you need to bind the payload)");
+            tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
+            return;
+        }
+    }
+    check_or_variants(a, ar, sc, alts, p);
     return;
+}
+// The variant an alternative names with a payload, `S(_)` too, or "".
+fn or_alt_payload(pt: *const Pattern) -> str {
+    return match *pt {
+        Pattern::PVariant { tname, variant, binds, pos } => if pat_binds_any(&binds) { variant } else { "" }
+        | _o => ""
+    };
+}
+fn pat_binds_any(b: *const PatBinds) -> bool {
+    return match *b { PatBinds::PBTuple(ps) => ps.length() > 0 | PatBinds::PBStruct(fs) => fs.length() > 0 };
 }
 // The pattern's own contract: it names an enum the value actually has, an
 // existing variant, and binds that fit the payload.  Every message lands at the
@@ -7774,7 +7792,7 @@ fn build_struct_instance(a: Allocator, ar: *Arena, sc: *const TyScope, tname: *c
     check_bind_conflicts(a, ar, sc, &binds, p);
     if !all_tparams_bound(a, ar, sc, tname, &binds, p) { return copy_strs(a, tname); }
     if binds.length() == 0 as u32 { return copy_strs(a, tname); }
-    let args = dedup_bind_tys(a, &binds);
+    let args = binds_in_tparam_order(a, ar, &decl_tparams(a, sc, mu_joined(a, ar, tname)), &binds);
     let ipath = instance_path(a, ar, tname, &args);
     register_mono_struct_args(a, ar, sc, &ipath, &args);
     register_instance_fields(a, ar, sc, tname, &binds, &ipath);

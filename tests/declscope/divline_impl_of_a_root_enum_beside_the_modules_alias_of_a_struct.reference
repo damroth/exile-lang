@@ -1,0 +1,2 @@
+refuses
+tests/declscope/divline_impl_of_a_root_enum_beside_the_modules_alias_of_a_struct.exl:6:53: error: enum 'T' has no variant 'mk'
