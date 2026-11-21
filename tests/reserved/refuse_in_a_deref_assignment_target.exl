@@ -1,0 +1,6 @@
+// The walk reaches a declaration in a deref assignment's target.
+struct P { x: int }
+fn main() {
+    let o: Option<int> = Option::Some(2);
+    let mut n = 0; let mut m = 0; let ps = [&n, &m]; *ps[match o { Option::Some(__q) => __q - 1 | Option::None => 0 }] = 7; println(m + n);
+}

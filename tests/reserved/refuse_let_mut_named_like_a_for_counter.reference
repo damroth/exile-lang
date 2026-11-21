@@ -1,0 +1,2 @@
+refuses
+tests/reserved/refuse_let_mut_named_like_a_for_counter.exl:2:49: error: variable '__fv0' already declared in this function

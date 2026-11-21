@@ -1,0 +1,4 @@
+// An alias's body naming a type parameter of the fn that reads it.
+type Leak = *const T;
+fn f<T>(t: T) -> int { let p: Leak = &t; return 1; }
+fn main() { println(f(1)); println(f(true)); }

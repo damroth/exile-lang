@@ -1,0 +1,3 @@
+// The walk reaches a declaration in a constant's value, which the reference refuses as no constant.
+const K: int = match Option::Some(3) { Option::Some(__n) => __n | Option::None => 0 };
+fn main() { println(K); }

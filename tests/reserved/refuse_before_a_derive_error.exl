@@ -1,0 +1,4 @@
+// Before a derive's refusal.
+@derive(Display)
+struct P { x: int }
+fn main() { let ex_p = P { x: 1 }; println(ex_p.x); }

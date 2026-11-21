@@ -1,0 +1,3 @@
+// In a generic fn no call instantiates.
+fn g<T>(t: T) -> T { let ex_t = t; return ex_t; }
+fn main() { println(1); }

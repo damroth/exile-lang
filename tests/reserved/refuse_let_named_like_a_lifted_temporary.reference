@@ -1,0 +1,2 @@
+cc-fails
+conflicting types for '__lift_0'; have 'long int'

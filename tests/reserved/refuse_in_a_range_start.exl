@@ -1,0 +1,7 @@
+// The walk reaches a declaration in a range's start.
+struct P { x: int }
+enum T { A(int) | B }
+fn main() {
+    let o: Option<int> = Option::Some(2);
+    let mut s = 0; for i in match o { Option::Some(__q) => __q | Option::None => 0 }..4 { s = s + i; } println(s);
+}

@@ -1,0 +1,6 @@
+// An arm's binding named like a `for` counter: both compilers read the counter.
+fn main() {
+    let mut s = 0;
+    for i in 0..3 { s = s + i; }
+    match Option::Some(7) { Option::Some(__fv0) => { for j in 0..2 { s = s + j; } println(s + __fv0); } | Option::None => { } }
+}

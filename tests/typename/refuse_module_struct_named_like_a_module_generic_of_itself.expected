@@ -1,1 +1,1 @@
-tests/typename/refuse_module_struct_named_like_a_module_generic_of_itself.exl:2:45: error: struct 'm::H_m__H_i32' takes the name of the instance 'm::H<m::H<i32>>' - pick a different name
+tests/typename/refuse_module_struct_named_like_a_module_generic_of_itself.exl:2:45: error: struct 'H_m__H_i32' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

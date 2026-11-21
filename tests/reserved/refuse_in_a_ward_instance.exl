@@ -1,0 +1,3 @@
+// The walk reaches a declaration in ward instance.
+ward Regs { x: u16 at 0x4 write; }
+fn main() { ward __w: Regs at 0xDFF000; __w.x.write(1 as u16); }

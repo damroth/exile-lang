@@ -1,0 +1,2 @@
+// A lambda's parameter named like a renamed sibling binds its own name.
+fn main() { if true { let v = 100; println(v); } if true { let v = 1000; let f = |v: int| -> int v * 2; println(f(3) + v); } }

@@ -1,0 +1,2 @@
+refuses
+tests/armbind/refuse_let_mut_nested_in_a_renamed_sibling.exl:5:99: error: cannot assign to immutable 'v' — declare it with `let mut`

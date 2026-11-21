@@ -1,0 +1,8 @@
+// After a block binding the name, the fn's own let is renamed; an arm binding it reads its own.
+fn find(ok: bool) -> Option<int> { if ok { return Option::Some(7); } return Option::None; }
+fn g(b: bool) -> int {
+    if b { let v = 100; return v; }
+    let v = 1000;
+    return v + match find(true) { Option::Some(v) => v | Option::None => 0 };
+}
+fn main() { println(g(true)); println(g(false)); }

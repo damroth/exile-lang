@@ -1,0 +1,7 @@
+// The walk reaches a declaration in try operand.
+struct P { x: int }
+impl P { pub fn add(*const self, n: int) -> int { return self.x + n; } }
+enum E { S { x: int } | N }
+fn id(x: int) -> int { return x; }
+fn f(o: Option<int>) -> Option<int> { let v = try (match o { Option::Some(__q) => Option::Some(__q) | Option::None => Option::None }); return Option::Some(v + 1); }
+fn main() { println(f(Option::Some(2)) orelse 0); }

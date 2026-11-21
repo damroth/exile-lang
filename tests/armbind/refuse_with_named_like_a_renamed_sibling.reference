@@ -1,0 +1,2 @@
+refuses
+tests/armbind/refuse_with_named_like_a_renamed_sibling.exl:5:120: error: deref '*' requires a pointer, got bool

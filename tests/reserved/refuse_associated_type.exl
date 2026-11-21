@@ -1,0 +1,5 @@
+// A trait's associated type.
+trait Has { type _Out; fn get(*const self) -> Self::_Out; }
+struct P { x: int }
+impl Has for P { type _Out = int; fn get(*const self) -> int { return self.x; } }
+fn main() { let p = P { x: 1 }; println(p.get()); }

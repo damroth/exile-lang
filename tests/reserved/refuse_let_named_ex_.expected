@@ -1,0 +1,1 @@
+tests/reserved/refuse_let_named_ex_.exl:2:17: error: variable 'ex_' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

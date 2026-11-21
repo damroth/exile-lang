@@ -1,0 +1,2 @@
+refuses
+tests/reserved/refuse_before_a_by_reference_capture_error.exl:2:37: error: by-ref capture `&m`: name not in scope at lambda (captures must be fn params or type-annotated lets)

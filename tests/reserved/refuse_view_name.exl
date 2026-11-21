@@ -1,0 +1,3 @@
+// A view's name.
+view ex_Sign(n: int) -> Neg | Pos { if n < 0 { ex_Sign::Neg } else { ex_Sign::Pos } }
+fn main() { match 3 { ex_Sign::Neg => println(0) | ex_Sign::Pos => println(1) } }

@@ -1,0 +1,7 @@
+// The walk reaches a declaration in arm guard.
+struct P { x: int }
+impl P { pub fn add(*const self, n: int) -> int { return self.x + n; } }
+enum E { S { x: int } | N }
+fn id(x: int) -> int { return x; }
+fn ap(f: fn(int) -> int, x: int) -> int { return f(x); }
+fn main() { let o: Option<int> = Option::Some(2); println(match o { Option::Some(k) if ap(|__z: int| -> int __z + 1, k) > 1 => 1 | _ => 0 }); }

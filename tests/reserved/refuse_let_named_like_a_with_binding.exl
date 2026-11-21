@@ -1,0 +1,2 @@
+// A local named like the binding a `with` gets.
+fn main() { let mut arr = [1, 2, 3]; let x__with0 = 50; with x in arr[1] { *x = *x + x__with0; } println(arr[1]); }

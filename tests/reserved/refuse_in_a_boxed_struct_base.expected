@@ -1,0 +1,1 @@
+tests/reserved/refuse_in_a_boxed_struct_base.exl:5:58: error: variable '__q' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

@@ -1,0 +1,3 @@
+// The walk reaches a declaration in global rune.
+rune __g: u16 at 0xDFF000 write;
+fn main() { __g.write(1 as u16); }

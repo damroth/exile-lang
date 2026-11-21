@@ -1,0 +1,1 @@
+tests/reserved/refuse_constant.exl:2:7: error: constant 'b__c' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

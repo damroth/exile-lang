@@ -1,0 +1,1 @@
+tests/reserved/refuse_sigil_name.exl:2:1: error: sigil '_Chip' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

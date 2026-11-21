@@ -1,0 +1,3 @@
+// A type alias's parameter.
+type Pair<ex_A> = (ex_A, ex_A);
+fn main() { let p: Pair<int> = (1, 2); let (a, b) = p; println(a + b); }

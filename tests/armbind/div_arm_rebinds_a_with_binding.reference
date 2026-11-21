@@ -1,0 +1,2 @@
+refuses
+tests/armbind/div_arm_rebinds_a_with_binding.exl:3:100: error: operator '*' requires integer operands, got *i32 and i32

@@ -1264,7 +1264,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1908,7 +1908,7 @@ fuzz: $(EXILC_BIN)
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 3
+FUZZ_WITNESS_SEED ?= 1
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -2203,6 +2203,8 @@ selfhost-declaredtype: $(EXILC_BIN)
 #   refuse_*    the port refuses with the line in .expected and writes no C
 # A `NAME_stub.c` beside a fixture is linked on both sides.  A fixture whose
 # reference half moves is a divergence that changed: re-measure #217 / #218.
+# A name holding `__` is refused before either check (#171): the rows written
+# for a struct named like a lifted closure and like a module instance pin that.
 .PHONY: selfhost-typename
 TYPENAME_FIXTURES := refuse_cycle_at_a_path_a_prelude_struct_and_a_user_enum_share \
                       refuse_cycle_through_user_allocator_reported_at_prelude_arena \
@@ -2247,8 +2249,8 @@ TYPENAME_FIXTURES := refuse_cycle_at_a_path_a_prelude_struct_and_a_user_enum_sha
                       run_option_i32_declared_only run_option_i32_built_and_matched \
                       run_struct_vec_i32_with_no_vec_i32 run_enum_g_i32_beside_an_unused_generic_g \
                       run_struct_slice_u8_with_no_byte_view run_struct_vec_u8_beside_a_string \
-                      run_alias_option_i32_beside_option_i32 run_struct_named_like_a_lifted_closure \
-                      run_struct_slice_u8_beside_a_closure_named_struct run_module_named_like_an_instance \
+                      run_alias_option_i32_beside_option_i32 refuse_struct_named_like_a_lifted_closure \
+                      refuse_struct_slice_u8_beside_a_closure_named_struct run_module_named_like_an_instance \
                       refuse_prelude_name_before_a_keyword_parameter \
                       refuse_prelude_name_before_a_later_extern_outside_raw \
                       refuse_enum_named_like_an_option_of_an_option refuse_enum_named_like_three_nested_options \
@@ -2391,6 +2393,199 @@ selfhost-ckeyword: $(EXILC_BIN)
 	if [ $$nf -lt 1 ]; then echo "selfhost-ckeyword: no refuse_ fixture walked"; exit 1; fi; \
 	if [ $$rr -lt 1 ] || [ $$rc -lt 1 ] || [ $$rx -lt 1 ]; then echo "selfhost-ckeyword: the reference refuses $$rr, fails cc on $$rc and runs $$rx - each verdict needs one"; exit 1; fi; \
 	echo "selfhost-ckeyword: clean ($$nf refuse_ fixtures the port refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rc and runs $$rx, each pinned)"
+
+# ===== register #171 - a name the compiler or C speaks for =====
+#
+# The user's decision (K1 under #310): a name the user declares may not hold
+# `__` (the compiler's temporaries, a sibling's rename, a module's or an
+# instance's mangled path), begin with `ex_` (the mangle's prefix) or with `_`
+# and a capital letter (C's own).  Every declaration is asked - a local, a
+# parameter, a pattern's or a lambda's binding, a `for` or `with` name, a fn, a
+# method, a type and its fields, variants and parameters, a constant, a module,
+# a trait, a view, an extern's own name and a capability item's - before
+# anything else is checked, and the first in the source refused where it
+# stands.  The reference has no such rule: it writes the name into C, where it
+# meets the compiler's - a value read from the wrong variable, or C that cc
+# refuses.  A C library's name (`printf`) is not reserved: where a local takes
+# one, cc refuses the C in both compilers.  Both halves of every fixture are
+# pinned:
+#   .reference  the reference's verdict: `refuses` and its first error line,
+#               `cc-fails` and its C's first cc error (in the C locale), or
+#               `runs` and its output
+#   refuse_*    the port refuses with the line in .expected and writes no C
+# Names beside the spellings run on both sides and are pinned in selfhost-xprod.
+.PHONY: selfhost-reserved
+RESERVED_FIXTURES := refuse_arm_binding_in_a_struct_variant_field refuse_arm_binding_named_like_a_for_counter \
+                     refuse_associated_type refuse_before_a_by_reference_capture_error \
+                     refuse_before_a_derive_error refuse_before_an_earlier_type_error \
+                     refuse_closure_body_local refuse_constant refuse_enum_name refuse_extern_const_name \
+                     refuse_extern_fn_name refuse_extern_struct_name refuse_extern_type_name \
+                     refuse_extern_var_name refuse_fn_name refuse_fn_name_with_a_capital_after_an_underscore \
+                     refuse_fn_parameter refuse_for_variable refuse_in_a_generic_fn_never_instantiated \
+                     refuse_in_a_module_fn refuse_in_a_trait_default_body refuse_lambda_parameter \
+                     refuse_let_else_binding refuse_let_holding_two_underscores \
+                     refuse_let_mut_named_like_a_for_counter refuse_let_named_like_a_lifted_temporary \
+                     refuse_let_named_like_a_mangled_fn refuse_let_named_like_a_sibling_rename \
+                     refuse_let_named_like_a_with_binding refuse_let_named_like_an_enum_tag \
+                     refuse_let_tuple_name refuse_method_name refuse_method_parameter \
+                     refuse_module_constant_beside_a_nested_module refuse_module_name refuse_rune_local \
+                     refuse_sigil_name refuse_struct_field refuse_struct_name refuse_the_first_in_the_source \
+                     refuse_trait_method_name refuse_trait_name refuse_type_alias \
+                     refuse_type_parameter_of_a_fn refuse_type_parameter_of_a_struct \
+                     refuse_type_parameter_of_an_alias refuse_type_parameter_of_an_impl refuse_variant_field \
+                     refuse_variant_name refuse_view_case refuse_view_name refuse_ward_name refuse_with_name \
+                     refuse_in_a_bitwise_not refuse_in_a_call_argument refuse_in_a_cast refuse_in_a_defer_body \
+                     refuse_in_a_deref_assignment_value refuse_in_a_field_access \
+                     refuse_in_a_field_assignment_value refuse_in_a_global_rune \
+                     refuse_in_a_global_ward_instance refuse_in_a_let_else_else_block \
+                     refuse_in_a_let_else_value refuse_in_a_logical_not refuse_in_a_method_argument \
+                     refuse_in_a_method_receiver refuse_in_a_negation refuse_in_a_range_bound \
+                     refuse_in_a_return_value refuse_in_a_scrutinee refuse_in_a_seal_body \
+                     refuse_in_a_struct_literal_field refuse_in_a_struct_variant_field refuse_in_a_tail_value \
+                     refuse_in_a_trait_method_parameter refuse_in_a_try_operand refuse_in_a_tuple \
+                     refuse_in_a_tuple_variant_nested_pattern refuse_in_a_variant_argument \
+                     refuse_in_a_view_body refuse_in_a_view_parameter refuse_in_a_ward_field \
+                     refuse_in_a_ward_instance refuse_in_a_while_body refuse_in_a_while_condition \
+                     refuse_in_a_with_target refuse_in_an_arm_guard refuse_in_an_array_element \
+                     refuse_in_an_array_repeat_value refuse_in_an_assignment_value \
+                     refuse_in_an_element_assignment_index refuse_in_an_else_block \
+                     refuse_in_an_enum_type_parameter refuse_in_an_extern_struct_field \
+                     refuse_in_an_if_condition refuse_in_an_index refuse_in_an_operand refuse_in_an_or_pattern \
+                     refuse_in_an_orelse_default \
+                     refuse_in_a_boxed_struct_allocator refuse_in_a_boxed_struct_base \
+                     refuse_in_a_boxed_struct_field refuse_in_a_boxed_variant_allocator \
+                     refuse_in_a_boxed_variant_argument refuse_in_a_constant_value \
+                     refuse_in_a_deref_assignment_target refuse_in_a_dereference \
+                     refuse_in_a_field_assignment_target refuse_in_a_for_body refuse_in_a_range_start \
+                     refuse_in_a_reference refuse_in_a_rune_address refuse_in_a_struct_literal_base \
+                     refuse_in_a_ward_instance_address refuse_in_a_with_body refuse_in_an_array_repeat_count \
+                     refuse_in_an_element_assignment_base refuse_in_an_element_assignment_value \
+                     refuse_in_an_index_base refuse_in_an_orelse_operand \
+                     refuse_let_named_ex_
+selfhost-reserved: $(EXILC_BIN)
+	@$(CAPTURE) check reserved || exit 1; \
+	nf=0; rr=0; rc=0; rx=0; fail=0; \
+	for b in $(RESERVED_FIXTURES); do \
+	  test -f tests/reserved/$$b.exl || { echo "selfhost-reserved: MISSING tests/reserved/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/reserved/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(RESERVED_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-reserved: $$b is not in RESERVED_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(RESERVED_FIXTURES); do \
+	  f=tests/reserved/$$b.exl; exp=tests/reserved/$$b.expected; ref=tests/reserved/$$b.reference; \
+	  test -s $$exp || { echo "selfhost-reserved: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-reserved: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  rm -f \
+	        $(C_OUT)/rs_p.c $(C_OUT)/rs_p.err; \
+	  case `head -1 $$ref` in refuses) rr=$$((rr+1));; cc-fails) rc=$$((rc+1));; runs) rx=$$((rx+1));; esac; \
+	  case "$$b" in \
+	    refuse_*) \
+	      nf=$$((nf+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/rs_p.c $$f >/dev/null 2>$(C_OUT)/rs_p.err; \
+	      test ! -f $(C_OUT)/rs_p.c || { echo "selfhost-reserved: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/rs_p.err`; want=`cat $$exp`; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-reserved: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    *) echo "selfhost-reserved: $$b has no class prefix (refuse_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f \
+	      $(C_OUT)/rs_p.c $(C_OUT)/rs_p.err; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nf -lt 1 ]; then echo "selfhost-reserved: no refuse_ fixture walked"; exit 1; fi; \
+	if [ $$rr -lt 1 ] || [ $$rc -lt 1 ] || [ $$rx -lt 1 ]; then echo "selfhost-reserved: the reference refuses $$rr, fails cc on $$rc and runs $$rx - each verdict needs one"; exit 1; fi; \
+	echo "selfhost-reserved: clean ($$nf refuse_ fixtures the port refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rc and runs $$rx, each pinned)"
+
+# ===== register #170 - an arm's binding of a renamed name =====
+#
+# The user's decision (#170): the scope pass renames a binding apart from a
+# disjoint sibling of its name (`v` -> `v__1`) in its pattern and in the rest
+# of its block, a let-else's as a `let`'s, and a closure's env reads the
+# renamed binding.  An arm whose pattern binds the name, or a lambda whose
+# parameter does, keeps its own binding: both compilers rewrote such an arm's
+# guard and body to the renamed outer binding - the sibling's, a `for`'s or a
+# `with`'s - and read a value the arm never bound, or refused a body that
+# reads its own binding's type.  A binding nested in the renamed sibling's
+# block, or written again in it, meets the shadow rule as it does alone: both
+# compilers asked the rule of the C names, so the rename hid the outer binding,
+# and the reference read it in place of the inner one.  The port is fixed as a
+# deliberate divergence, the reference's verdict pinned as the reason:
+#   .reference  the reference's verdict: `refuses` and its first error line,
+#               `cc-fails` and its C's first cc error (in the C locale), or
+#               `runs` and its output
+#   div_*       the port builds clean C89 at -O2 and its run prints .expected,
+#               which is not the reference's output
+#   refuse_*    the port refuses with the line in .expected and writes no C;
+#               the reference runs it, or refuses it in another line
+# The renames the reference makes right are pinned byte for byte in
+# selfhost-xprod.
+.PHONY: selfhost-armbind
+ARMBIND_FIXTURES := div_arm_guard_reads_its_own_binding div_arm_rebinds_a_for_variable \
+                    div_arm_rebinds_a_name_renamed_after_a_block div_arm_rebinds_a_renamed_let_else \
+                    div_arm_rebinds_a_renamed_sibling div_arm_rebinds_a_renamed_struct_payload \
+                    div_arm_rebinds_a_renamed_tuple_name div_arm_rebinds_a_with_binding \
+                    div_arm_rebinds_through_a_struct_variant_field \
+                    refuse_for_named_like_a_renamed_sibling refuse_let_else_nested_in_a_renamed_sibling \
+                    refuse_let_in_a_deeper_block_of_a_renamed_sibling \
+                    refuse_let_in_a_defer_of_a_renamed_sibling \
+                    refuse_let_in_a_let_else_else_of_a_renamed_sibling \
+                    refuse_let_in_a_while_of_a_renamed_sibling refuse_let_in_an_arm_block_of_a_renamed_sibling \
+                    refuse_let_mut_nested_in_a_renamed_sibling refuse_let_nested_in_a_renamed_let_else_sibling \
+                    refuse_let_nested_in_a_renamed_rune_sibling refuse_let_nested_in_a_renamed_sibling \
+                    refuse_let_nested_in_a_renamed_tuple_sibling refuse_let_nested_in_a_renamed_ward_sibling \
+                    refuse_let_written_again_in_a_renamed_sibling refuse_tuple_nested_in_a_renamed_sibling \
+                    refuse_with_named_like_a_renamed_sibling
+selfhost-armbind: $(EXILC_BIN)
+	@$(CAPTURE) check armbind || exit 1; \
+	nd=0; nf=0; rr=0; rx=0; fail=0; \
+	for b in $(ARMBIND_FIXTURES); do \
+	  test -f tests/armbind/$$b.exl || { echo "selfhost-armbind: MISSING tests/armbind/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/armbind/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(ARMBIND_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-armbind: $$b is not in ARMBIND_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(ARMBIND_FIXTURES); do \
+	  f=tests/armbind/$$b.exl; exp=tests/armbind/$$b.expected; ref=tests/armbind/$$b.reference; \
+	  test -s $$exp || { echo "selfhost-armbind: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-armbind: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  rm -f \
+	        $(C_OUT)/ab_p.c $(C_OUT)/ab_p.err $(C_OUT)/ab_run.txt $(HOST_OUT)/ab_p; \
+	  case `head -1 $$ref` in refuses) rr=$$((rr+1));; runs) rx=$$((rx+1));; esac; \
+	  case "$$b" in \
+	    div_*) \
+	      nd=$$((nd+1)); \
+	      if [ "`head -1 $$ref`" = runs ] && [ "`tail -n +2 $$ref`" = "`cat $$exp`" ]; then \
+	        echo "selfhost-armbind: $$b - .expected is the reference's output: no divergence, a row of selfhost-xprod"; fail=1; continue; fi; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ab_p.c $$f >/dev/null 2>$(C_OUT)/ab_p.err \
+	        || { echo "selfhost-armbind: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/ab_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/ab_p.c || { echo "selfhost-armbind: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/ab_p $(C_OUT)/ab_p.c $(SYS_HOST) \
+	        || { echo "selfhost-armbind: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/ab_p > $(C_OUT)/ab_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/ab_run.txt $$exp || { echo "selfhost-armbind: $$b - OUTPUT"; diff $$exp $(C_OUT)/ab_run.txt | head -4; fail=1; }; \
+	      ;; \
+	    refuse_*) \
+	      nf=$$((nf+1)); \
+	      if [ "`head -1 $$ref`" = refuses ] && [ "`sed -n 2p $$ref`" = "`cat $$exp`" ]; then \
+	        echo "selfhost-armbind: $$b - .expected is the reference's line: no divergence, a row of src/tc_errors"; fail=1; continue; fi; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ab_p.c $$f >/dev/null 2>$(C_OUT)/ab_p.err; \
+	      test ! -f $(C_OUT)/ab_p.c || { echo "selfhost-armbind: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/ab_p.err`; want=`cat $$exp`; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-armbind: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    *) echo "selfhost-armbind: $$b has no class prefix (div_ or refuse_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f \
+	      $(C_OUT)/ab_p.c $(C_OUT)/ab_p.err $(C_OUT)/ab_run.txt $(HOST_OUT)/ab_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nd -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-armbind: $$nd div_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
+	if [ $$rr -lt 1 ] || [ $$rx -lt 1 ]; then echo "selfhost-armbind: the reference refuses $$rr and runs $$rx - each verdict needs one"; exit 1; fi; \
+	echo "selfhost-armbind: clean ($$nd div_ fixtures the port builds and runs to its expected output, its arm reading its own binding; $$nf refuse_ fixtures it refuses in the shadow rule's line, a binding nested in a renamed sibling's block or written again in it; the reference refuses $$rr and runs $$rx, each pinned)"
 
 # ===== registers #166, #167 and #315 - a capability's name is reached like any other =====
 #
@@ -3266,7 +3461,10 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         run_module_lambda_calls_its_modules_alias_not_the_roots_fn \
                         run_module_lambda_calls_its_globs_fn_not_the_roots run_child_lambda_calls_its_parents_alias \
                         run_method_lambda_calls_its_modules_alias run_module_lambda_reads_its_modules_constant_alias \
-                        run_root_lambda_calls_the_roots_fn_beside_a_glob
+                        run_root_lambda_calls_the_roots_fn_beside_a_glob \
+                        run_closure_in_a_method_capturing_a_renamed_sibling \
+                        run_lambda_in_a_method_with_a_parameter_named_like_a_renamed_sibling \
+                        refuse_lambda_in_a_method_reading_a_renamed_destructured_name
 selfhost-lambdascope: $(EXILC_BIN)
 	@$(CAPTURE) check lambdascope || exit 1; \
 	nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
@@ -7166,7 +7364,19 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                    alias_parameter_named_like_the_fns_through_an_alias \
                    alias_parameter_named_like_the_fns_of_a_struct alias_parameter_named_like_the_fns_in_a_cast \
                    alias_parameter_named_like_the_impls alias_parameter_named_like_the_methods \
-                   mut_receivers_on_mutable_places
+                   mut_receivers_on_mutable_places \
+                  alias_body_names_another_parameter_of_the_reader alias_body_names_the_readers_parameter \
+                  closure_with_a_local_named_like_a_renamed_sibling deref_store_of_a_fitting_literal \
+                  lambda_parameter_named_like_a_renamed_sibling let_else_after_a_block_binding_its_name \
+                  mixed_width_operators_wider_on_the_left_into_a_bare_let names_near_the_reserved_spellings \
+                  sibling_let_captured_by_a_closure sibling_let_captured_by_a_closure_in_a_while \
+                  sibling_let_captured_by_reference sibling_let_else_in_match_arms \
+                  sibling_let_else_of_a_struct_payload sibling_let_else_of_a_struct_variant_field \
+                  sibling_let_else_of_two_tuple_fields sibling_let_else_read_in_loops_and_a_with \
+                  sibling_let_else_reads_its_own_payload sibling_let_mut_captured_after_its_assignment \
+                  two_sibling_let_elses_of_two_payload_types \
+                  closure_capturing_two_renamed_siblings closure_with_a_let_else_named_like_a_renamed_sibling \
+                  closure_with_a_tuple_named_like_a_renamed_sibling closure_with_a_with_named_like_a_renamed_sibling
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \
@@ -7302,7 +7512,8 @@ selfhost-mono-modules: $(EXILC_BIN)
 # nothing.
 LINT_FIXTURES := must_use_prelude must_use_attr must_use_order must_use_modules slot_order \
                  must_use_beside_a_module_named_like_its_skeleton \
-                 div_names_read_only_in_a_guard
+                 div_names_read_only_in_a_guard \
+                 div_name_read_only_in_a_later_arms_guard
 
 selfhost-port-lint: $(EXILC_BIN)
 	@$(CAPTURE) check port-lint port-lint-examples || exit 1; \

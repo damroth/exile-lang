@@ -1,0 +1,3 @@
+// A renamed `let mut` sibling assigned, then captured.
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() { if true { let mut r = 1; r = r + 1; println(r); } if true { let mut r = 5; r = r * 2; let f = |k: int| -> int k + r; println(run(f, 3)); } }

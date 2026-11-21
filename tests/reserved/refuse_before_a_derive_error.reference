@@ -1,0 +1,2 @@
+refuses
+tests/reserved/refuse_before_a_derive_error.exl:3:8: error: cannot derive 'Display' — Display is a hand-written surface; use `@derive(Debug)` for an automatically-generated formatter

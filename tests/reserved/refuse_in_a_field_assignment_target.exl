@@ -1,0 +1,6 @@
+// The walk reaches a declaration in a field assignment's target.
+struct P { x: int }
+fn main() {
+    let o: Option<int> = Option::Some(2);
+    let mut ps = [P { x: 1 }, P { x: 2 }]; ps[match o { Option::Some(__q) => __q - 1 | Option::None => 0 }].x = 9; println(ps[1].x);
+}

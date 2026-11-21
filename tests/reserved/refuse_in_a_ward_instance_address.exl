@@ -1,0 +1,3 @@
+// The walk reaches a declaration in a ward instance's address.
+ward Regs { x: u16 at 0x4 write; }
+fn main() { let o: Option<int> = Option::Some(2); ward w: Regs at match o { Option::Some(__q) => 0xDFF000 | Option::None => 0xDFF000 }; w.x.write(1 as u16); }

@@ -1,0 +1,3 @@
+// The walk reaches a declaration in view parameter.
+view Sign(__n: int) -> Neg | Pos { if __n < 0 { Sign::Neg } else { Sign::Pos } }
+fn main() { match 3 { Sign::Neg => println(0) | Sign::Pos => println(1) } }

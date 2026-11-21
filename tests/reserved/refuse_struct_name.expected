@@ -1,0 +1,1 @@
+tests/reserved/refuse_struct_name.exl:2:8: error: struct 'ex_Point' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

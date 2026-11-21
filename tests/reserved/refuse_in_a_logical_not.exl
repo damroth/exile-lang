@@ -1,0 +1,9 @@
+// The walk reaches a declaration in logical not.
+struct P { x: int }
+impl P { pub fn add(*const self, n: int) -> int { return self.x + n; } }
+enum E { S { x: int } | N }
+fn id(x: int) -> int { return x; }
+fn main() {
+    let o: Option<int> = Option::Some(2);
+    let b = !(match o { Option::Some(__q) => __q > 1 | Option::None => false }); if b { println(1); } else { println(0); }
+}

@@ -1,0 +1,3 @@
+// A struct's name.
+struct ex_Point { x: int }
+fn main() { let p = ex_Point { x: 1 }; println(p.x); }

@@ -1,0 +1,2 @@
+refuses
+tests/reserved/refuse_in_a_rune_address.exl:2:51: error: 'rune' is a reserved word (capability model, future syntax) — pick a different name

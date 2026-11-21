@@ -1,0 +1,1 @@
+tests/reserved/refuse_before_a_derive_error.exl:4:17: error: variable 'ex_p' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

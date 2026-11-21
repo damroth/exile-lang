@@ -1,0 +1,3 @@
+// The walk reaches a declaration in ward field.
+ward Regs { __x: u16 at 0x4 write; }
+fn main() { println(1); }

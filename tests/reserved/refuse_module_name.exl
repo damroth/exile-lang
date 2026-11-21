@@ -1,0 +1,3 @@
+// A module's name.
+mod ex_util { pub fn one() -> int { return 1; } }
+fn main() { println(ex_util::one()); }

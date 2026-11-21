@@ -1,0 +1,1 @@
+tests/armbind/refuse_for_named_like_a_renamed_sibling.exl:5:74: error: variable 'v' already declared in this scope

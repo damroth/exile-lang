@@ -1,0 +1,1 @@
+tests/reserved/refuse_in_a_while_condition.exl:8:54: error: variable '__q' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

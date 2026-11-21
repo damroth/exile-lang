@@ -1,0 +1,2 @@
+refuses
+tests/reserved/refuse_in_a_constant_value.exl:2:16: error: not a constant expression

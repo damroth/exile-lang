@@ -1,0 +1,1 @@
+tests/reserved/refuse_view_name.exl:2:6: error: view 'ex_Sign' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

@@ -1,0 +1,1 @@
+tests/typename/refuse_struct_named_like_a_lifted_closure.exl:2:8: error: struct '__closure_q' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

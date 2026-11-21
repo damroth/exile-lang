@@ -1,0 +1,3 @@
+// An arm in a `with` body binding the `with`'s name reads its own binding.
+fn find(ok: bool) -> Option<int> { if ok { return Option::Some(7); } return Option::None; }
+fn main() { let mut a = [1, 2]; with x in a[0] { *x = *x + match find(true) { Option::Some(x) => x * 100 | Option::None => 0 }; } println(a[0]); }

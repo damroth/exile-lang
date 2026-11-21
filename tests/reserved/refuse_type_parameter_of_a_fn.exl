@@ -1,0 +1,3 @@
+// A generic fn's type parameter.
+fn id<_T>(x: _T) -> _T { return x; }
+fn main() { println(id(1)); }

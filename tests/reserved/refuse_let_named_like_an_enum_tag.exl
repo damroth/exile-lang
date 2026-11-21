@@ -1,0 +1,4 @@
+// A local named like a variant's C tag: both compilers built the variant with it.
+enum E { A(int) | B }
+fn h(e: E) -> int { return match e { E::A(n) => n | E::B => 0 }; }
+fn main() { let ex_E_A = 7; println(h(E::A(2)) + ex_E_A); }

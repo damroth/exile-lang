@@ -1,0 +1,11 @@
+// The capture of a renamed sibling inside a `while`, passed to a generic.
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn g(n: int) -> int {
+    let mut out = 0;
+    let mut i = 0;
+    while i < n { let v: int = 100; out = out + v; i = i + 1; }
+    let mut j = 0;
+    while j < n { let v: int = 1000; let h = |x: int| -> int x + v; out = out + run(h, 1); j = j + 1; }
+    return out;
+}
+fn main() { println(g(1)); }

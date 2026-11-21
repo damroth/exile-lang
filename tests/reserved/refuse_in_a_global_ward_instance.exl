@@ -1,0 +1,4 @@
+// The walk reaches a declaration in global ward instance.
+ward Regs { x: u16 at 0x4 write; }
+ward __gw: Regs at 0xDFF000;
+fn main() { __gw.x.write(1 as u16); }

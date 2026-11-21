@@ -1,0 +1,5 @@
+// A trait's name.
+trait ex_Show { fn show(*const self) -> int; }
+struct P { x: int }
+impl ex_Show for P { fn show(*const self) -> int { return self.x; } }
+fn main() { let p = P { x: 1 }; println(p.show()); }

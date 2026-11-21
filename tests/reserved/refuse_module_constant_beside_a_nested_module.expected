@@ -1,0 +1,1 @@
+tests/reserved/refuse_module_constant_beside_a_nested_module.exl:2:19: error: constant 'b__c' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

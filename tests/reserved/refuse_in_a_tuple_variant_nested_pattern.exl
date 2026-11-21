@@ -1,0 +1,7 @@
+// The walk reaches a declaration in tuple variant nested pattern.
+struct P { x: int }
+impl P { pub fn add(*const self, n: int) -> int { return self.x + n; } }
+enum E { S { x: int } | N }
+fn id(x: int) -> int { return x; }
+enum T { A(Option<int>) | B }
+fn main() { let t = T::A(Option::Some(3)); match t { T::A(Option::Some(__n)) => println(__n) | _ => println(0) } }

@@ -1,0 +1,14 @@
+// Two let-else siblings of one name, an int payload and a struct one.
+struct P { x: int, y: int }
+fn findp(ok: bool) -> Option<P> { if ok { return Option::Some(P { x: 3, y: 4 }); } return Option::None; }
+fn findi(ok: bool) -> Option<int> { if ok { return Option::Some(9); } return Option::None; }
+fn f(ok: bool) -> int {
+    if ok {
+        let Option::Some(v) = findi(ok) else { return 0; };
+        return v;
+    } else {
+        let Option::Some(v) = findp(!ok) else { return 0; };
+        return v.x + v.y;
+    }
+}
+fn main() { println(f(true)); println(f(false)); }

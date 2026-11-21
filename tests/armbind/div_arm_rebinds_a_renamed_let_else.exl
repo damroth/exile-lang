@@ -1,0 +1,4 @@
+// An arm binding the name of a renamed let-else reads its own.
+fn find(ok: bool) -> Option<int> { if ok { return Option::Some(7); } return Option::None; }
+fn some70() -> Option<int> { return Option::Some(70); }
+fn main() { if true { let v = 100; println(v); } if true { let Option::Some(v) = some70() else { return; }; println(match find(true) { Option::Some(v) => v + 1 | Option::None => 0 } + v * 100); } }

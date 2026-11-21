@@ -1,0 +1,3 @@
+// An extern type's name.
+mod raw { extern type __FILE; }
+fn main() { println(1); }

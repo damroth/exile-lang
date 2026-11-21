@@ -1,0 +1,3 @@
+// A generic struct's type parameter.
+struct B<T__1> { t: T__1 }
+fn main() { let b = B { t: 1 }; println(b.t); }

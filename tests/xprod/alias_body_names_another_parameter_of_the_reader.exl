@@ -1,0 +1,4 @@
+// An alias's body naming a type parameter of the reader that is not the alias's.
+type Half<X> = (X, U);
+fn f<T, U>(t: T, u: U) -> int { let p: Half<T> = (t, u); return 1; }
+fn main() { println(f(1, true)); }

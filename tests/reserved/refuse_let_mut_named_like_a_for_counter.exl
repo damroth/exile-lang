@@ -1,0 +1,2 @@
+// A local named like the counter a `for` gets: the floor ran the loop on it.
+fn main() { let mut __fv0 = 100; let mut s = 0; for i in 0..3 { s = s + i + __fv0; } __fv0 = 1; println(s + __fv0); }

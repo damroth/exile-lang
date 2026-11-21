@@ -1,0 +1,2 @@
+// The walk reaches a declaration in a rune's address.
+fn main() { let o: Option<int> = Option::Some(2); rune r: u16 at match o { Option::Some(__q) => 0xDFF000 | Option::None => 0xDFF000 } write; r.write(1 as u16); }

@@ -1,0 +1,4 @@
+// A name read only in a later arm's guard is read.
+enum O { N | S(int) }
+fn o() -> O { return O::S(3); }
+fn main() { let unused = 5; let k = 1; println(match o() { O::N => 5 | O::S(_) if k > 0 => 1 | _ => 0 }); }

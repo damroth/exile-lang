@@ -1,0 +1,2 @@
+// A by-reference capture of a renamed sibling.
+fn main() { if true { let r = 1; println(r); } if true { let r = 5; let f = [&r] |k: int| -> int k + r; println(f(2)); } }

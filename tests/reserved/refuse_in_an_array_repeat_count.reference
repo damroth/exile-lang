@@ -1,0 +1,2 @@
+refuses
+tests/reserved/refuse_in_an_array_repeat_count.exl:6:17: error: array size must be a constant integer expression

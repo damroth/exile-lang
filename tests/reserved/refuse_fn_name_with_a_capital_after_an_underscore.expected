@@ -1,0 +1,1 @@
+tests/reserved/refuse_fn_name_with_a_capital_after_an_underscore.exl:2:4: error: function '_Go' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

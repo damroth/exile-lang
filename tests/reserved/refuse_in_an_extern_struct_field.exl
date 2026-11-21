@@ -1,0 +1,3 @@
+// The walk reaches a declaration in extern struct field.
+mod raw { extern struct Node { __next: int } }
+fn main() { println(1); }

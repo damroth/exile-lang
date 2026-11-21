@@ -1,0 +1,8 @@
+// A let-else in the fn's block after an `if` block binding its name.
+fn find(ok: bool) -> Option<int> { if ok { return Option::Some(7); } return Option::None; }
+fn g(b: bool) -> int {
+    if b { let v: u8 = 5 as u8; return v as int; }
+    let Option::Some(v) = find(true) else { return 0; };
+    return v + 1000;
+}
+fn main() { println(g(true)); println(g(false)); }

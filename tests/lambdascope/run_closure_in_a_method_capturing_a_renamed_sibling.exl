@@ -1,0 +1,4 @@
+// In a method, a closure capturing the second of two sibling lets of one name reads that one.
+struct M { m: int }
+impl M { pub fn g(*const self, b: bool) -> int { if b { let v = 100; return v; } else { let v = 1000; let f = |k: int| -> int k + v + self.m; return f(1); } } }
+fn main() { let mm = M { m: 0 }; println(mm.g(true)); println(mm.g(false)); }

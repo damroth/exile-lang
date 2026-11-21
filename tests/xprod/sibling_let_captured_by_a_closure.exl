@@ -1,0 +1,2 @@
+// A closure capturing the second of two sibling lets of one name reads that one.
+fn main() { if true { let r = 1; println(r); } if true { let r = 5; let f = |k: int| -> int k + r; println(f(1)); } }

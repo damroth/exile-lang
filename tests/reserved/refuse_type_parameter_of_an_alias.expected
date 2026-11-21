@@ -1,0 +1,1 @@
+tests/reserved/refuse_type_parameter_of_an_alias.exl:2:6: error: type parameter 'ex_A' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

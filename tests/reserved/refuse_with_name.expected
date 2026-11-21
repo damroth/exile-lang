@@ -1,0 +1,1 @@
+tests/reserved/refuse_with_name.exl:2:35: error: variable 'ex_cell' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

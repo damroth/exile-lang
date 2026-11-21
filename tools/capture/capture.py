@@ -54,6 +54,8 @@ SETS = {
     'declaredtype':      tests('declaredtype', 'verdict'),
     'typename':          tests('typename', 'verdict', stub='{b}_stub.c'),
     'ckeyword':          tests('ckeyword', 'verdict'),
+    'reserved':          tests('reserved', 'verdict'),
+    'armbind':           tests('armbind', 'verdict'),
     'letelse':           tests('letelse', 'verdict'),
     'mainmethod':        tests('mainmethod', 'verdict'),
     'valuecycle':        tests('valuecycle', 'verdict', secs=10),

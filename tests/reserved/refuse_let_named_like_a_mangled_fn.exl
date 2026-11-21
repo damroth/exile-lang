@@ -1,0 +1,3 @@
+// A local named like a fn's C name: the call reached the local and cc refused.
+fn f(x: int) -> int { return x; }
+fn main() { let ex_f = 1; println(f(ex_f)); }

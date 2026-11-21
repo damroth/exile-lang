@@ -1,0 +1,3 @@
+// A module's constant mangled like a nested module's: both compilers printed 4 for 3.
+mod a { pub const b__c: int = 1; pub mod b { pub const c: int = 2; } }
+fn main() { println(a::b__c + a::b::c); }

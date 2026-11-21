@@ -1,0 +1,9 @@
+// The walk reaches a declaration in while body.
+struct P { x: int }
+impl P { pub fn add(*const self, n: int) -> int { return self.x + n; } }
+enum E { S { x: int } | N }
+fn id(x: int) -> int { return x; }
+fn main() {
+    let o: Option<int> = Option::Some(2);
+    let mut k = 0; while k < 1 { let __w = 4; println(__w); k = k + 1; }
+}

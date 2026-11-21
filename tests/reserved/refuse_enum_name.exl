@@ -1,0 +1,3 @@
+// An enum's name.
+enum _Mode { A | B }
+fn main() { let m = _Mode::A; match m { _Mode::A => println(1) | _Mode::B => println(2) } }

@@ -1,0 +1,1 @@
+tests/reserved/refuse_let_named_like_a_lifted_temporary.exl:4:9: error: variable '__lift_0' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

@@ -1,0 +1,3 @@
+// A struct variant's field.
+enum E { S { __x: int } | N }
+fn main() { let e = E::S { __x: 3 }; match e { E::S { __x: v } => println(v) | E::N => println(0) } }

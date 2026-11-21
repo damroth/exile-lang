@@ -1,0 +1,3 @@
+// A binding inside a struct variant's field pattern.
+enum E { S { x: int } | N }
+fn main() { let e = E::S { x: 3 }; match e { E::S { x: ex_x } => println(ex_x) | E::N => println(0) } }

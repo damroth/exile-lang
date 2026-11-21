@@ -1,0 +1,2 @@
+refuses
+tests/armbind/refuse_let_nested_in_a_renamed_tuple_sibling.exl:5:115: error: operator '+' requires integer operands, got bool and i32

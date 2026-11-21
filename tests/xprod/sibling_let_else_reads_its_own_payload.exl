@@ -1,0 +1,14 @@
+// A let-else in a disjoint sibling binds its own name: its pattern and the rest of its block read it.
+fn find(ok: bool) -> Option<int> { if ok { return Option::Some(7); } return Option::None; }
+fn f(ok: bool) -> int {
+    let mut t = 0;
+    if ok {
+        let Option::Some(v) = find(ok) else { return -1; };
+        t = t + v;
+    } else {
+        let Option::Some(v) = find(!ok) else { return -2; };
+        t = t + v * 10;
+    }
+    return t;
+}
+fn main() { println(f(true)); println(f(false)); }

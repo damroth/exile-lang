@@ -1,0 +1,10 @@
+// A let-else binding through a struct variant's field beside a sibling of the name.
+enum E { S { x: int } | N }
+fn mk() -> E { return E::S { x: 6 }; }
+fn main() {
+    if true { let v = true; if v { println(1); } }
+    if true {
+        let E::S { x: v } = mk() else { return; };
+        println(v + 1);
+    }
+}

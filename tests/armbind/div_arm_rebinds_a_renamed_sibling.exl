@@ -1,0 +1,12 @@
+// An arm binding the name of a renamed sibling reads its own binding.
+fn find(ok: bool) -> Option<int> { if ok { return Option::Some(7); } return Option::None; }
+fn g(b: bool) -> int {
+    let mut out = 0;
+    if b { let v = 100; out = v; } else {
+        let v = 1000;
+        let inner = match find(true) { Option::Some(v) => v + 1 | Option::None => 0 };
+        out = v + inner;
+    }
+    return out;
+}
+fn main() { println(g(true)); println(g(false)); }

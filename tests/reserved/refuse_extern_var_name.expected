@@ -1,0 +1,1 @@
+tests/reserved/refuse_extern_var_name.exl:2:22: error: variable 'ex_counter' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

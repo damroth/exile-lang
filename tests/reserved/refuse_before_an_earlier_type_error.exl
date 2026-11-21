@@ -1,0 +1,2 @@
+// The rule is asked before anything else: a type error earlier in the source comes after.
+fn main() { let x: int = true; let __y = 1; println(__y); }

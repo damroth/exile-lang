@@ -1,0 +1,9 @@
+// Let-else siblings in two arms' blocks.
+fn find(ok: bool) -> Option<int> { if ok { return Option::Some(7); } return Option::None; }
+fn g(b: bool) -> int {
+    return match b {
+        true => { let Option::Some(v) = find(true) else { return 0; }; v }
+        | false => { let Option::Some(v) = find(true) else { return 0; }; v * 3 }
+    };
+}
+fn main() { println(g(true) + g(false)); }

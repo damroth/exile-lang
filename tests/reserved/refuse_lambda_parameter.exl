@@ -1,0 +1,2 @@
+// A lambda's parameter.
+fn main() { let g = |_K: int| -> int _K + 1; println(g(1)); }

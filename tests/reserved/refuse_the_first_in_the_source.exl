@@ -1,0 +1,4 @@
+// Two reserved names: the one written first is refused.
+fn f(a__1: int) -> int { return a__1; }
+struct P { __x: int }
+fn main() { println(f(1)); }

@@ -1,0 +1,2 @@
+refuses
+tests/armbind/refuse_let_nested_in_a_renamed_rune_sibling.exl:5:60: error: 'rune' is a reserved word (capability model, future syntax) — pick a different name

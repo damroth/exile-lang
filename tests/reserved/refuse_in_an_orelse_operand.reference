@@ -1,0 +1,2 @@
+refuses
+tests/reserved/refuse_in_an_orelse_operand.exl:6:81: error: could not infer type parameter 'T' from arguments (add a type annotation on the surrounding let / return)

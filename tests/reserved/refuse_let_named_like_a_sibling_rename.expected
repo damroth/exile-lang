@@ -1,0 +1,1 @@
+tests/reserved/refuse_let_named_like_a_sibling_rename.exl:2:62: error: variable 'v__1' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

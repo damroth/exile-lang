@@ -287,3 +287,12 @@ immutable:
   generic_method_void_result_before_a_mut_receiver,
   generic_struct_argument_before_a_mut_receiver
                                                  the order (held before)
+
+Family - rows owed by the review of K1's round of rules, each a guard the
+round's harness did not hold: the void result before a generic struct's
+receiver rule, a literal past the first element's type after a narrow element,
+and a C integer type's operand beside a sum of literals past its bound:
+
+  generic_struct_void_result_before_a_mut_receiver,
+  array_literal_not_fitting_after_a_narrow_element,
+  cast_c_short_of_a_sum_past_its_bound

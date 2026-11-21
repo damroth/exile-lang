@@ -1,0 +1,10 @@
+// A let-else binding two names of a tuple variant beside siblings of both.
+enum E { P(int, int) | N }
+fn mk() -> E { return E::P(3, 4); }
+fn main() {
+    if true { let a = 10; let b = 20; println(a + b); }
+    if true {
+        let E::P(a, b) = mk() else { return; };
+        println(a * 10 + b);
+    }
+}

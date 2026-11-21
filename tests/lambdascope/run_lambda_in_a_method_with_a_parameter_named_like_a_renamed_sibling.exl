@@ -1,0 +1,4 @@
+// In a method, a lambda's parameter named like a renamed sibling binds its own name.
+struct M { m: int }
+impl M { pub fn g(*const self, b: bool) -> int { if b { let v = 100; return v; } else { let v = 1000; let f = |v: int| -> int v * 2; return f(3) + v + self.m; } } }
+fn main() { let mm = M { m: 0 }; println(mm.g(true)); println(mm.g(false)); }

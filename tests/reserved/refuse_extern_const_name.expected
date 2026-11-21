@@ -1,0 +1,1 @@
+tests/reserved/refuse_extern_const_name.exl:2:24: error: constant '_LIMIT' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

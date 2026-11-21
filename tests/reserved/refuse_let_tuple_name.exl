@@ -1,0 +1,2 @@
+// A name of a tuple destructure.
+fn main() { let (a, __b) = (1, 2); println(a + __b); }

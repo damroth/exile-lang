@@ -1,0 +1,2 @@
+// A local holding `__` is refused at its declaration.
+fn main() { let my__n = 1; println(my__n); }

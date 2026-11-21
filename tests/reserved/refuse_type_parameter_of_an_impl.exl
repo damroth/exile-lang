@@ -1,0 +1,4 @@
+// A generic impl's type parameter.
+struct B<T> { t: T }
+impl<__U> B<__U> { pub fn get(*const self) -> __U { return self.t; } }
+fn main() { let b = B { t: 1 }; println(b.get()); }

@@ -1,0 +1,1 @@
+tests/typename/refuse_struct_slice_u8_beside_a_closure_named_struct.exl:2:8: error: struct '__closure_q' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

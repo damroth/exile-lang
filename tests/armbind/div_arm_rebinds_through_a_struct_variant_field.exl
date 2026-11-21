@@ -1,0 +1,3 @@
+// An arm binding the renamed name through a struct variant's field reads its own.
+enum E { S { x: int } | N }
+fn main() { if true { let v = 100; println(v); } if true { let v = 1000; let e = E::S { x: 3 }; println(match e { E::S { x: v } => v | E::N => 0 } + v); } }

@@ -1,0 +1,1 @@
+tests/reserved/refuse_in_a_tuple_variant_nested_pattern.exl:7:72: error: variable '__n' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

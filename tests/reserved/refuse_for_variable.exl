@@ -1,0 +1,2 @@
+// A `for` variable.
+fn main() { let mut s = 0; for __i in 0..3 { s = s + __i; } println(s); }

@@ -1,0 +1,5 @@
+// The walk reaches a declaration in trait method parameter.
+trait Show { fn show(*const self, __k: int) -> int; }
+struct S { x: int }
+impl Show for S { fn show(*const self, k: int) -> int { return self.x + k; } }
+fn main() { let s = S { x: 1 }; println(s.show(2)); }

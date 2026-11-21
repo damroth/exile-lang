@@ -1,0 +1,2 @@
+// A `with` binding.
+fn main() { let mut arr = [1, 2]; with ex_cell in arr[0] { *ex_cell = 5; } println(arr[0]); }

@@ -1,0 +1,3 @@
+// A fn's name with the mangle's prefix.
+fn ex_go() -> int { return 1; }
+fn main() { println(ex_go()); }

@@ -1,0 +1,2 @@
+// `ex_` alone, the mangle's prefix with nothing after it.
+fn main() { let ex_ = 1; println(ex_); }

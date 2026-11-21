@@ -1,0 +1,3 @@
+struct G<T> { x: T, n: int }
+impl<T> G<T> { pub fn bump(*self) { self.n = self.n + 1; } }
+fn main() { let g = G { x: true, n: 1 }; let v = g.bump(); println(1); }

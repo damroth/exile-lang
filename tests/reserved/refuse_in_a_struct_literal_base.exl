@@ -1,0 +1,7 @@
+// The walk reaches a declaration in a struct literal's base.
+struct P { x: int }
+enum T { A(int) | B }
+fn main() {
+    let o: Option<int> = Option::Some(2);
+    let p = P { ..match o { Option::Some(__q) => P { x: __q } | Option::None => P { x: 0 } } }; println(p.x);
+}

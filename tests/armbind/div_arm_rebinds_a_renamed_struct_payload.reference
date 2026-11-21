@@ -1,0 +1,2 @@
+refuses
+tests/armbind/div_arm_rebinds_a_renamed_struct_payload.exl:5:156: error: operator '+' requires integer operands, got P and i32

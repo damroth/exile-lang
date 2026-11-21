@@ -1,0 +1,1 @@
+tests/reserved/refuse_variant_field.exl:2:10: error: field '__x' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

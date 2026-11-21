@@ -1,0 +1,1 @@
+tests/reserved/refuse_in_a_ward_instance.exl:3:13: error: ward '__w' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

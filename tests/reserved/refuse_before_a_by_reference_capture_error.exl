@@ -1,0 +1,2 @@
+// Before a by-reference capture's refusal, which the reference puts before every other.
+fn main() { let n = 1; let g = [&m] |k: int| -> int k + n; let __z = g(1); println(__z); }

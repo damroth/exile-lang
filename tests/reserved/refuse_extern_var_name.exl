@@ -1,0 +1,3 @@
+// An extern var's name.
+mod raw { extern var ex_counter: int; }
+fn main() { println(1); }

@@ -1,0 +1,9 @@
+// The walk reaches a declaration in element assignment index.
+struct P { x: int }
+impl P { pub fn add(*const self, n: int) -> int { return self.x + n; } }
+enum E { S { x: int } | N }
+fn id(x: int) -> int { return x; }
+fn main() {
+    let o: Option<int> = Option::Some(2);
+    let mut a = [1, 2, 3]; a[match o { Option::Some(__q) => __q | Option::None => 0 }] = 9; println(a[2]);
+}

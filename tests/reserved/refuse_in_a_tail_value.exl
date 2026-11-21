@@ -1,0 +1,7 @@
+// The walk reaches a declaration in tail value.
+struct P { x: int }
+impl P { pub fn add(*const self, n: int) -> int { return self.x + n; } }
+enum E { S { x: int } | N }
+fn id(x: int) -> int { return x; }
+fn f(o: Option<int>) -> int { match o { Option::Some(__q) => __q | Option::None => 0 } }
+fn main() { println(f(Option::Some(2))); }

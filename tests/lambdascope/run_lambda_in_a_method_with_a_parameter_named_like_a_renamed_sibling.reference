@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_lambda_in_a_method_with_a_parameter_named_like_a_renamed_sibling.exl:3:111: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

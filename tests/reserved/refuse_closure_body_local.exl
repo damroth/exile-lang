@@ -1,0 +1,3 @@
+// A local inside a closure's body.
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() { let n: int = 3; let g = |k: int| -> int match k { _ => { let k__2 = k + n; k__2 } }; println(run(g, 1)); }

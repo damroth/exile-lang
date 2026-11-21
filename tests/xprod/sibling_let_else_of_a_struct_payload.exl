@@ -1,0 +1,13 @@
+// A let-else of a struct payload beside a narrow sibling of its name.
+struct P { x: int, y: int }
+fn find(ok: bool) -> Option<P> { if ok { return Option::Some(P { x: 3, y: 4 }); } return Option::None; }
+fn f(ok: bool) -> int {
+    if ok {
+        let v: u8 = 7 as u8;
+        return v as int;
+    } else {
+        let Option::Some(v) = find(!ok) else { return 0; };
+        return v.x + v.y;
+    }
+}
+fn main() { println(f(true)); println(f(false)); }

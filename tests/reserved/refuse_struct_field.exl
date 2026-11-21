@@ -1,0 +1,3 @@
+// A struct's field.
+struct P { x__y: int }
+fn main() { let p = P { x__y: 1 }; println(p.x__y); }

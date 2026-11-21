@@ -1,0 +1,7 @@
+// A binding of the renamed sibling's name nested in its block meets the shadow rule as it does alone.
+fn c() -> bool { return true; }
+fn oi() -> Option<int> { return Option::Some(40); }
+fn ob() -> Option<bool> { return Option::Some(true); }
+ward Regs { x: u16 at 0x4 write; }
+fn f() -> int { if c() { let v = 7; println(v); } if c() { ward v: Regs at 0xDFF000; if c() { let v = 99; println(v); } v.x.write(1 as u16); } return 0; }
+fn main() { println(f()); }

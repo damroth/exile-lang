@@ -1,0 +1,6 @@
+// The walk reaches a declaration in an element assignment's base.
+struct P { x: int }
+fn main() {
+    let o: Option<int> = Option::Some(2);
+    let mut g = [[1, 2], [3, 4]]; g[match o { Option::Some(__q) => __q - 1 | Option::None => 0 }][0] = 9; println(g[1][0]);
+}

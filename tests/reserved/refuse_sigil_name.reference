@@ -1,0 +1,2 @@
+refuses
+tests/reserved/refuse_sigil_name.exl:2:1: error: 'sigil' is a reserved word (capability model, future syntax) — pick a different name

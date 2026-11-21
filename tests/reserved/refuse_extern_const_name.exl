@@ -1,0 +1,3 @@
+// An extern const's name.
+mod raw { extern const _LIMIT: int; }
+fn main() { println(1); }

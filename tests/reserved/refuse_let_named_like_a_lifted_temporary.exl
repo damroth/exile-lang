@@ -1,0 +1,8 @@
+// A local named like the temporary a lifted `match` gets: the floor printed 99 for 0.
+fn id(x: int) -> int { return x; }
+fn main() {
+    let __lift_0: bool = true;
+    let o: Option<int> = Option::None;
+    let r = id(match o { Option::Some(k) => { let t = k * 2; t } | Option::None => 0 });
+    if __lift_0 { println(r); } else { println(99); }
+}

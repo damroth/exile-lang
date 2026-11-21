@@ -1,0 +1,7 @@
+// The walk reaches a declaration in a boxed struct's base.
+struct P { x: int }
+enum T { A(int) | B }
+fn f(al: Allocator, o: Option<int>) -> int {
+    let p: own *P = new(al) P { ..match o { Option::Some(__q) => P { x: __q } | Option::None => P { x: 0 } } }; return p.x;
+}
+fn main() { println(1); }

@@ -2538,8 +2538,16 @@ fn extern_named(g: *const Vec<GlobalFn>, name: str) -> Option<GlobalFn> {
     return none;
 }
 fn undefined_var(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, p: Pos) -> *const Texpr {
-    tc_fail(ar, sc, p, msg2(a, ar, "undefined variable '", name, "'"));
+    tc_fail(ar, sc, p, msg2(a, ar, "undefined variable '", sc_src_name_any(sc, name), "'"));
     return defer_expr(ar, p);
+}
+// A lambda lifted from a method's renamed body reads a name its method minted, out
+// of that method's window: shown as the user wrote it.  A minted name maps to one
+// source name in every fn, and the user writes none (#171).
+fn sc_src_name_any(sc: *const TyScope, n: str) -> str {
+    let mut out = n;
+    for sp in sc.sc_srcnames.iter() { out = if str::eq(sp.a, n) { sp.b } else { out }; }
+    return out;
 }
 
 fn var_global_node(a: Allocator, ar: *Arena, sc: *const TyScope, gf: GlobalFn, p: Pos) -> *const Texpr {
@@ -7242,16 +7250,23 @@ fn subst_enum_args(a: Allocator, ar: *Arena, from: str, to: str, args: EnumLitAr
         | EnumLitArgs::EAStruct(fs) => EnumLitArgs::EAStruct(subst_fields(a, ar, from, to, &fs))
     };
 }
+// An arm whose pattern binds the name keeps its own binding in its guard and
+// body; the reference rewrites them to the outer one (#170).
 fn subst_arms(a: Allocator, ar: *Arena, from: str, to: str, arms: *const Vec<MatchArm>) -> Vec<MatchArm> {
     let mut out: Vec<MatchArm> = Vec::with_capacity(a, 8 as u32);
-    let sl = arms.as_slice();
-    let mut i = 0 as u32;
-    while i < arms.length() {
-        out.push(MatchArm { pat: sl[i].pat, guard: subst_opt(a, ar, from, to, sl[i].guard),
-                            body: subst_var_expr(a, ar, from, to, sl[i].body), arm_pos: sl[i].arm_pos });
-        i = i + 1 as u32;
+    for arm in arms.iter() {
+        let mut bs: Vec<str> = Vec::with_capacity(a, 8 as u32);
+        pattern_binds_sc(a, &arm.pat, &bs);
+        out.push(if names_has(&bs, from) { arm } else {
+            MatchArm { pat: arm.pat, guard: subst_opt(a, ar, from, to, arm.guard),
+                       body: subst_var_expr(a, ar, from, to, arm.body), arm_pos: arm.arm_pos } });
     }
     return out;
+}
+fn fielddefs_name(params: *const Vec<FieldDef>, n: str) -> bool {
+    let mut found = false;
+    for f in params.iter() { found = found || str::eq(f.name, n); }
+    return found;
 }
 // Every expr form is covered: an `_other => e` pass-through silently skipped the
 // body of a MethodCall / Match / Block, so a `for v in it { f(acc, v) }` in the
@@ -7303,11 +7318,12 @@ fn subst_var_expr(a: Allocator, ar: *Arena, from: str, to: str, e: *const Expr) 
         | Expr::Orelse(l, r, _q) =>
             ast_node(ar, Expr::Orelse(subst_var_expr(a, ar, from, to, l), subst_var_expr(a, ar, from, to, r), p))
         | Expr::Try(s, _q) => ast_node(ar, Expr::Try(subst_var_expr(a, ar, from, to, s), p))
-        // A lambda body is its own scope (lifted to a top-level fn), but the
-        // pre-pass walks it separately, so substituting through is a safe no-op.
+        // A lambda's body is its own scope: a parameter of the name binds it
+        // there, and its free reads are the captures a closure's env names.
         | Expr::Lambda { params, ret_ty, body, captures } =>
-            ast_node(ar, Expr::Lambda { params: params, ret_ty: ret_ty, body: subst_var_expr(a, ar, from, to, body),
-                                        captures: captures, pos: p })
+            if fielddefs_name(&params, from) { e } else {
+                ast_node(ar, Expr::Lambda { params: params, ret_ty: ret_ty, body: subst_var_expr(a, ar, from, to, body),
+                                            captures: captures, pos: p }) }
         | _leaf => e
     };
 }
@@ -7367,7 +7383,7 @@ fn subst_var_stmt(a: Allocator, ar: *Arena, from: str, to: str, s: *const Stmt) 
         | Stmt::Defer { body, pos } => Stmt::Defer { body: subst_body(a, ar, from, to, &body), pos: pos }
         | Stmt::With { target, name, body, pos } =>
             Stmt::With { target: subst_var_expr(a, ar, from, to, target), name: name,
-                         body: subst_body(a, ar, from, to, &body), pos: pos }
+                         body: if str::eq(name, from) { copy_stmts(a, &body) } else { subst_body(a, ar, from, to, &body) }, pos: pos }
         | Stmt::Break(p) => Stmt::Break(p)
         | Stmt::Continue(p) => Stmt::Continue(p)
         | Stmt::RuneDecl { name, elem, addr, dir, pos } =>
@@ -7378,13 +7394,54 @@ fn subst_var_stmt(a: Allocator, ar: *Arena, from: str, to: str, s: *const Stmt) 
     };
 }
 
+// A statement binding the name ends its reach in the block: a lambda's body may
+// bind a name its fn renames.
 fn subst_body(a: Allocator, ar: *Arena, from: str, to: str, body: *const Vec<Stmt>) -> Vec<Stmt> {
     let mut out: Vec<Stmt> = Vec::with_capacity(a, 8 as u32);
-    let n = body.length();
-    let sl = body.as_slice();
-    let mut i = 0 as u32;
-    while i < n { out.push(subst_var_stmt(a, ar, from, to, &sl[i])); i = i + 1 as u32; }
+    let mut live = true;
+    for s in body.iter() {
+        out.push(if live { subst_var_stmt(a, ar, from, to, &s) } else { s });
+        live = live && !stmt_binds_name(a, &s, from);
+    }
     return out;
+}
+fn stmt_binds_name(a: Allocator, s: *const Stmt, n: str) -> bool {
+    return match *s {
+        Stmt::Let { name, value, ty_ann, is_mut, pos } => str::eq(name, n)
+        | Stmt::LetTuple { names, value, is_mut, pos } => names_has(&names, n)
+        | Stmt::LetElse { pat, value, else_body, pos } => {
+            let mut bs: Vec<str> = Vec::with_capacity(a, 8 as u32);
+            pattern_binds_sc(a, &pat, &bs);
+            names_has(&bs, n)
+        }
+        | _o => false
+    };
+}
+// A let-else's pattern binds as a `let` does: renamed apart from a disjoint
+// sibling's binding, the pattern with the block's rest.
+fn subst_pat_name(a: Allocator, p: *const Pattern, from: str, to: str) -> Pattern {
+    return match *p {
+        Pattern::PVar(n, q) => if str::eq(n, from) { Pattern::PVar(to, q) } else { *p }
+        | Pattern::PVariant { tname, variant, binds, pos } =>
+            Pattern::PVariant { tname: copy_strs(a, &tname), variant: variant, binds: subst_patbinds(a, &binds, from, to), pos: pos }
+        | Pattern::POr(ps, q) => Pattern::POr(subst_pats(a, &ps, from, to), q)
+        | _o => *p
+    };
+}
+fn subst_pats(a: Allocator, ps: *const Vec<Pattern>, from: str, to: str) -> Vec<Pattern> {
+    let mut out: Vec<Pattern> = Vec::with_capacity(a, 8 as u32);
+    for q in ps.iter() { out.push(subst_pat_name(a, &q, from, to)); }
+    return out;
+}
+fn subst_patbinds(a: Allocator, b: *const PatBinds, from: str, to: str) -> PatBinds {
+    return match *b {
+        PatBinds::PBTuple(ps) => PatBinds::PBTuple(subst_pats(a, &ps, from, to))
+        | PatBinds::PBStruct(fs) => {
+            let mut out: Vec<FieldPat> = Vec::with_capacity(a, 8 as u32);
+            for f in fs.iter() { out.push(FieldPat { name: f.name, pat: subst_pat_name(a, &f.pat, from, to) }); }
+            PatBinds::PBStruct(out)
+        }
+    };
 }
 
 // `target.field` — the access takes the field's declared type; an access
@@ -10295,24 +10352,44 @@ fn count_a1(lifted: *const Vec<LiftedLambda>) -> u32 {
 }
 // A pre-synthesised capturing lambda becomes a struct literal building the
 // env `__closure_N { cap: cap, ... }` (by-ref captures take `&cap`); an
-// empty env gets a one-byte `_pad` so the C struct is non-empty.
-fn elab_closure_lit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>, ci: u32, p: Pos) -> *const Texpr {
+// empty env gets a one-byte `_pad` so the C struct is non-empty.  A capture
+// reads the binding its name means where the lambda `e` stands: a sibling's
+// rename reached `e`'s body, so its free names are read beside the pre-pass's,
+// in the order both walks meet them.
+fn elab_closure_lit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>, ci: u32, e: *const Expr, p: Pos) -> *const Texpr {
     let lls = sc.sc_lifted.as_slice();
     let cn = lls[ci].ll_closure;
-    let nc = lls[ci].ll_caps.length();
-    let csl = lls[ci].ll_caps.as_slice();
+    let was = lambda_free_names(a, lls[ci].ll_lambda);
+    let now = lambda_free_names(a, e);
     let mut fields: Vec<Field> = Vec::with_capacity(a, 8 as u32);
-    let mut i = 0 as u32;
-    while i < nc {
-        let v0 = ast_node(ar, Expr::Var(csl[i], p));
-        let v = if name_in(&lls[ci].ll_brefs, csl[i]) { ast_node(ar, Expr::Ref(v0, p)) } else { v0 };
-        fields.push(Field { name: csl[i], value: v });
-        i = i + 1 as u32;
+    for c in lls[ci].ll_caps.iter() {
+        let v0 = ast_node(ar, Expr::Var(name_now(&was, &now, c), p));
+        let v = if name_in(&lls[ci].ll_brefs, c) { ast_node(ar, Expr::Ref(v0, p)) } else { v0 };
+        fields.push(Field { name: c, value: v });
     }
-    if nc == 0 as u32 { fields.push(Field { name: "_pad", value: ast_node(ar, Expr::IntLit(0 as int, p)) }); }
+    if lls[ci].ll_caps.length() == 0 as u32 { fields.push(Field { name: "_pad", value: ast_node(ar, Expr::IntLit(0 as int, p)) }); }
     let tname = single_str(a, cn);
     let nb: Option<*const Expr> = Option::None;
     return elab_struct_lit(a, ar, g, sc, env, &tname, &fields, nb, none_ty(), p);
+}
+fn lambda_free_names(a: Allocator, e: *const Expr) -> Vec<str> {
+    let mut free: Vec<str> = Vec::with_capacity(a, 8 as u32);
+    match *e {
+        Expr::Lambda { params, ret_ty, body, captures } => { fv_expr(a, &lambda_param_names(a, &params), body, &free); }
+        | _o => { }
+    }
+    return free;
+}
+// The name `n` of the pre-pass's free names, as the elaborated body reads it.
+fn name_now(was: *const Vec<str>, now: *const Vec<str>, n: str) -> str {
+    let mut out = n;
+    if was.length() != now.length() { return out; }
+    let nsl = now.as_slice();
+    for wp in was.iter().enumerate() {
+        let (i, w) = wp;
+        out = if str::eq(w, n) { nsl[i] } else { out };
+    }
+    return out;
 }
 // A captureless lambda is lifted to a fresh top-level fn
 // `__lambda_N` (drained after the user fns), and the expression becomes a
@@ -10325,7 +10402,7 @@ fn elab_closure_lit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *cons
 // fn's signature, read as that fn reads it.
 fn elab_lambda(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>, e: *const Expr, params: *const Vec<FieldDef>, ret_ty: Option<*const TypeAnn>, p: Pos) -> *const Texpr {
     let ci = sc.closure_for(a, ar, e);
-    if ci >= 0 as int { return elab_closure_lit(a, ar, g, sc, env, ci as u32, p); }
+    if ci >= 0 as int { return elab_closure_lit(a, ar, g, sc, env, ci as u32, e, p); }
     let ki = find_lifted(sc.sc_lifted, e, 5);
     if ki >= 0 { latch_first(sc.sc_err, sc.sc_lifted.as_slice()[ki as u32].ll_err); }
     let hidden = sc.lambda_hidden(a);
@@ -13217,7 +13294,8 @@ fn str_to_int_sc(s: str) -> int {
     return v;
 }
 // Three distinct mistakes, three distinct messages.  `here` is what THIS block has
-// bound so far; `visible` is the whole enclosing chain.  The ORDER is the contract:
+// bound so far; `visible` is the whole enclosing chain - both by the names the user
+// wrote, so a sibling's rename hides no binding from the rule (#170).  The ORDER is the contract:
 // a name that is both a parameter and visible must be reported as the parameter,
 // and everything in `here` is also in `visible`, so `here` has to be asked first
 // or the specific message would never fire.
@@ -13294,10 +13372,12 @@ fn patbinds_sc(a: Allocator, b: *const PatBinds, out: *Vec<str>) {
 }
 
 // (Extracted because a value-`if` cannot take block branches — the very wall this
-// pass removes for `let`.  It is on the DX list as its own item.)
+// pass removes for `let`.  It is on the DX list as its own item.)  The block
+// holds the binding statement itself, so its every statement is rewritten.
 fn maybe_subst(a: Allocator, ar: *Arena, from: str, to: str, body: *const Vec<Stmt>) -> Vec<Stmt> {
-    if str::eq(from, to) { return copy_stmts(a, body); }
-    return subst_body(a, ar, from, to, body);
+    let mut out: Vec<Stmt> = Vec::with_capacity(a, 8 as u32);
+    for s in body.iter() { out.push(if str::eq(from, to) { s } else { subst_var_stmt(a, ar, from, to, &s) }); }
+    return out;
 }
 fn scope_block(a: Allocator, ar: *Arena, st: *const ScopeSt, visible: *const Vec<str>,
                stmts: *const Vec<Stmt>) -> Vec<Stmt> {
@@ -13329,7 +13409,7 @@ fn scope_one(a: Allocator, ar: *Arena, st: *const ScopeSt, here: *Vec<str>,
         Stmt::Let { name, value, ty_ann, is_mut, pos } => {
             let nv = scope_expr_sc(a, ar, st, &vis, value);
             let c = scope_bind(a, ar, st, here, &vis, name, pos);
-            here.push(c);
+            here.push(name);
             out.push(Stmt::Let { name: c, value: nv, ty_ann: ty_ann, is_mut: is_mut, pos: pos });
             renamed = maybe_subst(a, ar, name, c, cur);
         }
@@ -13364,7 +13444,7 @@ fn scope_one(a: Allocator, ar: *Arena, st: *const ScopeSt, here: *Vec<str>,
             while k < names.length() {
                 let c = scope_bind(a, ar, st, &here0, &vis, nsl[k], pos);
                 renamed = maybe_subst(a, ar, nsl[k], c, &renamed);
-                here.push(c);
+                here.push(nsl[k]);
                 cs.push(c);
                 k = k + 1 as u32;
             }
@@ -13406,14 +13486,14 @@ fn scope_one(a: Allocator, ar: *Arena, st: *const ScopeSt, here: *Vec<str>,
             let mut ns: Vec<str> = Vec::with_capacity(a, 8 as u32);
             pattern_binds_sc(a, &pat, &ns);
             let here1 = copy_names_sc(a, here);
-            let nsl = ns.as_slice();
-            let mut k = 0 as u32;
-            while k < ns.length() {
-                let c = scope_bind(a, ar, st, &here1, &vis, nsl[k], pos);
-                here.push(c);
-                k = k + 1 as u32;
+            let mut np = pat;
+            for n in ns.iter() {
+                let c = scope_bind(a, ar, st, &here1, &vis, n, pos);
+                renamed = maybe_subst(a, ar, n, c, &renamed);
+                np = if str::eq(n, c) { np } else { subst_pat_name(a, &np, n, c) };
+                here.push(n);
             }
-            out.push(Stmt::LetElse { pat: pat, value: nv, else_body: neb, pos: pos });
+            out.push(Stmt::LetElse { pat: np, value: nv, else_body: neb, pos: pos });
         }
         | Stmt::Assign { path, value, pos } => {
             out.push(Stmt::Assign { path: copy_strs(a, &path), value: scope_expr_sc(a, ar, st, &vis, value), pos: pos });
@@ -13439,13 +13519,13 @@ fn scope_one(a: Allocator, ar: *Arena, st: *const ScopeSt, here: *Vec<str>,
         // Their base names a global, which the pass never renames.
         | Stmt::RuneDecl { name, elem, addr, dir, pos } => {
             let c = scope_bind(a, ar, st, here, &vis, name, pos);
-            here.push(c);
+            here.push(name);
             out.push(Stmt::RuneDecl { name: c, elem: elem, addr: addr, dir: dir, pos: pos });
             renamed = maybe_subst(a, ar, name, c, cur);
         }
         | Stmt::WardInst { name, ward_ty, addr, pos } => {
             let c = scope_bind(a, ar, st, here, &vis, name, pos);
-            here.push(c);
+            here.push(name);
             out.push(Stmt::WardInst { name: c, ward_ty: ward_ty, addr: addr, pos: pos });
             renamed = maybe_subst(a, ar, name, c, cur);
         }
@@ -22598,6 +22678,219 @@ fn check_struct_lit_vis(a: Allocator, ar: *Arena, sc: *const TyScope, qtname: *c
     tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
     return;
 }
+// ===== Reserved names =====
+//
+// A name the user declares may not be spelled as one the compiler or C speaks
+// for: `__` anywhere (a temporary, a sibling's rename, a module's or an
+// instance's mangled path), a leading `ex_` (the mangle's prefix) or a leading
+// `_` and a capital letter (C's own).  Every declaration is asked, in the
+// source's order, before anything else is checked, and the first refused where
+// it stands; the reference has no such rule and writes the name into C, where
+// it meets the compiler's (#171).
+fn is_reserved_spelling(n: str) -> bool {
+    let b = str::as_bytes(n);
+    let mut prev = 0;
+    let mut twice = false;
+    let mut lead_capital = false;
+    for i in 0..str::length(n) as int {
+        let c = b[i as u32] as int;
+        twice = twice || (c == '_' && prev == '_');
+        lead_capital = lead_capital || (i == 1 && prev == '_' && c >= 'A' && c <= 'Z');
+        prev = c;
+    }
+    return twice || lead_capital || str_starts_with(n, "ex_");
+}
+fn reserved_name(a: Allocator, ar: *Arena, err: *Option<*const CompileError>, kind: str, n: str, p: Pos) {
+    if err_latched(err) || !is_reserved_spelling(n) { return; }
+    *err = Option::Some(mk_err(ar, p, msg3(a, ar, "", kind, " '", n,
+        "' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C")));
+}
+fn reserved_strs(a: Allocator, ar: *Arena, err: *Option<*const CompileError>, kind: str, ns: *const Vec<str>, p: Pos) {
+    for n in ns.iter() { reserved_name(a, ar, err, kind, n, p); }
+}
+fn reserved_fields(a: Allocator, ar: *Arena, err: *Option<*const CompileError>, fds: *const Vec<FieldDef>, p: Pos) {
+    for fd in fds.iter() { reserved_name(a, ar, err, "field", fd.name, p); }
+}
+fn reserved_names_items(a: Allocator, ar: *Arena, err: *Option<*const CompileError>, items: *const Vec<Item>) {
+    for it in items.iter() { reserved_names_item(a, ar, err, &it); }
+}
+fn reserved_names_item(a: Allocator, ar: *Arena, err: *Option<*const CompileError>, it: *const Item) {
+    match *it {
+        Item::Function(f) => reserved_names_fn(a, ar, err, "function", &f)
+        | Item::Module(m) => { reserved_name(a, ar, err, "module", m.mname, m.mpos); reserved_names_items(a, ar, err, &m.mitems); }
+        | Item::Struct(sd) => {
+            reserved_name(a, ar, err, "struct", sd.sname, sd.spos);
+            reserved_strs(a, ar, err, "type parameter", &sd.stparams, sd.spos);
+            reserved_fields(a, ar, err, &sd.sfields, sd.spos);
+        }
+        | Item::ExternStruct(es) => {
+            reserved_name(a, ar, err, "struct", es.esname, es.espos);
+            match es.esfields { Option::Some(fds) => reserved_fields(a, ar, err, &fds, es.espos) | Option::None => { } }
+        }
+        | Item::ExternType(xt) => reserved_name(a, ar, err, "type", xt.xtname, xt.xtpos)
+        | Item::TypeAlias(ta) => {
+            reserved_name(a, ar, err, "type", ta.taname, ta.tapos);
+            reserved_strs(a, ar, err, "type parameter", &ta.tatparams, ta.tapos);
+        }
+        | Item::ExternConst(ec) => reserved_name(a, ar, err, "constant", ec.ecname, ec.ecpos)
+        | Item::Const(k) => { reserved_name(a, ar, err, "constant", k.kname, k.kpos); reserved_names_expr(a, ar, err, k.kvalue); }
+        | Item::ExternVar(ev) => reserved_name(a, ar, err, "variable", ev.evname, ev.evpos)
+        | Item::Enum(ed) => {
+            reserved_name(a, ar, err, "enum", ed.ename, ed.epos);
+            reserved_strs(a, ar, err, "type parameter", &ed.etparams, ed.epos);
+            for v in ed.evariants.iter() { reserved_variant(a, ar, err, &v); }
+        }
+        | Item::Impl(ib) => {
+            reserved_strs(a, ar, err, "type parameter", &ib.itparams, ib.ipos);
+            for m in ib.iitems.iter() { reserved_names_fn(a, ar, err, "method", &m); }
+        }
+        | Item::Trait(td) => {
+            reserved_name(a, ar, err, "trait", td.trname, td.trpos);
+            reserved_strs(a, ar, err, "associated type", &td.trassoc, td.trpos);
+            for m in td.trmethods.iter() { reserved_names_fn(a, ar, err, "method", &m); }
+        }
+        | Item::View(vd) => {
+            reserved_name(a, ar, err, "view", vd.vname, vd.vpos);
+            reserved_name(a, ar, err, "parameter", vd.vparam.pname, vd.vpos);
+            for c in vd.vcases.iter() { reserved_name(a, ar, err, "variant", c.vcname, vd.vpos); }
+            reserved_names_stmts(a, ar, err, &vd.vbody);
+        }
+        | Item::RuneDecl { name, elem, addr, dir, pos, is_pub } => reserved_name(a, ar, err, "rune", name, pos)
+        | Item::WardDecl { name, fields, groups, pos } => {
+            reserved_name(a, ar, err, "ward", name, pos);
+            for wf in fields.iter() { reserved_name(a, ar, err, "field", wf.wf_name, wf.wf_pos); }
+        }
+        | Item::WardInstDecl { name, ward_ty, addr, pos } => reserved_name(a, ar, err, "ward", name, pos)
+        | Item::SigilDecl { name, ranges, pos } => reserved_name(a, ar, err, "sigil", name, pos)
+        | _o => { }
+    }
+}
+fn reserved_variant(a: Allocator, ar: *Arena, err: *Option<*const CompileError>, v: *const EnumVariant) {
+    reserved_name(a, ar, err, "variant", v.vname, v.vpos);
+    match v.vkind { VariantKind::VStruct(fds) => reserved_fields(a, ar, err, &fds, v.vpos) | _o => { } }
+}
+fn reserved_names_fn(a: Allocator, ar: *Arena, err: *Option<*const CompileError>, kind: str, f: *const Func) {
+    reserved_name(a, ar, err, kind, f.name, f.pos);
+    reserved_strs(a, ar, err, "type parameter", &f.tparams, f.pos);
+    for p in f.params.iter() { reserved_name(a, ar, err, "parameter", p.pname, f.pos); }
+    reserved_names_stmts(a, ar, err, &f.body);
+}
+fn reserved_names_stmts(a: Allocator, ar: *Arena, err: *Option<*const CompileError>, body: *const Vec<Stmt>) {
+    for s in body.iter() { reserved_names_stmt(a, ar, err, &s); }
+}
+fn reserved_names_stmt(a: Allocator, ar: *Arena, err: *Option<*const CompileError>, s: *const Stmt) {
+    match *s {
+        Stmt::Let { name, value, ty_ann, is_mut, pos } => { reserved_name(a, ar, err, "variable", name, pos); reserved_names_expr(a, ar, err, value); }
+        | Stmt::LetTuple { names, value, is_mut, pos } => { reserved_strs(a, ar, err, "variable", &names, pos); reserved_names_expr(a, ar, err, value); }
+        | Stmt::LetElse { pat, value, else_body, pos } => {
+            reserved_names_pat(a, ar, err, &pat);
+            reserved_names_expr(a, ar, err, value);
+            reserved_names_stmts(a, ar, err, &else_body);
+        }
+        | Stmt::Assign { path, value, pos } => reserved_names_expr(a, ar, err, value)
+        | Stmt::AssignField { target, field, value, pos } => { reserved_names_expr(a, ar, err, target); reserved_names_expr(a, ar, err, value); }
+        | Stmt::AssignIndex { base, index, value, pos } => {
+            reserved_names_expr(a, ar, err, base);
+            reserved_names_expr(a, ar, err, index);
+            reserved_names_expr(a, ar, err, value);
+        }
+        | Stmt::AssignDeref { target, value, pos } => { reserved_names_expr(a, ar, err, target); reserved_names_expr(a, ar, err, value); }
+        | Stmt::Return(v, _q) => reserved_names_opt(a, ar, err, v)
+        | Stmt::ExprStmt(e) => reserved_names_expr(a, ar, err, e)
+        | Stmt::Tail(e) => reserved_names_expr(a, ar, err, e)
+        | Stmt::While { cond, body } => { reserved_names_expr(a, ar, err, cond); reserved_names_stmts(a, ar, err, &body); }
+        | Stmt::For { iter_var, range, body, pos } => {
+            reserved_name(a, ar, err, "variable", iter_var, pos);
+            reserved_names_expr(a, ar, err, range);
+            reserved_names_stmts(a, ar, err, &body);
+        }
+        | Stmt::Defer { body, pos } => reserved_names_stmts(a, ar, err, &body)
+        | Stmt::With { target, name, body, pos } => {
+            reserved_name(a, ar, err, "variable", name, pos);
+            reserved_names_expr(a, ar, err, target);
+            reserved_names_stmts(a, ar, err, &body);
+        }
+        | Stmt::RuneDecl { name, elem, addr, dir, pos } => { reserved_name(a, ar, err, "rune", name, pos); reserved_names_expr(a, ar, err, addr); }
+        | Stmt::WardInst { name, ward_ty, addr, pos } => { reserved_name(a, ar, err, "ward", name, pos); reserved_names_expr(a, ar, err, addr); }
+        | Stmt::Seal { body, pos } => reserved_names_stmts(a, ar, err, &body)
+        | _o => { }
+    }
+}
+fn reserved_names_pat(a: Allocator, ar: *Arena, err: *Option<*const CompileError>, p: *const Pattern) {
+    match *p {
+        Pattern::PVar(n, q) => reserved_name(a, ar, err, "variable", n, q)
+        | Pattern::PVariant { tname, variant, binds, pos } => {
+            match binds {
+                PatBinds::PBTuple(ps) => { for q in ps.iter() { reserved_names_pat(a, ar, err, &q); } }
+                | PatBinds::PBStruct(fs) => { for f in fs.iter() { reserved_names_pat(a, ar, err, &f.pat); } }
+            }
+        }
+        | Pattern::POr(ps, _q) => { for q in ps.iter() { reserved_names_pat(a, ar, err, &q); } }
+        | _o => { }
+    }
+}
+fn reserved_names_opt(a: Allocator, ar: *Arena, err: *Option<*const CompileError>, e: Option<*const Expr>) {
+    match e { Option::Some(x) => reserved_names_expr(a, ar, err, x) | Option::None => { } }
+}
+fn reserved_names_exprs(a: Allocator, ar: *Arena, err: *Option<*const CompileError>, es: *const Vec<*const Expr>) {
+    for e in es.iter() { reserved_names_expr(a, ar, err, e); }
+}
+fn reserved_names_fields(a: Allocator, ar: *Arena, err: *Option<*const CompileError>, fs: *const Vec<Field>) {
+    for f in fs.iter() { reserved_names_expr(a, ar, err, f.value); }
+}
+fn reserved_names_expr(a: Allocator, ar: *Arena, err: *Option<*const CompileError>, e: *const Expr) {
+    match *e {
+        Expr::Neg(s, _q) => reserved_names_expr(a, ar, err, s)
+        | Expr::BitNot(s, _q) => reserved_names_expr(a, ar, err, s)
+        | Expr::Not(s, _q) => reserved_names_expr(a, ar, err, s)
+        | Expr::BinOp(_op, l, r, _q) => { reserved_names_expr(a, ar, err, l); reserved_names_expr(a, ar, err, r); }
+        | Expr::Call { callee, args, pos } => reserved_names_exprs(a, ar, err, &args)
+        | Expr::Cast(s, _t, _q) => reserved_names_expr(a, ar, err, s)
+        | Expr::TupleLit(es, _q) => reserved_names_exprs(a, ar, err, &es)
+        | Expr::StructLit { tname, fields, base, pos } => { reserved_names_fields(a, ar, err, &fields); reserved_names_opt(a, ar, err, base); }
+        | Expr::FieldAccess(s, _f, _q) => reserved_names_expr(a, ar, err, s)
+        | Expr::Ref(s, _q) => reserved_names_expr(a, ar, err, s)
+        | Expr::Deref(s, _q) => reserved_names_expr(a, ar, err, s)
+        | Expr::New { tname, fields, base, alloc, pos } => {
+            reserved_names_fields(a, ar, err, &fields);
+            reserved_names_opt(a, ar, err, base);
+            reserved_names_opt(a, ar, err, alloc);
+        }
+        | Expr::NewEnum { tname, args, alloc, pos } => { reserved_names_exprs(a, ar, err, &args); reserved_names_opt(a, ar, err, alloc); }
+        | Expr::MethodCall { receiver, name, args, pos } => { reserved_names_expr(a, ar, err, receiver); reserved_names_exprs(a, ar, err, &args); }
+        | Expr::EnumLit { tname, variant, args, pos } => {
+            match args {
+                EnumLitArgs::EATuple(es) => reserved_names_exprs(a, ar, err, &es)
+                | EnumLitArgs::EAStruct(fs) => reserved_names_fields(a, ar, err, &fs)
+            }
+        }
+        | Expr::Match { scrutinee, arms, pos } => {
+            reserved_names_expr(a, ar, err, scrutinee);
+            for arm in arms.iter() {
+                reserved_names_pat(a, ar, err, &arm.pat);
+                reserved_names_opt(a, ar, err, arm.guard);
+                reserved_names_expr(a, ar, err, arm.body);
+            }
+        }
+        | Expr::Orelse(l, r, _q) => { reserved_names_expr(a, ar, err, l); reserved_names_expr(a, ar, err, r); }
+        | Expr::Try(s, _q) => reserved_names_expr(a, ar, err, s)
+        | Expr::ArrayLit(es, _q) => reserved_names_exprs(a, ar, err, &es)
+        | Expr::ArrayRepeat { value, count, pos } => { reserved_names_expr(a, ar, err, value); reserved_names_expr(a, ar, err, count); }
+        | Expr::Index { base, index, pos } => { reserved_names_expr(a, ar, err, base); reserved_names_expr(a, ar, err, index); }
+        | Expr::Lambda { params, ret_ty, body, captures, pos } => {
+            for fd in params.iter() { reserved_name(a, ar, err, "parameter", fd.name, pos); }
+            reserved_names_expr(a, ar, err, body);
+        }
+        | Expr::Range { lo, hi, inclusive, pos } => { reserved_names_expr(a, ar, err, lo); reserved_names_expr(a, ar, err, hi); }
+        | Expr::Block(stmts, _q) => reserved_names_stmts(a, ar, err, &stmts)
+        | Expr::If { cond, then_blk, else_blk, pos } => {
+            reserved_names_expr(a, ar, err, cond);
+            reserved_names_stmts(a, ar, err, &then_blk);
+            match else_blk { Option::Some(b) => reserved_names_stmts(a, ar, err, &b) | Option::None => { } }
+        }
+        | _leaf => { }
+    }
+}
 // ===== C identifiers =====
 //
 // C89's reserved words.  A parameter or a local reaches the C under its own
@@ -22820,6 +23113,10 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     // The derives are impls from here on, written after the program's own items;
     // the first `user_n` are the program's.  The vector is never dropped - the
     // typed program keeps pointing into it.
+    // A reserved name is the first diagnostic, before a derive's and a by-ref
+    // capture's.
+    let mut reserved: Option<*const CompileError> = Option::None;
+    reserved_names_items(a, ar, &reserved, given);
     let expanded: *Vec<Item> = ar.alloc_borrowed();
     if expanded == null { arena_oom(); }
     *expanded = expand_derives(a, ar, given, &tc_err);
@@ -22830,6 +23127,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     let sites = lambda_sites(a, ar, items, &no_methods);
     let byref = first_byref_error(a, ar, &sites);
     if err_latched(&byref) { tc_err = byref; }
+    if err_latched(&reserved) { tc_err = reserved; }
     check_flat_refusals(a, ar, items, &empty_strs(a), false, &tc_err);
     check_main_at_root(a, ar, items, false, &tc_err);
     check_fn_c_idents(a, ar, items, true, &tc_err);

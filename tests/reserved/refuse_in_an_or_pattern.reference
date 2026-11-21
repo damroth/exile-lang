@@ -1,0 +1,2 @@
+refuses
+tests/reserved/refuse_in_an_or_pattern.exl:8:23: error: or-pattern alternatives must bind zero variables (got bind '__q'); use separate arms if you need to bind

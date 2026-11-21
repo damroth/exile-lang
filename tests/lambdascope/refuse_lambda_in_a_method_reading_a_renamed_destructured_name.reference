@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_lambda_in_a_method_reading_a_renamed_destructured_name.exl:3:121: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

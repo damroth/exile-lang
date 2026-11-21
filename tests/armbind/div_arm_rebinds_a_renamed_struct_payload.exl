@@ -1,0 +1,5 @@
+// An arm binding the name of a renamed let-else of a struct payload reads its int.
+struct P { x: int, y: int }
+fn somep() -> Option<P> { return Option::Some(P { x: 1000, y: 1 }); }
+fn find(ok: bool) -> Option<int> { if ok { return Option::Some(7); } return Option::None; }
+fn main() { if true { let v = 100; println(v); } if true { let Option::Some(v) = somep() else { return; }; println(match find(true) { Option::Some(v) => v + 1 | Option::None => 0 } + v.x); } }

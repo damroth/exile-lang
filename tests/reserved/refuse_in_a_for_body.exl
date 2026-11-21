@@ -1,0 +1,6 @@
+// The walk reaches a declaration in a for body.
+struct P { x: int }
+fn main() {
+    let o: Option<int> = Option::Some(2);
+    for i in 0..1 { let __f = i + 3; println(__f); }
+}

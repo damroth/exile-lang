@@ -1,0 +1,1 @@
+tests/armbind/refuse_let_nested_in_a_renamed_sibling.exl:5:87: error: variable 'v' shadows a binding that is still visible here — two DISJOINT blocks may reuse a name, but this one is nested inside the binding it would hide

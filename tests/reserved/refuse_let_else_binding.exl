@@ -1,0 +1,3 @@
+// A let-else pattern's binding, `_` and a capital letter.
+fn find() -> Option<int> { return Option::Some(4); }
+fn main() { let Option::Some(_Val) = find() else { return; }; println(_Val); }

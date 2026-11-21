@@ -1,0 +1,1 @@
+tests/reserved/refuse_let_named_like_a_with_binding.exl:2:42: error: variable 'x__with0' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

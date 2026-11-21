@@ -1,0 +1,4 @@
+exit 0
+c bfab5e2e7d2e8bde882be60c360423a2
+tests/lint/div_name_read_only_in_a_later_arms_guard.exl:4:17: warning: unused variable 'unused' (prefix name with '_' to silence)
+tests/lint/div_name_read_only_in_a_later_arms_guard.exl:4:33: warning: unused variable 'k' (prefix name with '_' to silence)

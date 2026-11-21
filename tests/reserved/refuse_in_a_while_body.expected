@@ -1,0 +1,1 @@
+tests/reserved/refuse_in_a_while_body.exl:8:38: error: variable '__w' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

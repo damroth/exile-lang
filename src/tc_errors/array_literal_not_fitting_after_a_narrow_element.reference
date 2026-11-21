@@ -1,0 +1,1 @@
+src/tc_errors/array_literal_not_fitting_after_a_narrow_element.exl:1:40: error: array elements must share one type: u8 vs i32

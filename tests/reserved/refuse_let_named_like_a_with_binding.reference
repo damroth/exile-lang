@@ -1,0 +1,2 @@
+refuses
+tests/reserved/refuse_let_named_like_a_with_binding.exl:2:57: error: variable 'x__with0' already declared in this function

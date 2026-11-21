@@ -1,0 +1,4 @@
+// Names beside the reserved spellings: one `_` then a small letter, `ex` with no `_`, `e_x`, `EX_`, a trailing `_`, a capital after a `_` past the first letter.
+struct Ex_point { e_x: int, exa: int }
+fn ex(_n: int, x_: int) -> int { return _n + x_; }
+fn main() { let EX_y = 2; let p = Ex_point { e_x: 1, exa: 3 }; let n_X = 4; let _q = ex(p.e_x, p.exa); println(_q + EX_y + n_X); }

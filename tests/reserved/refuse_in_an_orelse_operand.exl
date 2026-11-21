@@ -1,0 +1,7 @@
+// The walk reaches a declaration in an orelse's operand.
+struct P { x: int }
+enum T { A(int) | B }
+fn main() {
+    let o: Option<int> = Option::Some(2);
+    println((match o { Option::Some(__q) => Option::Some(__q) | Option::None => Option::None }) orelse 0);
+}

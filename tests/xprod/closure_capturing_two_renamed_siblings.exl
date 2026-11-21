@@ -1,0 +1,10 @@
+// A closure capturing two renamed siblings and one name never renamed: each capture reads its own.
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    if true { let r = 1; let s = 2; println(r + s); }
+    if true {
+        let r = 10; let s = 200; let t: int = 3000;
+        let f = |k: int| -> int k + r * 2 + s + t;
+        println(run(f, 1));
+    }
+}

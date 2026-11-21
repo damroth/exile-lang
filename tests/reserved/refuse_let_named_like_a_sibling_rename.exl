@@ -1,0 +1,2 @@
+// A local named like the C name a disjoint sibling is renamed to.
+fn main() { if true { let v = 1; println(v); } if true { let v__1 = 2; let v = 3; println(v + v__1); } }

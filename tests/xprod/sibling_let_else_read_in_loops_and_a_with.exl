@@ -1,0 +1,15 @@
+// A renamed let-else binding read in a `for`, a `while` and a `with` of the rest.
+fn find(ok: bool) -> Option<int> { if ok { return Option::Some(7); } return Option::None; }
+fn main() {
+    if true { let v = 100; println(v); }
+    if true {
+        let Option::Some(v) = find(true) else { return; };
+        let mut s = 0;
+        for i in 0..2 { s = s + v + i; }
+        let mut k = 0;
+        while k < 2 { s = s + v; k = k + 1; }
+        let mut a = [1, 2];
+        with x in a[0] { *x = *x + v; }
+        println(s + a[0]);
+    }
+}

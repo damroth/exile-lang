@@ -1,0 +1,3 @@
+// An arm binding a name a tuple destructure renamed reads its own.
+fn find(ok: bool) -> Option<int> { if ok { return Option::Some(7); } return Option::None; }
+fn main() { if true { let v = 100; println(v); } if true { let (v, w) = (1000, 2); println(match find(true) { Option::Some(v) => v | Option::None => 0 } + v + w); } }
