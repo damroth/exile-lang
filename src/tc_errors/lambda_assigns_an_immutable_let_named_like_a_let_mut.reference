@@ -1,0 +1,1 @@
+src/tc_errors/lambda_assigns_an_immutable_let_named_like_a_let_mut.exl:1:87: error: cannot assign to immutable 'w' — declare it with `let mut`

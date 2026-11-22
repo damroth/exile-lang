@@ -1,0 +1,5 @@
+// Two let-else siblings of one name in a lambda's body, a u8 payload and an int one.
+fn o8() -> Option<u8> { return Option::Some(200 as u8); }
+fn oi() -> Option<int> { return Option::Some(70000); }
+fn h(q: int) -> int { return match q { _ => { if q > 0 { let Option::Some(v) = o8() else { return 0; }; println(v); } if q > 0 { let Option::Some(v) = oi() else { return 0; }; println(v); } q } }; }
+fn main() { let g = |q: int| -> int match q { _ => { if q > 0 { let Option::Some(v) = o8() else { return 0; }; println(v); } if q > 0 { let Option::Some(v) = oi() else { return 0; }; println(v); } q } }; println(g(1)); println(h(1)); }

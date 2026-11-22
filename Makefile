@@ -2536,7 +2536,12 @@ ARMBIND_FIXTURES := div_arm_guard_reads_its_own_binding div_arm_rebinds_a_for_va
                     refuse_let_nested_in_a_renamed_rune_sibling refuse_let_nested_in_a_renamed_sibling \
                     refuse_let_nested_in_a_renamed_tuple_sibling refuse_let_nested_in_a_renamed_ward_sibling \
                     refuse_let_written_again_in_a_renamed_sibling refuse_tuple_nested_in_a_renamed_sibling \
-                    refuse_with_named_like_a_renamed_sibling
+                    refuse_with_named_like_a_renamed_sibling \
+                    refuse_let_nested_in_a_renamed_sibling_in_a_closure_body \
+                    refuse_let_nested_in_a_renamed_sibling_in_a_lambda_body \
+                    refuse_let_nested_in_a_renamed_sibling_in_a_view_body \
+                    refuse_let_written_again_in_a_renamed_sibling_in_a_lambda_body \
+                    refuse_let_written_again_in_a_renamed_sibling_in_a_view_body
 selfhost-armbind: $(EXILC_BIN)
 	@$(CAPTURE) check armbind || exit 1; \
 	nd=0; nf=0; rr=0; rx=0; fail=0; \
@@ -3464,7 +3469,10 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         run_root_lambda_calls_the_roots_fn_beside_a_glob \
                         run_closure_in_a_method_capturing_a_renamed_sibling \
                         run_lambda_in_a_method_with_a_parameter_named_like_a_renamed_sibling \
-                        refuse_lambda_in_a_method_reading_a_renamed_destructured_name
+                        refuse_lambda_in_a_method_reading_a_renamed_destructured_name \
+                        refuse_lambda_in_a_method_body_let_nested_in_its_let \
+                        run_lambda_in_a_method_body_siblings_of_two_widths \
+                        refuse_lambda_in_a_method_reading_the_first_of_two_renamed_destructured_names
 selfhost-lambdascope: $(EXILC_BIN)
 	@$(CAPTURE) check lambdascope || exit 1; \
 	nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
@@ -4425,7 +4433,8 @@ RUNENAME_FIXTURES := run_two_modules_one_name run_root_rune_named_like_libc run_
                      refuse_module_rune_from_another_module refuse_module_rune_from_the_root \
                      refuse_module_rune_from_a_sibling_nested_module refuse_module_register_file_from_the_root \
                      refuse_amp_of_a_module_rune_by_its_path \
-                     refuse_path_constant_beside_a_root_rune_of_its_name
+                     refuse_path_constant_beside_a_root_rune_of_its_name \
+                     run_two_runes_of_one_name_in_a_lambda_body_at_two_widths
 selfhost-runename: $(EXILC_BIN)
 	@$(CAPTURE) check runename || exit 1; \
 	nr=0; nf=0; na=0; rr=0; fail=0; \
@@ -7376,7 +7385,20 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                   sibling_let_else_reads_its_own_payload sibling_let_mut_captured_after_its_assignment \
                   two_sibling_let_elses_of_two_payload_types \
                   closure_capturing_two_renamed_siblings closure_with_a_let_else_named_like_a_renamed_sibling \
-                  closure_with_a_tuple_named_like_a_renamed_sibling closure_with_a_with_named_like_a_renamed_sibling
+                  closure_with_a_tuple_named_like_a_renamed_sibling closure_with_a_with_named_like_a_renamed_sibling \
+                  closure_body_siblings_of_two_widths closure_in_a_closure_body_siblings_of_two_widths \
+                  generic_fn_lambda_body_siblings_of_two_widths \
+                  lambda_body_arms_binding_one_name_at_two_widths lambda_body_let_else_siblings_of_two_widths \
+                  lambda_body_mut_siblings_of_two_widths lambda_body_sibling_then_a_let_of_its_name \
+                  lambda_body_siblings_named_like_a_let_mut_of_its_fn lambda_body_siblings_of_a_u16_and_a_u32 \
+                  lambda_body_siblings_of_an_int_and_a_struct lambda_body_siblings_of_two_widths \
+                  lambda_body_tuple_siblings_of_two_widths \
+                  lambda_body_two_siblings_each_consuming_their_own_owner \
+                  lambda_body_while_siblings_of_two_widths lambda_in_a_lambda_body_siblings_of_two_widths \
+                  module_closure_body_siblings_of_two_widths module_lambda_body_siblings_of_two_widths \
+                  view_body_siblings_of_two_widths view_body_two_siblings_each_consuming_their_own_owner \
+                  view_lambda_body_siblings_of_two_widths \
+                  closure_binds_its_captures_name_in_two_sibling_blocks closure_by_reference_capture_beside_siblings_of_its_name closure_captures_a_renamed_sibling_and_binds_its_name_twice closure_in_a_renamed_sibling_binds_its_name_in_two_blocks
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \
@@ -7513,7 +7535,8 @@ selfhost-mono-modules: $(EXILC_BIN)
 LINT_FIXTURES := must_use_prelude must_use_attr must_use_order must_use_modules slot_order \
                  must_use_beside_a_module_named_like_its_skeleton \
                  div_names_read_only_in_a_guard \
-                 div_name_read_only_in_a_later_arms_guard
+                 div_name_read_only_in_a_later_arms_guard \
+                 view_body_unused_renamed_sibling
 
 selfhost-port-lint: $(EXILC_BIN)
 	@$(CAPTURE) check port-lint port-lint-examples || exit 1; \

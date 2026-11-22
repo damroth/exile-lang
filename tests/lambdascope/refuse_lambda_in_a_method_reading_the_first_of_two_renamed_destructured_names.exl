@@ -1,0 +1,4 @@
+// In a method, a lambda reading the first of two destructured names a sibling's rename minted: the line names it as written, not only the last name minted.
+struct M { m: int }
+impl M { pub fn g(*const self, b: bool) -> int { if b { let v = 100; let w = 5; return v + w; } else { let (v, w) = (1000, 2); let f = |k: int| -> int k + v; return f(w) + self.m; } } }
+fn main() { let mm = M { m: 0 }; println(mm.g(true)); println(mm.g(false)); }

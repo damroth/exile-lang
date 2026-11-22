@@ -1,0 +1,2 @@
+fn gen<T>(t: T) -> int { let g = |q: int| -> int match q { _ => { let v = 1; if q > 0 { let v = 9; println(v); } v + q } }; return g(1); }
+fn main() { println(gen(true)); }

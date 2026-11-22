@@ -1,0 +1,2 @@
+refuses
+tests/runename/run_two_runes_of_one_name_in_a_lambda_body_at_two_widths.exl:2:58: error: 'rune' is a reserved word (capability model, future syntax) — pick a different name

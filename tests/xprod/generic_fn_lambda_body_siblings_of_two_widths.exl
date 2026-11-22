@@ -1,0 +1,4 @@
+// A lambda in two instances of a generic fn, its body binding one name in two disjoint blocks, a u8 and an int.
+fn h(q: int) -> int { return match q { _ => { if q > 0 { let v = 200 as u8; println(v); } if q > 0 { let v = 70000; println(v); } q } }; }
+fn gen<T>(t: T) -> int { let g = |q: int| -> int match q { _ => { if q > 0 { let v = 200 as u8; println(v); } if q > 0 { let v = 70000; println(v); } q } }; return g(1); }
+fn main() { println(gen(true)); println(gen(5)); println(h(1)); }

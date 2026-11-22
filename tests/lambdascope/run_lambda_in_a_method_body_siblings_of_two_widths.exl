@@ -1,0 +1,5 @@
+// In a method, a lambda's body binding one name in two disjoint blocks, a u8 and an int: each its own variable, as in the named fn.
+struct M { m: int }
+fn h(q: int) -> int { return match q { _ => { if q > 0 { let v = 200 as u8; println(v); } if q > 0 { let v = 70000; println(v); } q } }; }
+impl M { pub fn go(*const self) -> int { let g = |q: int| -> int match q { _ => { if q > 0 { let v = 200 as u8; println(v); } if q > 0 { let v = 70000; println(v); } q } }; return g(self.m); } }
+fn main() { let mm = M { m: 1 }; println(mm.go()); println(h(1)); }

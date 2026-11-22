@@ -1,0 +1,2 @@
+exit 1
+tests/move/closure_use_after_consume_of_a_renamed_sibling.exl:2:206: error: use of 'v' after it was consumed at tests/move/closure_use_after_consume_of_a_renamed_sibling.exl:2:193 (move-marked types are use-at-most-once — borrow with '&v' / take '*const own *u8' or clone to keep the source live)

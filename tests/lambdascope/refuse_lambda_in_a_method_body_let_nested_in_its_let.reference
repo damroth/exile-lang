@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_lambda_in_a_method_body_let_nested_in_its_let.exl:3:50: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

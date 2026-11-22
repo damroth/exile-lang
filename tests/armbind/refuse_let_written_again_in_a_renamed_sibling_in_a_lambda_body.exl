@@ -1,0 +1,2 @@
+// In a lambda's body, a binding written again in a renamed sibling's block is refused in the line it gets alone.
+fn main() { let g = |q: int| -> int match q { _ => { if q > 0 { let v = 1; println(v); } if q > 0 { let v = 2; let v = 3; println(v); } q } }; println(g(1)); }

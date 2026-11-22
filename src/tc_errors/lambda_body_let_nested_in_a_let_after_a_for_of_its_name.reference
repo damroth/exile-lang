@@ -1,0 +1,1 @@
+src/tc_errors/lambda_body_let_nested_in_a_let_after_a_for_of_its_name.exl:1:126: error: variable 'v' shadows a binding that is still visible here — two DISJOINT blocks may reuse a name, but this one is nested inside the binding it would hide

@@ -1,0 +1,2 @@
+// A closure reading its capture, then binding the capture's name in two disjoint blocks at a u8 and an int: each its own variable, the capture read where it is free.
+fn main() { let k = 9; let g = |q: int| -> int match q { _ => { let w = k; if q > 0 { let k = 200 as u8; println(k); } if q > 0 { let k = 70000; println(k); } w + q } }; println(g(1)); }

@@ -1,0 +1,3 @@
+exit 0
+c 4ed8811cee25c5b2b35b51a398afd69c
+tests/lint/view_body_unused_renamed_sibling.exl:2:88: warning: unused variable 'v' (prefix name with '_' to silence)

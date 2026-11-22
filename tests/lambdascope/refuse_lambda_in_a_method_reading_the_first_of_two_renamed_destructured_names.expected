@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_lambda_in_a_method_reading_the_first_of_two_renamed_destructured_names.exl:3:156: error: undefined variable 'v'

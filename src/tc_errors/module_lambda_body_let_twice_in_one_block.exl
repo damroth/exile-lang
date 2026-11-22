@@ -1,0 +1,2 @@
+mod m { pub fn run() -> int { let g = |q: int| -> int match q { _ => { let v = 5; let v = 9; v + q } }; return g(1); } }
+fn main() { println(m::run()); }

@@ -1,0 +1,1 @@
+fn main() { let g = |q: int| -> int match q { _ => { for v in 0..2 { println(v); } let v = 70000; println(v); if q > 0 { let v = 200 as u8; println(v); } q } }; println(g(1)); }

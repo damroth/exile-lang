@@ -1,0 +1,4 @@
+// A lambda in a view, its body binding one name in two disjoint blocks, a u8 and an int.
+fn h(q: int) -> int { return match q { _ => { if q > 0 { let v = 200 as u8; println(v); } if q > 0 { let v = 70000; println(v); } q } }; }
+view Big(n: int) -> Small | Large { let g = |q: int| -> int match q { _ => { if q > 0 { let v = 200 as u8; println(v); } if q > 0 { let v = 70000; println(v); } q } }; if g(n) > 100000 { return Big::Large; } return Big::Small; }
+fn main() { match 1 { Big::Small => println(1) | Big::Large => println(2) } println(h(1)); }

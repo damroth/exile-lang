@@ -1,0 +1,3 @@
+// Register #171: a local named with a spelling the compiler and C keep. The
+// reference writes C, the port refuses it by the user's decision. Must be recognised.
+fn main() { let ex_count = 3; println(ex_count); }

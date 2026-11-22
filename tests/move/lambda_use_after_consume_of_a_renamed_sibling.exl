@@ -1,0 +1,2 @@
+// A lambda's body using the second of two sibling owners of one name after it consumed it: the line points at the second.
+fn main() { let g = |q: int| -> int match q { _ => { let a = default_allocator(); if q > 0 { let v: own *int = a.alloc(); a.free(v); } if q > 0 { let v: own *u8 = a.alloc(); a.free(v); println(*v); } q } }; println(g(1)); }

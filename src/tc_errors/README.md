@@ -296,3 +296,32 @@ and a C integer type's operand beside a sum of literals past its bound:
   generic_struct_void_result_before_a_mut_receiver,
   array_literal_not_fitting_after_a_narrow_element,
   cast_c_short_of_a_sum_past_its_bound
+
+
+Family - a body the port lifts or a view's, through the scope pass, the binding
+registry and the return check as every fn's: a lambda's, a closure's, a lambda
+in a lambda, in a module, in a generic fn, in a view, and a view's own body -
+each refused in the line its named fn twin gets (shadow_nested_block,
+shadow_dup_same_block, shadow_param, shadow_param_nested, assign_to_immutable,
+assign_to_immutable_param, assign_to_renamed_sibling, return_missing_*):
+
+  closure_assigns_its_parameter_after_a_let_mut_of_the_name,
+  closure_body_block_binding_its_parameters_name,
+  closure_body_let_nested_in_its_let,
+  generic_fn_lambda_body_let_nested_in_its_let,
+  lambda_assigns_a_renamed_immutable_sibling,
+  lambda_assigns_an_immutable_let_named_like_a_let_mut,
+  lambda_assigns_its_parameter,
+  lambda_assigns_its_parameter_after_a_let_mut_of_the_name,
+  lambda_body_let_named_like_its_parameter,
+  lambda_body_let_nested_in_a_let_after_a_for_of_its_name,
+  lambda_body_let_nested_in_its_let,
+  lambda_body_let_twice_in_one_block,
+  lambda_in_a_lambda_body_let_named_like_its_parameter,
+  module_lambda_body_let_twice_in_one_block,
+  module_view_without_a_return_on_every_path,
+  view_assigns_its_parameter,
+  view_body_let_named_like_its_parameter,
+  view_body_let_nested_in_its_let,
+  view_lambda_body_let_twice_in_one_block,
+  view_without_a_return_on_every_path

@@ -1,0 +1,3 @@
+// The port's #171 line at the place the reference refuses for another reason: not
+// the decision's shape, the reference writing no C - must stay live.
+fn main() { let ex_count: bool = 7; println(ex_count); }

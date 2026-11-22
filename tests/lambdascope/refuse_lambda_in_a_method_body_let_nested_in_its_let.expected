@@ -1,0 +1,1 @@
+tests/lambdascope/refuse_lambda_in_a_method_body_let_nested_in_its_let.exl:3:112: error: variable 'v' shadows a binding that is still visible here — two DISJOINT blocks may reuse a name, but this one is nested inside the binding it would hide

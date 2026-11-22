@@ -1,0 +1,4 @@
+mod m {
+    pub view Big(n: int) -> Small | Large { if n < 10 { return Big::Small; } }
+}
+fn main() { println(1); }

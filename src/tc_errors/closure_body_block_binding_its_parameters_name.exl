@@ -1,0 +1,1 @@
+fn main() { let k = 3; let g = |q: int| -> int match q { _ => { if q > 0 { let q = 4; println(q); } q + k } }; println(g(1)); }

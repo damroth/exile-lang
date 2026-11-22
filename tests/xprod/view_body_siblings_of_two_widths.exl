@@ -1,0 +1,4 @@
+// A view's body binding one name in two disjoint blocks, a u8 and an int.
+fn h(q: int) -> int { if q > 0 { let v = 200 as u8; println(v); } if q > 0 { let v = 70000; println(v); } return q; }
+view Big(q: int) -> Small | Large { if q > 0 { let v = 200 as u8; println(v); } if q > 0 { let v = 70000; println(v); } if q > 100000 { return Big::Large; } return Big::Small; }
+fn main() { match 1 { Big::Small => println(1) | Big::Large => println(2) } println(h(1)); }

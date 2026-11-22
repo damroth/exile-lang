@@ -1,0 +1,1 @@
+fn main() { let k = 3; let mut q = 1; q = q + 1; let g = |q: int| -> int match q { _ => { q = 5; q + k } }; println(g(q)); }

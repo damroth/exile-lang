@@ -1,0 +1,3 @@
+// Two arms of a lambda's match binding one name, a u8 and an int.
+fn h(q: int) -> int { return match q { 0 => { let v = 200 as u8; v as int } | _ => { let v = 70000; v } }; }
+fn main() { let g = |q: int| -> int match q { 0 => { let v = 200 as u8; v as int } | _ => { let v = 70000; v } }; println(g(0)); println(g(1)); println(h(0)); println(h(1)); }

@@ -1,0 +1,4 @@
+// A lambda's body binding one name in two disjoint blocks, an int and a struct.
+struct P { x: int, y: int }
+fn h(q: int) -> int { return match q { _ => { if q > 0 { let v = 7; println(v); } if q > 0 { let v = P { x: 30, y: 2 }; println(v.x + v.y); } q } }; }
+fn main() { let g = |q: int| -> int match q { _ => { if q > 0 { let v = 7; println(v); } if q > 0 { let v = P { x: 30, y: 2 }; println(v.x + v.y); } q } }; println(g(1)); println(h(1)); }

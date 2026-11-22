@@ -1,0 +1,1 @@
+fn main() { let g = |q: int| -> int match q { _ => { if q > 0 { let mut v = 1; v = 2; println(v); } if q > 0 { let v = 2; v = 3; println(v); } q } }; println(g(1)); }

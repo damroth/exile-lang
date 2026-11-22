@@ -1,0 +1,1 @@
+src/tc_errors/lambda_body_let_twice_in_one_block.exl:1:69: error: variable 'v' already declared in this scope

@@ -7,3 +7,4 @@ must_use_modules 69b95b349df19deb40aa524b3515bdd2 tests/lint/must_use_modules.ex
 must_use_order cc61deb061cb6d486800841b189166c4 tests/lint/must_use_order.exl
 must_use_prelude 05117d37c58778e557b4b6964af64ce0 tests/lint/must_use_prelude.exl
 slot_order 1406c334999fc685c5fae4fb1a3409a2 tests/lint/slot_order.exl
+view_body_unused_renamed_sibling a9844cd242b2d21a111c29a1c0455848 tests/lint/view_body_unused_renamed_sibling.exl

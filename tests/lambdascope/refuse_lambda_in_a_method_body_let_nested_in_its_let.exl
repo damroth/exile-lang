@@ -1,0 +1,4 @@
+// In a method, a lambda's body binding a name inside the block of its own binding of it: refused as in a named fn.
+struct M { m: int }
+impl M { pub fn go(*const self) -> int { let g = |q: int| -> int match q { _ => { let v = true; if q > 0 { let v = 9; println(v); } if v { println(1); } q } }; return g(self.m); } }
+fn main() { let mm = M { m: 1 }; println(mm.go()); }

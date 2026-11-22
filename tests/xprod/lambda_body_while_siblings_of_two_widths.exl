@@ -1,0 +1,3 @@
+// Two `while` bodies of a lambda binding one name, a u8 and an int.
+fn h(q: int) -> int { return match q { _ => { let mut i = 0; while i < 1 { let v = 200 as u8; println(v); i = i + 1; } while i < 2 { let v = 70000; println(v); i = i + 1; } q } }; }
+fn main() { let g = |q: int| -> int match q { _ => { let mut i = 0; while i < 1 { let v = 200 as u8; println(v); i = i + 1; } while i < 2 { let v = 70000; println(v); i = i + 1; } q } }; println(g(1)); println(h(1)); }

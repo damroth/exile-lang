@@ -1,0 +1,3 @@
+// A lambda's body binding a name in a block, then in its own block after it, a u8 and an int.
+fn h(q: int) -> int { return match q { _ => { if q > 0 { let v = 200 as u8; println(v); } let v = 70000; println(v); q } }; }
+fn main() { let g = |q: int| -> int match q { _ => { if q > 0 { let v = 200 as u8; println(v); } let v = 70000; println(v); q } }; println(g(1)); println(h(1)); }

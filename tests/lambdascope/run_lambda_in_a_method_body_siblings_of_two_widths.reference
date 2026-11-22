@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/run_lambda_in_a_method_body_siblings_of_two_widths.exl:4:50: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

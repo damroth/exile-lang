@@ -1,0 +1,2 @@
+// A closure in a renamed sibling's block binding the sibling's name in two disjoint blocks of its own, at a u8 and an int.
+fn main() { if true { let v = 1; println(v); } if true { let v = 5; let g = |q: int| -> int match q { _ => { if q > 0 { let v = 200 as u8; println(v); } if q > 0 { let v = 70000; println(v); } q } }; println(g(1) + v); } }

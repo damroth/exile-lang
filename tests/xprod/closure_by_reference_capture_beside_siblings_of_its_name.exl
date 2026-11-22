@@ -1,0 +1,2 @@
+// A by-reference capture beside two disjoint blocks binding its name at a u8 and an int.
+fn main() { let k = 9; let g = [&k] |q: int| -> int match q { _ => { let w = k; if q > 0 { let k = 200 as u8; println(k); } if q > 0 { let k = 70000; println(k); } w + q } }; println(g(1)); }

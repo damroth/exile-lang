@@ -1,0 +1,3 @@
+// A view's body using the second of two sibling owners of one name after it consumed it: the line points at the second.
+view Big(q: int) -> Small | Large { let a = default_allocator(); if q > 0 { let v: own *int = a.alloc(); a.free(v); } if q > 0 { let v: own *u8 = a.alloc(); a.free(v); println(*v); } if q > 10 { return Big::Large; } return Big::Small; }
+fn main() { match 1 { Big::Small => println(1) | Big::Large => println(2) } }

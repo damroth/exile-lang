@@ -1,0 +1,4 @@
+volatile unsigned short *r;
+volatile unsigned long *r__1;
+*r = ((unsigned short)1);
+*r__1 = ((unsigned long)305419896);

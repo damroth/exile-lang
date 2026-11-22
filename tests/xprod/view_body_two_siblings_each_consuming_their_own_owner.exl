@@ -1,0 +1,4 @@
+// Two siblings of one name in a view's body, each an owner it frees: neither is used after it is consumed.
+fn h(q: int) -> int { let a = default_allocator(); if q > 0 { let v: own *int = a.alloc(); *v = 70000; println(*v); a.free(v); } if q > 0 { let v: own *u8 = a.alloc(); *v = 200 as u8; println(*v); a.free(v); } return q; }
+view Big(q: int) -> Small | Large { let a = default_allocator(); if q > 0 { let v: own *int = a.alloc(); *v = 70000; println(*v); a.free(v); } if q > 0 { let v: own *u8 = a.alloc(); *v = 200 as u8; println(*v); a.free(v); } if q > 100000 { return Big::Large; } return Big::Small; }
+fn main() { match 1 { Big::Small => println(1) | Big::Large => println(2) } println(h(1)); }

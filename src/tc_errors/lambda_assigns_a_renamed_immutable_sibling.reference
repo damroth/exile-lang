@@ -1,0 +1,1 @@
+src/tc_errors/lambda_assigns_a_renamed_immutable_sibling.exl:1:123: error: cannot assign to immutable 'v' — declare it with `let mut`

@@ -1,0 +1,6 @@
+// A closure in a module's fn, its body binding one name in two disjoint blocks, a u8 and an int.
+mod m {
+    pub fn run(k: int) -> int { let g = |q: int| -> int match q { _ => { if q > 0 { let v = 200 as u8; println(v); } if q > 0 { let v = 70000; println(v); } q + k } }; return g(1); }
+    pub fn h(q: int, k: int) -> int { return match q { _ => { if q > 0 { let v = 200 as u8; println(v); } if q > 0 { let v = 70000; println(v); } q + k } }; }
+}
+fn main() { println(m::run(10)); println(m::h(1, 10)); }

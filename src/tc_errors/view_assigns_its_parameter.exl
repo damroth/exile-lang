@@ -1,0 +1,2 @@
+view Big(n: int) -> Small | Large { n = 9; if n < 10 { return Big::Small; } return Big::Large; }
+fn main() { match 3 { Big::Small => println(1) | Big::Large => println(2) } }

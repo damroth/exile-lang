@@ -43,6 +43,8 @@ decided_value_cycle|R242-value-cycle
 value_cycle_both|none
 decided_poly_recursion|R243-polymorphic-recursion
 poly_recursion_by_value|none
+decided_reserved_name|R171-reserved-name
+reserved_name_both_refuse|none
 decided_let_else_head|R224-let-else-head
 let_else_words_in_an_arm|none
 chip_on_a_local|kernel-era-superset

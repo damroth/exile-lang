@@ -1,0 +1,3 @@
+// A lambda's body binding one name in two disjoint blocks, a u16 and a u32.
+fn h(q: int) -> int { return match q { _ => { if q > 0 { let v = 60000 as u16; println(v); } if q > 0 { let v = 4000000 as u32; println(v); } q } }; }
+fn main() { let g = |q: int| -> int match q { _ => { if q > 0 { let v = 60000 as u16; println(v); } if q > 0 { let v = 4000000 as u32; println(v); } q } }; println(g(1)); println(h(1)); }

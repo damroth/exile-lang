@@ -332,13 +332,15 @@ def reference_view_head(ev):
 # Refusals the user decided: the reference writes C and the port refuses, with a
 # line no parity case gives where the reference writes C - #217/#218/#226 a
 # declared type's name, #220/#233 a C keyword, #234 a method named `main`,
-# #154-#156 a tuple holding an owner, #243 a polymorphic recursion.
+# #154-#156 a tuple holding an owner, #243 a polymorphic recursion, #171 a name
+# of the compiler's and C's spellings.
 DECIDED_REFUSALS = [
     (re.compile(r"' takes the name of the (prelude's \w+|instance) '"), "R217-declared-type-name"),
     (re.compile(r"' is a reserved C keyword"), "R220-c-keyword"),
     (re.compile(r"'main' must be at top level, not a method"), "R234-main-method"),
     (re.compile(r"a tuple cannot carry an owner - use a struct"), "R154-owner-tuple"),
     (re.compile(r"polymorphic recursion: '"), "R243-polymorphic-recursion"),
+    (re.compile(r"' is a reserved name - one holding `__`"), "R171-reserved-name"),
 ]
 # #242 a value cycle the reference misses: there the reference's C is not C at all,
 # so a cycle the port finds in C that builds - warnings or not - is the port's own

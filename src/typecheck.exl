@@ -10456,21 +10456,22 @@ fn elaborate_lifted(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *
     let mut env: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
     build_param_env(a, ar, &sc, &lparams, &env, fpos);
     let scb = scope_with_ret(&sc, ret);
-    // A `Block` body is a void statement sequence (a synthesised fmt_debug),
-    // emitted flat; any other body is the fn's tail value.
-    let raw_body = match *body_expr {
-        Expr::Block(stmts, _qb) => elab_body(a, ar, g, &scb, gensym, &env, ret, &stmts)
+    // A `Block` body is a void statement sequence (a synthesised drop), emitted
+    // flat; any other body is the fn's tail value.
+    let lbody = match *body_expr {
+        Expr::Block(stmts, _qb) => stmts
         | _other => {
-            let mut lbody: Vec<Stmt> = Vec::with_capacity(a, 8 as u32);
-            lbody.push(Stmt::Tail(body_expr));
-            elab_body(a, ar, g, &scb, gensym, &env, ret, &lbody)
+            let mut tail: Vec<Stmt> = Vec::with_capacity(a, 8 as u32);
+            tail.push(Stmt::Tail(body_expr));
+            tail
         }
     };
+    let mut srcnames: Vec<StrPair> = Vec::with_capacity(a, 8 as u32);
+    let raw_body = elab_scoped_body(a, ar, g, &scb, gensym, &env, ret, &lparams, &lbody, &srcnames);
     let mut lift_ctr: u32 = 0 as u32;
     let body = lift_stmts(a, ar, &lift_ctr, &raw_body);
     let lets = collect_body_lets(a, &body);
     let no_pos: Option<Pos> = Option::None;
-    let no_srcnames: Vec<StrPair> = Vec::with_capacity(a, 8 as u32);
     let path: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let tparams2: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let tbounds: Vec<TraitBound> = Vec::with_capacity(a, 8 as u32);
@@ -10485,7 +10486,7 @@ fn elaborate_lifted(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *
     };
     funcs.push(Tfunc {
         tf_path: path, tf_func: tf_func, tf_mangled: mangled, tf_param_tys: param_tys,
-        tf_ret_ty: ret, tf_body: body, tf_lets: lets, tf_srcnames: no_srcnames, tf_origin_pos: no_pos,
+        tf_ret_ty: ret, tf_body: body, tf_lets: lets, tf_srcnames: srcnames, tf_origin_pos: no_pos,
     });
 }
 fn drain_one_lifted(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *NameCounters, idx: *const ProgIdx,
@@ -13677,13 +13678,20 @@ fn elab_skeleton_or_body(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: 
                          env: *Vec<FieldTy>, ret_ty: Option<*const Typ>, f: *const Func, is_skeleton: bool,
                          srcnames_out: *Vec<StrPair>) -> Vec<Tstmt> {
     if is_skeleton { return Vec::with_capacity(a, 8 as u32); }
+    return elab_scoped_body(a, ar, g, sc, gensym, env, ret_ty, &f.params, &f.body, srcnames_out);
+}
+// The reference's `elab_body` opens every body it is given - a fn's, a lifted
+// lambda's, a closure's `call`, a view's - the same way.
+fn elab_scoped_body(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, gensym: *NameCounters,
+                    env: *Vec<FieldTy>, ret_ty: Option<*const Typ>, params: *const Vec<Param>, body: *const Vec<Stmt>,
+                    srcnames_out: *Vec<StrPair>) -> Vec<Tstmt> {
     // Resolve scopes FIRST: rename disjoint siblings apart, so everything below
     // sees names that are unique per function, exactly as before the relaxation.
     // A fresh map per function: minted names are function-local, and so is the
     // mapping back to what the user wrote.
     rebase_srcnames(sc);
-    rebase_binds(sc, &f.params);
-    let scoped = resolve_scopes(a, ar, sc, &f.params, &f.body);
+    rebase_binds(sc, params);
+    let scoped = resolve_scopes(a, ar, sc, params, body);
     // Snapshot THIS fn's renames now, while the window is unambiguous: the base
     // was just set and resolve_scopes appended exactly this fn's entries.  Taking
     // it after elab_body would risk a nested elaboration moving the base.
@@ -18396,12 +18404,13 @@ fn elaborate_view(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Na
     let mut env: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
     build_param_env(a, ar, &sc, &lparams, &env, vd.vpos);
     let scb = scope_with_ret(&sc, ret);
-    let raw_body = elab_body(a, ar, g, &scb, gensym, &env, ret, &vd.vbody);
+    let mut srcnames: Vec<StrPair> = Vec::with_capacity(a, 8 as u32);
+    let raw_body = elab_scoped_body(a, ar, g, &scb, gensym, &env, ret, &lparams, &vd.vbody, &srcnames);
+    check_exhaustive_return(a, ar, &scb, vd.vname, ret, &raw_body, vd.vpos);
     let mut lift_ctr: u32 = 0 as u32;
     let body = lift_stmts(a, ar, &lift_ctr, &raw_body);
     let lets = collect_body_lets(a, &body);
     let no_pos: Option<Pos> = Option::None;
-    let no_srcnames: Vec<StrPair> = Vec::with_capacity(a, 8 as u32);
     let path: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let tparams2: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let tbounds: Vec<TraitBound> = Vec::with_capacity(a, 8 as u32);
@@ -18416,7 +18425,7 @@ fn elaborate_view(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Na
     };
     funcs.push(Tfunc {
         tf_path: path, tf_func: tf_func, tf_mangled: name, tf_param_tys: param_tys,
-        tf_ret_ty: ret, tf_body: body, tf_lets: lets, tf_srcnames: no_srcnames, tf_origin_pos: no_pos,
+        tf_ret_ty: ret, tf_body: body, tf_lets: lets, tf_srcnames: srcnames, tf_origin_pos: no_pos,
     });
 }
 

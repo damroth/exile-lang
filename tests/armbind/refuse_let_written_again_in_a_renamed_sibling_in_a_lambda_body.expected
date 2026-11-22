@@ -1,0 +1,1 @@
+tests/armbind/refuse_let_written_again_in_a_renamed_sibling_in_a_lambda_body.exl:2:116: error: variable 'v' already declared in this scope

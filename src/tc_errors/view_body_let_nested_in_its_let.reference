@@ -1,0 +1,1 @@
+src/tc_errors/view_body_let_nested_in_its_let.exl:1:63: error: variable 'v' shadows a binding that is still visible here — two DISJOINT blocks may reuse a name, but this one is nested inside the binding it would hide
