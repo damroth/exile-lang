@@ -1,0 +1,2 @@
+// Null in a tuple literal: no type to name it in C.
+fn main() { let t = (null, 1); println(1); }

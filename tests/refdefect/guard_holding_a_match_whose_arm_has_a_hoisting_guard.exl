@@ -1,0 +1,10 @@
+// Guard holding a match whose arm has a hoisting guard, the guard's hoisted part run only once its pattern matched, as its named-fn twin.
+enum O { N | S(int) }
+pub fn tick(n: int) -> int { println(n); return n; }
+pub fn o(n: int) -> O { if n > 0 { return O::S(n); } return O::N; }
+struct P { x: int }
+pub fn px(p: P) -> int { return p.x; }
+pub fn e(n: int) -> bool { return px(P { x: tick(n) }) < 2; }
+fn g(k: int) -> int { return match o(k) { O::S(n) if (match o(n) { O::S(m) if px(P { x: tick(m) }) < 2 => true | _ => false }) => 1 | _ => 0 }; }
+fn t(k: int) -> int { return match o(k) { O::S(n) if (match o(n) { O::S(m) if e(m) => true | _ => false }) => 1 | _ => 0 }; }
+fn main() { println(g(1)); println(g(0)); println(g(2)); println(t(1)); println(t(0)); println(t(2)); }

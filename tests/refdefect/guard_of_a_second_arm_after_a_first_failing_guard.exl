@@ -1,0 +1,9 @@
+// Guard of a second arm after a first failing guard, the guard's hoisted part run only once its pattern matched, as its named-fn twin.
+enum O { N | S(int) }
+pub fn tick(n: int) -> int { println(n); return n; }
+pub fn o(n: int) -> O { if n > 0 { return O::S(n); } return O::N; }
+pub fn fst(t: (int, int)) -> int { let (a, _b) = t; return a; }
+pub fn e(n: int) -> bool { return fst((tick(n), 0)) < 2; }
+fn g(k: int) -> int { return match o(k) { O::S(n) if fst((tick(n + 2), 0)) < 2 => 1 | O::S(m) if fst((tick(m - 2), 0)) < 2 => 2 | _ => 0 }; }
+fn t(k: int) -> int { return match o(k) { O::S(n) if e(n + 2) => 1 | O::S(m) if e(m - 2) => 2 | _ => 0 }; }
+fn main() { println(g(1)); println(g(3)); println(g(9)); println(t(1)); println(t(3)); println(t(9)); }

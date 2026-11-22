@@ -12,7 +12,10 @@ a register entry naming its mechanism. The gate then pins two things:
   so does an ordinary refusal, so a reference fixed by REFUSING the input instead
   would have left a status-only check green and the register entry alive past its
   subject, which is the one thing this directory promises not to do;
-- the port builds it, runs it, and produces exactly its `.expected` output.
+- the port builds it, runs it, and produces exactly its `.expected` output; or,
+  for a fixture named `refuse_*`, refuses it in exactly the line its `.expected`
+  holds, writing no C - a program with nothing C could be given, where the port's
+  line replaces the reference's abort.
 
 The second half is the port's registered divergence made executable. The port does
 not copy an abort: an abort replaces the reader's program with a crash, and the

@@ -1,0 +1,1 @@
+src/tc_errors/array_of_null_against_an_annotated_array.exl:2:17: error: variable 'x' declared as [*i32; 2] but initializer has type [*<null>; 2]

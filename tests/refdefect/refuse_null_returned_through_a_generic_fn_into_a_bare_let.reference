@@ -1,0 +1,2 @@
+exit 1
+internal compiler error: TNullPtr should never be mangled

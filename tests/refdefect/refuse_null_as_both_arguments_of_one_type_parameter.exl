@@ -1,0 +1,3 @@
+// Null as both arguments of one type parameter: no type to name it in C.
+fn k<T>(x: T, y: T) -> int { return 2; }
+fn main() { println(k(null, null)); }

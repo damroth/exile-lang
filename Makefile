@@ -824,7 +824,10 @@ selfhost-port-tc-errors: host-selfhost-tc $(EXILC_BIN)
 # A fixture here needs a register entry naming the reference's defect. The gate
 # pins both halves: the reference still ABORTS (so the fixture keeps describing
 # what it was written for, and goes red the day the reference is fixed), and the
-# port builds it, runs it, and prints exactly its `.expected`.
+# port builds it, runs it, and prints exactly its `.expected` - or, for a
+# `refuse_` fixture, refuses it in the line its `.expected` holds and writes no
+# C: a program the reference aborts on that has no C to be given, where the
+# port's line replaces the abort (#333).
 #
 # The abort is recognised by its MARKER, not by its status. An assertion failure
 # exits 1, and so does an ordinary refusal - so a reference fixed by REFUSING
@@ -995,13 +998,13 @@ selfhost-refemit: $(EXILC_BIN)
 
 selfhost-refdefect: $(EXILC_BIN)
 	@$(CAPTURE) check refdefect || exit 1; \
-	fail=0; n=0; \
+	fail=0; n=0; nr=0; nx=0; \
 	for f in tests/refdefect/*.exl; do \
 	  n=$$((n+1)); b=`basename $$f .exl`; exp=tests/refdefect/$$b.expected; \
 	  if [ ! -f $$exp ]; then echo "selfhost-refdefect: MISSING $$exp"; fail=1; continue; fi; \
 	  if [ ! -s $$exp ]; then echo "selfhost-refdefect: $$exp is empty - a gate comparing against nothing reads as clean"; fail=1; continue; fi; \
 	  rm -f $(C_OUT)/rd.c $(HOST_OUT)/rd $(C_OUT)/rd.run; \
-	  rm -f $(C_OUT)/rd.err; \
+	  rm -f $(C_OUT)/rd.err $(C_OUT)/rd.perr; \
 	  $(call captured_run,$${f%.exl}.reference,$(C_OUT)/rd.err); oe=$$?; \
 	  if [ $$oe -eq 0 ]; then \
 	    echo "selfhost-refdefect: the REFERENCE now compiles $$b"; \
@@ -1015,6 +1018,17 @@ selfhost-refdefect: $(EXILC_BIN)
 	    echo "  exits 1 too, so re-measure the register entry instead of reading green"; \
 	    fail=1; continue; \
 	  fi; \
+	  case "$$b" in \
+	    refuse_*) \
+	      nr=$$((nr+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/rd.c $$f >/dev/null 2>$(C_OUT)/rd.perr; \
+	      test ! -f $(C_OUT)/rd.c || { echo "selfhost-refdefect: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/rd.perr`; want=`cat $$exp`; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-refdefect: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      continue;; \
+	  esac; \
+	  nx=$$((nx+1)); \
 	  rm -f $(C_OUT)/rd.c; \
 	  $(EXILC_BIN) --target host --link $(SYS_HOST) -o $(HOST_OUT)/rd $$f >/dev/null 2>&1; \
 	  if [ ! -x $(HOST_OUT)/rd ]; then echo "selfhost-refdefect: the port did not BUILD $$b"; fail=1; continue; fi; \
@@ -1025,11 +1039,13 @@ selfhost-refdefect: $(EXILC_BIN)
 	    echo "selfhost-refdefect: OUTPUT $$b"; diff $$exp $(C_OUT)/rd.norm | head -6; fail=1; \
 	  fi; \
 	done; \
-	rm -f $(C_OUT)/rd.c $(C_OUT)/rd.err $(HOST_OUT)/rd $(C_OUT)/rd.run $(C_OUT)/rd.norm; \
+	rm -f $(C_OUT)/rd.c $(C_OUT)/rd.err $(C_OUT)/rd.perr $(HOST_OUT)/rd $(C_OUT)/rd.run $(C_OUT)/rd.norm; \
 	want=$(call tracked_present,tests/refdefect/*.exl); if [ $$n -lt $$want ]; then echo "selfhost-refdefect: walked $$n fixtures, $$want are tracked"; exit 1; fi; \
 	if [ $$n -lt 1 ]; then echo "selfhost-refdefect: no fixtures - the gate checks nothing"; exit 1; fi; \
+	if [ $$nx -lt 1 ]; then echo "selfhost-refdefect: no fixture the port runs - the class would go unwatched"; exit 1; fi; \
+	if [ $$nr -lt 1 ]; then echo "selfhost-refdefect: no refuse_ fixture - the port's refusal where the reference aborts would go unwatched"; exit 1; fi; \
 	if [ $$fail -eq 0 ]; then \
-	  echo "selfhost-refdefect: clean ($$n fixture(s): the reference still ABORTS on each - marker checked, not status - and the port builds, runs and prints its expected output)"; \
+	  echo "selfhost-refdefect: clean ($$n fixture(s): the reference still ABORTS on each - marker checked, not status; the port builds, runs and prints its expected output for $$nx, and refuses $$nr refuse_ fixtures in its pinned line writing no C)"; \
 	else exit 1; fi
 
 # ===== Output directories: a write that fails is not a write =====
@@ -1908,7 +1924,7 @@ fuzz: $(EXILC_BIN)
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 1
+FUZZ_WITNESS_SEED ?= 4
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -7398,7 +7414,11 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                   module_closure_body_siblings_of_two_widths module_lambda_body_siblings_of_two_widths \
                   view_body_siblings_of_two_widths view_body_two_siblings_each_consuming_their_own_owner \
                   view_lambda_body_siblings_of_two_widths \
-                  closure_binds_its_captures_name_in_two_sibling_blocks closure_by_reference_capture_beside_siblings_of_its_name closure_captures_a_renamed_sibling_and_binds_its_name_twice closure_in_a_renamed_sibling_binds_its_name_in_two_blocks
+                  closure_binds_its_captures_name_in_two_sibling_blocks closure_by_reference_capture_beside_siblings_of_its_name closure_captures_a_renamed_sibling_and_binds_its_name_twice closure_in_a_renamed_sibling_binds_its_name_in_two_blocks \
+                  generic_enum_null_payload_typed_by_the_return \
+                  generic_fn_null_argument_typed_by_the_lets_annotation \
+                  generic_fn_null_argument_typed_by_the_return generic_fn_pointer_then_null \
+                  option_some_null_typed_by_the_lets_annotation
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \

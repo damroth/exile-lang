@@ -1,0 +1,3 @@
+// Null alone as a generic enums payload: no type to name it in C.
+enum G<T> { A(T) | N }
+fn main() { let e = G::A(null); println(1); }

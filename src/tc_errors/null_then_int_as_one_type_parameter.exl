@@ -1,0 +1,3 @@
+// Null then int as one type parameter.
+fn k<T>(x: T, y: T) -> int { return 2; }
+fn main() { println(k(null, 5)); }

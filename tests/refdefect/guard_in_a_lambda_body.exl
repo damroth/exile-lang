@@ -1,0 +1,6 @@
+// Guard in a lambda body, the guard's hoisted part run only once its pattern matched, as its named-fn twin.
+enum O { N | S(int) }
+pub fn tick(n: int) -> int { println(n); return n; }
+pub fn o(n: int) -> O { if n > 0 { return O::S(n); } return O::N; }
+pub fn e(n: int) -> bool { return (match tick(n) { 2 => false | _ => true }); }
+fn main() { let g = |k: int| -> int match o(k) { O::S(n) if (match tick(n) { 2 => false | _ => true }) => 1 | _ => 0 }; println(g(1)); println(g(0)); println(g(2)); let t = |k: int| -> int match o(k) { O::S(n) if e(n) => 1 | _ => 0 }; println(t(1)); println(t(0)); println(t(2)); }

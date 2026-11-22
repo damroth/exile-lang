@@ -1,0 +1,1 @@
+tests/refdefect/refuse_null_in_a_tuple_as_a_generic_enums_payload.exl:3:21: error: could not infer type parameter 'T' from arguments (add a type annotation on the surrounding let / return)

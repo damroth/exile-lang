@@ -1,0 +1,2 @@
+// Option some null typed by the lets annotation.
+fn main() { let o: Option<*int> = Option::Some(null); match o { Option::Some(p) => println(if p == null { 3 } else { 4 }) | Option::None => println(0) } }

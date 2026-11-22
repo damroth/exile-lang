@@ -1,0 +1,1 @@
+src/tc_errors/generic_enum_annotated_int_given_null.exl:3:29: error: type parameter 'T' inferred as both 'i32' and '*<null>'

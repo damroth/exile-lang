@@ -1,0 +1,9 @@
+// A tuple literal in a guard runs only once the pattern matched, and as its named-fn twin does.
+enum O { N | S(int) }
+pub fn tick(n: int) -> int { println(n); return n; }
+pub fn o(n: int) -> O { if n > 0 { return O::S(n); } return O::N; }
+pub fn fst(t: (int, int)) -> int { let (a, _b) = t; return a; }
+pub fn e(n: int) -> bool { return fst((tick(n), 0)) < 2; }
+fn g(k: int) -> int { return match o(k) { O::S(n) if fst((tick(n), 0)) < 2 => 1 | _ => 0 }; }
+fn t(k: int) -> int { return match o(k) { O::S(n) if e(n) => 1 | _ => 0 }; }
+fn main() { println(g(1)); println(g(0)); println(g(2)); println(t(1)); println(t(0)); println(t(2)); }

@@ -1,0 +1,3 @@
+// Generic enum annotated int given null.
+enum G<T> { A(T) | N }
+fn main() { let e: G<int> = G::A(null); println(1); }

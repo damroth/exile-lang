@@ -1,0 +1,4 @@
+// Generic enum null payload typed by the return.
+enum G<T> { A(T) | N }
+fn r() -> G<*int> { return G::A(null); }
+fn main() { match r() { G::A(p) => println(if p == null { 5 } else { 6 }) | G::N => println(0) } }

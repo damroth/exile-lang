@@ -1,0 +1,2 @@
+// Array of null then a type error.
+fn main() { let a = [null, null]; let y: int = "s"; println(y); }

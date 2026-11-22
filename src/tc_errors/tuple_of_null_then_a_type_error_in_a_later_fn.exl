@@ -1,0 +1,3 @@
+// Tuple of null then a type error in a later fn.
+fn main() { let t = (null, 1); println(1); }
+fn later() -> int { let y: int = "s"; return y; }

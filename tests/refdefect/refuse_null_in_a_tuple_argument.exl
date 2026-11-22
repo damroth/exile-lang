@@ -1,0 +1,3 @@
+// Null in a tuple argument: no type to name it in C.
+fn take(t: (*int, int)) -> int { return 1; }
+fn main() { println(take((null, 1))); }

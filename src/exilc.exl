@@ -410,6 +410,7 @@ fn run_codegen_checked(a: Allocator, ar: *Arena, ca: *const CliArgs, prog: *cons
             drop_report(a, drop_insert(a, ar, &tprog));
             drop_report(a, defer_jump_error(ar, &tprog));
             lint(a, ar, profile_of(ca), &tprog);
+            drop_report(a, null_site_error(ar, &tprog));
             let mut out = StringBuilder::with_capacity(a, 16384 as u32);
             let mut fserr: Vec<pos::Pos> = Vec::with_capacity(a, 8 as u32);
             gen_program(a, ar, &tprog, ca.ca_freestanding, &fserr, &out);
@@ -421,6 +422,20 @@ fn run_codegen_checked(a: Allocator, ar: *Arena, ca: *const CliArgs, prog: *cons
         | Result::Err(e) => { report_error(a, e); }
     }
     return;
+}
+
+// A tuple or an array holding the null pointer has no C type. The reference
+// stops on it in codegen with an internal error, after every check it makes; the
+// port refuses it at the same point, before its own codegen (#333).
+fn null_site_error(ar: *Arena, tp: *const Tprogram) -> Option<*const CompileError> {
+    let mut first: Option<*const CompileError> = Option::None;
+    for st in tp.tp_tuple_sites.iter() {
+        first = match first {
+            Option::None => if st.ts_ty.holds_null() { Option::Some(alloc(ar, st.ts_pos, "cannot infer pointer type for 'null' inside a tuple or an array; give the pointer a type first, like 'let p: *T = null;'")) } else { first }
+            | Option::Some(_e) => first
+        };
+    }
+    return first;
 }
 
 // The port's own refusals of a program the reference writes C for, the first.

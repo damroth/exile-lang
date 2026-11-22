@@ -1,0 +1,3 @@
+// Generic fn pointer then null.
+fn k<T>(x: T, y: T) -> int { if y == null { return 7; } return 8; }
+fn main() { let v = 1; println(k(&v, null)); }

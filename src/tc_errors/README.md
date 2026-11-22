@@ -325,3 +325,20 @@ assign_to_immutable_param, assign_to_renamed_sibling, return_missing_*):
   view_body_let_nested_in_its_let,
   view_lambda_body_let_twice_in_one_block,
   view_without_a_return_on_every_path
+
+
+Family - an array holding `null` meets a written array type as the reference
+compares it, `null` only against `null`, so the reference's line stands where the
+port used to abort in mangling; and the guards of the port's own late refusal of
+a tuple or array holding `null`, which stands after every check the reference
+makes, and of a `null` binding that no longer names a type parameter but still
+meets the other binding in the conflict check (#333):
+
+  array_of_null_against_an_annotated_array,
+  array_of_null_as_an_array_argument,
+  array_of_null_in_an_array_field,
+  array_of_null_then_a_type_error,
+  array_repeat_of_null_returned_as_an_array,
+  generic_enum_annotated_int_given_null,
+  null_then_int_as_one_type_parameter,
+  tuple_of_null_then_a_type_error_in_a_later_fn

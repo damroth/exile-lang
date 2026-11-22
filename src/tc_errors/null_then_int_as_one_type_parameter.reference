@@ -1,0 +1,1 @@
+src/tc_errors/null_then_int_as_one_type_parameter.exl:3:21: error: type parameter 'T' inferred as both '*<null>' and 'i32'

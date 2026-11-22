@@ -1,0 +1,10 @@
+// Guard in a generic fn of two instances, the guard's hoisted part run only once its pattern matched, as its named-fn twin.
+enum O { N | S(int) }
+pub fn tick(n: int) -> int { println(n); return n; }
+pub fn o(n: int) -> O { if n > 0 { return O::S(n); } return O::N; }
+struct P { x: int }
+pub fn px(p: P) -> int { return p.x; }
+pub fn e(n: int) -> bool { return px(P { x: tick(n) }) < 2; }
+fn g<Z>(z: Z, k: int) -> int { return match o(k) { O::S(n) if px(P { x: tick(n) }) < 2 => 1 | _ => 0 }; }
+fn t<Z>(z: Z, k: int) -> int { return match o(k) { O::S(n) if e(n) => 1 | _ => 0 }; }
+fn main() { println(g(true, 1)); println(g(7, 2)); println(g(true, 0)); println(t(true, 1)); println(t(7, 2)); println(t(true, 0)); }

@@ -1,0 +1,4 @@
+// Generic fn null argument typed by the return.
+fn g<T>(x: T) -> T { return x; }
+fn r() -> *int { return g(null); }
+fn main() { if r() == null { println(2); } }

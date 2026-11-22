@@ -1334,12 +1334,15 @@ fn get_tbind(ar: *Arena, sc: *const TyScope, name: str) -> *const Typ {
     };
 }
 
+// A binding whose type holds the null pointer is no binding: a seed or another
+// argument names the type, or nothing does (#333). It stays in the list for the
+// conflict check, which the reference makes with it.
 fn bind_lookup(binds: *const Vec<TVarBind>, name: str) -> Option<*const Typ> {
     let n = binds.length();
     let sl = binds.as_slice();
     let mut i = 0 as u32;
     while i < n {
-        if str::eq(sl[i].tvb_name, name) { return Option::Some(sl[i].tvb_ty); }
+        if str::eq(sl[i].tvb_name, name) && !sl[i].tvb_ty.holds_null() { return Option::Some(sl[i].tvb_ty); }
         i = i + 1 as u32;
     }
     let none: Option<*const Typ> = Option::None;
@@ -7982,13 +7985,14 @@ fn enum_tps(a: Allocator, sc: *const TyScope, name: str) -> Vec<str> {
     }
     return Vec::with_capacity(a, 8 as u32);
 }
+// As `bind_lookup`: a binding holding the null pointer is none.
 fn bind_of(binds: *const Vec<TVarBind>, name: str) -> Option<*const Typ> {
     let none: Option<*const Typ> = Option::None;
     let n = binds.length();
     let sl = binds.as_slice();
     let mut i = 0 as u32;
     while i < n {
-        if str::eq(sl[i].tvb_name, name) { return Option::Some(sl[i].tvb_ty); }
+        if str::eq(sl[i].tvb_name, name) && !sl[i].tvb_ty.holds_null() { return Option::Some(sl[i].tvb_ty); }
         i = i + 1 as u32;
     }
     return none;
@@ -9462,7 +9466,14 @@ fn elab_array_lit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const 
     check_array_elems(a, ar, sc, es, &tes, elem_ty, p);
     check_array_count(a, ar, sc, expected, n as int, "array literal has", p);
     let aty = ty_node(ar, Typ::TArray { elem: elem_ty, size: n as int });
+    note_null_array(sc, aty, p);
     return te_node(ar, TexprNode::TArrayLit(tes), aty, p);
+}
+// An array holding the null pointer has no element C can name. The reference
+// stops on it in codegen, after every check it makes; the port refuses it there
+// from this site (#333).
+fn note_null_array(sc: *const TyScope, t: *const Typ, p: Pos) {
+    if !sc.sc_prelude && t.holds_null() { sc.sc_tuples.push(TupleSite { ts_ty: t, ts_pos: p }); }
 }
 
 // `[v; N]` — N copies of the value; N folds at compile time.
@@ -9474,6 +9485,7 @@ fn elab_array_repeat(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *con
     check_repeat_count(a, ar, sc, n, p);
     check_array_count(a, ar, sc, expected, n, "array repeat produces", p);
     let aty = ty_node(ar, Typ::TArray { elem: tv.ty, size: n });
+    note_null_array(sc, aty, p);
     return te_node(ar, TexprNode::TArrayRepeat { value: tv, count: n }, aty, p);
 }
 
@@ -12991,13 +13003,26 @@ fn walk_arm_body(a: Allocator, ar: *Arena, ctr: *u32, tbody: *const Texpr) -> *c
     if prelude.length() == 0 as u32 { return walked; }
     return te_node(ar, TexprNode::TBlock { stmts: prelude, trailing: Option::Some(walked) }, walked.ty, walked.pos);
 }
+// A guard is tested after its arm's pattern matched, so what it hoists is its
+// own prelude: a `TBlock` whose statements run between the arm's bindings and
+// its test, and only once the pattern matched. Its top is hoisted too - codegen
+// tests an expression, and a `match` has no C expression. The reference leaves a
+// guard unwalked and asserts in codegen (#336).
+fn walk_guard(a: Allocator, ar: *Arena, ctr: *u32, guard: Option<*const Texpr>) -> Option<*const Texpr> {
+    let Option::Some(g) = guard else { return guard; };
+    let mut prelude: Vec<Tstmt> = Vec::with_capacity(a, 8);
+    let walked = walk_expr(a, ar, ctr, false, g, &prelude);
+    if prelude.length() == 0 { return Option::Some(walked); }
+    return Option::Some(te_node(ar, TexprNode::TBlock { stmts: prelude, trailing: Option::Some(walked) }, walked.ty, walked.pos));
+}
 fn walk_match_arms(a: Allocator, ar: *Arena, ctr: *u32, arms: *const Vec<TmatchArm>) -> Vec<TmatchArm> {
     let mut out: Vec<TmatchArm> = Vec::with_capacity(a, 8 as u32);
     let n = arms.length();
     let sl = arms.as_slice();
     let mut i = 0 as u32;
     while i < n {
-        out.push(TmatchArm { tpat: copy_tpattern(a, ar, &sl[i].tpat), tguard: sl[i].tguard,
+        let wg = walk_guard(a, ar, ctr, sl[i].tguard);
+        out.push(TmatchArm { tpat: copy_tpattern(a, ar, &sl[i].tpat), tguard: wg,
                              tbody: walk_arm_body(a, ar, ctr, sl[i].tbody),
                              tdiverges: sl[i].tdiverges, tarm_pos: sl[i].tarm_pos });
         i = i + 1 as u32;
@@ -17297,11 +17322,11 @@ impl LamWalk {
             | _other => {}
         }
     }
-    // A guard is not walked: the reference lifts a closure there and then has no C
-    // for it (its codegen asserts), so a capturing lambda in a guard stays the
-    // refusal it was - it decays and fails its bound.
+    // An arm's body, then its guard: the reference's `lift_e` rebuilds the arm as a
+    // record, whose fields OCaml evaluates right to left. A closure in a guard is
+    // one there as anywhere; the guard's hoist gives it C (#336).
     fn arms(*const self, a: Allocator, ar: *Arena, scn: *const Vec<str>, sca: *const Vec<*const TypeAnn>, arms: *const Vec<MatchArm>) {
-        for arm in arms.iter() { self.expr(a, ar, scn, sca, arm.body, false); }
+        for arm in arms.iter() { self.expr(a, ar, scn, sca, arm.body, false); self.opt(a, ar, scn, sca, arm.guard); }
     }
     fn else_blk(*const self, a: Allocator, ar: *Arena, scn: *const Vec<str>, sca: *const Vec<*const TypeAnn>, eb: Option<Vec<Stmt>>) {
         match eb {
@@ -19822,9 +19847,16 @@ fn lets_push(out: *Vec<FieldTy>, name: str, ty: *const Typ) {
 fn lets_expr(te: *const Texpr, out: *Vec<FieldTy>) {
     match te.e {
         TexprNode::TBlock { stmts, trailing } => { lets_stmts(stmts.as_slice(), out); match trailing { Option::Some(t) => lets_expr(t, out) | Option::None => {} } }
-        | TexprNode::TMatch { scrutinee, ename_path, arms } => { let sl = arms.as_slice(); let mut i = 0 as u32; while i < arms.length() { lets_expr(sl[i].tbody, out); i = i + 1 as u32; } }
+        | TexprNode::TMatch { scrutinee, ename_path, arms } => { let sl = arms.as_slice(); let mut i = 0 as u32; while i < arms.length() { lets_guard(sl[i].tguard, out); lets_expr(sl[i].tbody, out); i = i + 1 as u32; } }
         | TexprNode::TIfExpr { cond, then_val, else_val } => { lets_expr(then_val, out); lets_expr(else_val, out); }
         | _o => {}
+    }
+}
+// A guard's prelude declares its temps where the guard is tested, before the body.
+fn lets_guard(guard: Option<*const Texpr>, out: *Vec<FieldTy>) {
+    match guard {
+        Option::Some(g) => lets_expr(g, out)
+        | Option::None => { }
     }
 }
 fn lets_stmt(s: *const Tstmt, out: *Vec<FieldTy>) {

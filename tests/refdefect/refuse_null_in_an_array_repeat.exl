@@ -1,0 +1,2 @@
+// Null in an array repeat: no type to name it in C.
+fn main() { let a = [null; 3]; println(1); }

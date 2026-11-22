@@ -1,0 +1,3 @@
+// `null` first and a pointer second: the pointer is the witness, the program runs.
+fn k<T>(x: T, y: T) -> int { if x == null { return 1; } return 2; }
+fn main() { let v = 1; println(k(null, &v)); println(k(&v, null)); }

@@ -1,0 +1,2 @@
+// Null alone in option some: no type to name it in C.
+fn main() { let o = Option::Some(null); println(1); }

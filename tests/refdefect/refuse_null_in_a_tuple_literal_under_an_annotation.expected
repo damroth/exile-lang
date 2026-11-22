@@ -1,0 +1,1 @@
+tests/refdefect/refuse_null_in_a_tuple_literal_under_an_annotation.exl:2:34: error: cannot infer pointer type for 'null' inside a tuple or an array; give the pointer a type first, like 'let p: *T = null;'

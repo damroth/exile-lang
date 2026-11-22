@@ -1,0 +1,3 @@
+// Null in a tuple given to a generic fn seeded by an annotation: no type to name it in C.
+fn g<T>(x: T) -> T { return x; }
+fn main() { let x: (*int, int) = g((null, 1)); println(1); }

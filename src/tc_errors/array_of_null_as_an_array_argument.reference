@@ -1,0 +1,1 @@
+src/tc_errors/array_of_null_as_an_array_argument.exl:3:21: error: argument 1 of 'take': expected [*i32; 2], got [*<null>; 2]

@@ -371,7 +371,7 @@ pub struct Tprogram {
     tp_runes: Vec<RuneGlobal>,
     // Every tuple type the user's source forms - a literal, a written tuple type,
     // a generic literal's instance field - with where it is formed, in the order
-    // typecheck meets them.
+    // typecheck meets them; and an array literal holding the null pointer.
     tp_tuple_sites: Vec<TupleSite>,
     // The first method named `main`, which the C would make a second `main`.
     tp_main_method: Option<Pos>,
@@ -637,7 +637,7 @@ pub fn typ_eq(x: *const Typ, y: *const Typ) -> bool {
         | Typ::TConstPtr(ix) => match *y { Typ::TConstPtr(iy) => typ_eq(ix, iy) | _e => false }
         | Typ::TRune { elem, dir } => match *y { Typ::TRune { elem: e2, dir: d2 } => typ_eq(elem, e2) && dir_eq(dir, d2) | _e => false }
         | Typ::TTuple(tx) => match *y { Typ::TTuple(ty2) => tys_eq(&tx, &ty2) | _e => false }
-        | Typ::TArray { elem, size } => match *y { Typ::TArray { elem: e2, size: s2 } => (size == s2) && typ_eq(elem, e2) | _e => false }
+        | Typ::TArray { elem, size } => match *y { Typ::TArray { elem: e2, size: s2 } => (size == s2) && typ_eq(elem, e2) && elem.nulls_agree(e2) | _e => false }
         | Typ::TFnPtr { params, ret } => match *y { Typ::TFnPtr { params: p2, ret: r2 } => tys_eq(&params, &p2) && opt_typ_eq(ret, r2) | _e => false }
         | Typ::TWard { path, base, base_sym } => match *y { Typ::TWard { path: p2, base: b2, base_sym: s2 } => (base == b2) && str::eq(base_sym, s2) && path_eq(&path, &p2) | _e => false }
         // The null pointer is answered above, before the match; the arm restates
@@ -813,6 +813,24 @@ impl Typ {
         let mut over = false;
         if counted { for k in 0..self.kid_count() { over = over || self.kid(k).count_nodes(limit, n); } }
         return over;
+    }
+    // The null literal's type at any depth. A value of such a type has no C type
+    // to live in, and it binds no type parameter: inference takes another witness
+    // or none (register #333).
+    pub fn holds_null(*const self) -> bool {
+        if is_nullish(self) { return true; }
+        let mut held = false;
+        for k in 0..self.kid_count() { held = held || self.kid(k).holds_null(); }
+        return held;
+    }
+    // The null literal's type at the same places in both. The reference compares
+    // an array by OCaml's `=`, where `null` meets only `null`.
+    pub fn nulls_agree(*const self, other: *const Typ) -> bool {
+        if is_nullish(self) || is_nullish(other) { return is_nullish(self) && is_nullish(other); }
+        if self.kid_count() != other.kid_count() { return true; }
+        let mut agree = true;
+        for k in 0..self.kid_count() { agree = agree && self.kid(k).nulls_agree(other.kid(k)); }
+        return agree;
     }
 }
 fn nth_typ(ts: *const Vec<*const Typ>, k: int) -> *const Typ { return ts.as_slice()[k as u32]; }

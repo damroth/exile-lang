@@ -1,0 +1,1 @@
+tests/refdefect/refuse_null_as_both_arguments_of_one_type_parameter.exl:3:21: error: could not infer type parameter 'T' from arguments (add a type annotation on the surrounding let / return)

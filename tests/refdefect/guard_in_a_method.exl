@@ -1,0 +1,9 @@
+// Guard in a method, the guard's hoisted part run only once its pattern matched, as its named-fn twin.
+enum O { N | S(int) }
+pub fn tick(n: int) -> int { println(n); return n; }
+pub fn o(n: int) -> O { if n > 0 { return O::S(n); } return O::N; }
+pub fn e(n: int) -> bool { return (if tick(n) < 2 { true } else { false }); }
+struct R { k: int }
+impl R { pub fn g(*const self) -> int { return match o(self.k) { O::S(n) if (if tick(n) < 2 { true } else { false }) => 1 | _ => 0 }; }
+    pub fn t(*const self) -> int { return match o(self.k) { O::S(n) if e(n) => 1 | _ => 0 }; } }
+fn main() { let r = R { k: 1 }; println(r.g()); let r2 = R { k: 2 }; println(r2.g()); println(r.t()); println(r2.t()); }

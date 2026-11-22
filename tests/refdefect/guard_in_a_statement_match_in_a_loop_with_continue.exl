@@ -1,0 +1,10 @@
+// Guard in a statement match in a loop with continue, the guard's hoisted part run only once its pattern matched, as its named-fn twin.
+enum O { N | S(int) }
+pub fn tick(n: int) -> int { println(n); return n; }
+pub fn o(n: int) -> O { if n > 0 { return O::S(n); } return O::N; }
+struct P { x: int }
+pub fn px(p: P) -> int { return p.x; }
+pub fn e(n: int) -> bool { return px(P { x: tick(n) }) < 2; }
+fn g(top: int) -> int { let mut k = 0; let mut s = 0; while k < top { k = k + 1; match o(k) { O::S(n) if px(P { x: tick(n) }) < 2 => { s = s + n; continue; } | _ => { s = s + 100; } } } return s; }
+fn t(top: int) -> int { let mut k = 0; let mut s = 0; while k < top { k = k + 1; match o(k) { O::S(n) if e(n) => { s = s + n; continue; } | _ => { s = s + 100; } } } return s; }
+fn main() { println(g(3)); println(t(3)); }

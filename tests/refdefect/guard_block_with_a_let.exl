@@ -1,0 +1,8 @@
+// A block with a let in a guard runs only once the pattern matched, and as its named-fn twin does.
+enum O { N | S(int) }
+pub fn tick(n: int) -> int { println(n); return n; }
+pub fn o(n: int) -> O { if n > 0 { return O::S(n); } return O::N; }
+pub fn e(n: int) -> bool { return (match 0 { _ => { let z = tick(n); z < 2 } }); }
+fn g(k: int) -> int { return match o(k) { O::S(n) if (match 0 { _ => { let z = tick(n); z < 2 } }) => 1 | _ => 0 }; }
+fn t(k: int) -> int { return match o(k) { O::S(n) if e(n) => 1 | _ => 0 }; }
+fn main() { println(g(1)); println(g(0)); println(g(2)); println(t(1)); println(t(0)); println(t(2)); }

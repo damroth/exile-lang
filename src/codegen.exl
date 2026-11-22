@@ -1782,7 +1782,7 @@ fn emit_arms_goto(a: Allocator, ar: *Arena, out: *StringBuilder, inner: str, bod
         else { out.push_str("if ("); join_tests_amp(out, &pc.pc_tests); out.push_str(") {\n"); }
         emit_pat_binds(a, ar, out, body_indent, &sl[i], &pc.pc_binds);
         let stmt_indent = match sl[i].tguard {
-            Option::Some(g) => { out.push_str(body_indent); out.push_str("if ("); gen_expr(a, ar, out, cg, g); out.push_str(") {\n"); cg_indent(a, ar, body_indent) }
+            Option::Some(g) => { emit_guard_test(a, ar, out, body_indent, cg, g); cg_indent(a, ar, body_indent) }
             | Option::None => body_indent
         };
         emit_arm_result(a, ar, out, stmt_indent, cg, assign_to, &sl[i]);
@@ -1792,6 +1792,18 @@ fn emit_arms_goto(a: Allocator, ar: *Arena, out: *StringBuilder, inner: str, bod
         i = i + 1 as u32;
     }
     out.push_str(inner); out.push_str(label); out.push_str(": ;\n");
+}
+
+// A guard the lift pass gave a prelude runs it here - after the arm's bindings,
+// only once the pattern matched - and then tests its value.
+fn emit_guard_test(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, g: *const Texpr) {
+    match g.e {
+        TexprNode::TBlock { stmts, trailing } => {
+            emit_stmts(a, ar, out, indent, cg, &stmts);
+            match trailing { Option::Some(t) => emit_guard_test(a, ar, out, indent, cg, t) | Option::None => { } }
+        }
+        | _o => { out.push_str(indent); out.push_str("if ("); gen_expr(a, ar, out, cg, g); out.push_str(") {\n"); }
+    }
 }
 
 fn emit_match_decision(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, assign_to: Option<str>, ename_path: *const Vec<str>, arms: *const Vec<TmatchArm>, scrutinee: *const Texpr) {

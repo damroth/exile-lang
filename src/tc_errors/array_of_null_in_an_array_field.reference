@@ -1,0 +1,1 @@
+src/tc_errors/array_of_null_in_an_array_field.exl:3:21: error: field 'h' of struct 'H': expected [*i32; 2], got [*<null>; 2]
