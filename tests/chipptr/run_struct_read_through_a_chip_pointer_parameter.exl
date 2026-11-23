@@ -1,0 +1,5 @@
+// Struct read through a chip pointer parameter.
+struct P { x: u16, y: u16 }
+mod raw { extern var CL: [P; 2] chip reads; }
+fn rd(c: *chip P) -> int { return c.y as int; }
+fn main() { println(rd(&raw::CL[1])); }

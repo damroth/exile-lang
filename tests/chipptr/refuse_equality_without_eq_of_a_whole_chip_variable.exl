@@ -1,0 +1,4 @@
+// A whole chip variable of a type without `Eq` is refused by `==` naming the type.
+struct N2 { a: u16 }
+mod raw { extern var ONE2: N2 chip reads; }
+fn main() { if raw::ONE2 == raw::ONE2 { println(1); } else { println(0); } }

@@ -1,0 +1,5 @@
+// Module struct pointee parameter.
+mod m { pub struct Q { a: u16, b: u16 } }
+mod raw { extern var CQ: [m::Q; 2] chip reads; }
+fn rd(c: *chip m::Q) -> int { return c.b as int; }
+fn main() { println(rd(&raw::CQ[1])); }

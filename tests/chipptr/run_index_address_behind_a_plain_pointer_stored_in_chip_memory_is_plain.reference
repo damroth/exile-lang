@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_index_address_behind_a_plain_pointer_stored_in_chip_memory_is_plain.exl:2:41: error: expected ';' after 'extern var AP: ...', got identifier 'chip'

@@ -1,0 +1,6 @@
+// Return value match null first under a defer typed by the fn: a return is its fn's typed slot.
+pub fn pr(p: *int) -> int { if p == null { return 0; } return *p; }
+pub fn c() -> bool { return true; }
+fn one() -> int { return 1; }
+fn f(vp: *int) -> *int { defer { println(2); } return match one() { 1 => null | _ => vp }; }
+fn main() { let v = 5; println(pr(f(&v))); }

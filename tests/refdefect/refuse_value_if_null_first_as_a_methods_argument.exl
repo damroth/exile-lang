@@ -1,0 +1,6 @@
+// Value if null first as a methods argument: its value needs a temporary of the null pointer's type.
+pub fn pr(p: *int) -> int { if p == null { return 0; } return *p; }
+pub fn c() -> bool { return true; }
+struct S { k: int }
+impl S { pub fn m(*const self, p: *int) -> int { return pr(p) + self.k; } }
+fn main() { let v = 5; let s = S { k: 1 }; println(s.m(if c() { null } else { &v })); }

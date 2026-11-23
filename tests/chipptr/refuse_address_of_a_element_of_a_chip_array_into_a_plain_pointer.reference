@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/refuse_address_of_a_element_of_a_chip_array_into_a_plain_pointer.exl:3:22: error: expected ',' or '}'

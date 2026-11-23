@@ -1,0 +1,5 @@
+// Alias pointee parameter.
+type W = u16;
+mod raw { extern var M: [u16; 4] chip reads; }
+fn rd(p: *chip W) -> W { return *p; }
+fn main() { println(rd(&raw::M[2]) as int); }

@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/refuse_method_called_through_a_chip_pointer.exl:4:28: error: expected ';' after 'extern var CR: ...', got identifier 'chip'

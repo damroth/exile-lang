@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_enum_pointee_parameter.exl:3:33: error: expected ';' after 'extern var CE: ...', got identifier 'chip'

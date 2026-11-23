@@ -1,0 +1,1 @@
+tests/chipptr/refuse_local_equal_to_a_generic_struct_in_chip_memory_on_the_right.exl:5:45: error: cannot call 'W::eq' on memory the chip shares: its `self` is an ordinary pointer and would read that memory without `volatile`

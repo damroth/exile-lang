@@ -1,0 +1,5 @@
+// A null site and a use after a move: the port names the move first, its late refusal comes after the move check.
+fn pr(p: *int) -> int { if p == null { return 0; } return *p; }
+fn c() -> bool { return true; }
+fn eat(p: own *int) { let a = default_allocator(); a.free(p); }
+fn main() { let a = default_allocator(); let v: own *int = a.alloc(); let _t = (null, 1); eat(v); eat(v); }

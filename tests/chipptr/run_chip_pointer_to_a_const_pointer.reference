@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_chip_pointer_to_a_const_pointer.exl:2:42: error: expected ';' after 'extern var KP: ...', got identifier 'chip'

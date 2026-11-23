@@ -121,6 +121,7 @@ pub fn mangle_typ(a: Allocator, ar: *Arena, t: *const Typ) -> str {
         | Typ::TOwnPtr(inner) => concat2(a, ar, "ownptr_", mangle_typ(a, ar, inner))
         | Typ::TConstPtr(inner) => concat2(a, ar, "cptr_", mangle_typ(a, ar, inner))
         | Typ::TRune { elem, dir } => concat2(a, ar, "rune_", mangle_typ(a, ar, elem))
+        | Typ::TChip { inner, dir } => concat2(a, ar, "chip_", mangle_typ(a, ar, inner))
         | Typ::TArray { elem, size } => {
             let mut arb = StringBuilder::with_capacity(a, 24 as u32);
             arb.push_str("arr");
@@ -179,6 +180,23 @@ fn strip_trailing_space(ar: *Arena, s: str) -> str {
     return s;
 }
 
+// A cell holding a pointer takes the qualifier after the star, `T *volatile`:
+// before it, `volatile` would mark what the pointer points at and leave the cell
+// an ordinary load.
+fn chip_c_prefix(a: Allocator, ar: *Arena, inner: *const Typ) -> str {
+    if c_spells_a_pointer(inner) { return concat2(a, ar, c_type_prefix(a, ar, inner), "volatile "); }
+    return concat2(a, ar, "volatile ", c_type_prefix(a, ar, inner));
+}
+// The types `c_type_prefix` spells ending in a pointer's star: the three
+// pointers (`c_ptr_prefix`), a rune (`c_rune_prefix`) and `str`.
+fn c_spells_a_pointer(t: *const Typ) -> bool {
+    return match *t {
+        Typ::TPtr(_i) => true | Typ::TOwnPtr(_i) => true | Typ::TConstPtr(_i) => true
+        | Typ::TRune { elem, dir } => true | Typ::TString => true
+        | _o => false
+    };
+}
+
 fn str_starts_with_const(s: str) -> bool {
     let n = str::length(s);
     if n < 6 as u32 { return false; }
@@ -233,7 +251,7 @@ pub fn c_type_prefix(a: Allocator, ar: *Arena, t: *const Typ) -> str {
         // compiler from proving two reads of a DMA buffer identical and deleting
         // the second.  The declaration carries it, so every access through the
         // object - and every pointer into it - inherits it with no further work.
-        | Typ::TChip { inner, dir } => concat2(a, ar, "volatile ", c_type_prefix(a, ar, inner))
+        | Typ::TChip { inner, dir } => chip_c_prefix(a, ar, inner)
         | Typ::TFnPtr { params: _p, ret: _r } => concat2(a, ar, mangle_typ(a, ar, t), " ")
         // `null` has no C spelling: it is the type of the literal, always consumed
         // under a concrete pointer.  Reaching here means typecheck let it through —
@@ -602,6 +620,7 @@ fn param_struct_tag(a: Allocator, ar: *Arena, t: *const Typ) -> str {
         | Typ::TOwnPtr(inner) => param_struct_tag(a, ar, inner)
         | Typ::TConstPtr(inner) => param_struct_tag(a, ar, inner)
         | Typ::TRune { elem, dir: _d } => param_struct_tag(a, ar, elem)
+        | Typ::TChip { inner, dir: _c } => param_struct_tag(a, ar, inner)
         | Typ::TStruct(_p) => strip_trailing_space(ar, c_type_prefix(a, ar, t))
         | Typ::TEnum(_p) => strip_trailing_space(ar, c_type_prefix(a, ar, t))
         | Typ::TTuple(_ts) => strip_trailing_space(ar, c_type_prefix(a, ar, t))
@@ -1062,6 +1081,8 @@ struct Cg {
     // chain is LIFO with the innermost first, so those are exactly its first
     // `length - cg_loopmark` entries.
     cg_loopmark: *u32,
+    // The function's declared return type: a `return`'s temporary is its slot.
+    cg_ret: Option<*const Typ>,
 }
 
 // ===== Stage (d): statement / block / if emission =====
@@ -1990,12 +2011,19 @@ fn emit_return(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *
         | Option::Some(v) => emit_return_value(a, ar, out, indent, cg, v, all)
     }
 }
+// A return's temporary is the function's slot: a value of the null pointer's type
+// takes the declared return type there, as an annotated `let` takes its
+// annotation (#342). The reference declares the value's own type and stops.
+fn ret_slot_ty(cg: *const Cg, v: *const Texpr) -> *const Typ {
+    if !is_nullish(v.ty) { return v.ty; }
+    return match cg.cg_ret { Option::Some(t) => t | Option::None => v.ty };
+}
 fn emit_return_value(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, v: *const Texpr, all: *const Vec<Vec<Tstmt>>) {
     let needs = all.length() > 0 as u32 || value_needs_block(v);
     if !needs { out.push_str(indent); out.push_str("return "); gen_expr(a, ar, out, cg, v); out.push_str(";\n"); return; }
     let inner = cg_indent(a, ar, indent);
     out.push_str(indent); out.push_str("{\n");
-    out.push_str(inner); out.push_str(strip_trailing_space(ar, c_type_prefix(a, ar, v.ty))); out.push_str(" __exile_ret;\n");
+    out.push_str(inner); out.push_str(strip_trailing_space(ar, c_type_prefix(a, ar, ret_slot_ty(cg, v)))); out.push_str(" __exile_ret;\n");
     emit_value_into_temp(a, ar, out, inner, cg, "__exile_ret", v);
     emit_cleanups(a, ar, out, inner, cg, all);
     out.push_str(inner); out.push_str("return __exile_ret;\n");
@@ -2151,7 +2179,7 @@ pub fn gen_function(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg
     }
     let empty: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
     let mut dchain: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
-    let cg2 = Cg { cg_freestanding: cg.cg_freestanding, cg_fserr: cg.cg_fserr, cg_enums: cg.cg_enums, cg_structs: cg.cg_structs, cg_fill: cg.cg_fill, cg_ml: cg.cg_ml, cg_defers: &dchain, cg_loopmark: cg.cg_loopmark };
+    let cg2 = Cg { cg_freestanding: cg.cg_freestanding, cg_fserr: cg.cg_fserr, cg_enums: cg.cg_enums, cg_structs: cg.cg_structs, cg_fill: cg.cg_fill, cg_ml: cg.cg_ml, cg_defers: &dchain, cg_loopmark: cg.cg_loopmark, cg_ret: tf.tf_ret_ty };
     gen_block(a, ar, out, "    ", &cg2, &empty, &tf.tf_body);
     if str::eq(tf.tf_func.name, "main") { out.push_str("    return 0;\n"); }
     out.push_str("}\n");
@@ -2278,7 +2306,8 @@ pub fn emit_all_functions(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: b
     let mut mlctr: u32 = 0 as u32;
     let mut dchain: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
     let mut loopmark = 0 as u32;
-    let cg = Cg { cg_freestanding: fstd, cg_fserr: fserr, cg_enums: &tp.tp_enum_index, cg_structs: &tp.tp_struct_index, cg_fill: &fillctr, cg_ml: &mlctr, cg_defers: &dchain, cg_loopmark: &loopmark };
+    let no_ret: Option<*const Typ> = Option::None;
+    let cg = Cg { cg_freestanding: fstd, cg_fserr: fserr, cg_enums: &tp.tp_enum_index, cg_structs: &tp.tp_struct_index, cg_fill: &fillctr, cg_ml: &mlctr, cg_defers: &dchain, cg_loopmark: &loopmark, cg_ret: no_ret };
     // Prelude free-fns (str::*) emit first — the oracle prepends the prelude, so
     // they precede user free-fns in the definition section.
     // Emission order (measured against the oracle's prepended prelude):

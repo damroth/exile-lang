@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_chip_pointer_to_a_chip_pointer_as_a_let.exl:4:33: error: expected ';', got identifier 'P'

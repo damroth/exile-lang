@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_method_through_the_pointer_a_chip_pointer_to_a_pointer_points_at.exl:4:40: error: expected ';' after 'extern var TABLE: ...', got identifier 'chip'

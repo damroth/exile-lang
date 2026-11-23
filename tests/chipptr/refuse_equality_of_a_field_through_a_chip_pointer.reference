@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/refuse_equality_of_a_field_through_a_chip_pointer.exl:5:34: error: expected ';' after 'extern var CO: ...', got identifier 'chip'

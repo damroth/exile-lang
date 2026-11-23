@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_module_struct_pointee_parameter.exl:3:36: error: expected ';' after 'extern var CQ: ...', got identifier 'chip'

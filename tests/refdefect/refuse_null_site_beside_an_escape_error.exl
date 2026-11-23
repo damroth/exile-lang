@@ -1,0 +1,5 @@
+// A null site and an escaping address: the port names the escape first, its late refusal comes after the escape check.
+fn pr(p: *int) -> int { if p == null { return 0; } return *p; }
+fn c() -> bool { return true; }
+fn esc() -> *int { let mut v = 5; let _t = (null, 1); return &v; }
+fn main() { println(pr(esc())); }

@@ -1,0 +1,6 @@
+// A plain pointer held in a whole chip variable's field points into ordinary memory: its method runs.
+struct Node { v: int }
+impl Node { pub fn get(*const self) -> int { return self.v; } }
+struct Q { n: *Node, k: u16 }
+mod raw { extern var QQ: Q chip reads; }
+fn main() { println(raw::QQ.n.get()); }

@@ -1,0 +1,5 @@
+// Value if null first given to a generic fn under an annotation: its value needs a temporary of the null pointer's type.
+pub fn pr(p: *int) -> int { if p == null { return 0; } return *p; }
+pub fn c() -> bool { return true; }
+fn g<T>(x: T) -> T { return x; }
+fn main() { let v = 5; let p: *int = g(if c() { null } else { &v }); println(pr(p)); }

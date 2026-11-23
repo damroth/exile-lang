@@ -1,0 +1,1 @@
+tests/refdefect/refuse_two_null_sites_the_first_named.exl:2:22: error: cannot infer pointer type for 'null' inside a tuple or an array; give the pointer a type first, like 'let p: *T = null;'

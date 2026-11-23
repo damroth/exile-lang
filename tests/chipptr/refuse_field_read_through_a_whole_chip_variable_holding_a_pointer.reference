@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/refuse_field_read_through_a_whole_chip_variable_holding_a_pointer.exl:4:32: error: expected ';' after 'extern var HP: ...', got identifier 'chip'

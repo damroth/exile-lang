@@ -53,6 +53,7 @@ SETS = {
     'runepub':           tests('runepub', 'refuses'),
     'declaredtype':      tests('declaredtype', 'verdict'),
     'typename':          tests('typename', 'verdict', stub='{b}_stub.c'),
+    'chipptr':           tests('chipptr', 'verdict', stub='{b}_stub.c'),
     'ckeyword':          tests('ckeyword', 'verdict'),
     'reserved':          tests('reserved', 'verdict'),
     'armbind':           tests('armbind', 'verdict'),

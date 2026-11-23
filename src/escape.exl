@@ -280,7 +280,7 @@ struct Esc {
 
 fn err_node(ar: *Arena, pos: Pos, msg: str) -> *const CompileError {
     let n: *CompileError = ar.alloc_borrowed();
-    if n == null { arena_oom(); }
+    if n == null { arena_oom(ar); }
     *n = CompileError { pos: pos, msg: msg };
     return n as *const CompileError;
 }

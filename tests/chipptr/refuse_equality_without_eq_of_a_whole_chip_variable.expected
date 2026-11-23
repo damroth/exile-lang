@@ -1,0 +1,1 @@
+tests/chipptr/refuse_equality_without_eq_of_a_whole_chip_variable.exl:4:26: error: type 'N2' does not implement Eq, so `==` cannot compare two values of it (add `@derive(Eq)` to the decl or write `impl Eq for N2` to define content equality)

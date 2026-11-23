@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/refuse_equality_through_a_chip_pointer_stored_in_chip_memory.exl:4:33: error: expected ';', got identifier 'P'

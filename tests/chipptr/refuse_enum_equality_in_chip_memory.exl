@@ -1,0 +1,5 @@
+// `==` on two enums in chip memory is refused in the line of `eq`.
+@derive(Eq)
+enum E { A | B }
+mod raw { extern var CE: [E; 2] chip reads; }
+fn main() { if raw::CE[0] == raw::CE[1] { println(1); } else { println(0); } }

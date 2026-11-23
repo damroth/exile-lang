@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/refuse_method_on_a_deref_of_a_chip_pointer.exl:6:28: error: expected ';' after 'extern var M: ...', got identifier 'chip'

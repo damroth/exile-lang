@@ -1,0 +1,5 @@
+// `==` on what two plain pointers read out of chip memory point at compares ordinary memory.
+@derive(Eq)
+struct P { x: u16, y: u16 }
+mod raw { extern var TP: [*P; 2] chip reads; }
+fn main() { if *raw::TP[0] == *raw::TP[1] { println(1); } else { println(0); } }

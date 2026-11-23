@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_equality_of_a_value_read_out_of_chip_memory.exl:4:33: error: expected ';' after 'extern var CL: ...', got identifier 'chip'

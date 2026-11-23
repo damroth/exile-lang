@@ -1,0 +1,7 @@
+// A struct field reached through a chip pointer is refused by `==` in the line of `eq`.
+@derive(Eq)
+struct P { x: u16, y: u16 }
+struct O2 { inner: P }
+mod raw { extern var CO: [O2; 1] chip reads; }
+fn f(o: *chip O2, v: P) -> int { if o.inner == v { return 1; } return 0; }
+fn main() { println(f(&raw::CO[0], P { x: 3 as u16, y: 4 as u16 })); }

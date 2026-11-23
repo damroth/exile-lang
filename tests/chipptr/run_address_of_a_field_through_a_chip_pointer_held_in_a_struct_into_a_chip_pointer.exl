@@ -1,0 +1,11 @@
+// The address of a field through a chip pointer held in a struct is a chip pointer.
+struct P { x: u16, y: u16 }
+struct Hh { p: *chip P }
+mod raw {
+    extern var M: [u16; 4] chip reads;
+    extern var CL: [P; 2] chip reads writes;
+    extern var ONE: P chip reads;
+    extern var CA: [[u16; 2]; 2] chip reads;
+}
+fn rd(q: *chip u16) -> int { return *q as int; }
+fn main() { let h = Hh { p: &raw::CL[1] }; println(rd(&h.p.y)); }

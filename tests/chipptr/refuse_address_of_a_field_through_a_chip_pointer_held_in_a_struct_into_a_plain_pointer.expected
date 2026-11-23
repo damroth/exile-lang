@@ -1,0 +1,1 @@
+tests/chipptr/refuse_address_of_a_field_through_a_chip_pointer_held_in_a_struct_into_a_plain_pointer.exl:11:52: error: argument 1 of 'rd': expected *u16, got *chip u16

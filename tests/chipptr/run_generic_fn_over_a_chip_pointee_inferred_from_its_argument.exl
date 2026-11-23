@@ -1,0 +1,4 @@
+// Generic fn over a chip pointee inferred from its argument.
+mod raw { extern var M: [u16; 4] chip reads; }
+fn rd<X>(p: *chip X) -> X { return *p; }
+fn main() { println(rd(&raw::M[3]) as int); }

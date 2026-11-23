@@ -1,0 +1,1 @@
+src/tc_errors/array_of_tuples_holding_null_as_an_array_argument.exl:13:28: error: argument 1 of 'rd': expected [(*i32, i32); 2], got [(*<null>, i32); 2]

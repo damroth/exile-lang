@@ -19,16 +19,31 @@ pub struct CompileError {
 }
 
 // Backstop for arena exhaustion, shared across the port's node allocators.
-// The arena contract returns null when full (the caller picks capacity — see
+// The arena contract returns null when full (the caller picks capacity - see
 // arena.exl, which deliberately exhausts a tiny arena and checks for null);
-// node construction REQUIRES success, so a null means the corpus under-sized
-// the arena for this input.  Abort loudly in the allocator frame rather than
-// writing through the null pointer: a silent `*0x0` reads as a generic crash
-// (root-caused 2026-06-30 via ASan — token sat 88 bytes under a fixed cap).
-// With tc_corpus's source-proportional sizing this never fires for real
-// inputs; it turns any future mis-size from UB into a clean SIGABRT.
+// node construction REQUIRES success, so it stops here rather than writing
+// through the null pointer. Sized from the source, the arena still fills when
+// elaboration outgrows it - a generic fn recursing with a type that grows each
+// time mints instances until it is full (#267) - and that is a limit of the
+// compiler met by a program, said in a line with status 1, not a signal. The
+// line is built on the arena's own allocator: the arena is what ran out.
 mod raw { extern fn abort(); }
-pub fn arena_oom() { raw::abort(); }
+pub fn arena_oom(ar: *const Arena) {
+    let mut sb = StringBuilder::with_capacity(ar.alloc, 96);
+    sb.push_str("error: out of memory: the compiler's arena of ");
+    sb.push_int(ar.cap as int);
+    sb.push_str(" bytes is full");
+    say(sb.as_slice());
+    sys::sys_exit(1 as c_int);
+}
+
+// One line on stderr.
+fn say(b: Slice<u8>) {
+    let fd = 2 as c_int;
+    sys::sys_write(fd, &b[0] as *const c_uchar, b.len as c_ulong);
+    let nl = str::as_bytes("\n");
+    sys::sys_write(fd, &nl[0] as *const c_uchar, nl.len as c_ulong);
+}
 
 // A state the compiler believes cannot happen.  Abort LOUDLY rather than emit
 // something plausible: a placeholder that reaches the output ("<ctype?>", a NULL
@@ -36,10 +51,7 @@ pub fn arena_oom() { raw::abort(); }
 // or worse into code that runs.  The reference does the same (`failwith "TNullPtr
 // should never reach c_type_prefix"`).
 pub fn ice(msg: str) {
-    let m = str::as_bytes(msg);
-    sys::sys_write(2 as c_int, &m[0] as *const c_uchar, str::length(msg) as c_ulong);
-    let nl = str::as_bytes("\n");
-    sys::sys_write(2 as c_int, &nl[0] as *const c_uchar, 1 as c_ulong);
+    say(str::as_bytes(msg));
     raw::abort();
 }
 
@@ -66,7 +78,7 @@ pub fn prelude_ice(a: Allocator, e: *const CompileError) {
 // `str::from_slice` before being passed in as `msg`.
 pub fn alloc(ar: *Arena, p: Pos, msg: str) -> *const CompileError {
     let e: *CompileError = ar.alloc_borrowed();
-    if e == null { arena_oom(); }
+    if e == null { arena_oom(ar); }
     *e = CompileError { pos: p, msg: msg };
     return e as *const CompileError;
 }

@@ -1,0 +1,1 @@
+tests/chipptr/refuse_address_behind_a_plain_pointer_read_from_chip_memory_into_a_chip_pointer.exl:3:50: error: variable 'r' declared as *chip i32 but initializer has type *i32

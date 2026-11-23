@@ -1,0 +1,1 @@
+tests/refdefect/refuse_null_site_beside_a_move_error.exl:5:103: error: use of 'v' after it was consumed at tests/refdefect/refuse_null_site_beside_a_move_error.exl:5:95 (move-marked types are use-at-most-once — borrow with '&v' / take '*const own *i32' or clone to keep the source live)

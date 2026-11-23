@@ -1,0 +1,4 @@
+// A chip pointer to a pointer as a field: the cell is the volatile one.
+mod raw { extern var PP: [*int; 2] chip reads; }
+struct H { q: *chip *int }
+fn main() { let h = H { q: &raw::PP[1] }; println(**h.q); }

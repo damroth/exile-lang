@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_chip_pointer_to_a_str.exl:2:35: error: expected ';' after 'extern var SS: ...', got identifier 'chip'

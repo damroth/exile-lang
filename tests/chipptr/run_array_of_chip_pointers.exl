@@ -1,0 +1,3 @@
+// Array of chip pointers.
+mod raw { extern var M: [u16; 4] chip reads; }
+fn main() { let a: [*chip u16; 2] = [&raw::M[0], &raw::M[3]]; println(*a[1] as int); }

@@ -1,0 +1,4 @@
+// Value if null first as an argument: its value needs a temporary of the null pointer's type.
+pub fn pr(p: *int) -> int { if p == null { return 0; } return *p; }
+pub fn c() -> bool { return true; }
+fn main() { let v = 5; println(pr(if c() { null } else { &v })); }

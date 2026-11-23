@@ -1,0 +1,4 @@
+// Array pointee parameter.
+mod raw { extern var CA: [[u16; 2]; 2] chip reads; }
+fn rd(p: *chip [u16; 2]) -> int { return (*p)[1] as int; }
+fn main() { println(rd(&raw::CA[1])); }

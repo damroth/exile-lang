@@ -1,0 +1,4 @@
+// Generic fn over a tuple holding a chip pointer.
+mod raw { extern var M: [u16; 4] chip reads; }
+fn fst<X>(t: (*chip X, int)) -> X { let (p, n) = t; println(n); return *p; }
+fn main() { println(fst((&raw::M[1], 5)) as int); }

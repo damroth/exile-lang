@@ -1,0 +1,5 @@
+// A plain pointer read out of chip memory points into ordinary memory: its method runs.
+struct Node { v: int }
+impl Node { pub fn get(*const self) -> int { return self.v; } }
+mod raw { extern var TABLE: [*Node; 2] chip reads; }
+fn main() { println(raw::TABLE[1].get()); }

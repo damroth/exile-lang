@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_address_of_a_whole_chip_struct.exl:3:28: error: expected ';' after 'extern var CL: ...', got identifier 'chip'

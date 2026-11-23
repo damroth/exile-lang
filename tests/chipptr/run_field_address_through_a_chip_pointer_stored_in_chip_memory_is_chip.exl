@@ -1,0 +1,5 @@
+// The address of a field through a chip pointer read out of chip memory is a chip pointer.
+struct P { x: u16, y: u16 }
+impl P { pub fn sum(*const self) -> int { return self.x as int + self.y as int; } }
+mod raw { extern var CP: [*chip P; 2] chip reads; }
+fn main() { let r: *chip u16 = &raw::CP[1].y; println(*r as int); }

@@ -1,0 +1,6 @@
+// Captureless lambdas in guards and in their arms' bodies, numbered body before guard as the reference lifts them.
+enum O { N | S(int) }
+fn o(n: int) -> O { if n > 0 { return O::S(n); } return O::N; }
+fn apf(f: fn(int) -> int, x: int) -> int { return f(x); }
+fn h(k: int) -> int { return match o(k) { O::S(n) if apf(|y: int| -> int y + 1, n) < 3 => apf(|z: int| -> int z * 2, n) | O::S(n) if apf(|y: int| -> int y - 1, n) < 9 => apf(|z: int| -> int z * 3, n) | _ => apf(|w: int| -> int w - 7, k) }; }
+fn main() { println(h(0)); println(h(1)); println(h(5)); println(h(20)); }

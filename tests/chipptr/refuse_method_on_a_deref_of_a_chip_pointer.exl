@@ -1,0 +1,13 @@
+// Method on a deref of a chip pointer: its `self` is an ordinary pointer, refused in the line of a chip pointer's.
+struct P { x: u16, y: u16 }
+struct In { a: u16, arr: [u16; 2] }
+struct Out { k: u16, inner: In }
+mod raw {
+    extern var M: [u16; 4] chip reads;
+    extern var CL: [P; 2] chip reads writes;
+    extern var ONE: P chip reads;
+    extern var CO: [Out; 2] chip reads writes;
+}
+impl P { pub fn sum(*const self) -> int { return self.x as int + self.y as int; } }
+fn f(p: *chip P) -> int { return (*p).sum(); }
+fn main() { println(f(&raw::CL[1])); }

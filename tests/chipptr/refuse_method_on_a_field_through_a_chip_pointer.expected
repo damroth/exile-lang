@@ -1,0 +1,1 @@
+tests/chipptr/refuse_method_on_a_field_through_a_chip_pointer.exl:12:43: error: cannot call 'In::first' on memory the chip shares: its `self` is an ordinary pointer and would read that memory without `volatile`

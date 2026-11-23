@@ -1,0 +1,5 @@
+// Value match null first as an argument: its value needs a temporary of the null pointer's type.
+pub fn pr(p: *int) -> int { if p == null { return 0; } return *p; }
+pub fn c() -> bool { return true; }
+fn one() -> int { return 1; }
+fn main() { let v = 5; println(pr(match one() { 1 => null | _ => &v })); }

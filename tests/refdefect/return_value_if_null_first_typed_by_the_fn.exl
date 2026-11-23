@@ -1,0 +1,5 @@
+// Return value if null first typed by the fn: a return is its fn's typed slot.
+pub fn pr(p: *int) -> int { if p == null { return 0; } return *p; }
+pub fn c() -> bool { return true; }
+fn f(vp: *int) -> *int { return if c() { null } else { vp }; }
+fn main() { let v = 5; println(pr(f(&v))); }

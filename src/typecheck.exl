@@ -955,6 +955,7 @@ fn recv_base_path(a: Allocator, t: *const Typ) -> Vec<str> {
         | Typ::TPtr(inner) => recv_base_path(a, inner)
         | Typ::TConstPtr(inner) => recv_base_path(a, inner)
         | Typ::TOwnPtr(inner) => recv_base_path(a, inner)
+        | Typ::TChip { inner, dir } => recv_base_path(a, inner)
         | _e => Vec::with_capacity(a, 8 as u32)
     };
 }
@@ -962,8 +963,10 @@ fn recv_base_path(a: Allocator, t: *const Typ) -> Vec<str> {
 // The type of `target.field` where `target` may be a struct value or a
 // pointer to one (dot-access auto-derefs).  None if `target` is not a
 // known struct (e.g. its own elaboration deferred to a marker).
+// A struct in memory a device touches is reached by value or through a `*chip`,
+// and its field read is an ordinary value, as an element's is.
 fn struct_field_ty(sc: *const TyScope, target_ty: *const Typ, field: str) -> Option<*const Typ> {
-    return match *through_one_ptr(target_ty) {
+    return match *strip_chip(through_one_ptr(target_ty)) {
         Typ::TStruct(path) => match find_field_ty(sc.sc_sinfo, &path, field) {
             Option::Some(t) => Option::Some(t)
             | Option::None => find_field_ty(sc.sc_mono_fields, &path, field)
@@ -1082,6 +1085,7 @@ fn mangle_typ(a: Allocator, ar: *Arena, t: *const Typ) -> str {
         | Typ::TTuple(elems) => mangle_tuple(a, ar, &elems)
         | Typ::TArray { elem, size } => mangle_arr(a, ar, elem, size)
         | Typ::TFnPtr { params, ret } => mangle_fnptr(a, ar, &params, ret)
+        | Typ::TChip { inner, dir } => str2(a, ar, "chip_", mangle_typ(a, ar, inner))
         | _other => mangle_unnameable()
     };
 }
@@ -1461,6 +1465,7 @@ fn unify_plain(decl: *const Typ, act: *const Typ, out: *Vec<TVarBind>) {
         | Typ::TTuple(dts) => { match *act { Typ::TTuple(ats) => unify_plain_all(&dts, &ats, out) | _e => { } } }
         // The reference has no rune; a rune in a tuple is read as one outside it.
         | Typ::TRune { elem: de, dir: _dd } => { match *act { Typ::TRune { elem: ae, dir: _ad } => unify_plain_rune_elem(de, ae, out) | _e => { } } }
+        | Typ::TChip { inner: di, dir: _cd } => { match *act { Typ::TChip { inner: ai, dir: _ca } => unify_plain(di, ai, out) | _e => { } } }
         | _other => { }
     }
 }
@@ -1533,6 +1538,8 @@ fn unify_typ_v(a: Allocator, ar: *Arena, sc: *const TyScope, decl: *const Typ, a
         // A rune's direction is the argument check's to decide; inference reads
         // the element, a register or a fixed array of one.
         | Typ::TRune { elem: de, dir: _dd } => { match *act { Typ::TRune { elem: ae, dir: _ad } => unify_rune_elem(a, ar, sc, de, ae, out, seen) | _e => { } } }
+        // A chip's pointee, whatever direction its memory was declared with.
+        | Typ::TChip { inner: di, dir: _cd } => { match *act { Typ::TChip { inner: ai, dir: _ca } => unify_typ_v(a, ar, sc, di, ai, out, seen) | _e => { } } }
         | _other => { }
     }
 }
@@ -2110,6 +2117,9 @@ fn resolve_sig_ty(a: Allocator, ar: *Arena, sc: *const TyScope, ann: *const Type
         TypeAnn::TyPtr(t) => ty_node(ar, Typ::TPtr(resolve_sig_ty(a, ar, sc, t, p)))
         | TypeAnn::TyOwnPtr(t) => ty_node(ar, Typ::TOwnPtr(resolve_sig_ty(a, ar, sc, t, p)))
         | TypeAnn::TyRune { elem, dir } => resolve_rune_sig_ty(a, ar, sc, elem, dir, p)
+        // Memory a device touches holds any type the scope names - a struct, an
+        // alias, a type parameter - as a pointer to it does (#124, #266).
+        | TypeAnn::TyChip(i) => ty_node(ar, Typ::TChip { inner: resolve_sig_ty(a, ar, sc, i, p), dir: ChipDir::CNone })
         | TypeAnn::TyConstPtr(t) => ty_node(ar, Typ::TConstPtr(resolve_sig_ty(a, ar, sc, t, p)))
         | TypeAnn::TyStruct { path, args } => resolve_named_ty(a, ar, sc, &path, &args, p)
         | TypeAnn::TyTuple(elems) => tuple_site(sc, ty_node(ar, Typ::TTuple(resolve_sig_args(a, ar, sc, &elems, p))), p)
@@ -2171,7 +2181,7 @@ fn copy_params(a: Allocator, src: *const Vec<Param>) -> Vec<Param> {
 
 fn te_node(ar: *Arena, node: TexprNode, ty: *const Typ, pos: Pos) -> *const Texpr {
     let n: *Texpr = ar.alloc_borrowed();
-    if n == null { arena_oom(); }
+    if n == null { arena_oom(ar); }
     *n = Texpr { e: node, ty: ty, pos: pos };
     return n as *const Texpr;
 }
@@ -3084,11 +3094,21 @@ fn finish_binop(a: Allocator, ar: *Arena, sc: *const TyScope, op: BinOp, l2: *co
                 rexpr: *const Expr, p: Pos) -> *const Texpr {
     if is_concat(op) { return fold_concat(a, ar, sc, l2, r2, p); }
     if is_str_eq_op(op) && is_str_ty(l2.ty) && is_str_ty(r2.ty) { return mk_str_eq(a, ar, op, l2, r2, p); }
-    if is_eq_op(op) && typ_eq(l2.ty, r2.ty) && is_aggregate_ty(l2.ty) {
-        let apath = aggregate_path(a, l2.ty);
-        if !impls_eq(a, ar, sc, &apath) { return no_eq_impl(a, ar, sc, op, l2.ty, p); }
+    if is_eq_op(op) && typ_eq(strip_chip(l2.ty), strip_chip(r2.ty)) && is_aggregate_ty(strip_chip(l2.ty)) {
+        let apath = aggregate_path(a, strip_chip(l2.ty));
+        if !impls_eq(a, ar, sc, &apath) { return no_eq_impl(a, ar, sc, op, strip_chip(l2.ty), p); }
         let midx = find_method_idx(a, ar, sc, &apath, "eq");
-        if midx >= 0 as int && sc.sc_methods.as_slice()[midx as u32].mi_struct_gen {
+        let has_eq = midx >= 0 as int;
+        // `eq` takes both operands by address, each an ordinary pointer: an
+        // operand in memory the chip shares is refused in the method's own line,
+        // on either side of the operator.
+        if is_some_chip(place_chip(l2)) || is_some_chip(place_chip(r2)) {
+            let disp = if has_eq { method_disp(a, ar, &sc.sc_methods.as_slice()[midx as u32].mi_path, "eq") }
+                       else { method_disp(a, ar, &apath, "eq") };
+            chip_self_refused(a, ar, sc, disp, p);
+            return defer_expr(ar, p);
+        }
+        if has_eq && sc.sc_methods.as_slice()[midx as u32].mi_struct_gen {
             return eq_through_generic_impl(a, ar, sc, op, midx as u32, l2, r2, rexpr, p);
         }
         return mk_eq_call(a, ar, op, &apath, l2, r2, p);
@@ -4536,7 +4556,7 @@ fn display_dispatch_target(a: Allocator, ar: *Arena, sc: *const TyScope, t: *con
 
 fn tyann_node(ar: *Arena, t: TypeAnn) -> *const TypeAnn {
     let n: *TypeAnn = ar.alloc_borrowed();
-    if n == null { arena_oom(); }
+    if n == null { arena_oom(ar); }
     *n = t;
     return n as *const TypeAnn;
 }
@@ -4811,10 +4831,22 @@ fn self_slot_ty(ar: *Arena, trecv: *const Texpr, self_const: bool) -> *const Typ
     if self_const { return ty_node(ar, Typ::TConstPtr(inner)); }
     return ty_node(ar, Typ::TPtr(inner));
 }
+fn is_some_chip(o: Option<ChipDir>) -> bool {
+    return match o { Option::Some(_d) => true | Option::None => false };
+}
+fn chip_self_refused(a: Allocator, ar: *Arena, sc: *const TyScope, disp: str, p: Pos) {
+    tc_fail(ar, sc, p, msg2(a, ar, "cannot call '", disp,
+                            "' on memory the chip shares: its `self` is an ordinary pointer and would read that memory without `volatile`"));
+}
 // Adjust a method receiver to the self shape the method declares: a value
 // receiver to a `*self` method auto-refs (`&recv`); a pointer receiver to a
 // by-value `self` method auto-derefs (`*recv`).
-fn adjust_recv(a: Allocator, ar: *Arena, sc: *const TyScope, trecv: *const Texpr, recv_ptr: bool, self_ptr: bool, self_const: bool) -> *const Texpr {
+fn adjust_recv(a: Allocator, ar: *Arena, sc: *const TyScope, trecv: *const Texpr, recv_ptr: bool, self_ptr: bool, self_const: bool,
+               disp: str, p: Pos) -> *const Texpr {
+    // A pointer receiver is judged by what it points at alone, a value receiver
+    // by its own place.
+    let on_chip = if recv_ptr { points_at_chip(trecv.ty) } else { is_some_chip(place_chip(trecv)) };
+    if self_ptr && on_chip { chip_self_refused(a, ar, sc, disp, p); }
     if self_ptr {
         // A pointer receiver already has the right shape — but an `own *T` receiver
         // on a `*self` method is a LOAN, and a fresh owned rvalue there owns nothing.
@@ -5239,7 +5271,7 @@ fn struct_gen_call_typed(a: Allocator, ar: *Arena, sc: *const TyScope, midx: u32
     // that same wrong receiver. An impl's own methods do not read it, so the
     // concrete path is right for both.
     else { queue_method_instance(a, ar, sc, &sl[midx].mi_modpath, &sl[midx].mi_sigmod, iidx, midx2, binds, inst, inst_path, p); }
-    let adj = adjust_recv(a, ar, sc, trecv, is_ptr_ty(trecv.ty), sptr, scst);
+    let adj = adjust_recv(a, ar, sc, trecv, is_ptr_ty(trecv.ty), sptr, scst, method_disp(a, ar, &sl[midx].mi_path, sl[midx].mi_name), p);
     let mut cargs: Vec<*const Texpr> = Vec::with_capacity(a, 8 as u32);
     cargs.push(adj);
     push_texprs(&rargs, &cargs);
@@ -5307,7 +5339,7 @@ fn mk_gen_method_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *co
     }
     else { queue_method_instance(a, ar, sc, &sl[midx].mi_modpath, &sl[midx].mi_sigmod, iidx, midx2, &binds, inst, &sl[midx].mi_path, p); }
     let iret = subst_opt_ret(a, ar, &binds, cret);
-    let adj = adjust_recv(a, ar, sc, trecv, is_ptr_ty(trecv.ty), sptr, scst);
+    let adj = adjust_recv(a, ar, sc, trecv, is_ptr_ty(trecv.ty), sptr, scst, method_disp(a, ar, &sl[midx].mi_path, sl[midx].mi_name), p);
     let mut cargs: Vec<*const Texpr> = Vec::with_capacity(a, 8 as u32);
     cargs.push(adj);
     push_texprs(&rargs, &cargs);
@@ -5557,7 +5589,7 @@ fn elab_method_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *cons
     void_ret_guard(a, ar, sc, allow_void, mret, mdisp, p);
     check_mut_receiver(a, ar, sc, idx as u32, trecv, p);
     let mut cargs: Vec<*const Texpr> = Vec::with_capacity(a, 8);
-    cargs.push(adjust_recv(a, ar, sc, trecv, is_ptr_ty(trecv.ty), sptr, scst));
+    cargs.push(adjust_recv(a, ar, sc, trecv, is_ptr_ty(trecv.ty), sptr, scst, mdisp, p));
     push_texprs(&rest, &cargs);
     return te_node(ar, TexprNode::TCall { mangled: mm, args: cargs }, ret_or_void(ar, mret), p);
 }
@@ -5987,7 +6019,7 @@ struct Ctor {
 
 fn cp_node(ar: *Arena, c: Cpat) -> *const Cpat {
     let n: *Cpat = ar.alloc_borrowed();
-    if n == null { arena_oom(); }
+    if n == null { arena_oom(ar); }
     *n = c;
     return n as *const Cpat;
 }
@@ -7188,7 +7220,7 @@ fn elab_try(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScop
 
 fn ast_node(ar: *Arena, e: Expr) -> *const Expr {
     let n: *Expr = ar.alloc_borrowed();
-    if n == null { arena_oom(); }
+    if n == null { arena_oom(ar); }
     *n = e;
     return n as *const Expr;
 }
@@ -7535,7 +7567,7 @@ fn method_miss(a: Allocator, ar: *Arena, sc: *const TyScope, name: str,
 }
 // An extern struct has fields and no methods.
 fn is_recv_shape(t: *const Typ) -> bool {
-    return match *through_one_ptr(t) {
+    return match *strip_chip(through_one_ptr(t)) {
         Typ::TStruct(_p) => true
         | Typ::TEnum(_p) => true
         | _e => false
@@ -8561,19 +8593,34 @@ fn elab_new_enum(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const T
     return te_node(ar, TexprNode::TNewEnum { ename_path: inst, variant: last, tag: tag, args: tflds, alloc: talloc }, oty, p);
 }
 
-// The mark of the memory a PLACE lives in: a place is chip-shared when the object
-// it is carved out of is.  Already-marked types answer for themselves; an index or
-// a field asks the thing it was taken from.
-fn place_chip_dir(te: *const Texpr) -> ChipDir {
+// The memory a PLACE lives in, when the chip shares it: a chip variable, whose
+// type carries the mark, and a chip pointer's pointee - a deref, a field or an
+// index through `*chip T` - and anything an index, a field or a deref carves out
+// of either. The mark is stripped from the VALUE a read takes out, and stays on
+// the PLACE: its address is a chip pointer, its `self` one too. `None` is no
+// chip, which a direction cannot say - a written `*chip T` has none.
+fn place_chip(te: *const Texpr) -> Option<ChipDir> {
     return match *te.ty {
-        Typ::TChip { inner, dir } => dir
+        Typ::TChip { inner, dir } => Option::Some(dir)
         | _o => match te.e {
-            TexprNode::TIndex { base, index } => place_chip_dir(base)
-            | TexprNode::TFieldAccess { target, field } => place_chip_dir(target)
-            | TexprNode::TDeref(inner2) => place_chip_dir(inner2)
-            | _n => ChipDir::CNone
+            TexprNode::TIndex { base, index } => through_chip(base)
+            | TexprNode::TFieldAccess { target, field } => through_chip(target)
+            | TexprNode::TDeref(inner2) => through_chip(inner2)
+            | _n => { let none: Option<ChipDir> = Option::None; none }
         }
     };
+}
+// The place a carving starts from. Through a pointer it is the pointee, chip
+// memory only behind a chip pointer: a plain pointer leaves chip memory, even one
+// held in it. Otherwise it is the place itself, which may be chip memory.
+fn through_chip(te: *const Texpr) -> Option<ChipDir> {
+    if is_any_ptr(te.ty) {
+        return match *through_one_ptr(te.ty) {
+            Typ::TChip { inner, dir } => Option::Some(dir)
+            | _o => { let none: Option<ChipDir> = Option::None; none }
+        };
+    }
+    return place_chip(te);
 }
 fn elab_ref(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
             env: *const Vec<FieldTy>, sub: *const Expr, p: Pos) -> *const Texpr {
@@ -8588,9 +8635,11 @@ fn elab_ref(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScop
     // `&BUF[i]` does not: indexing hands back a plain element.  Putting it back
     // here is what makes the address rule ask ONE question about a type instead of
     // six questions about expressions.
-    let pointee = match place_chip_dir(ts) {
-        ChipDir::CNone => ts.ty
-        | _d => ty_node(ar, Typ::TChip { inner: ts.ty, dir: place_chip_dir(ts) })
+    let pointee = if is_chip(ts.ty) { ts.ty } else {
+        match place_chip(ts) {
+            Option::Some(dir) => ty_node(ar, Typ::TChip { inner: ts.ty, dir: dir })
+            | Option::None => ts.ty
+        }
     };
     let rty = ty_node(ar, Typ::TPtr(pointee));
     return te_node(ar, TexprNode::TRef(ts), rty, p);
@@ -8670,8 +8719,9 @@ fn is_write_shape(t: *const Typ) -> bool {
     return match *t {
         Typ::TStruct(_p) => true
         | Typ::TExtStruct(_n) => true
-        | Typ::TPtr(i) => match *i { Typ::TStruct(_p) => true | Typ::TExtStruct(_n) => true | _o => false }
+        | Typ::TPtr(i) => match *strip_chip(i) { Typ::TStruct(_p) => true | Typ::TExtStruct(_n) => true | _o => false }
         | Typ::TOwnPtr(i) => match *i { Typ::TStruct(_p) => true | _o => false }
+        | Typ::TChip { inner, dir } => match *inner { Typ::TStruct(_p) => true | Typ::TExtStruct(_n) => true | _o => false }
         | _o => false
     };
 }
@@ -9470,8 +9520,9 @@ fn elab_array_lit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const 
     return te_node(ar, TexprNode::TArrayLit(tes), aty, p);
 }
 // An array holding the null pointer has no element C can name. The reference
-// stops on it in codegen, after every check it makes; the port refuses it there
-// from this site (#333).
+// stops on it with an internal error, after its type errors and before its move
+// check; the port refuses it from this site after its own checks, in
+// `null_site_error` (#333).
 fn note_null_array(sc: *const TyScope, t: *const Typ, p: Pos) {
     if !sc.sc_prelude && t.holds_null() { sc.sc_tuples.push(TupleSite { ts_ty: t, ts_pos: p }); }
 }
@@ -9494,7 +9545,7 @@ fn elab_array_repeat(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *con
 // non-array base defers so the gap stays visible.
 fn ann_node(ar: *Arena, t: TypeAnn) -> *const TypeAnn {
     let n: *TypeAnn = ar.alloc_borrowed();
-    if n == null { arena_oom(); }
+    if n == null { arena_oom(ar); }
     *n = t;
     return n as *const TypeAnn;
 }
@@ -10482,7 +10533,7 @@ fn elaborate_lifted(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *
     let raw_body = elab_scoped_body(a, ar, g, &scb, gensym, &env, ret, &lparams, &lbody, &srcnames);
     let mut lift_ctr: u32 = 0 as u32;
     let body = lift_stmts(a, ar, &lift_ctr, &raw_body);
-    let lets = collect_body_lets(a, &body);
+    let lets = collect_body_lets(a, &scb, &body);
     let no_pos: Option<Pos> = Option::None;
     let path: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let tparams2: Vec<str> = Vec::with_capacity(a, 8 as u32);
@@ -13876,7 +13927,7 @@ fn elaborate_fn(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Name
     // Lift block-shaped sub-expressions into `__lift_N` temps (per-fn).
     let mut lift_ctr: u32 = 0 as u32;
     let body = lift_stmts(a, ar, &lift_ctr, &raw_body);
-    let lets = collect_body_lets(a, &body);
+    let lets = collect_body_lets(a, &scb, &body);
     let no_srcnames: Vec<StrPair> = Vec::with_capacity(a, 8 as u32);
     let path: Vec<str> = Vec::with_capacity(a, 8 as u32);
     // `tf_func` feeds the dump's flags + param names AND the linter's tier slot,
@@ -17164,13 +17215,13 @@ struct LamWalk {
 }
 fn arena_strs(a: Allocator, ar: *Arena, v: *const Vec<str>) -> *const Vec<str> {
     let p: *Vec<str> = ar.alloc_borrowed();
-    if p == null { arena_oom(); }
+    if p == null { arena_oom(ar); }
     *p = copy_strs(a, v);
     return p as *const Vec<str>;
 }
 fn arena_anns(a: Allocator, ar: *Arena, v: *const Vec<*const TypeAnn>) -> *const Vec<*const TypeAnn> {
     let p: *Vec<*const TypeAnn> = ar.alloc_borrowed();
-    if p == null { arena_oom(); }
+    if p == null { arena_oom(ar); }
     *p = copy_tyanns(a, v);
     return p as *const Vec<*const TypeAnn>;
 }
@@ -18434,7 +18485,7 @@ fn elaborate_view(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Na
     check_exhaustive_return(a, ar, &scb, vd.vname, ret, &raw_body, vd.vpos);
     let mut lift_ctr: u32 = 0 as u32;
     let body = lift_stmts(a, ar, &lift_ctr, &raw_body);
-    let lets = collect_body_lets(a, &body);
+    let lets = collect_body_lets(a, &scb, &body);
     let no_pos: Option<Pos> = Option::None;
     let path: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let tparams2: Vec<str> = Vec::with_capacity(a, 8 as u32);
@@ -19844,37 +19895,37 @@ fn prelude_enum_index(a: Allocator, skip: *const Vec<str>) -> Vec<EnumSig> {
 fn lets_push(out: *Vec<FieldTy>, name: str, ty: *const Typ) {
     if !fieldty_has(out, name) { out.push(FieldTy { name: name, ty: ty }); }
 }
-fn lets_expr(te: *const Texpr, out: *Vec<FieldTy>) {
+fn lets_expr(te: *const Texpr, out: *Vec<FieldTy>, sc: *const TyScope) {
     match te.e {
-        TexprNode::TBlock { stmts, trailing } => { lets_stmts(stmts.as_slice(), out); match trailing { Option::Some(t) => lets_expr(t, out) | Option::None => {} } }
-        | TexprNode::TMatch { scrutinee, ename_path, arms } => { let sl = arms.as_slice(); let mut i = 0 as u32; while i < arms.length() { lets_guard(sl[i].tguard, out); lets_expr(sl[i].tbody, out); i = i + 1 as u32; } }
-        | TexprNode::TIfExpr { cond, then_val, else_val } => { lets_expr(then_val, out); lets_expr(else_val, out); }
+        TexprNode::TBlock { stmts, trailing } => { lets_stmts(stmts.as_slice(), out, sc); match trailing { Option::Some(t) => lets_expr(t, out, sc) | Option::None => {} } }
+        | TexprNode::TMatch { scrutinee, ename_path, arms } => { let sl = arms.as_slice(); let mut i = 0 as u32; while i < arms.length() { lets_guard(sl[i].tguard, out, sc); lets_expr(sl[i].tbody, out, sc); i = i + 1 as u32; } }
+        | TexprNode::TIfExpr { cond, then_val, else_val } => { lets_expr(then_val, out, sc); lets_expr(else_val, out, sc); }
         | _o => {}
     }
 }
 // A guard's prelude declares its temps where the guard is tested, before the body.
-fn lets_guard(guard: Option<*const Texpr>, out: *Vec<FieldTy>) {
+fn lets_guard(guard: Option<*const Texpr>, out: *Vec<FieldTy>, sc: *const TyScope) {
     match guard {
-        Option::Some(g) => lets_expr(g, out)
+        Option::Some(g) => lets_expr(g, out, sc)
         | Option::None => { }
     }
 }
-fn lets_stmt(s: *const Tstmt, out: *Vec<FieldTy>) {
+fn lets_stmt(s: *const Tstmt, out: *Vec<FieldTy>, sc: *const TyScope) {
     match *s {
         // Value BEFORE the binding: the oracle elaborates a let's RHS (adding any
         // decl nested inside it) and only then declares the bound name, so a
         // `let outer = { ... let inner ... }` yields inner-then-outer.
-        Tstmt::TLet { name, value, decl_ty } => { lets_expr(value, out); lets_push(out, name, decl_ty); }
-        | Tstmt::TLetTuple { names, value, pos } => { lets_expr(value, out); lets_tuple(&names, value.ty, out); }
-        | Tstmt::TAssign { path, value, pos } => lets_expr(value, out)
-        | Tstmt::TAssignField { target, field, value, pos } => lets_expr(value, out)
-        | Tstmt::TAssignIndex { base, index, value, pos } => lets_expr(value, out)
-        | Tstmt::TAssignDeref { target, value, pos } => lets_expr(value, out)
-        | Tstmt::TExprStmt(e) => lets_expr(e, out)
-        | Tstmt::TReturn { value, pos } => match value { Option::Some(e) => lets_expr(e, out) | Option::None => {} }
+        Tstmt::TLet { name, value, decl_ty, pos } => { lets_expr(value, out, sc); lets_push(out, name, decl_ty); note_null_temp(sc, name, decl_ty, pos); }
+        | Tstmt::TLetTuple { names, value, pos } => { lets_expr(value, out, sc); lets_tuple(&names, value.ty, out); }
+        | Tstmt::TAssign { path, value, pos } => lets_expr(value, out, sc)
+        | Tstmt::TAssignField { target, field, value, pos } => lets_expr(value, out, sc)
+        | Tstmt::TAssignIndex { base, index, value, pos } => lets_expr(value, out, sc)
+        | Tstmt::TAssignDeref { target, value, pos } => lets_expr(value, out, sc)
+        | Tstmt::TExprStmt(e) => lets_expr(e, out, sc)
+        | Tstmt::TReturn { value, pos } => match value { Option::Some(e) => lets_expr(e, out, sc) | Option::None => {} }
         | _o => {}
     }
-    for k in 0 as u32..nested_count(s) { lets_stmts(nested(s, k).body, out); }
+    for k in 0 as u32..nested_count(s) { lets_stmts(nested(s, k).body, out, sc); }
 }
 fn lets_tuple(names: *const Vec<str>, ty: *const Typ, out: *Vec<FieldTy>) {
     match *ty {
@@ -19887,8 +19938,8 @@ fn lets_tuple(names: *const Vec<str>, ty: *const Typ, out: *Vec<FieldTy>) {
         | _o => {}
     }
 }
-fn lets_stmts(stmts: Slice<Tstmt>, out: *Vec<FieldTy>) {
-    for i in 0 as u32..stmts.len { lets_stmt(&stmts[i], out); }
+fn lets_stmts(stmts: Slice<Tstmt>, out: *Vec<FieldTy>, sc: *const TyScope) {
+    for i in 0 as u32..stmts.len { lets_stmt(&stmts[i], out, sc); }
 }
 // Only lift-pass `__lift_N` temps sort after the elaboration-order decls
 // (the oracle appends them post-elaboration).  For-loop `__fv/__fe/__it`
@@ -19902,9 +19953,16 @@ fn lets_is_temp(name: str) -> bool {
         && b[2 as u32] == 108 as u8 && b[3 as u32] == 105 as u8
         && b[4 as u32] == 102 as u8 && b[5 as u32] == 116 as u8;
 }
-fn collect_body_lets(a: Allocator, body: *const Vec<Tstmt>) -> Vec<FieldTy> {
+// A temporary the lift pass declared with the null pointer's own type - a value
+// `if` or `match` whose first branch is `null`, hoisted where it stands - has no
+// C type to be held in. The reference stops on it with an internal error; the
+// port refuses it after its own checks, from this site (#342).
+fn note_null_temp(sc: *const TyScope, name: str, ty: *const Typ, p: Pos) {
+    if !sc.sc_prelude && lets_is_temp(name) && is_nullish(ty) { sc.sc_tuples.push(TupleSite { ts_ty: ty, ts_pos: p }); }
+}
+fn collect_body_lets(a: Allocator, sc: *const TyScope, body: *const Vec<Tstmt>) -> Vec<FieldTy> {
     let mut raw0: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
-    lets_stmts(body.as_slice(), &raw0);
+    lets_stmts(body.as_slice(), &raw0, sc);
     // The for-desugar emits the `__feK` init before the `__fvK` init (bound is
     // pinned first), but the oracle's decl list registers the counter before
     // the end bound (`add_decl counter; add_decl end`).  TLet couples decl+init,
@@ -21418,7 +21476,7 @@ fn err_unwrap(ar: *Arena, e: Option<*const CompileError>) -> *const CompileError
 }
 fn mk_err(ar: *Arena, pos: Pos, msg: str) -> *const CompileError {
     let n: *CompileError = ar.alloc_borrowed();
-    if n == null { arena_oom(); }
+    if n == null { arena_oom(ar); }
     *n = CompileError { pos: pos, msg: msg };
     return n as *const CompileError;
 }
@@ -22390,7 +22448,7 @@ fn push_const_alias(a: Allocator, ar: *Arena, entries: *const Vec<ConstEntry>, p
 }
 fn cc_node(ar: *Arena, c: ConstC) -> *const ConstC {
     let n: *ConstC = ar.alloc_borrowed();
-    if n == null { arena_oom(); }
+    if n == null { arena_oom(ar); }
     *n = c;
     return n as *const ConstC;
 }
@@ -23159,7 +23217,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     let mut reserved: Option<*const CompileError> = Option::None;
     reserved_names_items(a, ar, &reserved, given);
     let expanded: *Vec<Item> = ar.alloc_borrowed();
-    if expanded == null { arena_oom(); }
+    if expanded == null { arena_oom(ar); }
     *expanded = expand_derives(a, ar, given, &tc_err);
     let items: *const Vec<Item> = expanded as *const Vec<Item>;
     // The reference lifts the lambdas first; its by-ref capture refusals stand

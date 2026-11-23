@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_address_of_a_field_through_a_chip_pointer_held_in_a_struct_into_a_chip_pointer.exl:3:22: error: expected ',' or '}'

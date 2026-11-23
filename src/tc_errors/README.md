@@ -342,3 +342,12 @@ meets the other binding in the conflict check (#333):
   generic_enum_annotated_int_given_null,
   null_then_int_as_one_type_parameter,
   tuple_of_null_then_a_type_error_in_a_later_fn
+
+
+Family - an array whose element holds `null` at a depth - a tuple's member -
+meets a written array type as the reference's `=` compares it, `null` only
+against `null` at every depth, so the reference's line stands (owed by K2a's
+review):
+
+  array_of_tuples_holding_null_as_an_array_argument,
+  array_of_tuples_holding_null_in_an_array_field

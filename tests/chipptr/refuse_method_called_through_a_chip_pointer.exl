@@ -1,0 +1,5 @@
+// Method called through a chip pointer: the mark is not laundered.
+struct R { k: int }
+impl R { pub fn m(*const self) -> int { return self.k; } }
+mod raw { extern var CR: R chip reads; }
+fn main() { let p: *chip R = &raw::CR; println(p.m()); }

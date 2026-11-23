@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_field_address_through_a_chip_pointer_stored_in_chip_memory_is_chip.exl:4:33: error: expected ';', got identifier 'P'

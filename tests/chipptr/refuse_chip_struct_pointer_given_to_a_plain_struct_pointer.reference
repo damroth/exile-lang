@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/refuse_chip_struct_pointer_given_to_a_plain_struct_pointer.exl:3:28: error: expected ';' after 'extern var CL: ...', got identifier 'chip'

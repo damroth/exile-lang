@@ -1,0 +1,4 @@
+// Lambda tail value if null first typed by its return: a return is its fn's typed slot.
+pub fn pr(p: *int) -> int { if p == null { return 0; } return *p; }
+pub fn c() -> bool { return true; }
+fn main() { let v = 5; let q: *int = &v; let l = |k: int| -> *int if k > 0 { null } else { q }; println(pr(l(1))); println(pr(l(0))); }

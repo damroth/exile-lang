@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/refuse_local_equal_to_a_chip_element_on_the_right.exl:4:33: error: expected ';' after 'extern var CL: ...', got identifier 'chip'

@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_equality_behind_plain_pointers_stored_in_chip_memory.exl:4:34: error: expected ';' after 'extern var TP: ...', got identifier 'chip'

@@ -1,0 +1,1 @@
+tests/chipptr/refuse_method_on_a_chip_arrays_element.exl:12:31: error: cannot call 'P::sum' on memory the chip shares: its `self` is an ordinary pointer and would read that memory without `volatile`

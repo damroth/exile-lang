@@ -1,0 +1,5 @@
+// `==` on a whole chip variable is refused in the line of `eq`.
+@derive(Eq)
+struct P { x: u16, y: u16 }
+mod raw { extern var ONE: P chip reads; }
+fn main() { let v = P { x: 9 as u16, y: 10 as u16 }; if raw::ONE == v { println(1); } else { println(0); } }

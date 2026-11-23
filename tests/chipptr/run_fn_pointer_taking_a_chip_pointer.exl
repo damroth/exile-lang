@@ -1,0 +1,4 @@
+// Fn pointer taking a chip pointer.
+mod raw { extern var M: [u16; 4] chip reads; }
+fn rd(p: *chip u16) -> int { return *p as int; }
+fn main() { let f: fn(*chip u16) -> int = rd; println(f(&raw::M[1])); }

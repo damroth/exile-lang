@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_method_through_a_plain_pointer_field_of_a_chip_struct.exl:5:33: error: expected ';' after 'extern var CQ: ...', got identifier 'chip'

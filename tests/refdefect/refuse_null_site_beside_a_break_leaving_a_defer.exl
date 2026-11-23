@@ -1,0 +1,2 @@
+// A null site and a break leaving a defer: the port names the jump first, its late refusal comes after that check.
+fn main() { let _t = (null, 1); let mut i = 0; while i < 2 { defer { break; } i = i + 1; } println(i); }

@@ -1,0 +1,4 @@
+// A chip cell holding a const pointer is the volatile one.
+mod raw { extern var KP: [*const int; 2] chip reads; }
+fn rd(q: *chip *const int) -> int { return **q; }
+fn main() { println(rd(&raw::KP[0])); }

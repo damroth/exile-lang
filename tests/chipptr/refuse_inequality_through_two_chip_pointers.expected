@@ -1,0 +1,1 @@
+tests/chipptr/refuse_inequality_through_two_chip_pointers.exl:5:45: error: cannot call 'P::eq' on memory the chip shares: its `self` is an ordinary pointer and would read that memory without `volatile`

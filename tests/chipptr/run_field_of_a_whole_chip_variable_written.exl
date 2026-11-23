@@ -1,0 +1,4 @@
+// A whole chip variable's field is written and read.
+struct P { x: u16, y: u16 }
+mod raw { extern var WO: P chip writes; }
+fn main() { raw::WO.x = 3 as u16; raw::WO.y = raw::WO.x + 1 as u16; println(raw::WO.y as int); }

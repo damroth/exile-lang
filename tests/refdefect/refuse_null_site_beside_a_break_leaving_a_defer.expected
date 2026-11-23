@@ -1,0 +1,1 @@
+tests/refdefect/refuse_null_site_beside_a_break_leaving_a_defer.exl:2:70: error: 'break' inside a defer body is not supported

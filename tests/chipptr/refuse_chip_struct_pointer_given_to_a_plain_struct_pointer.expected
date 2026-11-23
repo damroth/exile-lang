@@ -1,0 +1,1 @@
+tests/chipptr/refuse_chip_struct_pointer_given_to_a_plain_struct_pointer.exl:5:21: error: argument 1 of 'take': expected *P, got *chip P

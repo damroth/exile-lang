@@ -1,0 +1,4 @@
+// Generic struct holding a chip pointer.
+mod raw { extern var M: [u16; 4] chip reads; }
+struct GH<X> { p: *chip X }
+fn main() { let h: GH<u16> = GH { p: &raw::M[2] }; println(*h.p as int); }

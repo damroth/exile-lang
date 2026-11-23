@@ -1,0 +1,5 @@
+// A whole chip variable is read as a place, never as a value: no field through the pointer it holds.
+struct Node { v: int }
+impl Node { pub fn get(*const self) -> int { return self.v; } }
+mod raw { extern var HP: *Node chip reads; }
+fn main() { println(raw::HP.v); }

@@ -1,0 +1,4 @@
+// Value if null first assigned: the slot is typed, no temporary of its own.
+pub fn pr(p: *int) -> int { if p == null { return 0; } return *p; }
+pub fn c() -> bool { return true; }
+fn main() { let v = 5; let mut x: *int = &v; println(pr(x)); x = if c() { null } else { &v }; println(pr(x)); }

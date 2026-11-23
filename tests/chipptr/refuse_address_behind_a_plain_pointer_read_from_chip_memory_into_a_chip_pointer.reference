@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/refuse_address_behind_a_plain_pointer_read_from_chip_memory_into_a_chip_pointer.exl:2:36: error: expected ';' after 'extern var PP: ...', got identifier 'chip'

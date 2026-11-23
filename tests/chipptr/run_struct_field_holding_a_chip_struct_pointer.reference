@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_struct_field_holding_a_chip_struct_pointer.exl:3:21: error: expected ',' or '}'

@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/refuse_enum_equality_in_chip_memory.exl:4:33: error: expected ';' after 'extern var CE: ...', got identifier 'chip'

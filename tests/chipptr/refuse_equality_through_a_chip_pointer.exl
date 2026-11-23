@@ -1,0 +1,6 @@
+// `*a == v` through a chip pointer is refused in the line of `eq`.
+@derive(Eq)
+struct P { x: u16, y: u16 }
+mod raw { extern var CL: [P; 2] chip reads; }
+fn f(a: *chip P, v: P) -> int { if *a == v { return 1; } return 0; }
+fn main() { println(f(&raw::CL[0], P { x: 5 as u16, y: 6 as u16 })); }

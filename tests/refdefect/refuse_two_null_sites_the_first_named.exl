@@ -1,0 +1,2 @@
+// Two null sites: the first met is named.
+fn main() { let _a = [null, null]; let _t = (null, 1); println(1); }

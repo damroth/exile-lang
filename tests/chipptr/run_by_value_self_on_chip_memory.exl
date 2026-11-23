@@ -1,0 +1,5 @@
+// A by-value `self` reads the value whole out of chip memory, as `*p` does.
+struct P { x: u16, y: u16 }
+impl P { pub fn total(self) -> int { return self.x as int + self.y as int; } }
+mod raw { extern var CL: [P; 2] chip reads; }
+fn main() { let p: *chip P = &raw::CL[1]; println(p.total()); println((*p).total()); println(raw::CL[0].total()); }

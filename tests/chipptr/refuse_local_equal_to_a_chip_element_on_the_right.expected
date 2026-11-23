@@ -1,0 +1,1 @@
+tests/chipptr/refuse_local_equal_to_a_chip_element_on_the_right.exl:5:58: error: cannot call 'P::eq' on memory the chip shares: its `self` is an ordinary pointer and would read that memory without `volatile`

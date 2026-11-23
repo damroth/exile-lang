@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_fn_pointer_taking_a_chip_enum_pointer.exl:3:33: error: expected ';' after 'extern var CE: ...', got identifier 'chip'

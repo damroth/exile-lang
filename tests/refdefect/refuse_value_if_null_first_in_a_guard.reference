@@ -1,0 +1,2 @@
+exit 1
+internal compiler error: File "lib/codegen.ml", line 581, characters 6-12: Assertion failed

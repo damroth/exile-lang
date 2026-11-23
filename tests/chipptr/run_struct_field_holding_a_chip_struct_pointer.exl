@@ -1,0 +1,5 @@
+// Struct field holding a chip struct pointer.
+struct P { x: u16, y: u16 }
+struct H { p: *chip P }
+mod raw { extern var CL: [P; 2] chip reads; }
+fn main() { let h = H { p: &raw::CL[0] }; println(h.p.x as int); }

@@ -1,0 +1,4 @@
+// Generic fn over chip pointees of two widths.
+mod raw { extern var M: [u16; 4] chip reads; extern var N: [u32; 2] chip reads; }
+fn rd<X>(p: *chip X) -> X { return *p; }
+fn main() { let a: u16 = rd(&raw::M[1]); let b: u32 = rd(&raw::N[1]); println(a as int); println(b as int); }

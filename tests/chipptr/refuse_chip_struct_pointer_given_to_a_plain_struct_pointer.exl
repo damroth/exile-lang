@@ -1,0 +1,5 @@
+// Chip struct pointer given to a plain struct pointer: the mark is not laundered.
+struct P { x: u16, y: u16 }
+mod raw { extern var CL: P chip reads; }
+fn take(p: *P) -> int { return p.x as int; }
+fn main() { println(take(&raw::CL)); }

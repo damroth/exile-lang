@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_field_read_behind_a_plain_pointer_stored_in_a_chip_array.exl:4:40: error: expected ';' after 'extern var TABLE: ...', got identifier 'chip'

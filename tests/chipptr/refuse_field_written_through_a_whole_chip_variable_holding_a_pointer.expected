@@ -1,0 +1,1 @@
+tests/chipptr/refuse_field_written_through_a_whole_chip_variable_holding_a_pointer.exl:5:20: error: assignment to field '.v' requires a struct value or pointer to struct, got chip *Node

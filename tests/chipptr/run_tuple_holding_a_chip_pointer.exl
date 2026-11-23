@@ -1,0 +1,3 @@
+// Tuple holding a chip pointer.
+mod raw { extern var M: [u16; 4] chip reads; }
+fn main() { let t: (*chip u16, int) = (&raw::M[2], 1); let (p, n) = t; println(*p as int + n); }

@@ -1,0 +1,4 @@
+// Struct application growth: each round one node more, the arena full long before 10000 nodes.
+struct B<T> { v: T }
+fn f<T>(x: T, n: int) -> int { if n > 0 { return f(B { v: x }, n - 1); } return 1; }
+fn main() { println(f(1, 3)); }

@@ -1,0 +1,3 @@
+// Tuple with one growing member: each round one node more, the arena full long before 10000 nodes.
+fn f<T>(x: T, n: int) -> int { if n > 0 { return f((x, 1), n - 1); } return 1; }
+fn main() { println(f(1, 3)); }

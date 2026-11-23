@@ -1,0 +1,5 @@
+// Value if null first as a field: its value needs a temporary of the null pointer's type.
+pub fn pr(p: *int) -> int { if p == null { return 0; } return *p; }
+pub fn c() -> bool { return true; }
+struct H { h: *int }
+fn main() { let v = 5; let h = H { h: if c() { null } else { &v } }; println(pr(h.h)); }

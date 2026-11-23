@@ -1111,7 +1111,7 @@ selfhost-outdir: $(EXILC_BIN)
 #
 # A non-empty diff means the port's output depends on which compiler built it —
 # i.e. the port is not a fixpoint of itself.  Hard failure.
-.PHONY: host-selfhost-cg bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-seed-parity selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
+.PHONY: host-selfhost-cg bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-seed-parity selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
 
 # The oracle-built codegen driver.  `bootstrap-fixpoint` used to be its only
 # consumer and now builds from the seed; kept as the manual entry point, and its
@@ -1280,7 +1280,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1924,7 +1924,7 @@ fuzz: $(EXILC_BIN)
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 4
+FUZZ_WITNESS_SEED ?= 1
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -2200,6 +2200,141 @@ selfhost-declaredtype: $(EXILC_BIN)
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-declaredtype: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	if [ $$rr -lt 1 ] || [ $$rc -lt 1 ] || [ $$rx -lt 1 ]; then echo "selfhost-declaredtype: the reference refuses $$rr, fails cc on $$rc and runs $$rx - each verdict needs one"; exit 1; fi; \
 	echo "selfhost-declaredtype: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rc and runs $$rx as the name's, each pinned)"
+
+# ===== registers #124 / #266 - a pointer into memory a device touches =====
+#
+# `*chip P` points into memory declared `extern var NAME: T chip reads` (or
+# `writes`). Its pointee is any type the scope names - a builtin, a struct, an
+# enum, an alias, a module's struct, an array, a pointer - the cell holding it
+# the volatile one - a type parameter - and the chip is
+# a node of the type walk, of inference and of every name a type is mangled into,
+# so a chip pointer stands wherever a type is written: a parameter, a return, a
+# field, a tuple's member, an array's element, a fn pointer's and a lambda's
+# parameter, an Option, a generic fn's or struct's parameter. A struct's field is
+# read and written through it, and `&` of a place in chip memory is a chip
+# pointer - what a plain pointer held there points at is ordinary memory. Three
+# laundering doors stay closed: a plain pointer parameter, a method's `self`
+# and `==`, which hands `eq` both operands' addresses. The reference has no
+# `chip`, so both halves of every fixture are pinned:
+#   .reference  the reference's verdict: `refuses` and its first error line
+#   run_*       the port builds clean C89 at -O2 -Werror with the fixture's
+#               `NAME_stub.c` - the board's memory - and its run prints .expected
+#   refuse_*    the port refuses with the line in .expected and writes no C
+.PHONY: selfhost-chipptr
+CHIPPTR_FIXTURES := refuse_address_of_a_deref_of_a_chip_scalar_pointer_into_a_plain_pointer \
+                    refuse_address_of_a_deref_of_a_chip_struct_pointer_into_a_plain_pointer \
+                    refuse_address_of_a_element_of_a_chip_array_into_a_plain_pointer \
+                    refuse_address_of_a_element_of_a_deref_of_a_chip_array_pointer_into_a_plain_pointer \
+                    refuse_address_of_a_element_of_an_element_of_a_chip_array_into_a_plain_pointer \
+                    refuse_address_of_a_field_of_a_chip_arrays_element_into_a_plain_pointer \
+                    refuse_address_of_a_field_of_a_deref_of_a_chip_pointer_into_a_plain_pointer \
+                    refuse_address_of_a_field_of_a_whole_chip_variable_into_a_plain_pointer \
+                    refuse_address_of_a_field_through_a_chip_pointer_held_in_a_struct_into_a_plain_pointer \
+                    refuse_address_of_a_field_through_a_chip_pointer_into_a_plain_pointer \
+                    refuse_method_on_a_chip_arrays_element refuse_method_on_a_deref_of_a_chip_pointer \
+                    refuse_method_on_a_field_through_a_chip_pointer refuse_method_on_a_whole_chip_variable \
+                    run_address_of_a_deref_of_a_chip_scalar_pointer_into_a_chip_pointer \
+                    run_address_of_a_deref_of_a_chip_struct_pointer_into_a_chip_pointer \
+                    run_address_of_a_element_of_a_chip_array_into_a_chip_pointer \
+                    run_address_of_a_element_of_a_deref_of_a_chip_array_pointer_into_a_chip_pointer \
+                    run_address_of_a_element_of_an_element_of_a_chip_array_into_a_chip_pointer \
+                    run_address_of_a_field_of_a_chip_arrays_element_into_a_chip_pointer \
+                    run_address_of_a_field_of_a_deref_of_a_chip_pointer_into_a_chip_pointer \
+                    run_address_of_a_field_of_a_whole_chip_variable_into_a_chip_pointer \
+                    run_address_of_a_field_through_a_chip_pointer_held_in_a_struct_into_a_chip_pointer \
+                    run_address_of_a_field_through_a_chip_pointer_into_a_chip_pointer \
+                    run_by_value_self_on_chip_memory run_field_of_a_whole_chip_variable_written \
+                    run_generic_fn_over_a_chip_pointee_inferred_from_its_argument run_generic_fn_over_a_tuple_holding_a_chip_pointer \
+                    refuse_chip_struct_pointer_given_to_a_plain_struct_pointer \
+                    refuse_method_called_through_a_chip_pointer run_address_of_a_whole_chip_struct \
+                    run_alias_pointee_parameter run_array_of_chip_pointers run_array_pointee_parameter \
+                    run_enum_pointee_parameter run_fn_pointer_taking_a_chip_enum_pointer \
+                    run_fn_pointer_taking_a_chip_pointer run_generic_fn_over_a_chip_pointee_never_called \
+                    run_generic_fn_over_chip_pointees_of_two_widths run_generic_struct_holding_a_chip_pointer \
+                    run_lambda_taking_a_chip_pointer run_module_struct_pointee_parameter \
+                    run_option_of_a_chip_pointer run_struct_field_holding_a_chip_struct_pointer \
+                    run_struct_field_written_through_a_chip_pointer \
+                    run_struct_read_through_a_chip_pointer_parameter run_tuple_holding_a_chip_pointer \
+                    refuse_address_behind_a_plain_pointer_read_from_chip_memory_into_a_chip_pointer \
+                    refuse_enum_equality_in_chip_memory refuse_equality_of_a_field_through_a_chip_pointer \
+                    refuse_equality_of_a_whole_chip_variable_and_a_local \
+                    refuse_equality_of_a_whole_chip_variable_with_itself refuse_equality_of_two_chip_elements \
+                    refuse_equality_through_a_chip_pointer \
+                    refuse_equality_through_a_chip_pointer_stored_in_chip_memory \
+                    refuse_equality_without_eq_of_a_whole_chip_variable \
+                    refuse_field_read_through_a_whole_chip_variable_holding_a_pointer \
+                    refuse_field_written_through_a_whole_chip_variable_holding_a_pointer \
+                    refuse_index_address_behind_a_plain_pointer_stored_in_chip_memory_into_a_chip_pointer \
+                    refuse_inequality_of_a_chip_element_and_a_local \
+                    refuse_inequality_through_two_chip_pointers \
+                    refuse_local_equal_to_a_chip_element_on_the_right \
+                    refuse_local_equal_to_a_generic_struct_in_chip_memory_on_the_right \
+                    refuse_method_through_a_chip_pointer_stored_in_chip_memory \
+                    run_address_behind_a_plain_pointer_element_of_a_chip_array_is_plain \
+                    run_address_of_a_whole_chip_variable_holding_a_pointer \
+                    run_chip_pointer_to_a_chip_pointer_as_a_field run_chip_pointer_to_a_chip_pointer_as_a_let \
+                    run_chip_pointer_to_a_chip_pointer_as_a_parameter \
+                    run_chip_pointer_to_a_chip_pointer_as_a_tuple run_chip_pointer_to_a_const_pointer \
+                    run_chip_pointer_to_a_fn_pointer run_chip_pointer_to_a_pointer_as_a_field \
+                    run_chip_pointer_to_a_pointer_as_a_let run_chip_pointer_to_a_pointer_as_a_parameter \
+                    run_chip_pointer_to_a_pointer_as_a_tuple run_chip_pointer_to_a_str \
+                    run_equality_behind_plain_pointers_stored_in_chip_memory \
+                    run_equality_of_a_value_read_out_of_chip_memory \
+                    run_field_address_behind_a_plain_pointer_stored_in_a_chip_array_is_plain \
+                    run_field_address_through_a_chip_pointer_stored_in_chip_memory_is_chip \
+                    run_field_read_behind_a_plain_pointer_stored_in_a_chip_array \
+                    run_index_address_behind_a_plain_pointer_stored_in_chip_memory_is_plain \
+                    run_method_on_the_deref_of_a_plain_pointer_stored_in_chip_memory \
+                    run_method_through_a_plain_pointer_field_of_a_chip_struct \
+                    run_method_through_a_plain_pointer_field_of_a_whole_chip_variable \
+                    run_method_through_a_plain_pointer_field_read_through_a_chip_pointer \
+                    run_method_through_a_plain_pointer_stored_in_a_chip_array \
+                    run_method_through_the_pointer_a_chip_pointer_to_a_pointer_points_at
+selfhost-chipptr: $(EXILC_BIN)
+	@$(CAPTURE) check chipptr || exit 1; \
+	nr=0; nf=0; fail=0; \
+	for b in $(CHIPPTR_FIXTURES); do \
+	  test -f tests/chipptr/$$b.exl || { echo "selfhost-chipptr: MISSING tests/chipptr/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/chipptr/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(CHIPPTR_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-chipptr: $$b is not in CHIPPTR_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(CHIPPTR_FIXTURES); do \
+	  f=tests/chipptr/$$b.exl; exp=tests/chipptr/$$b.expected; ref=tests/chipptr/$$b.reference; \
+	  stub=""; [ -f tests/chipptr/$${b}_stub.c ] && stub=tests/chipptr/$${b}_stub.c; \
+	  test -s $$exp || { echo "selfhost-chipptr: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-chipptr: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  test "`head -1 $$ref`" = refuses || { echo "selfhost-chipptr: $$b - the reference no longer refuses it: `head -1 $$ref` - re-measure #124 and #266"; fail=1; continue; }; \
+	  rm -f \
+	        $(C_OUT)/cp_p.c $(C_OUT)/cp_p.err $(C_OUT)/cp_run.txt $(HOST_OUT)/cp_p; \
+	  case "$$b" in \
+	    run_*) \
+	      nr=$$((nr+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/cp_p.c $$f >/dev/null 2>$(C_OUT)/cp_p.err \
+	        || { echo "selfhost-chipptr: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/cp_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/cp_p.c || { echo "selfhost-chipptr: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/cp_p $(C_OUT)/cp_p.c $$stub $(SYS_HOST) \
+	        || { echo "selfhost-chipptr: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/cp_p > $(C_OUT)/cp_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/cp_run.txt $$exp || { echo "selfhost-chipptr: $$b - OUTPUT"; diff $$exp $(C_OUT)/cp_run.txt | head -4; fail=1; }; \
+	      ;; \
+	    refuse_*) \
+	      nf=$$((nf+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/cp_p.c $$f >/dev/null 2>$(C_OUT)/cp_p.err; \
+	      test ! -f $(C_OUT)/cp_p.c || { echo "selfhost-chipptr: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/cp_p.err`; want=`cat $$exp`; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-chipptr: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    *) echo "selfhost-chipptr: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f \
+	      $(C_OUT)/cp_p.c $(C_OUT)/cp_p.err $(C_OUT)/cp_run.txt $(HOST_OUT)/cp_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-chipptr: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
+	echo "selfhost-chipptr: clean ($$nr run_ fixtures the port builds with the board's memory and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses all $$((nr+nf)), each pinned)"
 
 # ===== registers #217 / #218 - a declared type's name =====
 #
@@ -4813,6 +4948,11 @@ selfhost-pathwalk: $(EXILC_BIN)
 #   run_*     both write C, the port's the reference's byte for byte, which
 #             builds clean C89 at -O2 and runs to .expected, the reference's
 #             output
+#   arena_*   a recursion growing by one node a round reaches the bound only
+#             after some 10000 instances: the reference hangs or runs out of
+#             memory (`.reference` holds which), the port's arena fills first
+#             and it ends in the line in .expected with status 1, no signal
+#             and no C (#267)
 .PHONY: selfhost-monolimit
 MONOLIMIT_REF_SECS := 60
 MONOLIMIT_FIXTURES := refuse_pair_growth refuse_mutual_growth refuse_method_growth \
@@ -4823,10 +4963,12 @@ MONOLIMIT_FIXTURES := refuse_pair_growth refuse_mutual_growth refuse_method_grow
                       run_option_tuple_of_10000_nodes run_stable_recursion \
                       refuse_vec_of_a_10000_int_tuple run_vec_of_a_9999_int_tuple \
                       refuse_array_tuple_of_10001_nodes run_array_tuple_of_9999_nodes \
-                      refuse_fn_pointer_tuple_of_10001_nodes refuse_fn_pointer_with_a_result_tuple_of_10003_nodes
+                      refuse_fn_pointer_tuple_of_10001_nodes refuse_fn_pointer_with_a_result_tuple_of_10003_nodes \
+                      arena_array_growth arena_pointer_growth arena_struct_application_growth \
+                      arena_tuple_with_one_growing_member
 selfhost-monolimit: $(EXILC_BIN)
 	@$(CAPTURE) check monolimit || exit 1; \
-	nr=0; nf=0; fail=0; \
+	nr=0; nf=0; na=0; fail=0; \
 	for b in $(MONOLIMIT_FIXTURES); do \
 	  test -f tests/monolimit/$$b.exl || { echo "selfhost-monolimit: MISSING tests/monolimit/$$b.exl"; exit 1; }; \
 	done; \
@@ -4864,14 +5006,25 @@ selfhost-monolimit: $(EXILC_BIN)
 	      if [ "$$got" != "$$want" ]; then \
 	        echo "selfhost-monolimit: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
 	      ;; \
-	    *) echo "selfhost-monolimit: $$b has no class prefix (run_ or refuse_)"; fail=1;; \
+	    arena_*) \
+	      na=$$((na+1)); \
+	      if [ "`head -1 $$ref`" != hangs ] && ! sed -n 2p $$ref | grep -q '^internal compiler error: Out of memory'; then \
+	        echo "selfhost-monolimit: $$b - an arena_ row the reference gives a verdict on: `head -2 $$ref | tr '\n' ' '`"; fail=1; continue; fi; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ml_p.c $$f >/dev/null 2>$(C_OUT)/ml_p.err; ae=$$?; \
+	      test $$ae -eq 1 || { echo "selfhost-monolimit: $$b - the port's status is $$ae, not 1: a full arena is a line, not a signal"; fail=1; continue; }; \
+	      test ! -f $(C_OUT)/ml_p.c || { echo "selfhost-monolimit: $$b - the port wrote C for a program whose arena filled"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/ml_p.err`; want=`cat $$exp`; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-monolimit: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    *) echo "selfhost-monolimit: $$b has no class prefix (run_, refuse_ or arena_)"; fail=1;; \
 	  esac; \
 	done; \
 	rm -f \
 	      $(C_OUT)/ml_p.c $(C_OUT)/ml_p.err $(C_OUT)/ml_run.txt $(HOST_OUT)/ml_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
-	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-monolimit: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
-	echo "selfhost-monolimit: clean ($$nf refuse_ fixtures the port refuses with the reference's line - pairs, triples, nested pairs, pairs of pointers, two parameters, a mutual pair, a method, a static method, a tuple one node past 10000 with no recursion, of ints, pointers, arrays and fn pointers with and without a result, and a prelude Vec's instance; $$nr run_ fixtures at or under the bound whose C is the reference's byte for byte and runs to its output)"
+	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ] || [ $$na -lt 1 ]; then echo "selfhost-monolimit: $$nr run_, $$nf refuse_ and $$na arena_ fixtures - each class needs one"; exit 1; fi; \
+	echo "selfhost-monolimit: clean ($$na arena_ fixtures where the reference hangs or runs out of memory and the port ends in its arena line with status 1, $$nf refuse_ fixtures the port refuses with the reference's line - pairs, triples, nested pairs, pairs of pointers, two parameters, a mutual pair, a method, a static method, a tuple one node past 10000 with no recursion, of ints, pointers, arrays and fn pointers with and without a result, and a prelude Vec's instance; $$nr run_ fixtures at or under the bound whose C is the reference's byte for byte and runs to its output)"
 
 # ===== register #247 - a type parameter is inferred through a rune =====
 #
@@ -7418,7 +7571,9 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                   generic_enum_null_payload_typed_by_the_return \
                   generic_fn_null_argument_typed_by_the_lets_annotation \
                   generic_fn_null_argument_typed_by_the_return generic_fn_pointer_then_null \
-                  option_some_null_typed_by_the_lets_annotation
+                  option_some_null_typed_by_the_lets_annotation \
+                  lambdas_in_a_guard_and_in_its_arms_body value_if_null_first_assigned \
+                  value_if_null_first_into_an_annotated_let
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \

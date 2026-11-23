@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_struct_read_through_a_chip_pointer_parameter.exl:3:33: error: expected ';' after 'extern var CL: ...', got identifier 'chip'

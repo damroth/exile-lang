@@ -1,0 +1,4 @@
+// Address of a whole chip struct.
+struct P { x: u16, y: u16 }
+mod raw { extern var CL: P chip reads; }
+fn main() { let p: *chip P = &raw::CL; println(p.y as int); println((*p).x as int); }

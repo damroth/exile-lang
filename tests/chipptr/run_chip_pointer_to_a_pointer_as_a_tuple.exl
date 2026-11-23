@@ -1,0 +1,3 @@
+// A chip pointer to a pointer as a tuple: the cell is the volatile one.
+mod raw { extern var PP: [*int; 2] chip reads; }
+fn main() { let t: (*chip *int, int) = (&raw::PP[1], 1); let (q, k) = t; println(**q + k); }

@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_alias_pointee_parameter.exl:3:34: error: expected ';' after 'extern var M: ...', got identifier 'chip'

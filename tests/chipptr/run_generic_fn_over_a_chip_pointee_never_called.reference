@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_generic_fn_over_a_chip_pointee_never_called.exl:2:19: error: expected ',' or ')'

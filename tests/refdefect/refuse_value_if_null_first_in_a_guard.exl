@@ -1,0 +1,4 @@
+// Value if null first in a guard: its value needs a temporary of the null pointer's type.
+pub fn pr(p: *int) -> int { if p == null { return 0; } return *p; }
+pub fn c() -> bool { return true; }
+fn main() { let v = 5; let q: *int = &v; match pr(q) { 5 if q == (if c() { null } else { &v }) => println(1) | _ => println(0) } }

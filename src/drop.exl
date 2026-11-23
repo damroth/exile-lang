@@ -27,21 +27,21 @@ use typecheck::*;
 
 fn d_ty(ar: *Arena, t: Typ) -> *const Typ {
     let n: *Typ = ar.alloc_borrowed();
-    if n == null { arena_oom(); }
+    if n == null { arena_oom(ar); }
     *n = t;
     return n as *const Typ;
 }
 
 fn d_te(ar: *Arena, node: TexprNode, ty: *const Typ, pos: Pos) -> *const Texpr {
     let n: *Texpr = ar.alloc_borrowed();
-    if n == null { arena_oom(); }
+    if n == null { arena_oom(ar); }
     *n = Texpr { e: node, ty: ty, pos: pos };
     return n as *const Texpr;
 }
 
 fn d_ann(ar: *Arena, t: TypeAnn) -> *const TypeAnn {
     let n: *TypeAnn = ar.alloc_borrowed();
-    if n == null { arena_oom(); }
+    if n == null { arena_oom(ar); }
     *n = t;
     return n as *const TypeAnn;
 }

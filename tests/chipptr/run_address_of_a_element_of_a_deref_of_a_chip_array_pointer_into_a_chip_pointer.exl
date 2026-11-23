@@ -1,0 +1,11 @@
+// The address of a element of a deref of a chip array pointer is a chip pointer.
+struct P { x: u16, y: u16 }
+struct Hh { p: *chip P }
+mod raw {
+    extern var M: [u16; 4] chip reads;
+    extern var CL: [P; 2] chip reads writes;
+    extern var ONE: P chip reads;
+    extern var CA: [[u16; 2]; 2] chip reads;
+}
+fn rd(q: *chip u16) -> int { return *q as int; }
+fn main() { let a: *chip [u16; 2] = &raw::CA[1]; println(rd(&(*a)[1])); }

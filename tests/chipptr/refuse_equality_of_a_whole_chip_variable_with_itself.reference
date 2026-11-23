@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/refuse_equality_of_a_whole_chip_variable_with_itself.exl:4:29: error: expected ';' after 'extern var ONE: ...', got identifier 'chip'

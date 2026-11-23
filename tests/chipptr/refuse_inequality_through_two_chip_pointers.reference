@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/refuse_inequality_through_two_chip_pointers.exl:4:33: error: expected ';' after 'extern var CL: ...', got identifier 'chip'

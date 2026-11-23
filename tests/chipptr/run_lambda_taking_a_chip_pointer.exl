@@ -1,0 +1,3 @@
+// Lambda taking a chip pointer.
+mod raw { extern var M: [u16; 4] chip reads; }
+fn main() { let f = |p: *chip u16| -> int *p as int; println(f(&raw::M[3])); }

@@ -1,0 +1,5 @@
+// The address of a whole chip variable holding a pointer is a chip pointer to it.
+struct Node { v: int }
+impl Node { pub fn get(*const self) -> int { return self.v; } }
+mod raw { extern var HP: *Node chip reads; }
+fn main() { let q: *chip *Node = &raw::HP; println((**q).v); }

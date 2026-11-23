@@ -1,0 +1,5 @@
+// The address of a field behind a plain pointer read out of chip memory is a plain pointer.
+struct Node { v: int }
+impl Node { pub fn get(*const self) -> int { return self.v; } }
+mod raw { extern var TABLE: [*Node; 2] chip reads; }
+fn main() { let r: *int = &raw::TABLE[1].v; println(*r); }

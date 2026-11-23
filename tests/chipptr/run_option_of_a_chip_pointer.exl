@@ -1,0 +1,3 @@
+// Option of a chip pointer.
+mod raw { extern var M: [u16; 4] chip reads; }
+fn main() { let o: Option<*chip u16> = Option::Some(&raw::M[0]); match o { Option::Some(p) => println(*p as int) | Option::None => println(0) } }

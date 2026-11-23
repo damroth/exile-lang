@@ -1,0 +1,1 @@
+tests/refdefect/refuse_value_if_null_first_as_a_methods_argument.exl:6:56: error: cannot infer pointer type for 'null'; add a type annotation like 'let p: *T = null;'

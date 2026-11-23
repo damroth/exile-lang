@@ -1,0 +1,5 @@
+// Enum pointee parameter.
+enum E { A | B }
+mod raw { extern var CE: [E; 2] chip reads; }
+fn rd(c: *chip E) -> int { return match *c { E::A => 1 | E::B => 2 }; }
+fn main() { println(rd(&raw::CE[0])); println(rd(&raw::CE[1])); }

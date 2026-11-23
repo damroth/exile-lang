@@ -1,0 +1,4 @@
+// Value if null first in option some under an annotation: its value needs a temporary of the null pointer's type.
+pub fn pr(p: *int) -> int { if p == null { return 0; } return *p; }
+pub fn c() -> bool { return true; }
+fn main() { let v = 5; let o: Option<*int> = Option::Some(if c() { null } else { &v }); match o { Option::Some(p) => println(pr(p)) | Option::None => println(9) } }

@@ -1,0 +1,5 @@
+// Struct field written through a chip pointer.
+struct P { x: u16, y: u16 }
+mod raw { extern var CL: P chip writes; }
+fn put(c: *chip P, v: u16) { c.x = v; }
+fn main() { put(&raw::CL, 7 as u16); println(raw::CL.x as int); }

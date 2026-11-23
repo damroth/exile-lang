@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_chip_pointer_to_a_pointer_as_a_tuple.exl:2:36: error: expected ';' after 'extern var PP: ...', got identifier 'chip'

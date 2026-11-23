@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_generic_fn_over_a_tuple_holding_a_chip_pointer.exl:2:34: error: expected ';' after 'extern var M: ...', got identifier 'chip'
