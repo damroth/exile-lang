@@ -1,0 +1,1 @@
+src/tc_errors/generic_fn_value_called_with_too_few_arguments.exl:3:35: error: function pointer 'p' expects 2 argument(s), got 1

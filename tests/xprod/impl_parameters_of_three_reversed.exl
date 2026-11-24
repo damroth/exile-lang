@@ -1,0 +1,6 @@
+// An impl naming three parameters reversed binds each by position.
+struct W3<A, B, C> { a: A, b: B, c: C }
+impl<C, B, A> W3<C, B, A> {
+    pub fn thd(self) -> A { return self.c; }
+}
+fn main() { let w = W3 { a: 300, b: 7 as u8, c: true }; println(if w.thd() { 1 } else { 0 }); }

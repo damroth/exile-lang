@@ -1,0 +1,5 @@
+// Two instances of one generic enum named first by one struct's fields have their payloads.
+enum E2<T> { A(T) | B }
+struct H { q: E2<u16>, r: E2<bool> }
+fn rd(c: H) -> int { return match c.q { E2::A(x) => x as int | E2::B => 0 } + match c.r { E2::A(b) => if b { 10 } else { 20 } | E2::B => 30 }; }
+fn main() { let h = H { q: E2::A(7 as u16), r: E2::A(true) }; println(rd(h)); }

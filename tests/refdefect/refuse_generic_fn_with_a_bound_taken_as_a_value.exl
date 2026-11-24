@@ -1,0 +1,3 @@
+// A generic fn with a bound, taken as a value, is refused.
+fn show<T: Display>(x: T) { println(x); }
+fn main() { let _p = show; println(1); }

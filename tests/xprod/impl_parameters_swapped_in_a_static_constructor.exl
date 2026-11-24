@@ -1,0 +1,6 @@
+// A swapped impl's static constructor binds its parameters from the arguments.
+struct W<A, B> { a: A, b: B }
+impl<B, A> W<B, A> {
+    pub fn mk(x: B, y: A) -> W<B, A> { return W { a: x, b: y }; }
+}
+fn main() { let w = W { a: 300, b: 7 as u8 }; let v = W::mk(301, 9 as u8); println(v.a + v.b as int); }

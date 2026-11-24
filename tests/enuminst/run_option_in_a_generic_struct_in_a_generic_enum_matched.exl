@@ -1,0 +1,6 @@
+// An Option three generics deep is matched ahead of anything building it.
+struct S<T> { e: Option<T> }
+enum O<T> { S(S<T>) | N }
+struct H { q: O<u16> }
+fn rd(c: H) -> int { return match c.q { O::S(s) => match s.e { Option::Some(x) => x as int | Option::None => 0 } | O::N => 5 }; }
+fn main() { let mut e = Option::Some(7 as u16); let c = H { q: O::S(S { e: e }) }; println(rd(c)); }

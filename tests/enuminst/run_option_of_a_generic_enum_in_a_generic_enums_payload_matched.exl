@@ -1,0 +1,6 @@
+// An Option of a generic enum's instance in another generic enum's payload is matched.
+enum E2<T> { A(T) | B }
+enum O<T> { S(Option<E2<T>>) | N }
+struct H { q: O<u16> }
+fn rd(c: H) -> int { return match c.q { O::S(o) => match o { Option::Some(v) => match v { E2::A(x) => x as int | E2::B => 0 } | Option::None => 4 } | O::N => 5 }; }
+fn main() { let e = E2::A(7 as u16); let o: Option<E2<u16>> = Option::Some(e); println(rd(H { q: O::S(o) })); }

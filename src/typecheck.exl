@@ -1427,7 +1427,11 @@ fn subst_enum_app_reg(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *cons
     let ipath = instance_path(a, ar, path, &rargs);
     if !inst_has_efields(sc.sc_mono_efields, &ipath) && !path_in_paths(prog, &ipath) {
         prog.push(copy_strs(a, &ipath));
-        register_enum_instance_fields_p(a, ar, sc, path, &rargs, &ipath, prog);
+        // The prelude's payloads are no skeleton's: `Option<T>` in a generic's
+        // field is made with them as everywhere else, or matched as `c_void`.
+        let whole = mu_joined(a, ar, path);
+        if is_prelude_enum(whole) { register_prelude_enum_efields(a, sc, whole, &rargs, &ipath); }
+        else { register_enum_instance_fields_p(a, ar, sc, path, &rargs, &ipath, prog); }
         register_mono_enum_args(a, ar, sc, &ipath, &rargs);
     }
     return ty_node(ar, Typ::TEnum(ipath));
@@ -1703,6 +1707,22 @@ fn register_enum_instance_fields_p(a: Allocator, ar: *Arena, sc: *const TyScope,
     }
 }
 
+// A struct's field and an enum's payload are resolved before any enum's
+// payloads are read, so an enum instance one of them names is made with none;
+// once the enums are read the reference fills every such instance from its
+// skeleton (`refresh_enum_instances`). An instance the filling makes is made
+// with the skeletons in scope and filled there, so one pass leaves none empty
+// where the reference loops.
+fn refresh_enum_instances(a: Allocator, ar: *Arena, sc: *const TyScope) {
+    for i in 0..sc.sc_mono_enums.length() as int { refresh_enum_instance(a, ar, sc, i as u32); }
+}
+fn refresh_enum_instance(a: Allocator, ar: *Arena, sc: *const TyScope, i: u32) {
+    let ipath = copy_strs(a, &sc.sc_mono_enums.as_slice()[i]);
+    let args = copy_typs(a, &sc.sc_mono_eargs.as_slice()[i]);
+    let skel = inst_skeleton_path(a, ar, &ipath, &args);
+    if inst_has_efields(sc.sc_mono_efields, &ipath) { return; }
+    register_enum_instance_fields(a, ar, sc, &skel, &args, &ipath);
+}
 // Payload field type of `Path::Variant`, preferring instance-substituted
 // fields over the generic skeleton.
 fn mono_enum_field_ty(sc: *const TyScope, epath: *const Vec<str>, variant: str, fname: str) -> Option<*const Typ> {
@@ -1762,8 +1782,11 @@ fn project_assoc(a: Allocator, ar: *Arena, sc: *const TyScope, bound_ty: *const 
             // Mono.is_instance_of target hp`): two modules' `It` are two targets.
             if trait_target_matches(a, ar, sc, &sl[i].ab_target, &inst_path) {
                 let mut binds: Vec<TVarBind> = Vec::with_capacity(a, 8 as u32);
+                // By the declaration's names, as the reference binds an associated
+                // type: an impl naming its target's parameters otherwise leaves
+                // its own unbound there (#362).
                 if sl[i].ab_tparams.length() > 0 as u32 {
-                    bind_recv_tparams(a, ar, sc, &sl[i].ab_target, &inst_path, &binds);
+                    bind_recv_tparams(a, ar, sc, &sl[i].ab_target, &inst_path, &decl_tparams(a, sc, mu_joined(a, ar, &sl[i].ab_target)), &binds);
                 }
                 // The binding is its impl's text, read with its author's aliases.
                 let cscope0 = scope_with_tbinds(sc, &sl[i].ab_tparams, &binds);
@@ -2565,7 +2588,28 @@ fn sc_src_name_any(sc: *const TyScope, n: str) -> str {
 
 fn var_global_node(a: Allocator, ar: *Arena, sc: *const TyScope, gf: GlobalFn, p: Pos) -> *const Texpr {
     if gf.is_const { return te_node(ar, TexprNode::TVar(gf.mangled), ret_or_void(ar, gf.ret), p); }
-    return te_node(ar, TexprNode::TFnRef(gf.gf_emit), fn_ptr_of_global(a, ar, sc, gf), p);
+    let t = fn_ptr_of_global(a, ar, sc, gf);
+    note_generic_value(ar, sc, gf.mangled, t, p);
+    return te_node(ar, TexprNode::TFnRef(gf.gf_emit), t, p);
+}
+// A generic fn taken as a value names no instance, and a type parameter its
+// type holds has no C type. The reference stops on it with an internal error
+// when its codegen names that type; the port refuses it after its own checks,
+// from this site, as a parameter nothing infers - the first of the fn's its
+// type holds (#351).
+fn note_generic_value(ar: *Arena, sc: *const TyScope, mangled: str, t: *const Typ, p: Pos) {
+    if !ty_has_tvar(t) { return; }
+    let gs = sc.sc_genfns.as_slice();
+    for i in 0..sc.sc_genfns.length() as int {
+        if str::eq(gs[i as u32].gn_mangled, mangled) {
+            sc.sc_tuples.push(TupleSite { ts_ty: ty_node(ar, Typ::TVar(first_tparam_held(&gs[i as u32].gn_tparams, t))), ts_pos: p });
+        }
+    }
+}
+fn first_tparam_held(tps: *const Vec<str>, t: *const Typ) -> str {
+    let mut out = "";
+    for n in tps.iter() { out = if str::eq(out, "") && names_tvar(t, n) { n } else { out }; }
+    return out;
 }
 
 fn check_neg_operand(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, p: Pos) {
@@ -3070,7 +3114,7 @@ fn eq_through_generic_impl(a: Allocator, ar: *Arena, sc: *const TyScope, op: Bin
                            l2: *const Texpr, r2: *const Texpr, rexpr: *const Expr, p: Pos) -> *const Texpr {
     let inst_path = recv_base_path(a, l2.ty);
     let mut binds: Vec<TVarBind> = Vec::with_capacity(a, 8 as u32);
-    bind_recv_tparams(a, ar, sc, &sc.sc_methods.as_slice()[midx].mi_path, &inst_path, &binds);
+    bind_recv_tparams(a, ar, sc, &sc.sc_methods.as_slice()[midx].mi_path, &inst_path, &sc.sc_methods.as_slice()[midx].mi_tparams, &binds);
     let mut targs: Vec<*const Texpr> = Vec::with_capacity(a, 8 as u32);
     targs.push(r2);
     let mut args: Vec<*const Expr> = Vec::with_capacity(a, 8 as u32);
@@ -3829,7 +3873,7 @@ fn mk_static_gen_method_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, 
     let base = sl[midx].mi_mangled;
     let mut binds: Vec<TVarBind> = Vec::with_capacity(a, 8 as u32);
     match expected {
-        Option::Some(e) => bind_recv_tparams(a, ar, sc, &sl[midx].mi_path, &recv_base_path(a, e), &binds)
+        Option::Some(e) => bind_recv_tparams(a, ar, sc, &sl[midx].mi_path, &recv_base_path(a, e), &sl[midx].mi_tparams, &binds)
         | Option::None => { }
     }
     // A static generic method has no IMPLICIT receiver, but the UFCS spelling of a
@@ -3843,7 +3887,7 @@ fn mk_static_gen_method_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, 
     // refused, and every argument is compared with its slot.
     check_gen_call_arity(a, ar, sc, base, &sl[midx].mi_params, 0 as u32, sl[midx].mi_prelude, &sargs, p);
     if sl[midx].mi_has_self && sargs.length() > 0 as u32 {
-        bind_recv_tparams(a, ar, sc, &sl[midx].mi_path, &recv_base_path(a, sargs.as_slice()[0 as u32].ty), &binds);
+        bind_recv_tparams(a, ar, sc, &sl[midx].mi_path, &recv_base_path(a, sargs.as_slice()[0 as u32].ty), &sl[midx].mi_tparams, &binds);
     }
     let msc = decl_scope(sc, &sl[midx].mi_sigmod, sl[midx].mi_prelude);
     let no_binds: Vec<TVarBind> = Vec::with_capacity(a, 8 as u32);
@@ -5123,11 +5167,25 @@ fn bind_recorded_args(a: Allocator, sc: *const TyScope, tps: *const Vec<str>, in
     }
     return false;
 }
-fn bind_recv_tparams(a: Allocator, ar: *Arena, sc: *const TyScope, base_path: *const Vec<str>, inst_path: *const Vec<str>, out: *Vec<TVarBind>) {
+fn bind_recv_tparams(a: Allocator, ar: *Arena, sc: *const TyScope, base_path: *const Vec<str>, inst_path: *const Vec<str>,
+                     itps: *const Vec<str>, out: *Vec<TVarBind>) {
     let mut seen: Vec<Vec<str>> = Vec::with_capacity(a, 8 as u32);
     seen.push(copy_strs(a, inst_path));
-    bind_recv_tparams_v(a, ar, sc, base_path, inst_path, out, &seen);
-    return;
+    let mut found: Vec<TVarBind> = Vec::with_capacity(a, 8);
+    bind_recv_tparams_v(a, ar, sc, base_path, inst_path, &found, &seen);
+    bind_by_position(a, ar, sc, base_path, itps, &found, out);
+}
+// The receiver binds the parameters its declaration names; an impl names them
+// as it likes, in the declaration's order, and the reference binds the impl's
+// by position (`impl<X, Y> W<X, Y>` on `W<A, B>`: X is A).
+fn bind_by_position(a: Allocator, ar: *Arena, sc: *const TyScope, base_path: *const Vec<str>, itps: *const Vec<str>,
+                    found: *const Vec<TVarBind>, out: *Vec<TVarBind>) {
+    let tps = decl_tparams(a, sc, mu_joined(a, ar, base_path));
+    for dp in tps.iter().enumerate() {
+        let (i, d) = dp;
+        let Option::Some(t) = bind_lookup(found, d) else { continue; };
+        out.push(TVarBind { tvb_name: itps.get(i) orelse d, tvb_ty: t });
+    }
 }
 // An instance's parameters are its recorded arguments, as the reference reads
 // `sinstance_args` / `einstance_args`; one no field mentions has nowhere else
@@ -5209,7 +5267,7 @@ fn mk_struct_gen_method_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, 
     let sl = sc.sc_methods.as_slice();
     let inst_path = recv_base_path(a, trecv.ty);
     let mut binds: Vec<TVarBind> = Vec::with_capacity(a, 8 as u32);
-    bind_recv_tparams(a, ar, sc, &sl[midx].mi_path, &inst_path, &binds);
+    bind_recv_tparams(a, ar, sc, &sl[midx].mi_path, &inst_path, &sl[midx].mi_tparams, &binds);
     let targs = elab_args(a, ar, g, sc, env, args);
     return struct_gen_call_typed(a, ar, sc, midx, trecv, &inst_path, &binds, &targs, args, p, allow_void);
 }
@@ -8049,11 +8107,14 @@ fn infer_enum_args(a: Allocator, ar: *Arena, sc: *const TyScope, tps: *const Vec
     return out;
 }
 fn unbound_tparam(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, p: Pos) {
+    tc_fail(ar, sc, p, uninferred_line(a, ar, name));
+    return;
+}
+pub fn uninferred_line(a: Allocator, ar: *Arena, name: str) -> str {
     let mut sb = StringBuilder::with_capacity(a, 112 as u32);
     sb.push_str("could not infer type parameter '"); sb.push_str(name);
     sb.push_str("' from arguments (add a type annotation on the surrounding let / return)");
-    tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
-    return;
+    return str::from_slice(ar, sb.as_slice());
 }
 fn infer_enum_instance(a: Allocator, ar: *Arena, sc: *const TyScope, epath: *const Vec<str>,
                        variant: str, tfields: *const Vec<TexprField>, p: Pos) -> Vec<str> {
@@ -23536,6 +23597,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
         if !err_latched(&tc_err) { check_poly_recursion(a, ar, &base_scope, items, true); }
         return Result::Err(err_unwrap(ar, tc_err));
     }
+    refresh_enum_instances(a, ar, &cycle_scope);
     // Signatures before the global table: the oracle resolves a fn's PARAM
     // types before its return type (elab_one_fn), so params must reach the mono
     // list ahead of the return-type-only pass.

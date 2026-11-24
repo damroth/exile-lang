@@ -1,0 +1,3 @@
+// A generic fn's value against a fn pointer's annotation: the initializer's type, as the reference says.
+fn id<T>(x: T) -> T { return x; }
+fn main() { let p: fn(int) -> int = id; println(p(3)); }

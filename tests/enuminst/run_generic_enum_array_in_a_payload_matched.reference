@@ -1,0 +1,2 @@
+refuses
+tests/enuminst/run_generic_enum_array_in_a_payload_matched.exl:4:50: error: 'match' requires an enum, integer, or bool value, got E2<u16>

@@ -1,0 +1,5 @@
+// A generic enum's instance whose payload is a generic struct's instance is declared after that instance.
+struct W<T> { v: T }
+enum E2<T> { A(W<T>) | B }
+struct H { q: E2<u16> }
+fn main() { println(1); }

@@ -1,0 +1,2 @@
+exit 1
+internal compiler error: internal: TVar 'A' reached mangle_typ — monomorphization missed an instantiation

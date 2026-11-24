@@ -1,0 +1,5 @@
+// An Option of a generic enum's instance in a struct's field has both payloads.
+enum E2<T> { A(T) | B }
+struct H { q: Option<E2<u16>> }
+fn rd(c: H) -> int { return match c.q { Option::Some(v) => match v { E2::A(x) => x as int | E2::B => 0 } | Option::None => 5 }; }
+fn main() { let e = E2::A(7 as u16); let o: Option<E2<u16>> = Option::Some(e); println(rd(H { q: o })); }

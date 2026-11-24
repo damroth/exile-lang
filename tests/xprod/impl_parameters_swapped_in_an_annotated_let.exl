@@ -1,0 +1,6 @@
+// A swapped impl's parameter in a let's annotation is the struct's by position.
+struct W<A, B> { a: A, b: B }
+impl<B, A> W<B, A> {
+    pub fn fst2(self) -> B { let x: B = self.a; return x; }
+}
+fn main() { let w = W { a: 300, b: 7 as u8 }; println(w.fst2() as int); }

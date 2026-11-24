@@ -1,0 +1,6 @@
+// An impl naming its struct's parameters in the other order reads through a pointer self.
+struct W<A, B> { a: A, b: B }
+impl<B, A> W<B, A> {
+    pub fn fst_p(*const self) -> B { return self.a; }
+}
+fn main() { let w = W { a: 300, b: 7 as u8 }; println(w.fst_p() as int); }

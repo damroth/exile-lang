@@ -1,0 +1,5 @@
+// A generic enum's instance of its own instance, named first by a variant's payload, has both payloads.
+enum E2<T> { A(T) | B }
+enum V { P(E2<E2<u16>>) | N }
+fn rd(c: V) -> int { return match c { V::P(o) => match o { E2::A(i) => match i { E2::A(x) => x as int | E2::B => 0 } | E2::B => 6 } | V::N => 5 }; }
+fn main() { let e = E2::A(7 as u16); println(rd(V::P(E2::A(e)))); }

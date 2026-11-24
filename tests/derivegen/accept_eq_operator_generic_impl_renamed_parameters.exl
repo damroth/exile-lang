@@ -1,0 +1,4 @@
+// `==` through a generic Eq impl naming its struct's parameters otherwise binds them by position.
+struct W<A, B> { a: A, b: B }
+impl<X, Y> Eq for W<X, Y> { fn eq(*const self, o: *const W<X, Y>) -> bool { let x: X = self.a; return x == o.a; } }
+fn main() { let w = W { a: 300, b: 7 as u8 }; let v = W { a: 300, b: 8 as u8 }; println(if w == v { 1 } else { 0 }); }

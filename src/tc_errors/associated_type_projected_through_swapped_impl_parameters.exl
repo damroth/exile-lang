@@ -1,0 +1,5 @@
+// An associated type projected through an impl naming its target's parameters swapped is the other one's type, as the reference reads it.
+struct It<A, B> { a: A, b: B, n: int }
+impl<B, A> Iterator for It<B, A> { type Item = B; fn next(*self) -> Option<B> { if self.n > 0 { self.n = self.n - 1; return Option::Some(self.a); } return Option::None; } }
+fn first<I: Iterator>(it: *I) -> Option<I::Item> { return it.next(); }
+fn main() { let mut it = It { a: 300, b: 7 as u8, n: 2 }; let o = first(&it); println(match o { Option::Some(v) => v + it.b as int | Option::None => 0 }); }

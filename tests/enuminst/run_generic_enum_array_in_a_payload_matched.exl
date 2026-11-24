@@ -1,0 +1,5 @@
+// An element of an array of a generic enum's instance in a variant's payload is matched.
+enum E2<T> { A(T) | B }
+enum V { P([E2<u16>; 2]) | N }
+fn rd(c: V) -> int { return match c { V::P(a) => match a[1] { E2::A(x) => x as int | E2::B => 0 } | V::N => 5 }; }
+fn main() { let mut e = E2::A(7 as u16); let c = V::P([e, e]); println(rd(c)); }

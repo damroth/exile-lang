@@ -1,0 +1,6 @@
+// A renamed impl's second parameter is the struct's second.
+struct W<A, B> { a: A, b: B }
+impl<X, Y> W<X, Y> {
+    pub fn snd(self) -> Y { return self.b; }
+}
+fn main() { let w = W { a: 300, b: 7 as u8 }; println(w.snd() as int); }

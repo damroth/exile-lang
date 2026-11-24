@@ -1,0 +1,5 @@
+// Two impls of one struct naming its parameters apart each bind by position.
+struct W<A, B> { a: A, b: B }
+impl<A, B> W<A, B> { pub fn fst(self) -> A { return self.a; } }
+impl<P, Q> W<P, Q> { pub fn snd(self) -> Q { return self.b; } }
+fn main() { let w = W { a: 300, b: 7 as u8 }; println(w.fst() as int + w.snd() as int); }

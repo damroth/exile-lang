@@ -1,0 +1,4 @@
+// A generic fn's value inside a generic fn no one calls is in no C, so nothing refuses it.
+fn id<T>(x: T) -> T { return x; }
+fn gb<T>(x: T) -> T { let _q = id; return x; }
+fn main() { println(1); }

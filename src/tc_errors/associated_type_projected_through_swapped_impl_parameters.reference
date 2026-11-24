@@ -1,0 +1,1 @@
+src/tc_errors/associated_type_projected_through_swapped_impl_parameters.exl:5:118: error: operator '+' between incompatible types u8 and i32

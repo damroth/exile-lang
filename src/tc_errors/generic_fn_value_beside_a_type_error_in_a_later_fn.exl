@@ -1,0 +1,4 @@
+// A generic fn's value beside a type error in a later fn: the type error, as the reference names it.
+fn id<T>(x: T) -> T { return x; }
+fn main() { let p = id; println(1); }
+fn later() { let k: int = true; }

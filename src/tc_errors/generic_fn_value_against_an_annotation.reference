@@ -1,0 +1,1 @@
+src/tc_errors/generic_fn_value_against_an_annotation.exl:3:17: error: variable 'p' declared as fn(i32) -> i32 but initializer has type fn(T) -> T

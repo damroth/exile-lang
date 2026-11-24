@@ -1,0 +1,6 @@
+// A generic enum's instance an alias names, the alias in a struct's field, has its payload.
+enum E2<T> { A(T) | B }
+type A = E2<u16>;
+struct H { q: A }
+fn rd(c: H) -> int { return match c.q { E2::A(x) => x as int | E2::B => 0 }; }
+fn main() { let mut e = E2::A(7 as u16); let c = H { q: e }; println(rd(c)); }

@@ -1,0 +1,1 @@
+tests/derivegen/accept_eq_operator_generic_impl_swapped_parameters.exl:4:94: error: type 'W_i32_u8' does not implement Eq, so `==` cannot compare two values of it (add `@derive(Eq)` to the decl or write `impl Eq for W_i32_u8` to define content equality)

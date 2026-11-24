@@ -1,0 +1,2 @@
+refuses
+tests/enuminst/run_generic_enum_in_another_generic_enums_payload_matched.exl:5:62: error: internal: enum 'E2_u16' missing from index

@@ -1,0 +1,5 @@
+// A generic fn's body calls a method of a swapped impl on its own parameter's instance.
+struct W<A, B> { a: A, b: B }
+impl<B, A> W<B, A> { pub fn fst(self) -> B { return self.a; } }
+fn get<P, Q>(w: W<P, Q>) -> P { return w.fst(); }
+fn main() { let w = W { a: 300, b: 7 as u8 }; println(get(w) as int); }

@@ -1,0 +1,6 @@
+// An impl naming three parameters rotated the other way binds each by position.
+struct W3<A, B, C> { a: A, b: B, c: C }
+impl<C, A, B> W3<C, A, B> {
+    pub fn mid(self) -> A { return self.b; }
+}
+fn main() { let w = W3 { a: 300, b: 7 as u8, c: true }; println(w.mid() as int); }

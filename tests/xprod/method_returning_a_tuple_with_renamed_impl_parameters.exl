@@ -1,0 +1,4 @@
+// A renamed impl's method with its own parameter returns a tuple of both.
+struct W<A, B> { a: A, b: B }
+impl<X, Y> W<X, Y> { pub fn pair<Z>(self, z: Z) -> (X, Z) { return (self.a, z); } }
+fn main() { let w = W { a: 300, b: 7 as u8 }; let (x, y) = w.pair(true); println(x as int + if y { 1 } else { 0 }); }

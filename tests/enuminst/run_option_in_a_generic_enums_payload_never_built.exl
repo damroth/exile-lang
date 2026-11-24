@@ -1,0 +1,4 @@
+// An Option of a generic enum's parameter in its payload is declared with its payload, which its size shows.
+enum O<T> { S(Option<T>) | N }
+struct H { q: O<u16> }
+fn main() { println(size_of(H) > size_of(int)); }

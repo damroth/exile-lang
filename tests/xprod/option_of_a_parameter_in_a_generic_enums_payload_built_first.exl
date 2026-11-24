@@ -1,0 +1,6 @@
+// An Option of a generic enum's parameter in its payload, built ahead of its reader, is matched.
+enum O<T> { S(Option<T>) | N }
+struct H { q: O<u16> }
+fn mk() -> Option<u16> { return Option::Some(7 as u16); }
+fn rd(c: H) -> int { return match c.q { O::S(v) => match v { Option::Some(x) => x as int | Option::None => 0 } | O::N => 5 }; }
+fn main() { let mut e = mk(); let c = H { q: O::S(e) }; println(rd(c)); }

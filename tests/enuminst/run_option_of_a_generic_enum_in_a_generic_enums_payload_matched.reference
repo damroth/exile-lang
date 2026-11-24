@@ -1,0 +1,2 @@
+refuses
+tests/enuminst/run_option_of_a_generic_enum_in_a_generic_enums_payload_matched.exl:5:62: error: internal: enum 'Option_ex_E2_u16' missing from index

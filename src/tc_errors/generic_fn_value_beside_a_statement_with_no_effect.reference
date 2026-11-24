@@ -1,0 +1,1 @@
+src/tc_errors/generic_fn_value_beside_a_statement_with_no_effect.exl:3:25: error: expression statement has no effect — its result is discarded; remove it, or bind it with `let _x = ...`

@@ -1,0 +1,6 @@
+// A generic enum's instance named first as another generic's argument in a struct's field has its payload.
+enum E2<T> { A(T) | B }
+struct G<Z> { g: Z }
+struct H { q: G<E2<u16>> }
+fn rd(c: H) -> int { return match c.q.g { E2::A(x) => x as int | E2::B => 0 }; }
+fn main() { let mut e = E2::A(7 as u16); let c = H { q: G { g: e } }; println(rd(c)); }

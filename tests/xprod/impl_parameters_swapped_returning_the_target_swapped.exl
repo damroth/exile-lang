@@ -1,0 +1,6 @@
+// A swapped impl's method returns the target over its parameters swapped back.
+struct W<A, B> { a: A, b: B }
+impl<B, A> W<B, A> {
+    pub fn swap(self) -> W<A, B> { return W { a: self.b, b: self.a }; }
+}
+fn main() { let w = W { a: 300, b: 7 as u8 }; let s = w.swap(); println(s.a as int + s.b); }

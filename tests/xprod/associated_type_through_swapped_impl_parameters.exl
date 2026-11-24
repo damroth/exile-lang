@@ -1,0 +1,4 @@
+// An associated type names a swapped impl's parameter, projected through the instance.
+struct It<A, B> { a: A, b: B, n: int }
+impl<B, A> Iterator for It<B, A> { type Item = B; fn next(*self) -> Option<B> { if self.n > 0 { self.n = self.n - 1; return Option::Some(self.a); } return Option::None; } }
+fn main() { let mut it = It { a: 300, b: 7 as u8, n: 2 }; let mut t = 0; for x in it { t = t + x; } println(t + it.b as int); }

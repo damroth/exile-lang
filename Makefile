@@ -1111,7 +1111,7 @@ selfhost-outdir: $(EXILC_BIN)
 #
 # A non-empty diff means the port's output depends on which compiler built it —
 # i.e. the port is not a fixpoint of itself.  Hard failure.
-.PHONY: host-selfhost-cg bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-seed-parity selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
+.PHONY: host-selfhost-cg bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-seed-parity selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
 
 # The oracle-built codegen driver.  `bootstrap-fixpoint` used to be its only
 # consumer and now builds from the seed; kept as the manual entry point, and its
@@ -1280,7 +1280,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -2323,7 +2323,10 @@ CHIPPTR_FIXTURES := refuse_address_of_a_deref_of_a_chip_scalar_pointer_into_a_pl
                     run_prelude_allocator_behind_a_chip_pointer_in_an_unused_parameter \
                     run_prelude_arena_behind_a_chip_pointer_in_an_unused_parameter \
                     run_prelude_string_behind_a_chip_pointer_in_an_unused_parameter \
-                    run_prelude_string_builder_behind_a_chip_pointer_in_an_unused_parameter
+                    run_prelude_string_builder_behind_a_chip_pointer_in_an_unused_parameter \
+                    run_generic_enum_behind_a_chip_pointer_in_a_field \
+                    run_generic_enum_behind_a_chip_pointer_in_an_option_field \
+                    run_generic_enum_matched_through_a_chip_pointer_in_a_variant
 selfhost-chipptr: $(EXILC_BIN)
 	@$(CAPTURE) check chipptr || exit 1; \
 	nr=0; nf=0; fail=0; \
@@ -2369,6 +2372,71 @@ selfhost-chipptr: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-chipptr: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-chipptr: clean ($$nr run_ fixtures the port builds with the board's memory and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses all $$((nr+nf)), each pinned)"
+
+# ===== registers #358 / #359 - an enum's instance the reference cannot finish =====
+#
+# A generic enum's instance held in an array, or inside another generic enum's
+# payload - an Option's too - named first by a struct's field or an enum's
+# payload. The reference leaves the array's element type unresolved and refuses
+# a match on it (`got E2<u16>`), meets the inner instance missing from its index
+# and stops in a line, or declares its payload after the type holding it and
+# writes C cc refuses. The port fills every such instance as it fills the others
+# and runs each program, a deliberate divergence as the user decided for K3.
+# Both halves of every fixture are pinned:
+#   .reference  the reference's verdict, `refuses` and its first error line or
+#               `cc-fails` and its C's first cc error - never `runs`
+#   run_*       the port builds clean C89 at -O2 and its run prints .expected
+# Named, not globbed: a deleted fixture is MISSING, an unlisted one unwalked.
+ENUMINST_FIXTURES := run_generic_enum_array_in_a_field_matched run_generic_enum_array_in_a_payload_matched \
+                     run_generic_enum_array_with_an_instance_payload_in_a_field_matched \
+                     run_generic_enum_in_a_generic_enums_payload_in_a_variant_matched \
+                     run_generic_enum_in_a_generic_struct_in_a_generic_enum_matched \
+                     run_generic_enum_in_another_generic_enums_payload_matched \
+                     run_generic_enum_with_an_instance_payload_in_another_generic_enums_payload_matched \
+                     run_option_in_a_generic_enums_payload_matched \
+                     run_option_in_a_generic_enums_payload_never_built \
+                     run_option_in_a_generic_struct_in_a_generic_enum_matched \
+                     run_option_of_a_generic_enum_in_a_generic_enums_payload_matched \
+                     run_option_of_a_generic_enum_in_a_generic_enums_payload_never_built
+.PHONY: selfhost-enuminst
+selfhost-enuminst: $(EXILC_BIN)
+	@$(CAPTURE) check enuminst || exit 1; \
+	n=0; nrf=0; ncc=0; fail=0; \
+	for b in $(ENUMINST_FIXTURES); do \
+	  test -f tests/enuminst/$$b.exl || { echo "selfhost-enuminst: MISSING tests/enuminst/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/enuminst/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(ENUMINST_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-enuminst: $$b is not in ENUMINST_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(ENUMINST_FIXTURES); do \
+	  f=tests/enuminst/$$b.exl; exp=tests/enuminst/$$b.expected; ref=tests/enuminst/$$b.reference; \
+	  test -s $$exp || { echo "selfhost-enuminst: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-enuminst: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  case "`head -1 $$ref`" in \
+	    refuses) nrf=$$((nrf+1));; \
+	    cc-fails) ncc=$$((ncc+1));; \
+	    *) echo "selfhost-enuminst: $$b - the reference's verdict is `head -1 $$ref` - re-measure #358 and #359"; fail=1; continue;; \
+	  esac; \
+	  rm -f $(C_OUT)/ei_p.c $(C_OUT)/ei_p.err $(C_OUT)/ei_run.txt $(HOST_OUT)/ei_p; \
+	  case "$$b" in \
+	    run_*) \
+	      n=$$((n+1)); \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ei_p.c $$f >/dev/null 2>$(C_OUT)/ei_p.err \
+	        || { echo "selfhost-enuminst: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/ei_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/ei_p.c || { echo "selfhost-enuminst: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/ei_p $(C_OUT)/ei_p.c $(SYS_HOST) \
+	        || { echo "selfhost-enuminst: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/ei_p > $(C_OUT)/ei_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/ei_run.txt $$exp || { echo "selfhost-enuminst: $$b - OUTPUT"; diff $$exp $(C_OUT)/ei_run.txt | head -4; fail=1; }; \
+	      ;; \
+	    *) echo "selfhost-enuminst: $$b has no class prefix (run_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/ei_p.c $(C_OUT)/ei_p.err $(C_OUT)/ei_run.txt $(HOST_OUT)/ei_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-enuminst: no run_ fixture - the class would go unwatched"; exit 1; fi; \
+	echo "selfhost-enuminst: clean ($$n run_ fixtures the port builds clean C89 at -O2 and runs to its expected output; the reference refuses $$nrf of them and writes C cc refuses for $$ncc, each pinned)"
 
 # ===== registers #217 / #218 - a declared type's name =====
 #
@@ -7607,7 +7675,58 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                   generic_fn_null_argument_typed_by_the_return generic_fn_pointer_then_null \
                   option_some_null_typed_by_the_lets_annotation \
                   lambdas_in_a_guard_and_in_its_arms_body value_if_null_first_assigned \
-                  value_if_null_first_into_an_annotated_let
+                  value_if_null_first_into_an_annotated_let \
+                  associated_type_through_renamed_impl_parameters \
+                  associated_type_through_swapped_impl_parameters \
+                  generic_enum_as_a_generic_structs_argument_in_a_field \
+                  generic_enum_as_a_payload_read_before_anything_builds_it \
+                  generic_enum_as_a_variants_second_payload \
+                  generic_enum_behind_a_pointer_field_read_before_anything_builds_it \
+                  generic_enum_behind_a_pointer_payload_matched_through_it \
+                  generic_enum_behind_a_pointer_payload_never_read \
+                  generic_enum_in_a_field_built_by_a_fn_ahead_of_its_reader \
+                  generic_enum_in_a_field_declared_ahead_of_the_enum generic_enum_in_a_field_never_built \
+                  generic_enum_in_a_field_of_a_modules_struct \
+                  generic_enum_in_a_field_read_before_anything_builds_it \
+                  generic_enum_in_a_generic_struct_in_a_generic_enum_built_first \
+                  generic_enum_in_a_payload_declared_ahead_of_the_enum \
+                  generic_enum_in_a_result_field_read_before_anything_builds_it \
+                  generic_enum_in_a_struct_like_variants_field \
+                  generic_enum_in_a_tuple_field_read_before_anything_builds_it \
+                  generic_enum_in_an_option_field_read_before_anything_builds_it \
+                  generic_enum_in_another_generic_enums_payload_built_first \
+                  generic_enum_in_the_field_of_a_struct_held_in_a_field \
+                  generic_enum_of_a_generic_enum_in_a_field generic_enum_of_a_generic_enum_in_a_payload \
+                  generic_enum_of_two_parameters_in_a_field generic_enum_through_an_alias_in_a_field \
+                  generic_enum_through_an_alias_in_a_payload \
+                  generic_enum_whose_payload_instance_a_signature_reads \
+                  generic_enum_whose_payload_is_an_instance_beside_a_signatures_instance \
+                  generic_enum_with_an_instance_payload_in_a_field \
+                  generic_enum_with_an_instance_payload_never_built generic_fn_value_in_an_uncalled_generic_fn \
+                  generic_fn_whose_type_names_no_parameter_taken_as_a_value \
+                  impl_in_a_module_with_swapped_parameters impl_parameter_one_renamed \
+                  impl_parameters_of_three_renamed impl_parameters_of_three_reversed \
+                  impl_parameters_of_three_rotated impl_parameters_of_three_rotated_the_other_way \
+                  impl_parameters_overlapping_the_structs_names impl_parameters_renamed_read_by_a_method \
+                  impl_parameters_renamed_read_by_the_second_field \
+                  impl_parameters_swapped_beside_the_methods_own_parameter \
+                  impl_parameters_swapped_calling_another_method impl_parameters_swapped_in_a_parameter \
+                  impl_parameters_swapped_in_a_static_constructor impl_parameters_swapped_in_an_annotated_let \
+                  impl_parameters_swapped_printing_the_value impl_parameters_swapped_read_by_a_method \
+                  impl_parameters_swapped_read_through_a_pointer_self \
+                  impl_parameters_swapped_returning_the_target_swapped \
+                  method_called_by_its_path_with_renamed_impl_parameters \
+                  method_called_by_its_path_with_swapped_impl_parameters \
+                  method_from_a_generic_fn_with_swapped_impl_parameters \
+                  method_writing_through_self_with_swapped_impl_parameters option_of_a_generic_enum_in_a_field \
+                  option_of_a_parameter_in_a_generic_enums_payload_built_first \
+                  option_of_a_parameter_in_a_generic_structs_field recursive_generic_enum_in_a_field \
+                  static_method_given_an_expected_type_with_renamed_impl_parameters \
+                  static_method_given_an_expected_type_with_swapped_impl_parameters \
+                  trait_impl_parameters_renamed trait_impl_parameters_swapped \
+                  two_impls_naming_the_parameters_apart two_instances_of_a_generic_enum_in_one_struct \
+                  associated_type_projected_through_an_impl_naming_its_parameters_alike trait_default_method_with_swapped_impl_parameters \
+                  method_returning_a_tuple_with_renamed_impl_parameters
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \

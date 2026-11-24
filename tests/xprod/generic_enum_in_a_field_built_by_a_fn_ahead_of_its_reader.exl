@@ -1,0 +1,6 @@
+// A generic enum's instance a fn builds ahead of the fn reading it through a struct's field.
+enum E2<T> { A(T) | B }
+struct H { q: E2<u16> }
+fn mk() -> E2<u16> { return E2::A(7 as u16); }
+fn rd(c: H) -> int { return match c.q { E2::A(x) => x as int | E2::B => 0 }; }
+fn main() { let mut e = mk(); let c = H { q: e }; println(rd(c)); }

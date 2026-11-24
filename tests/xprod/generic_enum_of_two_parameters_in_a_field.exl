@@ -1,0 +1,5 @@
+// A generic enum of two parameters, its instance named first by a struct's field, has each payload.
+enum E3<T, U> { A(T) | B(U) }
+struct H { q: E3<bool, u16> }
+fn rd(c: H) -> int { return match c.q { E3::B(x) => x as int | E3::A(b) => if b { 1 } else { 2 } }; }
+fn main() { let q: E3<bool, u16> = E3::B(7 as u16); let h = H { q: q }; println(rd(h)); }

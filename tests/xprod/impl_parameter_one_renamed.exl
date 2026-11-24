@@ -1,0 +1,6 @@
+// An impl renaming one of its struct's parameters binds it by position.
+struct W<A, B> { a: A, b: B }
+impl<A, Z> W<A, Z> {
+    pub fn snd(self) -> Z { return self.b; }
+}
+fn main() { let w = W { a: 300, b: 7 as u8 }; println(w.snd() as int); }

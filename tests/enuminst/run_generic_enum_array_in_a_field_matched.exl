@@ -1,0 +1,5 @@
+// An element of an array of a generic enum's instance in a struct's field is matched.
+enum E2<T> { A(T) | B }
+struct H { q: [E2<u16>; 2] }
+fn rd(c: H) -> int { return match c.q[1] { E2::A(x) => x as int | E2::B => 0 }; }
+fn main() { let mut e = E2::A(7 as u16); let c = H { q: [e, e] }; println(rd(c)); }

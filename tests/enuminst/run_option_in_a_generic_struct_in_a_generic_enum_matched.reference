@@ -1,0 +1,2 @@
+refuses
+tests/enuminst/run_option_in_a_generic_struct_in_a_generic_enum_matched.exl:5:64: error: internal: enum 'Option_u16' missing from index

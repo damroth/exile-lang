@@ -1,0 +1,5 @@
+// A generic enum's instance named first behind a chip pointer in a variant's payload is matched through it.
+enum E2<T> { A2(T) | N2 }
+enum V { Pv(*chip E2<u16>) | Nv }
+fn peek(e: V) -> int { return match e { V::Pv(p) => match *p { E2::A2(x) => x as int | E2::N2 => 0 } | V::Nv => 7 }; }
+fn main() { println(peek(V::Nv)); }

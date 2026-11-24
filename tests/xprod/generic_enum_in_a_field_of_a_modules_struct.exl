@@ -1,0 +1,7 @@
+// A module's generic enum's instance named first by the module's struct has its payload.
+mod m {
+    pub enum E2<T> { A(T) | B }
+    pub struct H { q: E2<u16> }
+}
+fn rd(c: m::H) -> int { return match c.q { m::E2::A(x) => x as int | m::E2::B => 0 }; }
+fn main() { let mut e = m::E2::A(7 as u16); let c = m::H { q: e }; println(rd(c)); }

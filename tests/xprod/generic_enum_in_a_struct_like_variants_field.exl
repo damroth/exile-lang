@@ -1,0 +1,5 @@
+// A generic enum's instance named first by a struct-like variant's field has its payload.
+enum E2<T> { A(T) | B }
+enum V { P { e: E2<u16> } | N }
+fn rd(c: V) -> int { return match c { V::P { e } => match e { E2::A(x) => x as int | E2::B => 0 } | V::N => 5 }; }
+fn main() { let e = E2::A(7 as u16); println(rd(V::P { e: e })); }

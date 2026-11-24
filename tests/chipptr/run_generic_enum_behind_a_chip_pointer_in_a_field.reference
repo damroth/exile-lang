@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_generic_enum_behind_a_chip_pointer_in_a_field.exl:3:21: error: expected ',' or '}'

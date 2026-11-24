@@ -1,0 +1,5 @@
+// A generic fn's value beside a use after a move: the move, as the reference names it.
+fn id<T>(x: T) -> T { return x; }
+@move struct Tok { id: int }
+fn take(t: Tok) -> int { return t.id; }
+fn main() { let p = id; let a = Tok { id: 1 }; println(take(a)); println(take(a)); }

@@ -1,0 +1,3 @@
+// An array of an Option's instance in a struct's field is declared and runs.
+struct H { q: [Option<u16>; 2] }
+fn main() { println(1); }

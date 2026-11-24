@@ -1,0 +1,5 @@
+// A generic enum's instance in a payload written ahead of the enum's declaration has its payload.
+enum V { P(E2<u16>) | N }
+enum E2<T> { A(T) | B }
+fn rd(c: V) -> int { return match c { V::P(v) => match v { E2::A(x) => x as int | E2::B => 0 } | V::N => 5 }; }
+fn main() { let e = E2::A(7 as u16); println(rd(V::P(e))); }

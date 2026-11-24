@@ -1,0 +1,5 @@
+// A generic enum's instance named first behind a chip pointer in a struct's field has its payload.
+enum E2<T> { A(T) | B }
+struct H { q: *chip E2<u16> }
+fn rd(c: H) -> int { if c.q == null { return 2; } return match *c.q { E2::A(x) => x as int | E2::B => 0 }; }
+fn main() { let c = H { q: null }; println(rd(c)); }

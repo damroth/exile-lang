@@ -1,0 +1,1 @@
+src/tc_errors/associated_type_annotating_a_let_through_renamed_impl_parameters.exl:4:70: error: variable 'y' declared as X but initializer has type i32

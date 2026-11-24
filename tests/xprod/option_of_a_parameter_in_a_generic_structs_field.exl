@@ -1,0 +1,4 @@
+// An Option of a generic struct's parameter, made with the struct's instance in a signature, has its payload.
+struct S<T> { e: Option<T> }
+fn rd(c: S<u16>) -> int { return match c.e { Option::Some(x) => x as int | Option::None => 0 }; }
+fn main() { let mut e = Option::Some(7 as u16); let c = S { e: e }; println(rd(c)); }

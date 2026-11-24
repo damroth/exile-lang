@@ -1,0 +1,4 @@
+// An impl naming its struct's parameters in the other order returns the first field's type.
+struct W<A, B> { a: A, b: B }
+impl<B, A> W<B, A> { pub fn fst(self) -> B { self.a } }
+fn main() { let w = W { a: 1, b: true }; println(w.fst()); }

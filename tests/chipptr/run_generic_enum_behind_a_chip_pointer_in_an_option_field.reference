@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_generic_enum_behind_a_chip_pointer_in_an_option_field.exl:3:28: error: expected ',' or '>' in generic arguments, got identifier 'E2'

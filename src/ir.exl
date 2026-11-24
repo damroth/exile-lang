@@ -371,7 +371,8 @@ pub struct Tprogram {
     tp_runes: Vec<RuneGlobal>,
     // Every tuple type the user's source forms - a literal, a written tuple type,
     // a generic literal's instance field - with where it is formed, in the order
-    // typecheck meets them; and an array literal holding the null pointer.
+    // typecheck meets them; an array literal holding the null pointer; and a
+    // generic fn taken as a value, as the type parameter its type holds.
     tp_tuple_sites: Vec<TupleSite>,
     // The first method named `main`, which the C would make a second `main`.
     tp_main_method: Option<Pos>,

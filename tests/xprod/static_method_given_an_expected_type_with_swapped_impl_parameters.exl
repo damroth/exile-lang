@@ -1,0 +1,4 @@
+// A static method's instance read from the expected type binds a swapped impl's parameters.
+struct W<A, B> { a: A, b: B }
+impl<B, A> W<B, A> { pub fn mk(x: B, y: A) -> W<B, A> { return W { a: x, b: y }; } pub fn fst(self) -> B { return self.a; } }
+fn main() { let w: W<int, u8> = W::mk(300, 7 as u8); println(w.fst() as int); }

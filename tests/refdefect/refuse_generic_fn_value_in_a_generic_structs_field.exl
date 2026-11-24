@@ -1,0 +1,4 @@
+// A generic fn's value in a generic struct's field is refused, not written into a type.
+fn id<T>(x: T) -> T { return x; }
+struct H<F> { f: F }
+fn main() { let h = H { f: id }; println(1); }

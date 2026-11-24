@@ -1,0 +1,4 @@
+// A generic fn's value in an instance of another generic fn is refused.
+fn id<T>(x: T) -> T { return x; }
+fn gb<T>(x: T) -> T { let _q = id; return x; }
+fn main() { println(gb(1)); }

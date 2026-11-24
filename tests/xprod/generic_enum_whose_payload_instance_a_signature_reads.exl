@@ -1,0 +1,7 @@
+// A generic enum's payload instance, named first by the enum's field, is the instance a signature names.
+struct W<T> { v: T }
+enum E2<T> { A(W<T>) | B }
+struct H { q: E2<u16> }
+fn z(w: W<u16>) -> int { return w.v as int; }
+fn rd(c: H) -> int { return match c.q { E2::A(w) => z(w) | E2::B => 0 }; }
+fn main() { let h = H { q: E2::A(W { v: 7 as u16 }) }; println(rd(h)); }

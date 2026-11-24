@@ -1,0 +1,1 @@
+tests/refdefect/refuse_generic_fn_value_naming_the_parameter_its_type_holds.exl:3:22: error: could not infer type parameter 'B' from arguments (add a type annotation on the surrounding let / return)

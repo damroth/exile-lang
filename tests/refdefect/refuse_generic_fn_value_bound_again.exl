@@ -1,0 +1,3 @@
+// A generic fn's value bound and bound again is refused where it is first taken.
+fn id<T>(x: T) -> T { return x; }
+fn main() { let p = id; let _q = p; println(1); }

@@ -1,0 +1,5 @@
+// A generic enum's instance named first behind a pointer in a variant's payload is matched through the pointer.
+enum E2<T> { A(T) | B }
+enum V { P(*E2<u16>) | N }
+fn rd(c: V) -> int { return match c { V::P(p) => match *p { E2::A(x) => x as int | E2::B => 0 } | V::N => 5 }; }
+fn main() { let mut e = E2::A(7 as u16); let c = V::P(&e); println(rd(c)); }

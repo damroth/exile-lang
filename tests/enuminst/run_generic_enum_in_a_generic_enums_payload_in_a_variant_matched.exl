@@ -1,0 +1,6 @@
+// A generic enum's instance in a generic enum's payload, that in a variant, is matched.
+enum E2<T> { A(T) | B }
+enum O<T> { S(E2<T>) | N }
+enum V { P(O<u16>) | Nv }
+fn rd(c: V) -> int { return match c { V::P(o) => match o { O::S(v) => match v { E2::A(x) => x as int | E2::B => 0 } | O::N => 5 } | V::Nv => 6 }; }
+fn main() { let mut e = E2::A(7 as u16); let c = V::P(O::S(e)); println(rd(c)); }

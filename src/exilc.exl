@@ -410,7 +410,7 @@ fn run_codegen_checked(a: Allocator, ar: *Arena, ca: *const CliArgs, prog: *cons
             drop_report(a, drop_insert(a, ar, &tprog));
             drop_report(a, defer_jump_error(ar, &tprog));
             lint(a, ar, profile_of(ca), &tprog);
-            drop_report(a, null_site_error(ar, &tprog));
+            drop_report(a, no_c_type_error(a, ar, &tprog));
             let mut out = StringBuilder::with_capacity(a, 16384 as u32);
             let mut fserr: Vec<pos::Pos> = Vec::with_capacity(a, 8 as u32);
             gen_program(a, ar, &tprog, ca.ca_freestanding, &fserr, &out);
@@ -424,23 +424,31 @@ fn run_codegen_checked(a: Allocator, ar: *Arena, ca: *const CliArgs, prog: *cons
     return;
 }
 
-// A value that needs a C type of its own and has the null pointer in it has
-// none: a tuple or an array holding `null` (#333), a value `if` or `match` of the
-// null pointer's type hoisted to a temporary (#342). The reference stops on each
-// with an internal error - on a tuple or an array while naming its type, after
-// its type errors and BEFORE its move check; on a temporary in codegen. The port
-// refuses each later, after its move, escape, drop and defer-jump checks and its
-// lint, so a real error in the program is named first: its own choice where the
-// reference gives no verdict. The first site met is named.
-fn null_site_error(ar: *Arena, tp: *const Tprogram) -> Option<*const CompileError> {
+// A value that needs a C type of its own has none when it holds the null
+// pointer - a tuple or an array holding `null` (#333), a value `if` or `match` of
+// the null pointer's type hoisted to a temporary (#342) - or a type parameter:
+// a generic fn taken as a value, its site holding the parameter (#351). The
+// reference stops on each with an internal error - on a tuple or an array while
+// naming its type, after its type errors and BEFORE its move check; on a
+// temporary and on a generic fn's value in codegen. The port refuses each after
+// its move, escape, drop and defer-jump checks and its lint, so a real error in
+// the program is named first: its own choice where the reference gives no
+// verdict. The first site met is named.
+fn no_c_type_error(a: Allocator, ar: *Arena, tp: *const Tprogram) -> Option<*const CompileError> {
     let mut first: Option<*const CompileError> = Option::None;
     for st in tp.tp_tuple_sites.iter() {
         first = match first {
-            Option::None => if st.ts_ty.holds_null() { Option::Some(alloc(ar, st.ts_pos, null_site_line(st.ts_ty))) } else { first }
+            Option::None => site_refusal(a, ar, st)
             | Option::Some(_e) => first
         };
     }
     return first;
+}
+fn site_refusal(a: Allocator, ar: *Arena, st: TupleSite) -> Option<*const CompileError> {
+    return match *st.ts_ty {
+        Typ::TVar(n) => Option::Some(alloc(ar, st.ts_pos, uninferred_line(a, ar, n)))
+        | _t => if st.ts_ty.holds_null() { Option::Some(alloc(ar, st.ts_pos, null_site_line(st.ts_ty))) } else { Option::None }
+    };
 }
 // A value of the null pointer's own type is refused in the bare `let`'s line,
 // with `p` where no `let` names it; one holding it inside, in the tuple's line.

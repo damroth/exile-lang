@@ -1,0 +1,5 @@
+// A generic enum's instance in a field written ahead of the enum's declaration has its payload.
+struct H { q: E2<u16> }
+enum E2<T> { A(T) | B }
+fn rd(c: H) -> int { return match c.q { E2::A(x) => x as int | E2::B => 0 }; }
+fn main() { let e = E2::A(7 as u16); println(rd(H { q: e })); }

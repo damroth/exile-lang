@@ -1,0 +1,4 @@
+// An array of a generic enum's instance in a struct's field is declared and runs.
+enum E2<T> { A(T) | B }
+struct H { q: [E2<u16>; 2] }
+fn main() { println(1); }

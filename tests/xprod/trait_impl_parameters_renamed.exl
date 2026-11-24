@@ -1,0 +1,7 @@
+// A trait's impl renaming its struct's parameters binds them by position.
+struct W<A, B> { a: A, b: B }
+trait First { fn first(self) -> int; }
+impl<X, Y> First for W<X, Y> {
+    fn first(self) -> int { let x: X = self.a; return x as int; }
+}
+fn main() { let w = W { a: 300, b: 7 as u8 }; println(w.first()); }

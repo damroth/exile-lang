@@ -1,0 +1,4 @@
+// A generic enum's instance named only behind a pointer in a variant's payload is declared with its payload.
+enum E2<T> { A2(T) | N2 }
+enum V { Pv(*E2<u16>) | Nv }
+fn main() { let e = V::Nv; match e { V::Pv(_p) => { println(1); } | V::Nv => { println(0); } } }

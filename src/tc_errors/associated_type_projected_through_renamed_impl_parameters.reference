@@ -1,0 +1,1 @@
+src/tc_errors/associated_type_projected_through_renamed_impl_parameters.exl:5:87: error: 'match' requires an enum, integer, or bool value, got Option<X>

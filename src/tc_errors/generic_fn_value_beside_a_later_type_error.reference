@@ -1,0 +1,1 @@
+src/tc_errors/generic_fn_value_beside_a_later_type_error.exl:3:29: error: variable 'k' declared as i32 but initializer has type bool

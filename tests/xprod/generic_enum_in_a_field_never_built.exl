@@ -1,0 +1,4 @@
+// A generic enum's instance named only by a struct's field is declared with its payload.
+enum E2<T> { A(T) | B }
+struct H { q: E2<u16> }
+fn main() { println(1); }

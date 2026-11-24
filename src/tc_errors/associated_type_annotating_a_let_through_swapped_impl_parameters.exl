@@ -1,0 +1,5 @@
+// A let annotated with an associated type through a swapped impl names the other parameter's type, as the reference reads it.
+struct It<A, B> { a: A, b: B, n: int }
+impl<B, A> Iterator for It<B, A> { type Item = B; fn next(*self) -> Option<B> { if self.n > 0 { self.n = self.n - 1; return Option::Some(self.a); } return Option::None; } }
+fn sum<I: Iterator>(it: I) -> int { let mut t = 0; for x in it { let y: I::Item = x; t = t + y; } return t; }
+fn main() { let it = It { a: 300, b: 7 as u8, n: 2 }; println(sum(it)); }

@@ -1,0 +1,3 @@
+// A generic fn's value called with too few arguments: the count, as the reference says.
+fn pair<A, B>(a: A, b: B) -> A { let _b = b; return a; }
+fn main() { let p = pair; println(p(3)); }

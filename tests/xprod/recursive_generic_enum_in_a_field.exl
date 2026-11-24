@@ -1,0 +1,5 @@
+// A generic enum holding a pointer to its own instance, named first by a struct's field, has its payload.
+enum L<T> { C(T, *L<T>) | N }
+struct H { q: L<u16> }
+fn rd(c: H) -> int { return match c.q { L::C(x, nx) => if nx == null { x as int } else { 1 } | L::N => 0 }; }
+fn main() { let h = H { q: L::C(7 as u16, null) }; println(rd(h)); }

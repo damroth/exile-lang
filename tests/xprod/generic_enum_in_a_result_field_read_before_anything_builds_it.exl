@@ -1,0 +1,5 @@
+// A generic enum's instance named first as a Result's argument in a struct's field has its payload.
+enum E2<T> { A(T) | B }
+struct H { q: Result<E2<u16>, int> }
+fn rd(c: H) -> int { return match c.q { Result::Ok(v) => match v { E2::A(x) => x as int | E2::B => 0 } | Result::Err(k) => k }; }
+fn main() { let mut e = E2::A(7 as u16); let q: Result<E2<u16>, int> = Result::Ok(e); let c = H { q: q }; println(rd(c)); }

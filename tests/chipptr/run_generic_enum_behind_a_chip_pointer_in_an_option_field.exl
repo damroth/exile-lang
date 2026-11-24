@@ -1,0 +1,5 @@
+// A generic enum's instance named first behind a chip pointer in an Option's argument has its payload.
+enum E2<T> { A(T) | B }
+struct H { q: Option<*chip E2<u16>> }
+fn rd(c: H) -> int { return match c.q { Option::Some(p) => match *p { E2::A(x) => x as int | E2::B => 0 } | Option::None => 5 }; }
+fn main() { let q: Option<*chip E2<u16>> = Option::None; let c = H { q: q }; println(rd(c)); }

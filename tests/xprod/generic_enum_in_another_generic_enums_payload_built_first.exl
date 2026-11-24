@@ -1,0 +1,7 @@
+// A generic enum's instance in another generic enum's payload, built ahead of its reader, is matched.
+enum E2<T> { A(T) | B }
+enum O<T> { S(E2<T>) | N }
+struct H { q: O<u16> }
+fn mk() -> E2<u16> { return E2::A(7 as u16); }
+fn rd(c: H) -> int { return match c.q { O::S(v) => match v { E2::A(x) => x as int | E2::B => 0 } | O::N => 5 }; }
+fn main() { let mut e = mk(); let c = H { q: O::S(e) }; println(rd(c)); }

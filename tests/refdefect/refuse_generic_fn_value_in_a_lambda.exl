@@ -1,0 +1,4 @@
+// A generic fn's value in a lambda's body is refused.
+fn id<T>(x: T) -> T { return x; }
+fn take<F>(f: F) -> int { let _g = f; return 1; }
+fn main() { let g = |x: int| -> int take(id) + x; println(g(1)); }

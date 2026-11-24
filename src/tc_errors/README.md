@@ -390,3 +390,29 @@ struct field, signature and body (#312, as the user decided for K2c):
   extern_var_refused_before_an_extern_struct_field_written_first,
   extern_var_tuple_of_a_program_struct_and_a_generic_names_the_struct,
   extern_var_tuple_of_an_int_and_a_generic
+
+
+Family - a generic fn taken as a value, the port refusing it after every check
+the reference makes: where a check of the reference's names the program first -
+a call through the value, an annotation, a count of arguments, a type error later
+in the same fn or a later one, a statement with no effect - its line stands, and
+the port's own `could not infer` line only where the reference stops in codegen
+(#351):
+
+  generic_fn_value_against_an_annotation,
+  generic_fn_value_beside_a_later_type_error,
+  generic_fn_value_beside_a_statement_with_no_effect,
+  generic_fn_value_beside_a_type_error_in_a_later_fn,
+  generic_fn_value_called_through,
+  generic_fn_value_called_with_too_few_arguments
+
+
+Family - an associated type projected through an impl that names its target's
+parameters otherwise is bound by the declaration's names, as the reference
+binds it: the impl's own parameter stays unbound, or another parameter's type
+stands in - the reference's defect, mirrored until it is decided (#362):
+
+  associated_type_annotating_a_let_through_renamed_impl_parameters,
+  associated_type_annotating_a_let_through_swapped_impl_parameters,
+  associated_type_projected_through_renamed_impl_parameters,
+  associated_type_projected_through_swapped_impl_parameters

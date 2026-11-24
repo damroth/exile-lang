@@ -1,0 +1,4 @@
+// An array of a generic enum's instance in a variant's payload is declared and runs.
+enum E2<T> { A(T) | B }
+enum V { P([E2<u16>; 2]) | N }
+fn main() { println(1); }

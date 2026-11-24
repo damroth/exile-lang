@@ -1,0 +1,5 @@
+// A generic enum's instance named first in a tuple held by a struct's field has its payload.
+enum E2<T> { A(T) | B }
+struct H { q: (int, E2<u16>) }
+fn rd(c: H) -> int { let (k, v) = c.q; if k > 99 { return k; } return match v { E2::A(x) => x as int | E2::B => 0 }; }
+fn main() { let mut e = E2::A(7 as u16); let c = H { q: (1, e) }; println(rd(c)); }

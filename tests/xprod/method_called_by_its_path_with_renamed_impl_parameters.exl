@@ -1,0 +1,4 @@
+// A method called by its path binds a renamed impl's parameters from the receiver.
+struct W<A, B> { a: A, b: B }
+impl<X, Y> W<X, Y> { pub fn fst(self) -> X { return self.a; } }
+fn main() { let w = W { a: 300, b: 7 as u8 }; println(W::fst(w) as int); }

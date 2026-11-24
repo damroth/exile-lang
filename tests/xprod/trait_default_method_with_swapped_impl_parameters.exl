@@ -1,0 +1,5 @@
+// A trait's default method calls a method of an impl naming its struct's parameters swapped.
+struct W<A, B> { a: A, b: B }
+trait Tw { fn get(self) -> int; fn twice(self) -> int { return self.get() * 2; } }
+impl<B, A> Tw for W<B, A> { fn get(self) -> int { let x: B = self.a; return x as int; } }
+fn main() { let w = W { a: 300, b: 7 as u8 }; println(w.twice()); }

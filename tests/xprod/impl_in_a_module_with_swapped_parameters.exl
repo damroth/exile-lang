@@ -1,0 +1,4 @@
+// A module's impl naming its struct's parameters swapped binds them by position.
+mod m { pub struct W<A, B> { a: A, b: B }
+ impl<B, A> W<B, A> { pub fn fst(self) -> B { return self.a; } pub fn mk(x: B, y: A) -> W<B, A> { return W { a: x, b: y }; } } }
+fn main() { let w = m::W::mk(300, 7 as u8); println(w.fst() as int); }
