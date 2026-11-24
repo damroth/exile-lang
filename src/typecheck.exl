@@ -14329,6 +14329,138 @@ fn collect_ffi_decls(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const
 // resolve it independently - the FFI collection and the global table - and a mark
 // visible from one and absent from the other is this project's most-repeated
 // defect.  The wrap happens here or nowhere.
+// A `raw` declaration's type - an extern const's, an extern var's, an extern
+// struct's field. The reference resolves it with the builtins and the extern
+// structs and types alone; the port reads it in the module's scope, a struct of
+// the program included (#259). An annotation holding a generic - written, or
+// through an alias - is refused as the reference refuses it: in the line its
+// walk reaches first, and where it does - every extern const's, then every
+// extern var's, then every extern struct's field, each in the order written,
+// before the first struct field is resolved.
+fn check_raw_annotations(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const Vec<Item>) {
+    raw_consts_in(a, ar, sc, items);
+    raw_vars_in(a, ar, sc, items);
+    raw_fields_in(a, ar, sc, items);
+}
+fn raw_consts_in(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const Vec<Item>) {
+    for it in items.iter() { raw_const_one(a, ar, sc, &it); }
+}
+fn raw_const_one(a: Allocator, ar: *Arena, sc: *const TyScope, it: *const Item) {
+    match *it {
+        Item::ExternConst(ec) => { refuse_raw_generic(a, ar, sc, ec.ecty, ec.ecpos); }
+        | Item::Module(md) => { raw_consts_in(a, ar, sc, &md.mitems); }
+        | _e => { }
+    }
+}
+fn raw_vars_in(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const Vec<Item>) {
+    for it in items.iter() { raw_var_one(a, ar, sc, &it); }
+}
+fn raw_var_one(a: Allocator, ar: *Arena, sc: *const TyScope, it: *const Item) {
+    match *it {
+        Item::ExternVar(ev) => { refuse_raw_generic(a, ar, sc, ev.evty, ev.evpos); }
+        | Item::Module(md) => { raw_vars_in(a, ar, sc, &md.mitems); }
+        | _e => { }
+    }
+}
+fn raw_fields_in(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const Vec<Item>) {
+    for it in items.iter() { raw_fields_one(a, ar, sc, &it); }
+}
+fn raw_fields_one(a: Allocator, ar: *Arena, sc: *const TyScope, it: *const Item) {
+    match *it {
+        Item::ExternStruct(es) => match es.esfields {
+            Option::Some(fs) => { for f in fs.iter() { refuse_raw_generic(a, ar, sc, f.ty, es.espos); } }
+            | Option::None => { }
+        }
+        | Item::Module(md) => { raw_fields_in(a, ar, sc, &md.mitems); }
+        | _e => { }
+    }
+}
+fn refuse_raw_generic(a: Allocator, ar: *Arena, sc: *const TyScope, ty: *const TypeAnn, p: Pos) {
+    let mut seen: Vec<str> = Vec::with_capacity(a, 8);
+    if ann_holds_generic(a, ar, sc, ty, &seen) {
+        match builtin_only_unknown(sc, ty) {
+            Option::Some(t) => { refuse_builtin_only(a, ar, sc, t, p); }
+            | Option::None => { }
+        }
+    }
+}
+fn ann_holds_generic(a: Allocator, ar: *Arena, sc: *const TyScope, ann: *const TypeAnn, seen: *Vec<str>) -> bool {
+    return match *ann {
+        TypeAnn::TyPtr(t) => ann_holds_generic(a, ar, sc, t, seen)
+        | TypeAnn::TyOwnPtr(t) => ann_holds_generic(a, ar, sc, t, seen)
+        | TypeAnn::TyConstPtr(t) => ann_holds_generic(a, ar, sc, t, seen)
+        | TypeAnn::TyChip(t) => ann_holds_generic(a, ar, sc, t, seen)
+        | TypeAnn::TyArray { elem, size } => ann_holds_generic(a, ar, sc, elem, seen)
+        | TypeAnn::TyTuple(es) => anns_hold_generic(a, ar, sc, &es, seen)
+        | TypeAnn::TyFnPtr { params, ret } => anns_hold_generic(a, ar, sc, &params, seen) || ret_holds_generic(a, ar, sc, ret, seen)
+        | TypeAnn::TyStruct { path, args } => args.length() > 0 || alias_holds_generic(a, ar, sc, &path, seen)
+        | _o => false
+    };
+}
+fn anns_hold_generic(a: Allocator, ar: *Arena, sc: *const TyScope, anns: *const Vec<*const TypeAnn>, seen: *Vec<str>) -> bool {
+    let mut held = false;
+    for t in anns.iter() { held = held || ann_holds_generic(a, ar, sc, t, seen); }
+    return held;
+}
+fn ret_holds_generic(a: Allocator, ar: *Arena, sc: *const TyScope, ret: Option<*const TypeAnn>, seen: *Vec<str>) -> bool {
+    return match ret { Option::Some(t) => ann_holds_generic(a, ar, sc, t, seen) | Option::None => false };
+}
+// An alias is a bare name the port resolves in the reader's scope; it holds what
+// its target holds, each alias read once - a cycle is the resolver's own line.
+fn alias_holds_generic(a: Allocator, ar: *Arena, sc: *const TyScope, path: *const Vec<str>, seen: *Vec<str>) -> bool {
+    let name = path_display(a, ar, path);
+    let ti = tydef_idx(sc, name);
+    if sc.sc_prelude || ti < 0 || name_in(seen, name) { return false; }
+    seen.push(name);
+    return ann_holds_generic(a, ar, sc, sc.sc_tydefs.as_slice()[ti as u32].tatarget, seen);
+}
+// The named type the reference's walk does not know first - every name but an
+// extern struct's or type's: an application's arguments left to right before
+// the application, a fn pointer's result before its parameters (a record, built
+// right to left), an array's element, a tuple's members left to right.
+fn builtin_only_unknown(sc: *const TyScope, ann: *const TypeAnn) -> Option<*const TypeAnn> {
+    return match *ann {
+        TypeAnn::TyPtr(t) => builtin_only_unknown(sc, t)
+        | TypeAnn::TyOwnPtr(t) => builtin_only_unknown(sc, t)
+        | TypeAnn::TyConstPtr(t) => builtin_only_unknown(sc, t)
+        | TypeAnn::TyChip(t) => builtin_only_unknown(sc, t)
+        | TypeAnn::TyArray { elem, size } => builtin_only_unknown(sc, elem)
+        | TypeAnn::TyTuple(es) => first_builtin_only_unknown(sc, &es)
+        | TypeAnn::TyFnPtr { params, ret } => fnptr_builtin_only_unknown(sc, &params, ret)
+        | TypeAnn::TyStruct { path, args } => named_builtin_only_unknown(sc, ann, &path, &args)
+        | _o => { let none: Option<*const TypeAnn> = Option::None; none }
+    };
+}
+fn first_builtin_only_unknown(sc: *const TyScope, anns: *const Vec<*const TypeAnn>) -> Option<*const TypeAnn> {
+    let mut found: Option<*const TypeAnn> = Option::None;
+    for t in anns.iter() { found = or_builtin_only_unknown(sc, found, t); }
+    return found;
+}
+fn or_builtin_only_unknown(sc: *const TyScope, found: Option<*const TypeAnn>, t: *const TypeAnn) -> Option<*const TypeAnn> {
+    return match found { Option::Some(u) => Option::Some(u) | Option::None => builtin_only_unknown(sc, t) };
+}
+fn fnptr_builtin_only_unknown(sc: *const TyScope, params: *const Vec<*const TypeAnn>, ret: Option<*const TypeAnn>) -> Option<*const TypeAnn> {
+    let none: Option<*const TypeAnn> = Option::None;
+    let r = match ret { Option::Some(t) => builtin_only_unknown(sc, t) | Option::None => none };
+    return match r { Option::Some(u) => Option::Some(u) | Option::None => first_builtin_only_unknown(sc, params) };
+}
+fn named_builtin_only_unknown(sc: *const TyScope, ann: *const TypeAnn, path: *const Vec<str>,
+                              args: *const Vec<*const TypeAnn>) -> Option<*const TypeAnn> {
+    if args.length() > 0 {
+        return match first_builtin_only_unknown(sc, args) { Option::Some(u) => Option::Some(u) | Option::None => Option::Some(ann) };
+    }
+    if name_in(sc.sc_xstructs, path_last(path)) || name_in(sc.sc_xaliases, path_last(path)) {
+        let none: Option<*const TypeAnn> = Option::None;
+        return none;
+    }
+    return Option::Some(ann);
+}
+fn refuse_builtin_only(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const TypeAnn, p: Pos) {
+    match *t {
+        TypeAnn::TyStruct { path, args } => { unknown_type(a, ar, sc, &path, args.length() > 0, p); }
+        | _o => { }
+    }
+}
 fn extern_var_ty(a: Allocator, ar: *Arena, sc: *const TyScope, ty: *const TypeAnn,
                  chip: ChipDir, pos: Pos) -> *const Typ {
     let base = resolve_sig_ty(a, ar, sc, ty, pos);
@@ -19365,6 +19497,7 @@ fn mention_ty(a: Allocator, t: *const Typ, out: *Vec<Vec<str>>) {
         | Typ::TPtr(i) => mention_ty(a, i, out)
         | Typ::TOwnPtr(i) => mention_ty(a, i, out)
         | Typ::TConstPtr(i) => mention_ty(a, i, out)
+        | Typ::TChip { inner, dir } => mention_ty(a, inner, out)
         | Typ::TArray { elem, size } => mention_ty(a, elem, out)
         | Typ::TTuple(ts) => mention_tys(a, &ts, out)
         | Typ::TFnPtr { params, ret } => {
@@ -19399,6 +19532,7 @@ fn elision_mention_ty(a: Allocator, t: *const Typ, out: *Vec<Vec<str>>) {
         | Typ::TPtr(i) => elision_mention_ty(a, i, out)
         | Typ::TOwnPtr(i) => elision_mention_ty(a, i, out)
         | Typ::TConstPtr(i) => elision_mention_ty(a, i, out)
+        | Typ::TChip { inner, dir } => elision_mention_ty(a, inner, out)
         | Typ::TArray { elem, size } => elision_mention_ty(a, elem, out)
         | Typ::TTuple(ts) => elision_mention_tys(a, &ts, out)
         | Typ::TFnPtr { params, ret } => {
@@ -19777,6 +19911,7 @@ fn add_prelude_dep(a: Allocator, shadowed: *const Vec<str>, used: *Vec<Vec<str>>
         | Typ::TPtr(i) => add_prelude_dep(a, shadowed, used, i)
         | Typ::TConstPtr(i) => add_prelude_dep(a, shadowed, used, i)
         | Typ::TOwnPtr(i) => add_prelude_dep(a, shadowed, used, i)
+        | Typ::TChip { inner, dir } => add_prelude_dep(a, shadowed, used, inner)
         | Typ::TArray { elem, size } => add_prelude_dep(a, shadowed, used, elem)
         | Typ::TTuple(ts) => add_prelude_deps(a, shadowed, used, &ts)
         | Typ::TFnPtr { params, ret } => add_fnptr_dep(a, shadowed, used, &params, ret)
@@ -23371,6 +23506,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     // mono list ahead of signature-type instances or the footer reorders.
     let mut sinfo: Vec<StructField> = Vec::with_capacity(a, 8 as u32);
     let field_scope0 = scope_in_field_pos(&base_scope, FieldPos::Named);
+    check_raw_annotations(a, ar, &base_scope, items);
     // ===== phase 4: layout and signatures =====
     //
     // Struct and enum shapes, then the signatures that name them.  This is the

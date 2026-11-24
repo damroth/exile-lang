@@ -1,0 +1,3 @@
+// An extern var's type is resolved among the builtins: a prelude generic enum is unknown.
+pub mod raw { extern var g: Option<int>; }
+fn main() { println(1); }

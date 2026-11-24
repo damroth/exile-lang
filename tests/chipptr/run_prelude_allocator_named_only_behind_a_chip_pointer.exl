@@ -1,0 +1,3 @@
+// The prelude's Allocator named only behind a chip pointer is declared.
+fn rd(q: *chip Allocator) -> int { if q == null { return 0; } return 1; }
+fn main() { println(rd(null)); }

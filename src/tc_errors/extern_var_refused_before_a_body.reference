@@ -1,0 +1,1 @@
+src/tc_errors/extern_var_refused_before_a_body.exl:3:26: error: unknown generic type 'W'

@@ -1,0 +1,1 @@
+src/tc_errors/extern_var_option_of_an_extern_struct_names_option.exl:2:44: error: unknown generic type 'Option'

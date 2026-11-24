@@ -1,0 +1,5 @@
+// A generic in a chip extern var's type is refused as the reference refuses an extern var's.
+@derive(Eq)
+struct W<T> { v: T }
+mod raw { extern var CW: [W<u16>; 2] chip reads; }
+fn main() { let w = W { v: 1 as u16 }; if w == raw::CW[0] { println(1); } else { println(0); } }

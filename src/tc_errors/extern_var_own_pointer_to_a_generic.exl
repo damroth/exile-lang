@@ -1,0 +1,4 @@
+// A generic behind an own pointer.
+struct W<T> { v: T }
+pub mod raw { extern var g: own *W<u16>; }
+fn main() { println(1); }

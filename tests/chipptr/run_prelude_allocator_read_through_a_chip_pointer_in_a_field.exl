@@ -1,0 +1,4 @@
+// The prelude's Allocator named only behind a chip pointer in a struct's field is declared, and read through it.
+struct Hh { p: *chip Allocator }
+fn peek(h: *Hh) -> int { if h.p == null { return 2; } return if h.p.state == null { 0 } else { 1 }; }
+fn main() { let mut h = Hh { p: null }; println(peek(&h)); }

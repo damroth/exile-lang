@@ -1,0 +1,5 @@
+// The raw declarations are resolved before any struct's field.
+struct W<T> { v: T }
+struct B { f: Nope }
+pub mod raw { extern var g: W<u8>; }
+fn main() { println(1); }

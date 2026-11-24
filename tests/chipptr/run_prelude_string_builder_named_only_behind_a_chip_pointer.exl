@@ -1,0 +1,3 @@
+// The prelude's StringBuilder named only behind a chip pointer is declared.
+fn rd(q: *chip StringBuilder) -> int { if q == null { return 0; } return 1; }
+fn main() { println(rd(null)); }

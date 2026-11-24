@@ -1,0 +1,4 @@
+// A generic enum's instance named only behind a chip pointer is declared.
+enum E2<T> { A(T) | B }
+fn rd(q: *chip E2<u16>) -> int { if q == null { return 0; } return match *q { E2::A(x) => x as int | E2::B => 0 }; }
+fn main() { println(rd(null)); }

@@ -1,0 +1,1 @@
+src/tc_errors/extern_var_fn_pointer_names_its_result_before_its_parameters.exl:2:26: error: unknown generic type 'B1'

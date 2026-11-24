@@ -1,0 +1,5 @@
+// The raw declarations are resolved in the order written, modules included.
+struct W<T> { v: T }
+mod b { pub mod raw { extern var h: Option<u8>; } }
+pub mod raw { extern var g: W<u8>; }
+fn main() { println(1); }

@@ -1,0 +1,1 @@
+src/tc_errors/extern_var_pointer_to_an_alias_of_an_alias_to_a_generic.exl:4:26: error: unknown type 'V3'

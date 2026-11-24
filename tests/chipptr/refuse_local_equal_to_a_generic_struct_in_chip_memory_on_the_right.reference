@@ -1,2 +1,2 @@
 refuses
-tests/chipptr/refuse_local_equal_to_a_generic_struct_in_chip_memory_on_the_right.exl:4:38: error: expected ';' after 'extern var CW: ...', got identifier 'chip'
+tests/chipptr/refuse_local_equal_to_a_generic_struct_in_chip_memory_on_the_right.exl:5:33: error: expected ';' after 'extern var CH: ...', got identifier 'chip'

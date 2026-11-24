@@ -1,0 +1,3 @@
+// A chip cell holding an own pointer, as a tuple's member.
+mod raw { extern var OP: [own *int; 2] chip reads; }
+fn main() { let t: (*chip own *int, int) = (&raw::OP[0], 1); let (q, k) = t; println(**q + k); }

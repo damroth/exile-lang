@@ -1,0 +1,5 @@
+// An alias cycle in a chip extern var's type: the walk reads each alias once, the resolver names the cycle.
+type A2 = B2;
+type B2 = A2;
+mod raw { extern var CA: [A2; 2] chip reads; }
+fn main() { println(1); }

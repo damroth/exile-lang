@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/refuse_alias_cycle_in_chip_memory.exl:4:34: error: expected ';' after 'extern var CA: ...', got identifier 'chip'

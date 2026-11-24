@@ -1,0 +1,4 @@
+// A generic as an array's element.
+struct W<T> { v: T }
+pub mod raw { extern var g: [W<u16>; 2]; }
+fn main() { println(1); }

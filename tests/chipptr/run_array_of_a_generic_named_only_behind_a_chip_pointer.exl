@@ -1,0 +1,4 @@
+// A generic as an array's element named only behind a chip pointer is declared.
+struct W<T> { v: T }
+fn rd(q: *chip [W<u16>; 2]) -> int { if q == null { return 0; } return (*q)[1].v as int; }
+fn main() { println(rd(null)); }

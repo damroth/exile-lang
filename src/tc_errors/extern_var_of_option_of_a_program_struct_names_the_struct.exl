@@ -1,0 +1,4 @@
+// Inside a generic a struct of the program is unknown too, and it comes first.
+struct Q { x: int }
+pub mod raw { extern var g: Option<Q>; }
+fn main() { println(1); }

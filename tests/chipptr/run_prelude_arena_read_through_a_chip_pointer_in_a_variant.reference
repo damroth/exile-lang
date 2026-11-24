@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_prelude_arena_read_through_a_chip_pointer_in_a_variant.exl:2:19: error: expected ',' or ')'

@@ -1,0 +1,5 @@
+// The raw declarations are resolved before any fn's signature.
+struct W<T> { v: T }
+fn f(x: Nope) -> int { return 1; }
+pub mod raw { extern var g: W<u8>; }
+fn main() { println(1); }

@@ -1,0 +1,4 @@
+// The prelude's String named only behind a chip pointer in a struct's field is declared, and read through it.
+struct Hh { p: *chip String }
+fn peek(h: *Hh) -> int { if h.p == null { return 2; } return h.p.len as int; }
+fn main() { let mut h = Hh { p: null }; println(peek(&h)); }

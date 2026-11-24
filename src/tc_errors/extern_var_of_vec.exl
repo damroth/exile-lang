@@ -1,0 +1,3 @@
+// An extern var's type is resolved among the builtins: a prelude generic struct is unknown.
+pub mod raw { extern var g: Vec<int>; }
+fn main() { println(1); }

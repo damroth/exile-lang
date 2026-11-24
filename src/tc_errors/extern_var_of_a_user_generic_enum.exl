@@ -1,0 +1,4 @@
+// A generic enum of the program is unknown to an extern var.
+enum E2<T> { A(T) | B }
+pub mod raw { extern var g: E2<u16>; }
+fn main() { println(1); }

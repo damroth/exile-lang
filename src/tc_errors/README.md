@@ -351,3 +351,42 @@ review):
 
   array_of_tuples_holding_null_as_an_array_argument,
   array_of_tuples_holding_null_in_an_array_field
+
+
+Family - a `raw` declaration's annotation holding a generic, written or through
+an alias - an extern var's, an extern const's, an extern struct's field - is
+resolved among the builtins as the reference resolves it: its first unknown name
+in the reference's line, and where the reference meets it, every extern const's
+before every extern var's before every extern struct's field, ahead of every
+struct field, signature and body (#312, as the user decided for K2c):
+
+  extern_const_of_a_user_generic_struct,
+  extern_const_refused_before_an_extern_var_written_first,
+  extern_struct_field_of_a_user_generic_struct,
+  extern_var_array_of_a_generic,
+  extern_var_const_pointer_to_a_generic,
+  extern_var_fn_pointer_names_its_result_before_its_parameters,
+  extern_var_fn_pointer_returning_a_generic,
+  extern_var_fn_pointer_taking_a_generic,
+  extern_var_in_a_module_written_first_refused_first,
+  extern_var_of_a_generic_alias,
+  extern_var_of_a_module_generic_struct,
+  extern_var_of_a_user_generic_enum,
+  extern_var_of_a_user_generic_struct,
+  extern_var_of_an_alias_to_a_generic,
+  extern_var_of_option,
+  extern_var_of_option_of_a_program_struct_names_the_struct,
+  extern_var_of_option_of_vec_names_the_inner,
+  extern_var_of_option_read_by_a_let_else,
+  extern_var_of_vec,
+  extern_var_of_vec_moved_out_twice,
+  extern_var_option_of_an_extern_struct_names_option,
+  extern_var_own_pointer_to_a_generic,
+  extern_var_pointer_to_a_generic,
+  extern_var_pointer_to_an_alias_of_an_alias_to_a_generic,
+  extern_var_refused_before_a_body,
+  extern_var_refused_before_a_fn_signature,
+  extern_var_refused_before_a_struct_field,
+  extern_var_refused_before_an_extern_struct_field_written_first,
+  extern_var_tuple_of_a_program_struct_and_a_generic_names_the_struct,
+  extern_var_tuple_of_an_int_and_a_generic

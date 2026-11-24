@@ -1,0 +1,4 @@
+// An extern struct's field is resolved among the builtins as an extern var's type is.
+struct W<T> { v: T }
+pub mod raw { extern struct S { f: W<u16> } extern var s: S; }
+fn main() { println(raw::s.f.v as int); }

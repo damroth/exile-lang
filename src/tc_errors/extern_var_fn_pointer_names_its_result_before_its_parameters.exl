@@ -1,0 +1,3 @@
+// A fn pointer's result is resolved before its parameters.
+pub mod raw { extern var g: fn(A1<u8>) -> B1<u8>; }
+fn main() { println(1); }

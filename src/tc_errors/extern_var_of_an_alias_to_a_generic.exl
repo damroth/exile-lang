@@ -1,0 +1,4 @@
+// An alias is unknown to an extern var; this one holds a generic.
+type V = Vec<int>;
+pub mod raw { extern var g: V; }
+fn main() { println(1); }

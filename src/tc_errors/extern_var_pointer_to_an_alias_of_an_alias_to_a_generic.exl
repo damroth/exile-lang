@@ -1,0 +1,5 @@
+// An alias of an alias holding a generic, behind a pointer.
+type V1 = Vec<int>;
+type V3 = V1;
+pub mod raw { extern var g: *V3; }
+fn main() { println(1); }

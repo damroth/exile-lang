@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_generic_struct_named_only_behind_a_chip_pointer_to_a_chip_pointer.exl:3:17: error: expected ',' or ')'

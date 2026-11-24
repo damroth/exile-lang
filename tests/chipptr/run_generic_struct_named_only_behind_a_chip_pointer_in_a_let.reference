@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_generic_struct_named_only_behind_a_chip_pointer_in_a_let.exl:3:26: error: expected '=', got identifier 'W'

@@ -1,0 +1,4 @@
+// A generic behind a chip pointer in a chip extern var's type is refused as one behind a plain pointer is.
+struct W<T> { v: T }
+mod raw { extern var CP: [*chip W<u16>; 2] chip reads; }
+fn main() { println(1); }

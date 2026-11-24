@@ -1,0 +1,3 @@
+// An extern struct is known to an extern var; the generic around it is not.
+pub mod raw { extern struct XS; extern var g: Option<XS>; }
+fn main() { println(1); }

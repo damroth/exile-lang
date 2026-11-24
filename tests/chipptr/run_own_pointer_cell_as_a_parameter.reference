@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_own_pointer_cell_as_a_parameter.exl:2:40: error: expected ';' after 'extern var OP: ...', got identifier 'chip'

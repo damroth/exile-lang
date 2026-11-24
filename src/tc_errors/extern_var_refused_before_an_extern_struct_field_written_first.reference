@@ -1,0 +1,1 @@
+src/tc_errors/extern_var_refused_before_an_extern_struct_field_written_first.exl:3:55: error: unknown generic type 'Option'

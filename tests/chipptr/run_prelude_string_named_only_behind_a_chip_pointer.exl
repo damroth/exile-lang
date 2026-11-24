@@ -1,0 +1,3 @@
+// The prelude's String named only behind a chip pointer is declared.
+fn rd(q: *chip String) -> int { if q == null { return 0; } return 1; }
+fn main() { println(rd(null)); }

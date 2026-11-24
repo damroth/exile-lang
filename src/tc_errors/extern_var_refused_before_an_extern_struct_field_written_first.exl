@@ -1,0 +1,4 @@
+// Every extern var's type is resolved before any extern struct's field.
+struct W<T> { v: T }
+pub mod raw { extern struct S { f: W<u8> } extern var g: Option<u8>; }
+fn main() { println(1); }

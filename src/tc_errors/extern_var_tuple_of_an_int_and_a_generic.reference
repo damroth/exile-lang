@@ -1,0 +1,1 @@
+src/tc_errors/extern_var_tuple_of_an_int_and_a_generic.exl:3:26: error: unknown generic type 'W'

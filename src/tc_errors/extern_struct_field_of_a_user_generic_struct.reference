@@ -1,0 +1,1 @@
+src/tc_errors/extern_struct_field_of_a_user_generic_struct.exl:3:29: error: unknown generic type 'W'

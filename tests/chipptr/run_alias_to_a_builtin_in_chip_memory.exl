@@ -1,0 +1,4 @@
+// An alias to a builtin is read in the module's scope, as a struct of the program is.
+type R = u16;
+mod raw { extern var CR: [R; 2] chip reads; }
+fn main() { println(raw::CR[1] as int); }

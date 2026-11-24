@@ -1,0 +1,4 @@
+// The prelude's Arena named only behind a chip pointer in a struct's field is declared, and read through it.
+struct Hh { p: *chip Arena }
+fn peek(h: *Hh) -> int { if h.p == null { return 2; } return h.p.cap as int; }
+fn main() { let mut h = Hh { p: null }; println(peek(&h)); }

@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_prelude_string_builder_read_through_a_chip_pointer_in_an_option.exl:2:25: error: expected ',' or '>' in generic arguments, got identifier 'StringBuilder'

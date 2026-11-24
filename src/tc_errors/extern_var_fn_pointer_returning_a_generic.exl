@@ -1,0 +1,4 @@
+// A generic as a fn pointer's result.
+struct W<T> { v: T }
+pub mod raw { extern var g: fn(int) -> W<u16>; }
+fn main() { println(1); }

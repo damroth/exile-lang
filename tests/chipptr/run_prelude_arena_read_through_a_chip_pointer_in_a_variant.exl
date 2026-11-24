@@ -1,0 +1,4 @@
+// The prelude's Arena named only behind a chip pointer in a variant's payload is declared, and read through it.
+enum V { Pv(*chip Arena) | Nv }
+fn peek(e: V) -> int { return match e { V::Pv(p) => p.cap as int | V::Nv => 7 }; }
+fn main() { println(peek(V::Nv)); }

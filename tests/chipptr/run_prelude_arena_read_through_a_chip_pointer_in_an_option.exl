@@ -1,0 +1,3 @@
+// The prelude's Arena named only behind a chip pointer in an Option's argument is declared, and read through it.
+fn peek(o: Option<*chip Arena>) -> int { return match o { Option::Some(p) => p.cap as int | Option::None => 7 }; }
+fn main() { let o: Option<*chip Arena> = Option::None; println(peek(o)); }

@@ -1,0 +1,4 @@
+// A module's generic struct is named by its path.
+mod m { pub struct W3<T> { v: T } }
+pub mod raw { extern var g: m::W3<u16>; }
+fn main() { println(1); }

@@ -1,0 +1,1 @@
+tests/chipptr/refuse_generic_struct_array_in_chip_memory.exl:4:22: error: unknown generic type 'W'

@@ -1,0 +1,4 @@
+// A generic of a generic named only behind a chip pointer is declared, both instances.
+struct W<T> { v: T }
+fn rd(q: *chip W<W<u8>>) -> int { if q == null { return 0; } return q.v.v as int; }
+fn main() { println(rd(null)); }

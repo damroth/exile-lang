@@ -1,0 +1,1 @@
+src/tc_errors/extern_var_array_of_a_generic.exl:3:26: error: unknown generic type 'W'

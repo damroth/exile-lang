@@ -1,0 +1,4 @@
+// The prelude's Allocator named only behind a chip pointer in a variant's payload is declared, and read through it.
+enum V { Pv(*chip Allocator) | Nv }
+fn peek(e: V) -> int { return match e { V::Pv(p) => if p.state == null { 0 } else { 1 } | V::Nv => 7 }; }
+fn main() { println(peek(V::Nv)); }

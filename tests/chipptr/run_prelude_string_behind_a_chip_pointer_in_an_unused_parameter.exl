@@ -1,0 +1,3 @@
+// The prelude's String named only by a parameter's chip pointer the body never reads is declared.
+fn rd(q: *chip String) -> int { return 0; }
+fn main() { println(rd(null)); }

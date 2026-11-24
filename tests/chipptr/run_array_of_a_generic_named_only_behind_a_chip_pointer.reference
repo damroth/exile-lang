@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_array_of_a_generic_named_only_behind_a_chip_pointer.exl:3:16: error: expected ',' or ')'

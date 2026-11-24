@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_alias_to_a_builtin_in_chip_memory.exl:3:33: error: expected ';' after 'extern var CR: ...', got identifier 'chip'

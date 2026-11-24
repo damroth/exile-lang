@@ -1,0 +1,3 @@
+// An application's arguments are resolved before it: `Vec` is the first unknown.
+pub mod raw { extern var gi: Option<Vec<int>>; }
+fn main() { let Option::Some(v) = raw::gi else { println(0); return; }; println(v.length() as int); }

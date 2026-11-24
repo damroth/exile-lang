@@ -1,0 +1,3 @@
+// A chip cell holding an own pointer, read through a let.
+mod raw { extern var OP: [own *int; 2] chip reads; }
+fn main() { let q: *chip own *int = &raw::OP[0]; println(**q); }

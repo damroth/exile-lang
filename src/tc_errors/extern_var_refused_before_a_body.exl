@@ -1,0 +1,4 @@
+// The raw declarations are resolved before any body.
+struct W<T> { v: T }
+pub mod raw { extern var g: W<u8>; }
+fn main() { let x: int = true; println(x); }

@@ -1,0 +1,1 @@
+src/tc_errors/extern_var_refused_before_a_struct_field.exl:4:26: error: unknown generic type 'W'

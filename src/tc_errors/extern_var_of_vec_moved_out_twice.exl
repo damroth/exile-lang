@@ -1,0 +1,3 @@
+// An extern var of a prelude generic struct, moved out twice: refused, never freed.
+pub mod raw { extern var g: Vec<int>; }
+fn main() { let v = raw::g; let w = raw::g; println(v.length() as int + w.length() as int); }

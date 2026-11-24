@@ -1,0 +1,1 @@
+src/tc_errors/extern_var_of_an_alias_to_a_generic.exl:3:26: error: unknown type 'V'

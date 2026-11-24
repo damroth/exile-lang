@@ -1,0 +1,2 @@
+refuses
+tests/chipptr/run_generic_struct_reached_through_a_program_struct_in_chip_memory.exl:4:33: error: expected ';' after 'extern var CH: ...', got identifier 'chip'

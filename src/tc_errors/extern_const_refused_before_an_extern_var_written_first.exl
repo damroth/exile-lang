@@ -1,0 +1,4 @@
+// Every extern const's type is resolved before any extern var's.
+struct W<T> { v: T }
+pub mod raw { extern var g: W<u8>; extern const G: Option<u8>; }
+fn main() { println(1); }

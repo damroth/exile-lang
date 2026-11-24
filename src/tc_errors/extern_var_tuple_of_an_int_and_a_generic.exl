@@ -1,0 +1,4 @@
+// A generic as a tuple's second member.
+struct W<T> { v: T }
+pub mod raw { extern var g: (int, W<u16>); }
+fn main() { println(1); }

@@ -1,0 +1,6 @@
+// A generic struct reaches chip memory as a program struct's field: read, and its address a chip pointer.
+struct W<T> { v: T }
+struct H { w: W<u16>, k: u16 }
+mod raw { extern var CH: [H; 2] chip reads; }
+fn rd(p: *chip W<u16>) -> int { return p.v as int; }
+fn main() { println(raw::CH[0].w.v as int + rd(&raw::CH[1].w)); }

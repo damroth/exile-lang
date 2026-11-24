@@ -1,0 +1,3 @@
+// The prelude's Allocator named only behind a chip pointer in an Option's argument is declared, and read through it.
+fn peek(o: Option<*chip Allocator>) -> int { return match o { Option::Some(p) => if p.state == null { 0 } else { 1 } | Option::None => 7 }; }
+fn main() { let o: Option<*chip Allocator> = Option::None; println(peek(o)); }

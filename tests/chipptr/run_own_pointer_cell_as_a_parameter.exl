@@ -1,0 +1,4 @@
+// A chip cell holding an own pointer is the volatile one.
+mod raw { extern var OP: [own *int; 2] chip reads; }
+fn rd(q: *chip own *int) -> int { return **q; }
+fn main() { println(rd(&raw::OP[1])); }

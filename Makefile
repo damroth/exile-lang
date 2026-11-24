@@ -1924,7 +1924,7 @@ fuzz: $(EXILC_BIN)
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 1
+FUZZ_WITNESS_SEED ?= 2
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -2207,7 +2207,8 @@ selfhost-declaredtype: $(EXILC_BIN)
 # `writes`). Its pointee is any type the scope names - a builtin, a struct, an
 # enum, an alias, a module's struct, an array, a pointer - the cell holding it
 # the volatile one - a type parameter - and the chip is
-# a node of the type walk, of inference and of every name a type is mangled into,
+# a node of the type walk, of inference, of every name a type is mangled into and
+# of the walks that keep an instance it names declared,
 # so a chip pointer stands wherever a type is written: a parameter, a return, a
 # field, a tuple's member, an array's element, a fn pointer's and a lambda's
 # parameter, an Option, a generic fn's or struct's parameter. A struct's field is
@@ -2289,7 +2290,40 @@ CHIPPTR_FIXTURES := refuse_address_of_a_deref_of_a_chip_scalar_pointer_into_a_pl
                     run_method_through_a_plain_pointer_field_of_a_whole_chip_variable \
                     run_method_through_a_plain_pointer_field_read_through_a_chip_pointer \
                     run_method_through_a_plain_pointer_stored_in_a_chip_array \
-                    run_method_through_the_pointer_a_chip_pointer_to_a_pointer_points_at
+                    run_method_through_the_pointer_a_chip_pointer_to_a_pointer_points_at \
+                    refuse_generic_struct_array_in_chip_memory run_alias_to_a_builtin_in_chip_memory \
+                    run_array_of_a_generic_named_only_behind_a_chip_pointer \
+                    run_generic_enum_named_only_behind_a_chip_pointer \
+                    run_generic_struct_named_only_behind_a_chip_pointer \
+                    run_generic_struct_named_only_behind_a_chip_pointer_field \
+                    run_generic_struct_named_only_behind_a_chip_pointer_in_a_let \
+                    run_generic_struct_named_only_behind_a_chip_pointer_result \
+                    run_generic_struct_named_only_behind_a_chip_pointer_to_a_chip_pointer \
+                    run_generic_struct_reached_through_a_program_struct_in_chip_memory \
+                    run_nested_generic_named_only_behind_a_chip_pointer \
+                    run_option_named_only_behind_a_chip_pointer run_own_pointer_cell_as_a_parameter \
+                    run_own_pointer_cell_in_a_let run_own_pointer_cell_in_a_tuple \
+                    refuse_alias_cycle_in_chip_memory refuse_generic_behind_a_chip_pointer_in_chip_memory \
+                    run_prelude_allocator_named_only_behind_a_chip_pointer \
+                    run_prelude_arena_named_only_behind_a_chip_pointer \
+                    run_prelude_string_builder_named_only_behind_a_chip_pointer \
+                    run_prelude_string_named_only_behind_a_chip_pointer \
+                    run_prelude_allocator_read_through_a_chip_pointer_in_a_field \
+                    run_prelude_allocator_read_through_a_chip_pointer_in_a_variant \
+                    run_prelude_allocator_read_through_a_chip_pointer_in_an_option \
+                    run_prelude_arena_read_through_a_chip_pointer_in_a_field \
+                    run_prelude_arena_read_through_a_chip_pointer_in_a_variant \
+                    run_prelude_arena_read_through_a_chip_pointer_in_an_option \
+                    run_prelude_string_builder_read_through_a_chip_pointer_in_a_field \
+                    run_prelude_string_builder_read_through_a_chip_pointer_in_a_variant \
+                    run_prelude_string_builder_read_through_a_chip_pointer_in_an_option \
+                    run_prelude_string_read_through_a_chip_pointer_in_a_field \
+                    run_prelude_string_read_through_a_chip_pointer_in_a_variant \
+                    run_prelude_string_read_through_a_chip_pointer_in_an_option \
+                    run_prelude_allocator_behind_a_chip_pointer_in_an_unused_parameter \
+                    run_prelude_arena_behind_a_chip_pointer_in_an_unused_parameter \
+                    run_prelude_string_behind_a_chip_pointer_in_an_unused_parameter \
+                    run_prelude_string_builder_behind_a_chip_pointer_in_an_unused_parameter
 selfhost-chipptr: $(EXILC_BIN)
 	@$(CAPTURE) check chipptr || exit 1; \
 	nr=0; nf=0; fail=0; \

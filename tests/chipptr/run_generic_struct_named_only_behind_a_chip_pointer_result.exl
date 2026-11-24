@@ -1,0 +1,4 @@
+// A generic instance named only in a result's chip pointer is declared.
+struct W<T> { v: T }
+fn mk() -> *chip W<u16> { return null; }
+fn main() { let q = mk(); if q == null { println(0); return; } println(q.v as int); }
