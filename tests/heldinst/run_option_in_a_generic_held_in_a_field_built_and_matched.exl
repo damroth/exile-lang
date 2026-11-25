@@ -1,0 +1,4 @@
+// W<int> named first by A's field holds Option<T>; built by a literal and matched (#261).
+struct W<T> { o: Option<T> }
+struct A { w: W<int> }
+fn main() { let a = A { w: W { o: Option::Some(4) } }; println(match a.w.o { Option::Some(v) => v | Option::None => 0 }); }

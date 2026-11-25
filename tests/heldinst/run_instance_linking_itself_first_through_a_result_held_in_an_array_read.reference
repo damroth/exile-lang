@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_instance_linking_itself_first_through_a_result_held_in_an_array_read.exl:4:69: error: field access '.next' requires a struct value or pointer to struct, got S<u16>

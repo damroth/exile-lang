@@ -1,0 +1,4 @@
+// S<u16>'s first field is Option<*S<T>>; named by H's field, it is declared (#360's chain).
+struct S<T> { next: Option<*S<T>>, v: T }
+struct H { q: S<u16> }
+fn main() { println(1); }

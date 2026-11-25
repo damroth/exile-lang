@@ -1,0 +1,5 @@
+// W<int> holds Option<G<T>>; the instance the Option's argument names is declared (#261).
+struct G<T> { t: T }
+struct W<T> { g: Option<G<T>> }
+struct A { w: W<int> }
+fn main() { println(1); }

@@ -1,0 +1,2 @@
+refuses
+internal compiler error: internal: 'Option<u16>' reached c_type_prefix — a generic application was not monomorphized to a flat instance

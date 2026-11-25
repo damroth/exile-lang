@@ -1,0 +1,5 @@
+// The field holding E2<u16> is written and read (#360).
+enum E2<X> { A(X) | B }
+struct S<T> { e: E2<T> }
+struct H { q: S<u16> }
+fn main() { let b: E2<u16> = E2::B; let mut c = H { q: S { e: b } }; c.q.e = E2::A(9 as u16); println(match c.q.e { E2::A(x) => x as int | E2::B => 0 }); }

@@ -1924,7 +1924,7 @@ fuzz: $(EXILC_BIN)
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 2
+FUZZ_WITNESS_SEED ?= 1
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -2397,7 +2397,8 @@ ENUMINST_FIXTURES := run_generic_enum_array_in_a_field_matched run_generic_enum_
                      run_option_in_a_generic_enums_payload_never_built \
                      run_option_in_a_generic_struct_in_a_generic_enum_matched \
                      run_option_of_a_generic_enum_in_a_generic_enums_payload_matched \
-                     run_option_of_a_generic_enum_in_a_generic_enums_payload_never_built
+                     run_option_of_a_generic_enum_in_a_generic_enums_payload_never_built \
+                     run_generic_enum_pointer_array_in_a_field_matched
 .PHONY: selfhost-enuminst
 selfhost-enuminst: $(EXILC_BIN)
 	@$(CAPTURE) check enuminst || exit 1; \
@@ -3220,7 +3221,11 @@ VALUECYCLE_FIXTURES := refuse_cycle_through_a_nested_instance \
                        refuse_array_of_an_application_holding_an_array \
                        refuse_array_of_an_instance_reported_at_the_declared_type \
                        run_array_of_an_instance_holding_a_pointer \
-                       refuse_array_of_an_instance_holding_a_pointer_built
+                       refuse_array_of_an_instance_holding_a_pointer_built \
+                       refuse_enum_application_in_a_generic_held_by_its_holder \
+                       refuse_option_in_a_generic_held_by_its_holder \
+                       refuse_enum_application_with_a_pointer_payload_in_a_generic_held_by_its_holder \
+                       refuse_enum_application_in_a_generic_held_by_its_holder_before_another_cycle
 selfhost-valuecycle: $(EXILC_BIN)
 	@$(CAPTURE) check valuecycle || exit 1; \
 	nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; fail=0; \
@@ -3299,7 +3304,43 @@ HELDINST_FIXTURES := refuse_nested_field_written_through_an_immutable_root refus
                      run_nested_instance_minted_by_a_body run_nested_instance_minted_by_a_body_after_another \
                      run_nested_instance_minted_by_a_signature run_nested_instances_of_two_types_minted_by_a_body \
                      run_nested_method_called_in_a_fn run_two_instances_of_one_holder \
-                     run_two_parameter_instance_held_in_a_field
+                     run_two_parameter_instance_held_in_a_field \
+                     run_enum_instance_in_a_generic_held_in_a_field_matched \
+                     run_enum_instance_in_a_generic_held_in_a_field_declared \
+                     run_option_in_a_generic_held_in_a_field_declared \
+                     run_option_in_a_generic_held_in_a_field_built_and_matched \
+                     run_option_of_a_held_instance_in_a_generic_held_in_a_field \
+                     run_enum_holding_a_held_instance_in_a_generic_held_in_a_field \
+                     run_enum_instance_of_an_instance_behind_a_pointer_in_a_generic_read \
+                     run_enum_instance_of_an_instance_in_a_generic_held_as_an_argument \
+                     run_enum_instance_in_a_generic_held_two_deep_matched \
+                     run_enum_instance_in_a_generic_held_two_deep_declared \
+                     run_enum_instance_in_a_generic_through_a_held_instance_two_deep \
+                     run_two_parameter_enum_in_a_generic_held_in_a_tuple_matched \
+                     run_struct_like_enum_in_a_generic_held_in_an_array_matched \
+                     run_enum_instance_in_a_generic_held_behind_a_pointer_matched \
+                     run_recursive_enum_in_a_generic_held_in_a_generic_field \
+                     run_nested_enum_instances_in_a_generic_held_in_a_field_matched \
+                     run_enum_instance_two_generics_deep_held_in_a_field_matched \
+                     run_two_options_in_a_generic_held_behind_a_pointer \
+                     run_enum_instance_in_a_generic_in_a_module_matched \
+                     run_two_enum_instances_in_generics_held_in_a_field_matched \
+                     run_enum_instance_in_a_generic_held_in_a_field_method_of_the_instance \
+                     run_enum_instance_in_a_generic_held_in_a_field_written \
+                     run_result_of_an_option_in_a_generic_held_in_a_field_matched \
+                     run_enum_instance_in_a_generic_held_two_deep_declared_with_its_payload \
+                     run_instance_linking_itself_first_declared \
+                     run_instance_linking_itself_first_read \
+                     run_instance_with_two_links_first_read \
+                     run_instance_linking_itself_first_through_a_programs_enum_read \
+                     run_instance_linking_itself_through_an_application_inside_an_application_read \
+                     run_ring_of_two_generics_linked_first_read \
+                     run_ring_of_two_generics_through_an_enums_payload_read \
+                     run_ring_through_an_enums_payload_in_a_generic_holder_read \
+                     run_instance_linking_itself_first_held_behind_a_pointer_read \
+                     run_instance_linking_itself_first_held_in_a_vec_declared \
+                     run_instance_linking_itself_first_through_a_result_held_in_an_array_read \
+                     run_instance_linking_only_itself_held_in_a_tuple_declared
 selfhost-heldinst: $(EXILC_BIN)
 	@$(CAPTURE) check heldinst || exit 1; \
 	nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; nb=0; nd=0; fail=0; \
@@ -7726,7 +7767,16 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                   trait_impl_parameters_renamed trait_impl_parameters_swapped \
                   two_impls_naming_the_parameters_apart two_instances_of_a_generic_enum_in_one_struct \
                   associated_type_projected_through_an_impl_naming_its_parameters_alike trait_default_method_with_swapped_impl_parameters \
-                  method_returning_a_tuple_with_renamed_impl_parameters
+                  method_returning_a_tuple_with_renamed_impl_parameters \
+                  enum_instance_in_a_generic_named_first_by_a_variant_matched \
+                  two_parameter_enums_in_a_generic_named_first_by_a_generic_enums_payload \
+                  struct_like_enum_in_an_argument_of_a_generic_named_first_by_a_variant \
+                  recursive_enum_in_a_generic_named_first_by_a_generic_enums_payload_through_a_pointer \
+                  nested_enums_in_an_argument_of_a_generic_named_first_by_a_generic_enums_payload \
+                  enum_instance_behind_a_pointer_in_a_generic_named_first_by_a_variant \
+                  enum_of_an_instance_in_an_argument_of_a_generic_named_first_by_a_generic_enums_payload \
+                  payload_instance_behind_a_pointer_declared_before_a_signatures_instance_read \
+                  payload_instance_behind_a_pointer_declared_before_a_signatures_instance
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \

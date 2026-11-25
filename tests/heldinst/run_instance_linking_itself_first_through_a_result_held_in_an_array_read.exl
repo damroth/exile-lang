@@ -1,0 +1,5 @@
+// S<u16>'s first field is Result<*S<T>, u8>; named in an array of H's field (#360's chain).
+struct S<T> { next: Result<*S<T>, u8>, v: T }
+struct H { q: [S<u16>; 2] }
+fn rd(c: *H) -> int { let sv = c.q[1]; return sv.v as int + match sv.next { Result::Ok(p) => p.v as int | Result::Err(k) => k as int }; }
+fn main() { let n: Result<*S<u16>, u8> = Result::Err(1 as u8); let mut b: S<u16> = S { next: n, v: 5 as u16 }; let o: Result<*S<u16>, u8> = Result::Ok(&b); let mut s: S<u16> = S { next: o, v: 300 as u16 }; let mut c: H = H { q: [s, s] }; println(rd(&c)); }

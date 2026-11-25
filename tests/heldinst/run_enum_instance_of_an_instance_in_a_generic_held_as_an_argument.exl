@@ -1,0 +1,8 @@
+// W2<S<u16>> in H's field; S's G<E2<P<T>>> declares P<u16> under the enum's instance (#360).
+struct P<X> { v: X }
+enum E2<X> { A(X) | B }
+struct G<Y> { g: Y }
+struct S<T> { e: G<E2<P<T>>> }
+struct W2<Y> { s: Y }
+struct H { q: W2<S<u16>> }
+fn main() { println(1); }

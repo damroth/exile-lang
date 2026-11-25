@@ -1,0 +1,7 @@
+// W<u16> holds E2<S<T>>, S<u16> links W<u16> first; read through H (#360's chain; the review's m10).
+enum E2<X> { A(X) | B }
+struct W<T> { s: E2<S<T>>, k: T }
+struct S<T> { e: Option<*W<T>>, v: T }
+struct H { q: W<u16> }
+fn rd(h: *H) -> int { return h.q.k as int; }
+fn main() { let n: Option<*W<u16>> = Option::None; let s: S<u16> = S { e: n, v: 300 as u16 }; let mut h = H { q: W { s: E2::A(s), k: 9 as u16 } }; println(rd(&h)); }

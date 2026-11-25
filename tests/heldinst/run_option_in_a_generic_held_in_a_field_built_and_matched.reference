@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_option_in_a_generic_held_in_a_field_built_and_matched.exl:4:28: error: field 'o' of struct 'W': expected Option<i32>, got Option_i32

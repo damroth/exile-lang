@@ -1,0 +1,6 @@
+// W2<u16> holds S<u16> holding E2<T>; the instance is declared with its payloads (#360, #244's walk).
+enum E2<X> { A(X) | B }
+struct S<T> { e: E2<T> }
+struct W2<T> { s: S<T> }
+struct H { q: W2<u16> }
+fn main() { println(1); }

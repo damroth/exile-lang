@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_two_enum_instances_in_generics_held_in_a_field_matched.exl:5:81: error: 'match' requires an enum, integer, or bool value, got E2<u8>

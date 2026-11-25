@@ -7831,32 +7831,47 @@ fn push_instance_field(a: Allocator, ar: *Arena, sc: *const TyScope, ipath: *con
     // out of a `Vec<int>` field.
     let fty = match sc.sc_field_pos {
         FieldPos::Not => subst_typ_reg_p(a, ar, sc, binds, sf_ty, prog)
-        | _named => subst_typ_named(a, ar, sc, binds, sf_ty)
+        | _named => subst_typ_named(a, ar, sc, binds, sf_ty, prog)
     };
     sc.sc_mono_fields.push(StructField { sf_path: copy_strs(a, ipath), sf_name: fname, sf_ty: fty });
     // In the value-cycle check `prog` is the chain of skeletons it is in.
     expand_held(a, ar, sc, binds, sf_ty, prog);
 }
-// Like `subst_typ_reg`, but an application resolves to its mangled instance TYPE
-// without registering that instance for emission.
-fn subst_typ_named(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>, t: *const Typ) -> *const Typ {
+// Like `subst_typ_reg`, but a struct's application resolves to its mangled
+// instance TYPE without registering that instance for emission. `prog` is the
+// chain of instances in progress the field belongs to.
+fn subst_typ_named(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>, t: *const Typ, prog: *Vec<Vec<str>>) -> *const Typ {
     return match *t {
         Typ::TVar(n) => match bind_lookup(binds, n) { Option::Some(bt) => bt | Option::None => t }
-        | Typ::TStructApp { path, args } => named_app_ty(a, ar, sc, binds, &path, &args)
-        | _o => subst_kids_named(a, ar, sc, binds, t)
+        | Typ::TStructApp { path, args } => named_app_ty(a, ar, sc, binds, &path, &args, prog)
+        | Typ::TEnumApp { path, args } => named_enum_app_ty(a, ar, sc, binds, t, &path, &args, prog)
+        | _o => subst_kids_named(a, ar, sc, binds, t, prog)
     };
 }
-fn subst_kids_named(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>, t: *const Typ) -> *const Typ {
+fn subst_kids_named(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>, t: *const Typ, prog: *Vec<Vec<str>>) -> *const Typ {
     let n = t.kid_count();
     if n == 0 { return t; }
     let mut kids: Vec<*const Typ> = Vec::with_capacity(a, 8);
-    for k in 0..n { kids.push(subst_typ_named(a, ar, sc, binds, t.kid(k))); }
+    for k in 0..n { kids.push(subst_typ_named(a, ar, sc, binds, t.kid(k), prog)); }
     return t.with_kids(a, ar, &kids);
 }
-fn named_app_ty(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>, path: *const Vec<str>, args: *const Vec<*const Typ>) -> *const Typ {
-    let rargs = subst_typs_named(a, ar, sc, binds, args);
+fn named_app_ty(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>, path: *const Vec<str>, args: *const Vec<*const Typ>, prog: *Vec<Vec<str>>) -> *const Typ {
+    let rargs = subst_typs_named(a, ar, sc, binds, args, prog);
     if tys_have_tvar(&rargs) { return ty_node(ar, Typ::TStructApp { path: copy_strs(a, path), args: rargs }); }
     return ty_node(ar, Typ::TStruct(instance_path(a, ar, path, &rargs)));
+}
+// The reference leaves an enum's application in an instance's field as it is
+// and cannot declare the field (#261, #360); the port registers its instance as
+// a signature does, on the chain of instances in progress the field belongs to,
+// so an instance its arguments name again is not entered again. Its payloads
+// are the skeleton's where the scope holds it, and a refresh's where the enums
+// are not read yet. The value-cycle check keeps the application and walks its
+// arguments, as the reference's does.
+fn named_enum_app_ty(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>, t: *const Typ,
+                     path: *const Vec<str>, args: *const Vec<*const Typ>, prog: *Vec<Vec<str>>) -> *const Typ {
+    let expanded = match sc.sc_field_pos { FieldPos::Expanded => true | _o => false };
+    if expanded { return subst_kids_named(a, ar, sc, binds, t, prog); }
+    return subst_enum_app_reg(a, ar, sc, binds, path, args, prog);
 }
 // The value-cycle check follows the edge the reference's refresh drops (#242):
 // the struct instances a field holds BY VALUE - in an application, a tuple, an
@@ -7884,7 +7899,8 @@ fn expand_held_all(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const V
     for t in ts.iter() { expand_held(a, ar, sc, binds, t, inside); }
 }
 fn expand_held_app(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>, path: *const Vec<str>, args: *const Vec<*const Typ>, inside: *const Vec<Vec<str>>) {
-    let rargs = subst_typs_named(a, ar, sc, binds, args);
+    let mut chain: Vec<Vec<str>> = Vec::with_capacity(a, 8);
+    let rargs = subst_typs_named(a, ar, sc, binds, args, &chain);
     if tys_have_tvar(&rargs) || path_in_paths(inside, path) { return; }
     let ipath = instance_path(a, ar, path, &rargs);
     if path_in_paths(sc.sc_mono_structs, &ipath) { return; }
@@ -7893,11 +7909,11 @@ fn expand_held_app(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const V
     let mut deeper = paths_plus(a, inside, path);
     register_instance_fields_p(a, ar, sc, path, &ibinds, &ipath, &deeper);
 }
-fn subst_typs_named(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>, args: *const Vec<*const Typ>) -> Vec<*const Typ> {
+fn subst_typs_named(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>, args: *const Vec<*const Typ>, prog: *Vec<Vec<str>>) -> Vec<*const Typ> {
     let mut out: Vec<*const Typ> = Vec::with_capacity(a, 8 as u32);
     let sl = args.as_slice();
     let mut i = 0 as u32;
-    while i < args.length() { out.push(subst_typ_named(a, ar, sc, binds, sl[i])); i = i + 1 as u32; }
+    while i < args.length() { out.push(subst_typ_named(a, ar, sc, binds, sl[i], prog)); i = i + 1 as u32; }
     return out;
 }
 // The instances a registered instance holds by value and nothing registered:
@@ -7964,7 +7980,8 @@ fn register_held_in(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const 
 }
 fn register_held_app(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>, path: *const Vec<str>,
                      args: *const Vec<*const Typ>, want: *const Vec<str>) -> bool {
-    let rargs = subst_typs_named(a, ar, sc, binds, args);
+    let mut chain: Vec<Vec<str>> = Vec::with_capacity(a, 8);
+    let rargs = subst_typs_named(a, ar, sc, binds, args, &chain);
     if tys_have_tvar(&rargs) { return false; }
     let ipath = instance_path(a, ar, path, &rargs);
     if want.length() > 0 && !path_eq(&ipath, want) { return false; }
@@ -23597,6 +23614,8 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
         if !err_latched(&tc_err) { check_poly_recursion(a, ar, &base_scope, items, true); }
         return Result::Err(err_unwrap(ar, tc_err));
     }
+    // Before the signatures, as the reference: what a payload names behind a
+    // pointer is registered ahead of the instances they make.
     refresh_enum_instances(a, ar, &cycle_scope);
     // Signatures before the global table: the oracle resolves a fn's PARAM
     // types before its return type (elab_one_fn), so params must reach the mono
@@ -23665,6 +23684,10 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     let mut etags_throwaway: Vec<EnumVariantTag> = Vec::with_capacity(a, 8 as u32);
     let mut efields_throwaway: Vec<EnumFieldE> = Vec::with_capacity(a, 8 as u32);
     collect_enum_info(a, ar, &sinfo_scope, &top_modpath, items, &etags_throwaway, &efields_throwaway);
+    // The two passes above give an instance the first ones left empty its fields
+    // and payloads; the enum instances those name are made with no payloads, and
+    // are filled as the first ones were.
+    refresh_enum_instances(a, ar, &cycle_scope);
     register_iter_footprints(a, ar, &sinfo_scope, items, &assoc_binds, true);
     // The named prelude types (String / StringBuilder / Arena) have a FIXED
     // field catalogue.  Registering them lazily at first method-use made body
@@ -23825,7 +23848,8 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     let sv_start = mono_structs.length();
     register_vec_slice_views(a, ar, &sinfo_scope, &mono_structs, &mono_sargs, &fp_ranges, &sv_fp);
     let sv_end = mono_structs.length();
-    register_held_instances(a, ar, &sinfo_scope);
+    // With the enums' payloads: an instance held here may name an enum's.
+    register_held_instances(a, ar, &skel_scope);
 
     // ===== phase 8: what the emitted C names, and what it can reach =====
     //

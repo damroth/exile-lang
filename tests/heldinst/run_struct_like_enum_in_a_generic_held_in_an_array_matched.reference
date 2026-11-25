@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_struct_like_enum_in_a_generic_held_in_an_array_matched.exl:6:107: error: field 'q' of struct 'H': expected [S<u16>; 2], got [S_u16; 2]

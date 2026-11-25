@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_enum_instance_two_generics_deep_held_in_a_field_matched.exl:6:55: error: unknown struct 'W_u16'

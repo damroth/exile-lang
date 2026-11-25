@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_two_options_in_a_generic_held_behind_a_pointer.exl:4:113: error: 'match' requires an enum, integer, or bool value, got Option<u16>

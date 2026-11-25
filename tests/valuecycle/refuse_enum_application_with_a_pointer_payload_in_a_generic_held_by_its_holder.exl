@@ -1,0 +1,5 @@
+// H holds S<H>, whose field is E2<T> holding T behind a pointer (#360): the application is walked by its argument, as in the reference.
+enum E2<X> { A(*X) | B }
+struct S<T> { e: E2<T> }
+struct H { q: S<H>, n: int }
+fn main() { let h = H { q: S { e: E2::B }, n: 3 }; println(h.n); }

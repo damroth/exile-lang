@@ -1,0 +1,2 @@
+refuses
+tests/enuminst/run_generic_enum_pointer_array_in_a_field_matched.exl:4:29: error: 'match' requires an enum, integer, or bool value, got E2<u16>

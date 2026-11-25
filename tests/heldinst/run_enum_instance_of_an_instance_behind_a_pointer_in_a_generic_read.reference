@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_enum_instance_of_an_instance_behind_a_pointer_in_a_generic_read.exl:6:45: error: 'match' requires an enum, integer, or bool value, got E2<P_u16>

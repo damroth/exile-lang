@@ -1,0 +1,5 @@
+// S<u16> holds Result<T, Option<T>>; the Option's instance is the Result's payload (#360).
+struct S<T> { e: Result<T, Option<T>> }
+struct H { q: S<u16> }
+fn rd(c: H) -> int { return match c.q.e { Result::Ok(x) => x as int | Result::Err(o) => match o { Option::Some(y) => y as int + 100 | Option::None => 0 } }; }
+fn main() { let o: Option<u16> = Option::Some(5 as u16); let r: Result<u16, Option<u16>> = Result::Err(o); println(rd(H { q: S { e: r } })); }

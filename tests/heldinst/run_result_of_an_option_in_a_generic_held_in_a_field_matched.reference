@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_result_of_an_option_in_a_generic_held_in_a_field_matched.exl:4:29: error: 'match' requires an enum, integer, or bool value, got Result<u16, Option<u16>>

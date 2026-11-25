@@ -1,0 +1,8 @@
+// W2<u16> holds S<u16>, which holds E2<R<T>>, R<u16> linking S<u16> first (#360's chain).
+enum E2<X> { A(X) | Z }
+struct S<T> { s: E2<R<T>>, k: T }
+struct R<T> { e: Option<*S<T>>, v: T }
+struct W2<T> { w: S<T> }
+struct H { q: W2<u16> }
+fn rd(c: *H) -> int { let sv = c.q.w; return sv.k as int + match sv.s { E2::A(r) => r.v as int | E2::Z => 0 }; }
+fn main() { let n: Option<*S<u16>> = Option::None; let r: R<u16> = R { e: n, v: 300 as u16 }; let mut s: S<u16> = S { s: E2::A(r), k: 9 as u16 }; let mut c: H = H { q: W2 { w: s } }; println(rd(&c)); }

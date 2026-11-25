@@ -1,0 +1,4 @@
+// S<u16>'s only field is Option<*S<T>>; named in a tuple of H's field (#360's chain).
+struct S<T> { next: Option<*S<T>> }
+struct H { q: (S<u16>, int) }
+fn main() { println(1); }

@@ -1,0 +1,7 @@
+// W2<u16> holds S<u16> holding E2<T>; the match reads the instance's payloads (#360, #244's walk).
+enum E2<X> { A(X) | B }
+struct S<T> { e: E2<T> }
+struct W2<T> { s: S<T> }
+struct H { q: W2<u16> }
+fn rd(c: H) -> int { let sv = c.q.s; let r = (match sv.e { E2::A(x) => x as int | E2::B => 0 }); return r; }
+fn main() { let mut e: E2<u16> = E2::A(7 as u16); let mut s: S<u16> = S { e: e }; let c: H = H { q: W2 { s: s } }; println(rd(c)); }

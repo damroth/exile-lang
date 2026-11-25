@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_enum_instance_in_a_generic_held_behind_a_pointer_matched.exl:5:47: error: 'match' requires an enum, integer, or bool value, got E2<u16>

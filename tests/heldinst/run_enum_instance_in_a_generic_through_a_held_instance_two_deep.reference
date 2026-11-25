@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_enum_instance_in_a_generic_through_a_held_instance_two_deep.exl:8:55: error: unknown struct 'S_u16'

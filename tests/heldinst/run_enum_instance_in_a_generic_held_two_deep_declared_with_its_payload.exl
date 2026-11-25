@@ -1,0 +1,7 @@
+// W2<u16> holds S<u16> holding E2<T>, none of them read in a body: E2<u16> is declared with its payload, larger than a tag alone (#360, #244's walk).
+enum E2<X> { A(X) | B }
+enum Tag { X | Y }
+struct S<T> { e: E2<T> }
+struct W2<T> { s: S<T> }
+struct H { q: W2<u16> }
+fn main() { println(size_of(H) > size_of(Tag)); }

@@ -1,0 +1,6 @@
+// S<u16> named first by a generic holder's field holds L<T>, which points at itself (#360).
+enum L<X> { C(X, *L<X>) | N }
+struct S<T> { e: L<T> }
+struct H<Z> { q: S<u16>, z: Z }
+impl<Z> H<Z> { pub fn rd(self) -> int { let sv = self.q; let r = (match sv.e { L::C(x, nx) => if nx == null { x as int } else { 1 } | L::N => 0 }); return r; } }
+fn main() { let mut e: L<u16> = L::C(7 as u16, null); let mut s: S<u16> = S { e: e }; let c: H<u8> = H { q: s, z: 1 as u8 }; println(c.rd()); }

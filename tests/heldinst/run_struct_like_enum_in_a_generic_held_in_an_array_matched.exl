@@ -1,0 +1,6 @@
+// S<u16> named first in an array of H's field holds Es<T>, a struct-like variant (#360).
+enum Es<X> { Sv { v: X, w: int } | N }
+struct S<T> { e: Es<T> }
+struct H { q: [S<u16>; 2] }
+impl H { pub fn rd(self) -> int { let sv = self.q[1]; let r = (match sv.e { Es::Sv { v, w } => v as int + w | Es::N => 0 }); return r; } }
+fn main() { let mut e: Es<u16> = Es::Sv { v: 7 as u16, w: 2 }; let mut s: S<u16> = S { e: e }; let c: H = H { q: [s, s] }; println(c.rd()); }

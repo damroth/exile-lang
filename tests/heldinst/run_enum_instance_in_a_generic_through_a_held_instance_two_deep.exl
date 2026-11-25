@@ -1,0 +1,9 @@
+// W2<u16> holds S<u16> holding W<u16> holding E2<P<T>>; read through all three (#360).
+struct P<X> { v: X }
+enum E2<X> { A(X) | B }
+struct W<T> { e: E2<P<T>> }
+struct S<T> { w: W<T> }
+struct W2<T> { s: S<T> }
+struct H { q: W2<u16> }
+fn rd(c: H) -> int { let sv = c.q.s; let r = (match sv.w.e { E2::A(p) => p.v as int | E2::B => 0 }); return r; }
+fn main() { let mut e: E2<P<u16>> = E2::A(P { v: 7 as u16 }); let mut s: S<u16> = S { w: W { e: e } }; let c: H = H { q: W2 { s: s } }; println(rd(c)); }

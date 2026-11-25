@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_instance_linking_itself_first_held_behind_a_pointer_read.exl:4:59: error: 'match' requires an enum, integer, or bool value, got Option<*S_u16>

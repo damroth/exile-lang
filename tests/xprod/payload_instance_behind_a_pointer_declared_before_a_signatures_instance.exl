@@ -1,0 +1,7 @@
+// E2<u16>, named by H's field before any enum is read, holds P<u16> behind a pointer; its payloads are filled before the signatures, so P<u16> is declared ahead of the signature's Q<u16>, as the reference declares it.
+enum E2<X> { A(*P<X>) | B }
+struct P<X> { v: X }
+struct Q<X> { w: X }
+struct H { e: E2<u16> }
+fn f(q: Q<u16>) -> int { return q.w as int; }
+fn main() { println(f(Q { w: 3 as u16 })); }

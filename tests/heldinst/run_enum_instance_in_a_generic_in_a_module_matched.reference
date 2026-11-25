@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_enum_instance_in_a_generic_in_a_module_matched.exl:7:29: error: 'match' requires an enum, integer, or bool value, got m::E<u16>

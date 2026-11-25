@@ -1,0 +1,2 @@
+refuses
+tests/valuecycle/refuse_enum_application_in_a_generic_held_by_its_holder.exl:4:8: error: recursive value type 'H' (cycle: H -> S_ex_H -> H) — a field embeds the type by value, making it infinitely sized; break the cycle with a pointer (`*T`)

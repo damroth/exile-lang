@@ -1,0 +1,4 @@
+// Node<u16>, linking itself first, named as a Vec's element (#360's chain; the review's l18).
+struct Node<T> { next: Option<*Node<T>>, v: T }
+struct H { q: Vec<Node<u16>> }
+fn main() { println(1); }

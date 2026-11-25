@@ -1,0 +1,7 @@
+// S<u16> holds W<T> holding E2<T>; the match reads the inner instance (#360).
+enum E2<X> { A(X) | B }
+struct W<T> { e: E2<T> }
+struct S<T> { w: W<T> }
+struct H { q: S<u16> }
+fn rd(c: H) -> int { let sv = c.q; let r = (match sv.w.e { E2::A(x) => x as int | E2::B => 0 }); return r; }
+fn main() { let mut e: E2<u16> = E2::A(7 as u16); let mut s: S<u16> = S { w: W { e: e } }; let c: H = H { q: s }; println(rd(c)); }

@@ -1,0 +1,4 @@
+// A generic fn's value taken after a tuple in an earlier fn is refused where it is taken.
+fn id<T>(x: T) -> T { return x; }
+fn f() -> int { let (a, b) = (1, 2); return a + b; }
+fn main() { let _p = id; println(f()); }

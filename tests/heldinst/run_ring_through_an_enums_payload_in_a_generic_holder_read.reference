@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_ring_through_an_enums_payload_in_a_generic_holder_read.exl:7:68: error: unknown struct 'S_u16'

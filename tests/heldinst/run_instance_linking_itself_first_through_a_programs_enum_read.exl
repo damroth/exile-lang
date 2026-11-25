@@ -1,0 +1,6 @@
+// S<u16>'s first field is the program's L<*S<T>>; two nodes read (#360's chain).
+enum L<X> { C(X) | N }
+struct S<T> { next: L<*S<T>>, v: T }
+struct H { q: S<u16> }
+fn rd(c: *H) -> int { let sv = c.q; return sv.v as int + match sv.next { L::C(p) => p.v as int | L::N => 0 }; }
+fn main() { let n: L<*S<u16>> = L::N; let mut b: S<u16> = S { next: n, v: 5 as u16 }; let o: L<*S<u16>> = L::C(&b); let mut s: S<u16> = S { next: o, v: 300 as u16 }; let mut c: H = H { q: s }; println(rd(&c)); }

@@ -1,0 +1,6 @@
+// S<u16> holds E2<E2<T>>; both instances are made and matched (#360).
+enum E2<X> { A(X) | B }
+struct S<T> { e: E2<E2<T>> }
+struct H { q: S<u16> }
+fn rd(c: H) -> int { let sv = c.q; let r = (match sv.e { E2::A(i) => match i { E2::A(x) => x as int | E2::B => 1 } | E2::B => 0 }); return r; }
+fn main() { let mut e: E2<E2<u16>> = E2::A(E2::A(7 as u16)); let mut s: S<u16> = S { e: e }; let c: H = H { q: s }; println(rd(c)); }

@@ -1,0 +1,5 @@
+// S<u16>'s first two fields link to it; two nodes read (#360's chain).
+struct S<T> { l: Option<*S<T>>, r: Option<*S<T>>, v: T }
+struct H { q: S<u16> }
+fn rd(c: *H) -> int { let sv = c.q; return sv.v as int + match sv.l { Option::Some(p) => p.v as int | Option::None => 0 } + match sv.r { Option::Some(q) => q.v as int + 1000 | Option::None => 0 }; }
+fn main() { let n: Option<*S<u16>> = Option::None; let mut b: S<u16> = S { l: n, r: n, v: 5 as u16 }; let o: Option<*S<u16>> = Option::Some(&b); let mut s: S<u16> = S { l: o, r: n, v: 300 as u16 }; let mut c: H = H { q: s }; println(rd(&c)); }

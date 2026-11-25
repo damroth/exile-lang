@@ -1,0 +1,5 @@
+// S<u16>'s first field is Option<*S<T>>; two nodes read through H (#360's chain).
+struct S<T> { next: Option<*S<T>>, v: T }
+struct H { q: S<u16> }
+fn rd(c: *H) -> int { let sv = c.q; return sv.v as int + match sv.next { Option::Some(p) => p.v as int | Option::None => 0 }; }
+fn main() { let n: Option<*S<u16>> = Option::None; let mut b: S<u16> = S { next: n, v: 5 as u16 }; let o: Option<*S<u16>> = Option::Some(&b); let mut s: S<u16> = S { next: o, v: 300 as u16 }; let mut c: H = H { q: s }; println(rd(&c)); }

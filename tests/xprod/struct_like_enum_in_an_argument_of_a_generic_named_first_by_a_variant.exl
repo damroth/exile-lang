@@ -1,0 +1,7 @@
+// S<u16> named first by an enum's payload holds an enum's application; its instance is filled and the C is the reference's (#366).
+enum V { P(S<u16>) | N }
+struct G<Y> { g: Y }
+struct S<T> { e: G<Es<T>> }
+enum Es<X> { Sv { v: X, w: int } | N }
+fn rd(c: V) -> int { let V::P(sv) = c else { return 5; }; let r = (match sv.e.g { Es::Sv { v, w } => v as int + w | Es::N => 0 }); return r; }
+fn main() { let mut e: Es<u16> = Es::Sv { v: 7 as u16, w: 2 }; let mut s: S<u16> = S { e: G { g: e } }; let c: V = V::P(s); println(rd(c)); }

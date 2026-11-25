@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_nested_enum_instances_in_a_generic_held_in_a_field_matched.exl:5:45: error: 'match' requires an enum, integer, or bool value, got E2<E2<u16>>

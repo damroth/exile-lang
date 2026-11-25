@@ -1,0 +1,5 @@
+// S<u16> holds two Option<T>, read through a pointer to H (#360).
+struct S<T> { n: int, e: Option<T>, f: Option<T> }
+struct H { q: S<u16> }
+fn rd(c: *H) -> int { let sv = c.q; let r = (match sv.e { Option::Some(x) => x as int | Option::None => 0 }) + (match sv.f { Option::Some(x) => x as int | Option::None => 0 }) + sv.n; return r; }
+fn main() { let mut e: Option<u16> = Option::Some(7 as u16); let mut s: S<u16> = S { n: 1, e: e, f: e }; let c: H = H { q: s }; let mut c2 = c; println(rd(&c2)); }

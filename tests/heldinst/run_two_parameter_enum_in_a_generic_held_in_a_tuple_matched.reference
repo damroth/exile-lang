@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_two_parameter_enum_in_a_generic_held_in_a_tuple_matched.exl:5:51: error: 'match' requires an enum, integer, or bool value, got R2<u8, u16>

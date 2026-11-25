@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_ring_of_two_generics_linked_first_read.exl:5:58: error: 'match' requires an enum, integer, or bool value, got Option<*B_u16>

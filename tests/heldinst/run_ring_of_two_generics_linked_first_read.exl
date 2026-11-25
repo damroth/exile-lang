@@ -1,0 +1,6 @@
+// S<u16> links B<u16>, which links S<u16>, each first; read through H (#360's chain).
+struct S<T> { b: Option<*B<T>>, v: T }
+struct B<T> { a: Option<*S<T>>, w: T }
+struct H { q: S<u16> }
+fn rd(c: *H) -> int { let sv = c.q; return sv.v as int + match sv.b { Option::Some(p) => p.w as int | Option::None => 0 }; }
+fn main() { let nb: Option<*S<u16>> = Option::None; let mut b: B<u16> = B { a: nb, w: 5 as u16 }; let ob: Option<*B<u16>> = Option::Some(&b); let mut s: S<u16> = S { b: ob, v: 300 as u16 }; let mut c: H = H { q: s }; println(rd(&c)); }

@@ -1,0 +1,8 @@
+// A module's S<u16> holds its E<T>; named first by H's field and matched (#360).
+mod m {
+    pub enum E<T> { A(T) | B }
+    pub struct S<T> { e: E<T> }
+}
+struct H { q: m::S<u16> }
+fn rd(c: H) -> int { return match c.q.e { m::E::A(x) => x as int | m::E::B => 0 }; }
+fn main() { println(rd(H { q: m::S { e: m::E::A(7 as u16) } })); }

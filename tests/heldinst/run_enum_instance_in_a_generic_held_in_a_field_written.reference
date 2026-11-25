@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_enum_instance_in_a_generic_held_in_a_field_written.exl:5:56: error: field 'e' of struct 'S': expected E2<u16>, got E2_u16

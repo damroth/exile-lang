@@ -1,0 +1,7 @@
+// S<u16> named first by an enum's payload holds an enum's application; its instance is filled and the C is the reference's (#366).
+struct P<X> { v: X }
+enum E2<X> { A(X) | B }
+struct G<Y> { g: Y }
+struct S<T> { e: G<E2<P<T>>> }
+enum V<Z> { P(S<u16>, Z) | N }
+fn main() { println(1); }

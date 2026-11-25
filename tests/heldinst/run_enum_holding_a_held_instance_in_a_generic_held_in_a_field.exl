@@ -1,0 +1,6 @@
+// W<int> holds E<T>, whose payload is G<T>; both instances are declared (#261).
+struct G<T> { t: T }
+enum E<T> { One(G<T>) | Zero }
+struct W<T> { e: E<T> }
+struct A { w: W<int> }
+fn main() { println(1); }

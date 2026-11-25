@@ -1,0 +1,6 @@
+// S<u16> named first in a tuple of H's field holds R2<u8, T>; the second parameter's payload is read (#360).
+enum R2<X, Y> { L(X) | M(Y) | Z }
+struct S<T> { e: R2<u8, T> }
+struct H { q: (S<u16>, int) }
+fn rd(c: H) -> int { let (sv, k0) = c.q; let r = (match sv.e { R2::L(x) => x as int | R2::M(y) => y as int + 1 | R2::Z => 0 }); return r + k0 - 1; }
+fn main() { let mut e: R2<u8, u16> = R2::M(300 as u16); let mut s: S<u16> = S { e: e }; let c: H = H { q: (s, 1) }; println(rd(c)); }

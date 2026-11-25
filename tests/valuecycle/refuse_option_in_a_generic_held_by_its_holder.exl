@@ -1,0 +1,4 @@
+// H holds S<H>, whose field is Option<T> (#360): the cycle is named through its argument, as in the reference.
+struct S<T> { e: Option<T> }
+struct H { q: S<H> }
+fn main() { println(1); }

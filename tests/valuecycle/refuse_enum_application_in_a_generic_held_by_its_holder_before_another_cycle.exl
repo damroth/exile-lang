@@ -1,0 +1,6 @@
+// H holds S<H> through E2<T> (#360) ahead of another cycle: H is the first root named.
+enum E2<X> { A(X) | B }
+struct S<T> { e: E2<T> }
+struct H { q: S<H> }
+struct K { k: K }
+fn main() { println(1); }

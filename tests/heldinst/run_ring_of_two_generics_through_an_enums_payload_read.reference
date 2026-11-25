@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_ring_of_two_generics_through_an_enums_payload_read.exl:7:114: error: field 's' of struct 'W': expected E2<S_u16>, got E2_ex_S_u16

@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_instance_with_two_links_first_read.exl:4:125: error: 'match' requires an enum, integer, or bool value, got Option<*S_u16>

@@ -1,0 +1,5 @@
+// H holds S<H>, whose field is the application E2<T> (#360): the cycle is named through its argument, as in the reference.
+enum E2<X> { A(X) | B }
+struct S<T> { e: E2<T> }
+struct H { q: S<H> }
+fn main() { println(1); }

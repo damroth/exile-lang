@@ -1,0 +1,4 @@
+// A generic fn's value taken between a struct holding a tuple and the tuple read out of it is refused where it is taken.
+fn id<T>(x: T) -> T { return x; }
+struct S { t: (int, int) }
+fn main() { let s = S { t: (1, 2) }; let _p = id; let (a, b) = s.t; println(a + b); }

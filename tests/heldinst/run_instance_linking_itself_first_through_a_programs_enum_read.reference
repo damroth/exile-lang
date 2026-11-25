@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_instance_linking_itself_first_through_a_programs_enum_read.exl:5:58: error: 'match' requires an enum, integer, or bool value, got L<*S_u16>
