@@ -1,0 +1,15 @@
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(10); v.push(20);
+    let mut s: int = 0;
+    for pair in v.iter().enumerate() {
+        let (i, x) = pair;
+        s = s + (i as int) + x;
+    }
+    println(s);
+}
+
+// suite: Enumerate<I> compiles + emits (u32, Item) tuple
+// expect: Enumerate_ex_VecIter_i32
+// expect: idx

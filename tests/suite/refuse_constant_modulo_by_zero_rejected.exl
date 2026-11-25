@@ -1,0 +1,6 @@
+fn main() {
+    let x = 5 % 0;
+    println(x);
+}
+
+// suite: constant modulo by zero rejected

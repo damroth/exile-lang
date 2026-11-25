@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_match_arms_with_inconsistent_types_rejected.exl:2:21: error: match arms have inconsistent types: i32 vs bool

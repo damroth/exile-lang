@@ -239,6 +239,11 @@ cat $T/e
 ref --target c --c-out $T/o.c --perf-report $F >/dev/null 2>$T/h; echo "exit $?"; sed -n '/^exile perf-report v1/,$p' $T/h
 ref --target c --c-out $T/o.c --perf-report=json $F >/dev/null 2>$T/j; grep '^{"version":' $T/j
 ''', dir='tests/golden/perfreport', ext='.reference'),
+    # The dune suite's cases, moved: the reference's answer on each, by its form
+    # (tools/suite_answer.sh, which the port's gate reads too).
+    'suite':              script('tests/suite', '. tools/suite_answer.sh\n', dir='tests/golden/suite', ext='.reference'),
+    'suite-multi':        script('tests/suite/multi/*', '. tools/suite_answer.sh\n', dir='tests/golden/suite-multi', ext='.reference',
+                                 match='*_*'),
     # The reference's C with `--annotate`, from the relative path of the fixture:
     # the status, the md5 of the C and its marker lines in their order.
     'annotate':           script('tests/annotate', '''

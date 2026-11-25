@@ -1,0 +1,6 @@
+fn main() {
+    let x: i32 = 1;
+    println(x << 32);
+}
+
+// suite: constant shift out of range rejected

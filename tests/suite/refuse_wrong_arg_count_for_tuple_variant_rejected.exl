@@ -1,0 +1,4 @@
+enum E { A(int) }
+fn main() { let e = E::A(1, 2); }
+
+// suite: wrong arg count for tuple variant rejected

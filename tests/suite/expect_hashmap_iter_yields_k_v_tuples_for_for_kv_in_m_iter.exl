@@ -1,0 +1,15 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut m: HashMap<int,int> = HashMap::with_capacity(a, 8 as u32);
+    m.insert(1, 10);
+    let mut sum: int = 0;
+    let it = m.iter();
+    for kv in it { let (k, v) = kv; sum = sum + v; }
+    println(sum);
+}
+
+// suite: `HashMap::iter` yields `(K, V)` tuples for `for kv in m.iter()`
+// expect: HashMap__iter
+// expect: HashMapIter__next
+// expect: tup2_i32_i32

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_extern_struct_rejects_generic_params.exl:1:29: error: 'extern struct Pair' cannot have generic parameters — extern types live on the C side

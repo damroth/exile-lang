@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_stray_after_while_block_reported_clearly.exl:3:31: error: stray ';' — `if`/`while`/`match` and inner blocks are self-terminating, no trailing semicolon needed

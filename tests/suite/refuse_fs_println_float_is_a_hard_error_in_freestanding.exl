@@ -1,0 +1,4 @@
+fn main() { println(1.5); }
+
+// suite: FS: println(float) is a hard error in freestanding
+// flags: --freestanding

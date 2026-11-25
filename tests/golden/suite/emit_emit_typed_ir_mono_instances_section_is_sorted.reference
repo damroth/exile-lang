@@ -1,0 +1,5 @@
+exit 0
+c 33f927189d725d37913ea26248f4c970
+has (mono-instances
+has (struct Allocator)
+has (struct Vec_i32)

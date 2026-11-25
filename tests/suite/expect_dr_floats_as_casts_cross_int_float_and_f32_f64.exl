@@ -1,0 +1,12 @@
+fn main() {
+    let i: int = 7;
+    let f: f64 = i as f64;
+    let g: f32 = f as f32;
+    let j: int = g as int;
+    println(j);
+}
+
+// suite: DR-floats: `as` casts cross int<->float and f32<->f64
+// expect: (double)
+// expect: (float)
+// expect: (long)

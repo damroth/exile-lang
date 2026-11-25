@@ -1,0 +1,27 @@
+struct Sum { _t: int }
+impl Fn2 for Sum {
+    type Arg1 = int;
+    type Arg2 = int;
+    type Output = int;
+    fn call(*const self, acc: int, x: int) -> int { acc + x }
+}
+struct Double { _t: int }
+impl Fn1 for Double {
+    type Arg = int;
+    type Output = int;
+    fn call(*const self, x: int) -> int { x + x }
+}
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(1); v.push(2); v.push(3); v.push(4);
+    let r: int =
+        v.iter().take(2 as u32)
+                .map(Double { _t: 0 })
+                .fold(0, Sum { _t: 0 });
+    println(r);
+}
+
+// suite: take(n).map(f).fold(init, g) chain fuses
+// expect: Take_ex_VecIter_i32
+// expect: Map_ex_Take_ex_VecIter_i32_ex_Double

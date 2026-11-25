@@ -1,0 +1,10 @@
+fn main() {
+    let a = default_allocator();
+    let q: own *int = a.alloc();
+    *q = 7;
+    let b: *const int = q;
+    free(a, q);
+    println(*b);
+}
+
+// suite: reading the loan after free(a, q) rejected

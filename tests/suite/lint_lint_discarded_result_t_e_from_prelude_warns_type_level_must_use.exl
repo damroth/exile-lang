@@ -1,0 +1,9 @@
+fn try_div(n: int, d: int) -> Result<int, str> {
+    if d == 0 { return Result::Err("div by zero"); }
+    return Result::Ok(n / d);
+}
+fn main() { try_div(10, 0); }
+
+// suite: lint: discarded Result<T,E> from prelude warns (type-level must_use)
+// profile: full
+// expect: unused 'Result<i32, str>' value

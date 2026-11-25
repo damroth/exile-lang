@@ -1,0 +1,4 @@
+enum E { A { x: int } }
+fn main() { let e = E::A(1); }
+
+// suite: tuple-syntax for struct variant rejected

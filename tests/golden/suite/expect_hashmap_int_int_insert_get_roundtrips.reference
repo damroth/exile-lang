@@ -1,0 +1,6 @@
+exit 0
+c 6902e343f390f44daf63eec3333ed886
+has HashMap__insert
+has HashMap__with_capacity
+has memset
+has Slot

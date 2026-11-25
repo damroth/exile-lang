@@ -1,0 +1,49 @@
+exit 0
+c 42b634a77ca2aac57db26da0cc871365
+/* tests/annotate/vec_of_structs_freed_through_its_glue.exl:10:4 */
+    /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:11:9 */
+    /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:12:13 */
+    /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:13:12 */
+    /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:13:6 */
+    /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:14:5 */
+    /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:12:13 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+    /* <prelude>:1:1 */

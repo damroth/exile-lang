@@ -1,0 +1,9 @@
+struct Point { x: int, y: int, }
+struct Other { z: int, }
+fn main() {
+    let o = Other { z: 7 };
+    let p = Point { x: 1, ..o };
+    println(p.x);
+}
+
+// suite: functional update with mismatched base type

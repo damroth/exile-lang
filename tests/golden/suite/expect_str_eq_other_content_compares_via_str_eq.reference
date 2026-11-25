@@ -1,0 +1,3 @@
+exit 0
+c 52478cd74f4d0a72811e0b135e016de1
+has str__eq("foo", "foo")

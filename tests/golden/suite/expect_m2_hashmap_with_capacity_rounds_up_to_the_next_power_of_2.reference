@@ -1,0 +1,3 @@
+exit 0
+c 0a4d8291a51fba837eae36ba3af2b145
+has cap = cap << ((unsigned long)1)

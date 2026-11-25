@@ -1,0 +1,6 @@
+fn touch(sb: *StringBuilder) {
+    sb.push_int("42");
+}
+fn main() { println(1); }
+
+// suite: StringBuilder::push_int rejects a str argument

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_const_t_i_v_rejected_pointee_is_read_only.exl:6:6: error: cannot assign through '*const' pointer *const u8 (pointee is read-only)

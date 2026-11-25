@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_mutually_recursive_value_structs_rejected.exl:1:8: error: recursive value type 'A' (cycle: A -> B -> A) — a field embeds the type by value, making it infinitely sized; break the cycle with a pointer (`*T`)

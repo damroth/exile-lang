@@ -1,0 +1,13 @@
+trait Show { fn show(*const self) -> int; }
+struct Inner { x: int }
+impl Show for Inner { fn show(*const self) -> int { self.x } }
+struct Box<T> { v: T }
+impl<T: Show> Show for Box<T> {
+    fn show(*const self) -> int { self.v.show() + 1 }
+}
+fn main() {
+    let b = Box { v: Inner { x: 41 } };
+    println(b.show());
+}
+
+// suite: impl<T: Bound> body can call trait method on T

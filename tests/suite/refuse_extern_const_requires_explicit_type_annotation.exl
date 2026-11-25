@@ -1,0 +1,4 @@
+pub mod raw { extern const FOO; }
+fn main() {}
+
+// suite: extern const requires explicit type annotation

@@ -1,0 +1,10 @@
+struct P { x: int, y: int }
+impl P {
+    pub fn sum(*const self) -> int { return self.x + self.y; }
+}
+fn main() {
+    let p = P { x: 3, y: 5 };
+    println(p.sum());
+}
+
+// suite: `*const self` receiver parses, auto-refs and dispatches

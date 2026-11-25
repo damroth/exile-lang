@@ -1,0 +1,8 @@
+struct P { x: int }
+fn main() {
+    let a = default_allocator();
+    let p = P { x: 1 };
+    free(a, &p.x);
+}
+
+// suite: free(&field) rejected (same rule applies to field address)

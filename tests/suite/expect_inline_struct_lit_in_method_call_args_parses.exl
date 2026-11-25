@@ -1,0 +1,17 @@
+struct IsEven { _t: int }
+impl Fn1 for IsEven {
+    type Arg = int;
+    type Output = bool;
+    fn call(*const self, x: int) -> bool { x % 2 == 0 }
+}
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(1); v.push(2); v.push(3); v.push(4);
+    let mut s: int = 0;
+    for x in v.iter().filter(IsEven { _t: 0 }) { s = s + x; }
+    println(s);
+}
+
+// suite: inline struct-lit in method-call args parses
+// expect: Filter_ex_VecIter_i32_ex_IsEven

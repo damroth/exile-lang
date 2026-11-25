@@ -1,0 +1,11 @@
+mod raw { extern fn make_a() -> Allocator; }
+fn main() {
+    let a = raw::make_a();
+    let mut sb = StringBuilder::with_capacity(a, 4 as u32);
+    sb.push_str("hi");
+    let s = String::build(sb);
+    sb.push_str("!");
+    println(s.length() as int);
+}
+
+// suite: StringBuilder consumed by `String::build`, subsequent push_str rejected

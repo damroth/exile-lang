@@ -1,0 +1,4 @@
+enum List { Nil | Cons(int, List) }
+fn main() { println(1); }
+
+// suite: self-recursive value enum rejected

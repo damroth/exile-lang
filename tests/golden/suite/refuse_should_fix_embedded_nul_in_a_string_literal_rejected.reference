@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_should_fix_embedded_nul_in_a_string_literal_rejected.exl:2:17: error: embedded \0 would silently truncate the string (exile str is NUL-terminated) — use a byte buffer for binary data

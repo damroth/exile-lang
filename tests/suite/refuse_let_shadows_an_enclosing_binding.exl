@@ -1,0 +1,7 @@
+fn main() {
+    let x = 1;
+    if x == 1 { let x = 2; println(x); }
+    println(x);
+}
+
+// suite: let shadows an enclosing binding

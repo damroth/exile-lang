@@ -1,0 +1,9 @@
+struct P { x: int }
+fn main() {
+    let a = default_allocator();
+    let p = new(a) P { x: 5 };
+    println(p.x);
+}
+
+// suite: new(a) with no free auto-drops via provenance allocator
+// expect: (a.free_fn)(a.state, ((void *)p)

@@ -1,0 +1,7 @@
+fn main() {
+    let n = 5;
+    let x = *n;
+    println(x);
+}
+
+// suite: deref of non-pointer

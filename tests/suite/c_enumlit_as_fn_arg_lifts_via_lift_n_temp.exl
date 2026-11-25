@@ -1,0 +1,12 @@
+enum E { A | B(int) }
+fn show(e: E) {
+    match e {
+        E::A => println(0)
+        | E::B(n) => println(n)
+    }
+}
+fn main() {
+    show(E::B(7));
+}
+
+// suite: EnumLit as fn arg lifts via __lift_N temp

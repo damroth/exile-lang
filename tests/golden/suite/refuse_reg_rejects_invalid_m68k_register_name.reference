@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_reg_rejects_invalid_m68k_register_name.exl:1:25: error: invalid m68k register 'zzz' in '@reg(zzz)' on parameter 'x' — expected one of d0..d7 or a0..a6

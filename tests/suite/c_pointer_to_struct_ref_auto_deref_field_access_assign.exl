@@ -1,0 +1,11 @@
+struct Point { x: int, y: int, }
+fn shift(p: *Point, dx: int) {
+    p.x = p.x + dx;
+}
+fn main() {
+    let p = Point { x: 0, y: 0 };
+    shift(&p, 10);
+    println(p.x);
+}
+
+// suite: pointer to struct: ref + auto-deref field access + assign

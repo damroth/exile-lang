@@ -1,0 +1,4 @@
+extern fn foo();
+fn main() {}
+
+// suite: extern fn outside `mod raw` rejected (top-level)

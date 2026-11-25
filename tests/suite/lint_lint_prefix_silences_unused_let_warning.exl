@@ -1,0 +1,7 @@
+fn main() {
+    let _scratch: int = 99;
+    println(1);
+}
+
+// suite: lint: '_' prefix silences unused-let warning
+// profile: full

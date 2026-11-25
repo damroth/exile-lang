@@ -1,0 +1,7 @@
+fn main() {
+    let a: f64 = 5.0;
+    let b: f64 = 2.0;
+    let _ = a % b;
+}
+
+// suite: DR-floats: `%%` on float rejected (libm fmod is deferred)

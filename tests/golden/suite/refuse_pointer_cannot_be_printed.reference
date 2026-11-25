@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_pointer_cannot_be_printed.exl:3:5: error: cannot print a pointer value (*i32); deref or print a field

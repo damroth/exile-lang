@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_bare_new_struct_rejected_explicit_allocator_required.exl:2:21: error: bare `new P { ... }` requires an explicit allocator: write `new(alloc) P { ... }` (obtain one via `default_allocator()`).  Heap allocation is always explicit-allocator in exile.

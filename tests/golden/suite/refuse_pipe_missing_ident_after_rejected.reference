@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_pipe_missing_ident_after_rejected.exl:1:26: error: expected function name after '|>', got ';'

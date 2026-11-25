@@ -1,0 +1,15 @@
+enum Tree { Leaf | Node(own *Tree, int, own *Tree) }
+fn free_tree(a: Allocator, t: own *Tree) {
+    match *t {
+        Tree::Leaf => { }
+        | Tree::Node(l, _x, r) => { free_tree(a, l); }
+    }
+    free(a, t);
+}
+fn main() {
+    let a = default_allocator();
+    let n = new(a) Tree::Leaf;
+    free_tree(a, n);
+}
+
+// suite: arm consuming one own payload must consume all

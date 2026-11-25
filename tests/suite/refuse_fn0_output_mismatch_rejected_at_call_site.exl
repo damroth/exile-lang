@@ -1,0 +1,9 @@
+struct Forty { _tag: int }
+impl Fn0 for Forty {
+    type Output = u32;
+    fn call(*const self) -> u32 { 42 as u32 }
+}
+fn run<F: ||->int>(f: F) -> int { f() }
+fn main() { let f = Forty { _tag: 0 }; println(run(f)); }
+
+// suite: Fn0 Output mismatch rejected at call site

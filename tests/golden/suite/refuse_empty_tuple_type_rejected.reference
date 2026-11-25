@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_empty_tuple_type_rejected.exl:1:13: error: empty tuple type '()' is not supported

@@ -1,0 +1,10 @@
+struct Point { x: int, y: int, z: int, }
+fn main() {
+    let p = Point { x: 1, y: 2, z: 3 };
+    let q = Point { x: 99, ..p };
+    println(q.x);
+    println(q.y);
+    println(q.z);
+}
+
+// suite: functional update copies base then overrides

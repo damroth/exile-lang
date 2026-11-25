@@ -1,0 +1,4 @@
+struct P { x: int }
+fn main() { let p = new P { x: 1 }; free(p); }
+
+// suite: bare `new` struct rejected (explicit allocator required)

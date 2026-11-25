@@ -1,0 +1,6 @@
+pub mod raw { extern struct Win; }
+struct Pair<A, B> { fst: A, snd: B }
+fn f(p: Pair<raw::Win, int>) -> int { return p.snd; }
+fn main() { println(1); }
+
+// suite: opaque extern struct as a generic type argument by value rejected

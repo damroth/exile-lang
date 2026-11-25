@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_methodcall_on_untyped_receiver_still_needs_ann.exl:3:13: error: could not infer type parameter 'T' from arguments (add a type annotation on the surrounding let / return)

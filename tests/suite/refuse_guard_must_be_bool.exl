@@ -1,0 +1,10 @@
+enum E { A(int) | B }
+fn main() {
+    let e = E::A(1);
+    match e {
+        E::A(n) if n => println(1)
+        | E::B => println(0)
+    }
+}
+
+// suite: guard: must be bool

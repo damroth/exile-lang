@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_or_pattern_alternatives_may_not_bind_variables.exl:5:9: error: or-pattern alternatives must bind zero variables (got bind 'x'); use separate arms if you need to bind

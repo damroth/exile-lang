@@ -1,0 +1,17 @@
+// A block nested in a let ... else's else body - an if's, a while's - is marked, its statement and the statement inside it.
+// expect: 11:5
+// expect: 12:14
+// expect: 12:21
+// expect: 13:15
+// expect: 13:23
+// expect: 14:9
+fn opt(n: int) -> Option<int> { if n > 0 { return Option::Some(n); } return Option::None; }
+fn main() {
+    let n = 0;
+    let Option::Some(v) = opt(n) else {
+        if n == 0 { println(7); }
+        while false { println(8); }
+        return;
+    };
+    println(v);
+}

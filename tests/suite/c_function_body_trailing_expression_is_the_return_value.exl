@@ -1,0 +1,8 @@
+fn inc(a: int) -> int {
+    a + 1
+}
+fn main() {
+    println(inc(4));
+}
+
+// suite: function-body trailing expression is the return value

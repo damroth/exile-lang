@@ -1,0 +1,4 @@
+exit 0
+c 1d49e689cadf94d0a58c1b9b2ebd5482
+has HashMap__remove
+has .state = ((unsigned char)2)

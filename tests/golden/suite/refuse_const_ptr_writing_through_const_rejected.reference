@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_const_ptr_writing_through_const_rejected.exl:4:5: error: cannot assign through '*const' pointer *const i32 (pointee is read-only)

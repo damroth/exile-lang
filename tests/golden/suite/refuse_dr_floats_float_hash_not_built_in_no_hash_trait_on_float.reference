@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_dr_floats_float_hash_not_built_in_no_hash_trait_on_float.exl:3:14: error: method call '.hash()' requires a struct or enum value (or a pointer to one), got f64

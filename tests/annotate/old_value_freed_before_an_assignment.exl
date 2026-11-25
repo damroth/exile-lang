@@ -1,0 +1,16 @@
+// An assignment over a live owner puts the new value aside and frees the old one first: the new value and the assignment under its marker, the free under the binding's.
+// expect: 13:13
+// expect: 14:5
+// expect: 13:13
+// expect: 14:5
+// expect: 15:5
+// expect: 13:13
+// count: 13:13 3
+// count: 14:5 2
+struct B { s: String }
+fn main() {
+    let a = default_allocator();
+    let mut b = B { s: String::with_str(a, "x") };
+    b = B { s: String::with_str(a, "yy") };
+    println(b.s.length() as int);
+}

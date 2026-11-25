@@ -1,0 +1,6 @@
+fn f(n: int) -> int {
+    if n > 0 { return 1; } else { let x: int = 0; }
+}
+fn main() { println(f(5)); }
+
+// suite: if-else where only one branch returns rejected

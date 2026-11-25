@@ -1,0 +1,12 @@
+struct Node { next: *const Node, val: int }
+fn last(n: *const Node) -> *const Node {
+    if n.next == null { return n; }
+    return last(n.next);
+}
+fn main() {
+    let leaf = Node { next: null, val: 1 };
+    let _p = last(&leaf);
+    println(0);
+}
+
+// suite: recursive param-derived return converges silently

@@ -1,0 +1,5 @@
+fn main() {
+    println(type_name(42) ++ " literal");
+}
+
+// suite: type_name() folds into compile-time '++' concat

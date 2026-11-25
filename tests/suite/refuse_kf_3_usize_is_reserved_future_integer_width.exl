@@ -1,0 +1,3 @@
+fn main() { let usize = 5; println(usize); }
+
+// suite: KF#3: 'usize' is reserved (future integer width)

@@ -1,0 +1,8 @@
+fn signed() -> int {
+    return 1;
+}
+fn main() {
+    println(signed());
+}
+
+// suite: C keyword as top-level function name

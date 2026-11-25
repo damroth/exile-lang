@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_for_v_in_non_range_value_rejected.exl:3:5: error: `for v in ...` needs a `..` / `..=` range, a `Range<T>` / `RangeInclusive<T>` value, or a type that `impl Iterator`, got i32

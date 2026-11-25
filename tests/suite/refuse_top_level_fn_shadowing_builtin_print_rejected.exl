@@ -1,0 +1,4 @@
+fn print(s: str) { }
+fn main() { print("x"); }
+
+// suite: top-level fn shadowing builtin 'print' rejected

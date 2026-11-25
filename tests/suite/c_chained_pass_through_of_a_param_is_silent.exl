@@ -1,0 +1,9 @@
+fn passthrough(p: *int) -> *int { p }
+fn relay(q: *int) -> *int { passthrough(q) }
+fn main() {
+    let mut x: int = 7;
+    let p = relay(&x);
+    println(*p);
+}
+
+// suite: chained pass-through of a param is silent

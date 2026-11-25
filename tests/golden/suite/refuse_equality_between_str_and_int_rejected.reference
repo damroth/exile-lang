@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_equality_between_str_and_int_rejected.exl:1:20: error: equality '==' between incompatible types str and i32

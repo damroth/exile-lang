@@ -1,0 +1,6 @@
+// An i32 remainder anywhere makes its fn hot; a fn with none is not.
+// expect: ex_spicy HOT
+// absent: ex_cooled HOT
+fn spicy(x: int) -> int { x % 7 }
+fn cooled(x: int) -> int { x + 1 }
+fn main() { println(spicy(10) + cooled(2)); }

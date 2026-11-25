@@ -1,0 +1,4 @@
+pub mod raw { extern fn weird(...); }
+fn main() {}
+
+// suite: variadic '...' as only param rejected

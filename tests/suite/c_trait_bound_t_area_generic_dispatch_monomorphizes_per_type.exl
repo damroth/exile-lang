@@ -1,0 +1,11 @@
+trait Area { fn area(self) -> int; }
+struct Square { side: int }
+impl Area for Square { fn area(self) -> int { self.side * self.side } }
+fn total<T: Area>(a: T, b: T) -> int { a.area() + b.area() }
+fn main() {
+    let s1 = Square { side: 3 };
+    let s2 = Square { side: 4 };
+    println(total(s1, s2));
+}
+
+// suite: trait bound: `<T: Area>` generic dispatch monomorphizes per type

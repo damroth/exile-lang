@@ -1,0 +1,8 @@
+struct Point { x: int, y: int }
+fn main() {
+    let p = Point { x: 1, y: 2 };
+    let pp: *const Point = &p;
+    pp.x = 99;
+}
+
+// suite: const-ptr: writing field through *const rejected

@@ -1,0 +1,13 @@
+struct Token { kind: int, val: int }
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<Token> = Vec::with_capacity(a, 8 as u32);
+    let mut i = 0;
+    while i < 20 {
+        v.push(Token { kind: i, val: i * 2 });
+        i = i + 1;
+    }
+    println(v.length() as int);
+}
+
+// suite: Vec<struct> compiles and grows past capacity

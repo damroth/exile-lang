@@ -1,0 +1,11 @@
+enum E { A | B | C | D }
+fn classify(e: E) {
+    match e {
+        E::A | E::B => { println(1); }
+        | E::B | E::C => { println(2); }
+        | E::D => { println(3); }
+    }
+}
+fn main() { classify(E::A); }
+
+// suite: W3: cross-arm or-pattern with overlap rejected as unreachable

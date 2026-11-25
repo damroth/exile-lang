@@ -1,0 +1,6 @@
+fn main() {
+    let a = [];
+    println(1);
+}
+
+// suite: empty array literal rejected

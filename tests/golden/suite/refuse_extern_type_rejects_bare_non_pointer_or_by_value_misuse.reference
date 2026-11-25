@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_extern_type_rejects_bare_non_pointer_or_by_value_misuse.exl:2:21: error: undefined variable 'LONG'

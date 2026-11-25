@@ -1,0 +1,8 @@
+fn cb(s: c_int) { println(s as int); }
+fn main() {
+    let _h: fn(c_int) = cb;
+    println(1);
+}
+
+// suite: lint: fn referenced via TFnRef (taken as fn-ptr) counts as used
+// profile: full

@@ -1,0 +1,4 @@
+pub mod raw { extern const VERSION: c_int; }
+fn main() { println(VERSION as int); }
+
+// suite: extern const NAME: T — value resolved by linker

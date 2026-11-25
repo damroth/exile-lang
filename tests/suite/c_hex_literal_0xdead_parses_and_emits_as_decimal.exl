@@ -1,0 +1,6 @@
+fn main() {
+    let x: u32 = 0xDEAD;
+    println(x as int);
+}
+
+// suite: hex literal: 0xDEAD parses and emits as decimal

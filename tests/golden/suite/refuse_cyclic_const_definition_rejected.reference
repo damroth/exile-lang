@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_cyclic_const_definition_rejected.exl:1:7: error: cyclic constant definition involving 'A'

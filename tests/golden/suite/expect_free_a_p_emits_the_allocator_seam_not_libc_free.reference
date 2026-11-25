@@ -1,0 +1,4 @@
+exit 0
+c dc8e3f972dc600979a4fef94fe17875d
+has (a.free_fn)(a.state, ((void *)p), ((unsigned long)sizeof(struct ex_P)))
+lacks     free(p);

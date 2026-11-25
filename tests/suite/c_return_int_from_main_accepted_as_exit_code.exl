@@ -1,0 +1,6 @@
+fn main() {
+    println(1);
+    return 5;
+}
+
+// suite: return int from main: accepted as exit code

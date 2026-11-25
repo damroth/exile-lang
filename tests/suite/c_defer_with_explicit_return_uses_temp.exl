@@ -1,0 +1,9 @@
+fn compute() -> int {
+    defer println("cleanup");
+    return 42;
+}
+fn main() {
+    println(compute());
+}
+
+// suite: defer with explicit return uses temp

@@ -1,0 +1,12 @@
+enum E { V(int) }
+fn read(e: *const E) -> int {
+    match *e { E::V(n) => n }
+}
+fn main() {
+    let a = default_allocator();
+    let e: own *E = new(a) E::V(7);
+    println(read(e));
+}
+
+// suite: F3: bound new(a) loaned into *const compiles and auto-drops
+// expect: free_fn

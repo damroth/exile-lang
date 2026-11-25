@@ -1,0 +1,5 @@
+fn main() {
+    defer { defer println("x"); }
+}
+
+// suite: defer inside defer body rejected

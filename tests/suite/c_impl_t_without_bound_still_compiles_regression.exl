@@ -1,0 +1,10 @@
+struct Box<T> { v: T }
+impl<T> Box<T> {
+    pub fn into_inner(self) -> T { self.v }
+}
+fn main() {
+    let b = Box { v: 42 };
+    println(b.into_inner());
+}
+
+// suite: impl<T> without bound still compiles (regression)

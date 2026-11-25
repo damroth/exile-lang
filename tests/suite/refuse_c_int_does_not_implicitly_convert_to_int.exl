@@ -1,0 +1,7 @@
+pub mod raw { extern fn need_cint(x: c_int); }
+fn main() {
+let n: int = 5;
+raw::need_cint(n);
+}
+
+// suite: c_int does not implicitly convert to int

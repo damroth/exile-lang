@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_extern_var_rejects_assignment_to_extern_const.exl:2:13: error: cannot assign to 'raw::FOO' — it's an `extern const` (use `extern var` for mutable globals)

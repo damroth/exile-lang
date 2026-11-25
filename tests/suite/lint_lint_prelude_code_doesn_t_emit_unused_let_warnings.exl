@@ -1,0 +1,4 @@
+fn main() { println(1); }
+
+// suite: lint: prelude code doesn't emit unused-let warnings
+// profile: full

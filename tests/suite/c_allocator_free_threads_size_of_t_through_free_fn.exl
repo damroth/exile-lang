@@ -1,0 +1,11 @@
+mod raw {
+    extern fn make_a() -> Allocator;
+}
+fn main() {
+    let a = raw::make_a();
+    let p: own *int = a.alloc();
+    a.free(p);
+    println(1);
+}
+
+// suite: Allocator::free threads size_of(T) through free_fn

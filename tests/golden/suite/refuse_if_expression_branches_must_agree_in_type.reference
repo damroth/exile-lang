@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_if_expression_branches_must_agree_in_type.exl:2:13: error: `if` branches have inconsistent types: i32 vs str

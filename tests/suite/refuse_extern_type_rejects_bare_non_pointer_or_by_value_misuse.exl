@@ -1,0 +1,4 @@
+pub mod raw { extern type LONG; }
+fn main() { println(LONG); }
+
+// suite: extern type rejects bare (non-pointer-or-by-value) misuse... actually allowed

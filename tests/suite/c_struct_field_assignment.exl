@@ -1,0 +1,9 @@
+struct Point { x: int, y: int, }
+fn main() {
+    let mut p = Point { x: 1, y: 2 };
+    p.x = 99;
+    println(p.x);
+    println(p.y);
+}
+
+// suite: struct field assignment

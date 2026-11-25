@@ -1,0 +1,8 @@
+struct Custom { vposr: u32 }
+fn main() {
+    let cust = 0xDFF000 as *Custom;
+    let is_null: bool = cust == null;
+    if is_null { println(1); } else { println(0); }
+}
+
+// suite: cast: int literal to *T accepted (MMIO-style)

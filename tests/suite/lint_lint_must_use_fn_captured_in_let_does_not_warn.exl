@@ -1,0 +1,6 @@
+@must_use
+fn classify(n: int) -> int { return n; }
+fn main() { let r: int = classify(19); println(r); }
+
+// suite: lint: @must_use fn captured in let does not warn
+// profile: full

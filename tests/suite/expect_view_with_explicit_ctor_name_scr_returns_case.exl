@@ -1,0 +1,17 @@
+view Sign(n: int) -> Negative | Zero | Positive {
+    if n < 0 { return Sign::Negative; }
+    if n == 0 { return Sign::Zero; }
+    return Sign::Positive;
+}
+fn main() {
+    let s = Sign(7);
+    match s {
+        Sign::Negative => { println(-1); }
+        | Sign::Zero => { println(0); }
+        | Sign::Positive => { println(1); }
+    }
+}
+
+// suite: view with explicit ctor — `Name(scr)` returns case
+// expect: ex_Sign(7)
+// expect: case ex_Sign_Positive

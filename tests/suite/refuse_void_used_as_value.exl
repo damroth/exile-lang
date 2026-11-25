@@ -1,0 +1,9 @@
+fn greet(name: str) {
+    println(name);
+}
+fn main() {
+    let x = greet("hi");
+    println(x);
+}
+
+// suite: void used as value

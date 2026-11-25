@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_top_level_fn_shadowing_builtin_println_rejected.exl:1:4: error: 'println' is a compiler builtin and cannot be redefined as a top-level function — pick a different name

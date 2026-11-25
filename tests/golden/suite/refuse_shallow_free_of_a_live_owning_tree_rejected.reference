@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_shallow_free_of_a_live_owning_tree_rejected.exl:9:13: error: free(n) releases only this node's storage, but its payload may still own memory (Tree) — its children would silently leak; move them out first (match and consume every owned payload), or let auto-drop release the whole tree

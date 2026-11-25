@@ -1,0 +1,9 @@
+fn inc(mut n: int) -> int {
+    n = n + 1;
+    return n;
+}
+fn main() {
+    println(inc(5));
+}
+
+// suite: mut parameter allows mutation (emits plain C, no const)

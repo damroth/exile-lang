@@ -1,0 +1,8 @@
+fn main() {
+    let a = default_allocator();
+    let s = String::with_str(a, "abc");
+    defer s.free();
+    println(s.length() as int);
+}
+
+// suite: defer s.free() consumes — auto-drop elided (one free path)

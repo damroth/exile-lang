@@ -1,0 +1,6 @@
+fn early_exit(n: int) -> int {
+    if n > 0 { return n * 2; }
+}
+fn main() { println(early_exit(5)); }
+
+// suite: missing return on if-without-else path rejected

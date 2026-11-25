@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_method_name_clashes_with_field_rejected.exl:2:13: error: method name 'v' clashes with a field on 'P'

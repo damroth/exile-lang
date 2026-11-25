@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_wildcarded_own_field_in_a_consuming_arm_rejected.exl:3:11: error: this arm moves out part of the matched payload but leaves an owned field unbound — after the arm the matched value keeps only its shell, so that field would silently leak; bind and consume every owned payload of the variant

@@ -1,0 +1,4 @@
+fn dbl(x: int) -> int { x + x }
+fn main() { println(5 |> dbl); }
+
+// suite: pipe: bare ident `x |> f` ≡ `f(x)`

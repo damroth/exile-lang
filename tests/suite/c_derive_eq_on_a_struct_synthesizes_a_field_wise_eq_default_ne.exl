@@ -1,0 +1,9 @@
+@derive(Eq)
+struct P { x: int, y: int }
+fn main() {
+    let a = P { x: 1, y: 2 };
+    let b = P { x: 1, y: 2 };
+    if a.eq(b) { println(1); } else { println(0); }
+}
+
+// suite: @derive(Eq) on a struct synthesizes a field-wise eq + default ne

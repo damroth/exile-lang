@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_unknown_generic_type_rejected.exl:1:17: error: unknown generic type 'Box'

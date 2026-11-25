@@ -1,0 +1,6 @@
+fn main() {
+    println(1);
+    return "lol";
+}
+
+// suite: return non-int from main rejected

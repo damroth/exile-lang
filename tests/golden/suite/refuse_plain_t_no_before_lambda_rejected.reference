@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_plain_t_no_before_lambda_rejected.exl:4:13: error: capture list before lambda must contain only `&name` items (by-value captures are implicit; only `&name` belongs in a capture list)

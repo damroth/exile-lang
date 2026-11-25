@@ -1,0 +1,9 @@
+enum Inner { A(int) | B }
+enum Outer { Wrap(Inner) | Empty }
+fn main() {
+    let o = Outer::Empty;
+    let r = match o { Outer::Wrap(Inner::A(n)) => n | Outer::Empty => 0 };
+    println(r);
+}
+
+// suite: non-exhaustive nested match names the missing pattern

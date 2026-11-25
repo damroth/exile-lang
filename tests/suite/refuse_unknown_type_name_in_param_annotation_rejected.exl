@@ -1,0 +1,4 @@
+fn take(x: NoSuchType) { println(1); }
+fn main() { println(1); }
+
+// suite: unknown type name in param annotation rejected

@@ -1,0 +1,6 @@
+fn main() {
+    let x = if 1 < 2 { 10 };
+    println(x);
+}
+
+// suite: if-expression requires else in value position

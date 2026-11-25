@@ -1,0 +1,6 @@
+exit 0
+c 016c57693ce793b1531290dacb9e8e8f
+has extern void *sys_alloc
+has extern void sys_free
+has p = sys_alloc
+has sys_free(

@@ -1,0 +1,20 @@
+enum Tok { Num(int) | Plus | Minus }
+impl Display for Tok {
+    fn fmt(*const self, out: *StringBuilder) {
+        match *self {
+            Tok::Num(n) => { out.push_str("Num("); out.push_int(n); out.push_str(")"); }
+            | Tok::Plus  => { out.push_str("+"); }
+            | Tok::Minus => { out.push_str("-"); }
+        }
+}
+}
+fn main() {
+    let t = Tok::Num(42);
+    println(t);
+}
+
+// suite: println(enum) with impl Display dispatches through the writer pattern
+// expect: Tok__fmt(&t, &__disp_sb_
+// expect: String__build(__disp_sb_
+// expect: String__as_str(&__disp_s_
+// expect: String__free(__disp_s_

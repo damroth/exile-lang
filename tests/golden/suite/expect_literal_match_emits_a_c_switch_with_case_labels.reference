@@ -1,0 +1,8 @@
+exit 0
+c 99f23676245050ba4b9a88783c530ae0
+has switch (__m)
+has case 97:
+has case 98:
+has case 99:
+has case 10:
+has default:

@@ -1,0 +1,8 @@
+const MAX: int = 100;
+const HALF: int = MAX / 2;
+fn main() {
+    println(MAX);
+    println(HALF);
+}
+
+// suite: const folds to a #define and use sites read the macro

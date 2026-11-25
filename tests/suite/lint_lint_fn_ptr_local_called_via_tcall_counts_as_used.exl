@@ -1,0 +1,8 @@
+fn add(a: c_int, b: c_int) -> c_int { return a + b; }
+fn main() {
+    let f: fn(c_int, c_int) -> c_int = add;
+    println(f(1, 2) as int);
+}
+
+// suite: lint: fn-ptr local called via TCall counts as used
+// profile: full

@@ -1,0 +1,12 @@
+fn make(a: Allocator) -> String {
+    let mut sb = StringBuilder::with_capacity(a, 8 as u32);
+    sb.push_str("xy");
+    String::build(sb)
+}
+fn main() {
+    let a = default_allocator();
+    let s = make(a);
+    println(s.length() as int);
+}
+
+// suite: tail-position consume (String::build as trailing expr)

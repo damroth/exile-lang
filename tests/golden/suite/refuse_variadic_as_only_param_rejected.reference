@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_variadic_as_only_param_rejected.exl:1:31: error: 'extern fn weird' variadic '...' must come after at least one fixed parameter (e.g. `(fmt: str, ...)`)

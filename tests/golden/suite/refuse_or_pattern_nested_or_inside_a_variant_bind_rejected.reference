@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_or_pattern_nested_or_inside_a_variant_bind_rejected.exl:6:18: error: or-pattern only allowed at the top of a match arm (nested `pat1 | pat2` inside a variant bind is not supported yet)

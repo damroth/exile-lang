@@ -1,0 +1,5 @@
+@derive(Debug)
+struct Box<T> { v: T }
+fn main() { println(1); }
+
+// suite: @derive(Debug) on a generic struct rejected (MVP)

@@ -1,0 +1,3 @@
+fn main() { let x: int = 10; println(x(5)); }
+
+// suite: x(5) on non-Fn type stays an 'unknown function' error

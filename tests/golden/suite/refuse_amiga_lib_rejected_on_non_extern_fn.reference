@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_amiga_lib_rejected_on_non_extern_fn.exl:1:1: error: '@amiga_lib' can only decorate `extern fn` declarations

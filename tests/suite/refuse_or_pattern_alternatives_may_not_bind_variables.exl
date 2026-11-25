@@ -1,0 +1,9 @@
+enum E { Some(int) | None }
+fn main() {
+    let e = E::Some(7);
+    match e {
+        E::Some(x) | E::None => println(1)
+    }
+}
+
+// suite: or-pattern: alternatives may not bind variables

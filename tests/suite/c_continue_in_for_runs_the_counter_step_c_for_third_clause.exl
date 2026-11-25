@@ -1,0 +1,10 @@
+fn main() {
+    let mut s: int = 0;
+    for n in 0..6 {
+        if n == 2 { continue; }
+        s = s + n;
+    }
+    println(s);
+}
+
+// suite: continue in `for` runs the counter step (C for third clause)

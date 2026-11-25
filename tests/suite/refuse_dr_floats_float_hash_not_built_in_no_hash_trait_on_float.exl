@@ -1,0 +1,6 @@
+fn main() {
+    let a: f64 = 1.0;
+    println(a.hash() as int);
+}
+
+// suite: DR-floats: float.hash() not built-in (no Hash trait on float)

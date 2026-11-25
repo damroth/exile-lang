@@ -1,0 +1,4 @@
+pub extern fn foo();
+fn main() {}
+
+// suite: extern fn rejects 'pub'

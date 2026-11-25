@@ -1,0 +1,11 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut m: HashMap<int,int> = HashMap::with_capacity(a, 8 as u32);
+    m.insert(1, 100);
+    m.remove(1);
+}
+
+// suite: `HashMap::remove` lowers to a tombstone-mark on the matching slot
+// expect: HashMap__remove
+// expect: .state = ((unsigned char)2)

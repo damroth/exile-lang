@@ -1,0 +1,13 @@
+fn count_iter<I: Iterator>(mut it: I) -> int {
+    let mut n: int = 0;
+    for _x in it { n = n + 1; }
+    n
+}
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(10); v.push(20); v.push(30);
+    println(count_iter(v.iter()));
+}
+
+// suite: <I: Iterator> bound accepts mono Vec iterator

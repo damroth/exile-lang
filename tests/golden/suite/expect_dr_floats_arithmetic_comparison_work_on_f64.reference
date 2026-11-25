@@ -1,0 +1,6 @@
+exit 0
+c 97cc09de311f446884a39541548f8de0
+has double x
+has double y
+has x + y
+has x > y

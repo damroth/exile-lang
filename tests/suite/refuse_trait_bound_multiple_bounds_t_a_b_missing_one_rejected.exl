@@ -1,0 +1,11 @@
+trait Area { fn area(self) -> int; }
+trait Name { fn tag(self) -> int; }
+struct Half { side: int }
+impl Area for Half { fn area(self) -> int { self.side } }
+fn describe<T: Area + Name>(x: T) -> int { x.area() + x.tag() }
+fn main() {
+    let h = Half { side: 3 };
+    println(describe(h));
+}
+
+// suite: trait bound: multiple bounds `<T: A + B>` — missing one rejected

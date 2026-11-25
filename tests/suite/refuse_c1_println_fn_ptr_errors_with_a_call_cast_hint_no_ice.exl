@@ -1,0 +1,7 @@
+fn helper() -> int { return 42; }
+fn main() {
+    let f: fn() -> int = helper;
+    println(f);
+}
+
+// suite: C1: `println(fn_ptr)` errors with a call/cast hint (no ICE)

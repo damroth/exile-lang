@@ -1,0 +1,6 @@
+fn main() {
+    let p = Foo { x: 1 };
+    println(p.x);
+}
+
+// suite: unknown struct name

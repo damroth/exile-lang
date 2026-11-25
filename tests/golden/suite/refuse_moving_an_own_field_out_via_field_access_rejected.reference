@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_moving_an_own_field_out_via_field_access_rejected.exl:6:30: error: cannot move own *u8 out of a field — the parent struct still owns (and will drop) this storage; move the whole struct, or borrow the field instead

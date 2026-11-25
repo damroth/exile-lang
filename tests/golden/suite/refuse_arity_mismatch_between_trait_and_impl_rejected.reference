@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_arity_mismatch_between_trait_and_impl_rejected.exl:4:8: error: method 'echo' has 0 type parameter(s) but trait 'Boxed' declares 1

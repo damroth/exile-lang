@@ -1,0 +1,8 @@
+mod raw { extern fn make_a() -> Allocator; }
+fn main() {
+    let a = raw::make_a();
+    let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32);
+    v.push("oops");
+}
+
+// suite: `Vec::push` rejects an arg of the wrong element type

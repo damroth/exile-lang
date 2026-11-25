@@ -1,0 +1,8 @@
+struct P { x: int, y: int }
+fn main() {
+    let p = P { x: 1, y: 2 };
+    p.x = 9;
+    println(p.x);
+}
+
+// suite: mutate field of immutable value struct rejected

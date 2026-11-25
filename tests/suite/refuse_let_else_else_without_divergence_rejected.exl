@@ -1,0 +1,7 @@
+fn parse() -> Option<int> { return Option::None; }
+fn main() {
+    let Option::Some(v) = parse() else { println(0); };
+    println(v);
+}
+
+// suite: let-else: else without divergence rejected

@@ -1,0 +1,10 @@
+mod m {
+    pub fn unsigned() -> int {
+        return 7;
+    }
+}
+fn main() {
+    println(m::unsigned());
+}
+
+// suite: C keyword as function name inside module

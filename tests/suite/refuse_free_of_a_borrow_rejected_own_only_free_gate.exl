@@ -1,0 +1,5 @@
+struct P { x: int }
+fn sink(a: Allocator, p: *P) { free(a, p); }
+fn main() { println(0); }
+
+// suite: free of a borrow rejected (own-only free-gate)

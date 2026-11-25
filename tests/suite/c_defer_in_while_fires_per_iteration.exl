@@ -1,0 +1,10 @@
+fn main() {
+    let mut i = 0;
+    while i < 2 {
+        defer println("end");
+        println(i);
+        i = i + 1;
+    }
+}
+
+// suite: defer in while fires per iteration

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_use_of_s_as_str_after_s_free_rejected_s5d.exl:7:13: error: use of borrow 'vw' after it was invalidated by 'String::free' at tests/suite/refuse_use_of_s_as_str_after_s_free_rejected_s5d.exl:6:6 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

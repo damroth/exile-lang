@@ -1,0 +1,10 @@
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<str> = Vec::with_capacity(a, 8 as u32);
+    v.push("x");
+    let s = v.as_slice();
+    println(s[0]);
+}
+
+// suite: B5: Slice<str> emits a single const qualifier
+// absent: const const

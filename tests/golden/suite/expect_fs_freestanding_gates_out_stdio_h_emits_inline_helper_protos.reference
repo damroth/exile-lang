@@ -1,0 +1,6 @@
+exit 0
+c 41fa39ab05929f820e10985ec552c03d
+has extern long sys_write(int fd, const unsigned char *buf
+has void __ex_println_i32(long v);
+lacks #include <stdio.h>
+lacks #include

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_extern_fn_inside_non_raw_module_rejected.exl:2:15: error: 'extern fn foo' must live inside a `mod raw { ... }` block (FFI hygiene rule); wrap with `mod raw { ... }` and call as `raw::foo` or import via `use raw::*;`

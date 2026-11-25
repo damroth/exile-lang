@@ -1,0 +1,5 @@
+struct P { x: int }
+const SZ: c_uint = size_of(P);
+fn main() { let a: [int; SZ] = [0; SZ]; println(len(a)); }
+
+// suite: a sizeof-based const can't be an array size

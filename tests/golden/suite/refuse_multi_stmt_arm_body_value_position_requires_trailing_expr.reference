@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_multi_stmt_arm_body_value_position_requires_trailing_expr.exl:5:17: error: block expression `{ ... }` must end with a trailing value expression (no `;` after the last expression) when used in a value position

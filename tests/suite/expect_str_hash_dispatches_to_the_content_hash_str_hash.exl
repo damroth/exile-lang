@@ -1,0 +1,4 @@
+fn main() { println("hello".hash() as int); }
+
+// suite: `str.hash()` dispatches to the content-hash `str::hash`
+// expect: str__hash("hello")

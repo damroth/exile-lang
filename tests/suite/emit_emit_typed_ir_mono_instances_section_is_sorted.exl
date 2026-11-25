@@ -1,0 +1,13 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(1);
+}
+
+// suite: --emit-typed-ir mono-instances section is sorted
+// emit: typed-ir
+// flags: --user-only
+// expect: (mono-instances
+// expect: (struct Allocator)
+// expect: (struct Vec_i32)

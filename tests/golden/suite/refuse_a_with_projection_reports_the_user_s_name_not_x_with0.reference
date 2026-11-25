@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_a_with_projection_reports_the_user_s_name_not_x_with0.exl:5:22: error: cannot assign to immutable 'x' — declare it with `let mut`

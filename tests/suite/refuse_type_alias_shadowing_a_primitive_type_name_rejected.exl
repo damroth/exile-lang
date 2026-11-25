@@ -1,0 +1,4 @@
+type int = u32;
+fn main() { println(1); }
+
+// suite: type alias: shadowing a primitive type name rejected

@@ -1,0 +1,5 @@
+@tier(bogus)
+fn foo() -> int { return 1; }
+fn main() { println(foo()); }
+
+// suite: @tier rejects unknown tier name

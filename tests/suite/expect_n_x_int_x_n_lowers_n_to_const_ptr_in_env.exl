@@ -1,0 +1,9 @@
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let n: int = 10;
+    let add_n = [&n] |x: int| -> int x + n;
+    println(run(add_n, 5));
+}
+
+// suite: [&n] |x: int| x + n lowers n to const ptr in env
+// expect: const long *n

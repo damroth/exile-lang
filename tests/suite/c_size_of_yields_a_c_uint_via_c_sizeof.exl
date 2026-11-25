@@ -1,0 +1,6 @@
+fn main() {
+    println(size_of(int) as int);
+    println(size_of(*int) as int);
+}
+
+// suite: size_of yields a c_uint via C sizeof

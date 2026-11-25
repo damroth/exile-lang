@@ -1,0 +1,11 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let s1 = String::with_str(a, "x");
+    let s2 = String::with_str(a, "x");
+    if s1 == s2 { println(1); } else { println(0); }
+    s1.free(); s2.free();
+}
+
+// suite: W2: `s1 == s2` on String lowers to `String__eq(&s1, &s2)`
+// expect: String__eq(&s1, &s2)

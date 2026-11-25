@@ -1,0 +1,19 @@
+struct AddOne { _tag: int }
+impl Fn1 for AddOne {
+    type Arg = int;
+    type Output = int;
+    fn call(*const self, a: int) -> int { a + 1 }
+}
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(10); v.push(20); v.push(30);
+    let m: Map<VecIter<int>, AddOne> =
+        Map { inner: v.iter(), f: AddOne { _tag: 0 } };
+    let mut acc: int = 0;
+    for x in m { acc = acc + x; }
+    println(acc);
+}
+
+// suite: Map<I, F> manual construction iterates user Fn1 impl
+// expect: AddOne__call

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_dr_floats_on_float_rejected_libm_fmod_is_deferred.exl:4:15: error: operator '%' is not built-in for float (use the libm `fmod`/`fmodf` extern fn when binding it lands)

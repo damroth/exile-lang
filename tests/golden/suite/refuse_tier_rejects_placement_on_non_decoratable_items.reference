@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_tier_rejects_placement_on_non_decoratable_items.exl:1:1: error: '@tier' can only decorate fn / struct / enum decls

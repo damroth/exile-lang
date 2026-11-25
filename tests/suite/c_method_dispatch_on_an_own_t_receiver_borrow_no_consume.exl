@@ -1,0 +1,13 @@
+struct P { x: int }
+impl P {
+    pub fn get(*const self) -> int { return self.x; }
+}
+fn main() {
+    let a = default_allocator();
+    let q = new(a) P { x: 9 };
+    println(q.get());
+    println(q.get());
+    free(a, q);
+}
+
+// suite: method dispatch on an own *T receiver (borrow, no consume)

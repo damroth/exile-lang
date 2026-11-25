@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_destructuring_single_name_rejected.exl:2:5: error: destructuring 'let (...)' has 1 names but value is a 2-tuple

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_if_expression_requires_else_in_value_position.exl:2:13: error: `if` used as a value needs an `else` branch (a value must exist on every path)

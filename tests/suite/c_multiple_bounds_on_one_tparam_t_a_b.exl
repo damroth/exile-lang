@@ -1,0 +1,15 @@
+trait Show { fn show(*const self) -> int; }
+trait Tag { fn tag(*const self) -> int; }
+struct Foo { x: int }
+impl Show for Foo { fn show(*const self) -> int { self.x } }
+impl Tag for Foo { fn tag(*const self) -> int { 99 } }
+struct Pair<T> { a: T, b: T }
+impl<T: Show + Tag> Show for Pair<T> {
+    fn show(*const self) -> int { self.a.show() + self.b.tag() }
+}
+fn main() {
+    let p = Pair { a: Foo { x: 1 }, b: Foo { x: 2 } };
+    println(p.show());
+}
+
+// suite: multiple bounds on one tparam (T: A + B)

@@ -1,0 +1,15 @@
+view Parse(s: int) -> Big(int) | Small(int) {
+    if s >= 100 { return Parse::Big(s); }
+    return Parse::Small(s);
+}
+fn classify(n: int) {
+    match n {
+        Parse::Big(v) => { println(v * 10); }
+        | Parse::Small(v) => { println(v); }
+    }
+}
+fn main() { classify(7); classify(150); }
+
+// suite: tuple-payload case parses, destructures, and yields
+// expect: ex_Parse_Big
+// expect: ex_Parse_Small

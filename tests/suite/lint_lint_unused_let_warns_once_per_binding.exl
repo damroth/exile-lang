@@ -1,0 +1,9 @@
+fn main() {
+    let a: int = 1;
+    let b: int = 2;
+    println(a);
+}
+
+// suite: lint: unused let warns once per binding
+// profile: full
+// expect: unused variable 'b'

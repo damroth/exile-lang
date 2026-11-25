@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_supertrait_missing_supertrait_impl_rejected.exl:4:1: error: 'Hash' requires supertrait 'Eq', but 'K' does not implement it (add `impl Eq for K`)

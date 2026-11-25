@@ -1,0 +1,7 @@
+fn pair<A, B>(a: A, b: B) -> A { return a; }
+fn main() {
+    let x = pair(1, 2, 3);
+    println(x);
+}
+
+// suite: C3: over-supplied generic fn call errors with arity, not ICE

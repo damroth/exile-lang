@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_doc_comments_doc_non_string_rejected.exl:1:6: error: expected string literal in '@doc("...")', got integer 123

@@ -1,0 +1,5 @@
+@doc("Adds two integers.")
+fn add(a: int, b: int) -> int { a + b }
+fn main() { println(add(2, 3)); }
+
+// suite: doc-comments: `@doc("...")` attribute accepted (no-op)

@@ -1,0 +1,7 @@
+fn main() {
+    let _r: c_int = sys::sys_close(0 as c_int);
+    println(0);
+}
+
+// suite: sys::sys_close takes c_int fd and returns c_int
+// expect: sys_close

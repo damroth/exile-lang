@@ -1,0 +1,10 @@
+pub mod raw {
+    extern struct Lib { x: c_int }
+    extern fn open_lib() -> *Lib;
+}
+fn main() {
+    let l: *Lib = raw::open_lib();
+    println(l.y as int);
+}
+
+// suite: extern struct: unknown field rejected

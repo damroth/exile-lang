@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_string_rejects_runtime_str_on_right.exl:3:27: error: '++' requires a compile-time string literal on both sides; got str on the right (for runtime concat use an Allocator method)

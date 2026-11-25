@@ -1,0 +1,7 @@
+fn main() {
+    let name: str = "Bob";
+    let g: str = "Hi " ++ name;
+    println(g);
+}
+
+// suite: string ++ rejects runtime str on right

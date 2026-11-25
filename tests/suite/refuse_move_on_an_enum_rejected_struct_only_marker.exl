@@ -1,0 +1,5 @@
+@move
+enum E { A | B }
+fn main() { println(1); }
+
+// suite: @move on an enum rejected (struct-only marker)

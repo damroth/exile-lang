@@ -1,0 +1,5 @@
+const A: int = B;
+const B: int = A;
+fn main() { println(A); }
+
+// suite: cyclic const definition rejected

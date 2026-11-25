@@ -1,0 +1,10 @@
+struct Node { val: int, next: own *Node, alloc: Allocator }
+fn main() {
+    let a = default_allocator();
+    let n1: own *Node = new(a) Node { val: 1, next: null, alloc: a };
+    let head: own *Node = new(a) Node { val: 2, next: n1, alloc: a };
+    println(head.val);
+}
+
+// suite: a `null` terminator in an own FIELD stays legal
+// expect: while (__p != ((void *)0))

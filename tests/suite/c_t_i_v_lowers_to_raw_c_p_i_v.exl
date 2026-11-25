@@ -1,0 +1,13 @@
+mod raw {
+    extern fn malloc(n: c_ulong) -> *c_void;
+    extern fn free(p: *c_void);
+}
+fn main() {
+    let p = raw::malloc(2 as c_ulong) as *u8;
+    p[0] = 7 as u8;
+    p[1] = 11 as u8;
+    println(*p as int);
+    raw::free(p as *c_void);
+}
+
+// suite: `*T[i] = v` lowers to raw C `p[i] = v`

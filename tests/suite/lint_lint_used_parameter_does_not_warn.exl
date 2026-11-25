@@ -1,0 +1,5 @@
+fn dbl(n: int) -> int { return n + n; }
+fn main() { println(dbl(21)); }
+
+// suite: lint: used parameter does not warn
+// profile: full

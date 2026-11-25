@@ -1,0 +1,5 @@
+@debug
+struct W<T> { f: T }
+fn main() { let w = W { f: (1, 2) }; println(w); }
+
+// suite: @debug generic struct: non-debug-able field instance rejected

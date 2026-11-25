@@ -1,0 +1,14 @@
+view Sign(n: int) -> Negative | Zero | Positive {
+    if n < 0 { return Sign::Negative; }
+    if n == 0 { return Sign::Zero; }
+    return Sign::Positive;
+}
+fn classify(n: int) {
+    match n {
+        Sign::Negative => { println(-1); }
+        | Sign::Zero => { println(0); }
+}
+}
+fn main() { classify(5); }
+
+// suite: view match exhaustiveness enforced via the choice-enum

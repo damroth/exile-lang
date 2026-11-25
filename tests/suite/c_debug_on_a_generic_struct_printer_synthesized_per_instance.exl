@@ -1,0 +1,5 @@
+@debug
+struct Box<T> { v: T }
+fn main() { println(Box { v: 5 }); }
+
+// suite: @debug on a generic struct: printer synthesized per instance

@@ -1,0 +1,7 @@
+fn main() {
+    let x: int = 1;
+    let p: *const int = &x;
+    *p = 99;
+}
+
+// suite: const-ptr: writing through *const rejected

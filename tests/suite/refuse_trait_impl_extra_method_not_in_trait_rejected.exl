@@ -1,0 +1,6 @@
+trait Area { fn area(self) -> int; }
+struct Sq { side: int }
+impl Area for Sq { fn area(self) -> int { 1 } fn bogus(self) -> int { 2 } }
+fn main() { let s = Sq { side: 2 }; println(s.area()); }
+
+// suite: trait impl: extra method not in trait rejected

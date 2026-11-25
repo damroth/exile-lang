@@ -1,0 +1,4 @@
+exit 0
+c ac0c4814d4e9957640a05d652bb699e6
+has #include <stdio.h>
+lacks __ex_

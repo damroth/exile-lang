@@ -1,0 +1,7 @@
+fn helper() {
+    println(1);
+    return 5;
+}
+fn main() { helper(); }
+
+// suite: return value from non-main void fn rejected

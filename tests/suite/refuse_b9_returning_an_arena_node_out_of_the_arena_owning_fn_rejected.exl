@@ -1,0 +1,14 @@
+struct P { x: int }
+fn make() -> *P {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 64 as u32);
+    let p: *P = ar.alloc_borrowed();
+    p.x = 7;
+    return p;
+}
+fn main() {
+    let p = make();
+    println(p.x);
+}
+
+// suite: B9: returning an arena node out of the arena-owning fn rejected

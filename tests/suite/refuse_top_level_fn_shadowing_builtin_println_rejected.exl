@@ -1,0 +1,4 @@
+fn println(s: str) { }
+fn main() { println("x"); }
+
+// suite: top-level fn shadowing builtin 'println' rejected

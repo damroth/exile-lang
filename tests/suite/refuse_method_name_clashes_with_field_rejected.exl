@@ -1,0 +1,5 @@
+struct P { v: int }
+impl P { fn v(self: P) -> int { return self.v; } }
+fn main() {}
+
+// suite: method name clashes with field rejected

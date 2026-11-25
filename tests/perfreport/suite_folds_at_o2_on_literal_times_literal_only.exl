@@ -1,0 +1,9 @@
+// Of two i32 products a literal times a literal folds at -O2 and a variable times a literal does not.
+// expect:  mul32 folds-at-O2
+// expect:  mul32
+fn foldlit(x: int) -> int {
+    let a: int = 3 * 4;
+    let b: int = x * 4;
+    a + b
+}
+fn main() { println(foldlit(7)); }

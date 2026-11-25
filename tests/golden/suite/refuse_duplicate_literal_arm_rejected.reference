@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_duplicate_literal_arm_rejected.exl:1:41: error: unreachable match arm: literal 1 is already covered

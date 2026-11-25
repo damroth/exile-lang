@@ -1,0 +1,19 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 2 fns, 249 B C-text
+
+Per skeleton (by total bytes desc):
+      172 B  looped
+       77 B  main
+
+Hot fns + cost-sites:
+      172 B  ex_looped HOT
+             ↳ tests/perfreport/suite_in_loop_on_a_site_in_a_while_body.exl:7:23 mod32 in-loop
+
+{"version":1,"total_bytes":249,"fn_count":2,"groups":[{"name":"looped","total_bytes":172,"instances":["ex_looped"]},{"name":"main","total_bytes":77,"instances":["main"]}],"fns":[{"mangled":"ex_looped","skeleton":"looped","pos":"tests/perfreport/suite_in_loop_on_a_site_in_a_while_body.exl:3:4","c_text_bytes":172,"hot":true,"is_prelude":false,"sites":[{"kind":"mod32","file":"tests/perfreport/suite_in_loop_on_a_site_in_a_while_body.exl","line":7,"col":23,"in_loop":true,"folds_at_o2":false}]},{"mangled":"main","skeleton":"main","pos":"tests/perfreport/suite_in_loop_on_a_site_in_a_while_body.exl:12:4","c_text_bytes":77,"hot":false,"is_prelude":false,"sites":[]}]}

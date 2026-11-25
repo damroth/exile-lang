@@ -1,0 +1,11 @@
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(10);
+    let s = v.as_slice();
+    println(s.length() as int);
+    println(s.len as int);
+}
+
+// suite: Slice answers .length() like the other containers
+// expect: Slice__length

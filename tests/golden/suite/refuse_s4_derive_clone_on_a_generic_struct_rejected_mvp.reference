@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_s4_derive_clone_on_a_generic_struct_rejected_mvp.exl:2:8: error: @derive(Clone) on a generic struct 'Box' is not supported yet

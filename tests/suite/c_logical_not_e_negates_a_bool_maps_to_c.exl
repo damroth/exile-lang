@@ -1,0 +1,7 @@
+fn main() {
+    let t: bool = true;
+    if !t { println(1); } else { println(0); }
+    if !(1 == 2) { println(1); } else { println(0); }
+}
+
+// suite: logical not: `!e` negates a bool, maps to C `!`

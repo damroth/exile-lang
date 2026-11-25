@@ -1,0 +1,5 @@
+exit 0
+c 94e838c20dac8c3ad6025fca2b80d3ba
+has UpTo__take
+lacks UpTo__enumerate
+lacks UpTo__collect

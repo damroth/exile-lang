@@ -1,0 +1,7 @@
+type NodeId = int;
+fn main() {
+    let x: NodeId = 42;
+    println(x);
+}
+
+// suite: type alias: `type NodeId = int` substitutes into let annotation

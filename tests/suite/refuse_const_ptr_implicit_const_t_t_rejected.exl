@@ -1,0 +1,8 @@
+fn main() {
+    let x: int = 1;
+    let p: *const int = &x;
+    let q: *int = p;
+    println(*q);
+}
+
+// suite: const-ptr: implicit *const T -> *T rejected

@@ -1,0 +1,8 @@
+fn read_int(p: *const int) -> int { *p }
+fn main() {
+    let x: int = 42;
+    let q: *int = &x;
+    println(read_int(q));
+}
+
+// suite: const-ptr: *T coerces to *const T at fn-arg site

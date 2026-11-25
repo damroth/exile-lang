@@ -1,0 +1,7 @@
+trait Has { type Item; }
+struct Box {}
+impl Has for Box { type Item = int; }
+fn id<I: Has, P: |I::Item|->bool>(_x: int) -> int { 0 }
+fn main() { println(42); }
+
+// suite: |I::Item|->bool bound parses + resolves on free fn

@@ -1,0 +1,4 @@
+fn cmp(a: str, b: int) -> bool { return a < b; }
+fn main() { println(1); }
+
+// suite: comparison '<' between str and int rejected

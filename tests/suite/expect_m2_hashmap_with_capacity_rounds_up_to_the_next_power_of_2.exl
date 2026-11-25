@@ -1,0 +1,9 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut m: HashMap<int, int> = HashMap::with_capacity(a, 10 as u32);
+    println(1);
+}
+
+// suite: M2: HashMap with_capacity rounds up to the next power of 2
+// expect: cap = cap << ((unsigned long)1)

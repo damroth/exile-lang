@@ -1,0 +1,6 @@
+fn main() {
+    let n: c_long = sys::sys_write(1 as c_int, null as *const c_uchar, 0 as c_ulong);
+    println(n as int);
+}
+
+// suite: extern fns inside `mod sys` are exempt from the raw-quarantine

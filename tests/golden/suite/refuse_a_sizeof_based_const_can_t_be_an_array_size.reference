@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_a_sizeof_based_const_can_t_be_an_array_size.exl:3:26: error: array size 'SZ' is not a known integer at exile time (a bool const, or a `sizeof`/`as`-based value that folds to a C expression)

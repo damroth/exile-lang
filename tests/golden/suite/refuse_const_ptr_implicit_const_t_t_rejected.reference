@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_const_ptr_implicit_const_t_t_rejected.exl:4:9: error: variable 'q' declared as *i32 but initializer has type *const i32

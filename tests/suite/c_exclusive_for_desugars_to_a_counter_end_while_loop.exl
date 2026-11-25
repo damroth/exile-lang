@@ -1,0 +1,7 @@
+fn main() {
+    let mut s = 0;
+    for i in 0..3 { s = s + i; }
+    println(s);
+}
+
+// suite: exclusive `for` desugars to a counter+end while-loop

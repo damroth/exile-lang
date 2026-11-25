@@ -1,0 +1,8 @@
+pub mod raw { extern fn printf(fmt: str, ...) -> c_int; }
+fn main() {
+raw::printf("x = %d\n", 42);
+raw::printf("two: %d %d\n", 7, 13);
+raw::printf("no args\n");
+}
+
+// suite: extern fn variadic: trailing `, ...` emits C-style varargs

@@ -1,0 +1,9 @@
+enum List { Cons(int, own *List) | Nil }
+fn main() {
+    let a = default_allocator();
+    let mut head: own *List = null;
+    head = new(a) List::Cons(1, head);
+    println(0);
+}
+
+// suite: null-init owning enum binding is rejected

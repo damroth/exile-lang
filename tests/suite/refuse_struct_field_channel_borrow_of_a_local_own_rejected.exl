@@ -1,0 +1,8 @@
+struct Holder { p: *const int }
+fn f(a: Allocator) -> Holder {
+    let q: own *int = a.alloc();
+    Holder { p: q }
+}
+fn main() { let a = default_allocator(); let h = f(a); println(*h.p); }
+
+// suite: struct-field channel borrow of a local own rejected

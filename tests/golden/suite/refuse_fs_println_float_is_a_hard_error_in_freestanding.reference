@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_fs_println_float_is_a_hard_error_in_freestanding.exl:1:21: error: float printing is unsupported in --freestanding (libc-free float formatting is not in v1)

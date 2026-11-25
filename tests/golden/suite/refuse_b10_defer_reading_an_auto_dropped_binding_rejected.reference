@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_b10_defer_reading_an_auto_dropped_binding_rejected.exl:4:5: error: defer body reads 's', but 's' is auto-dropped before deferred code runs — consume it inside the defer (free/drop) or restructure without defer

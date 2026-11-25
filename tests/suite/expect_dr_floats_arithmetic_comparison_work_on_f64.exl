@@ -1,0 +1,13 @@
+fn main() {
+    let x: f64 = 3.14;
+    let y: f64 = 2.0;
+    println(x + y);
+    println(x * y);
+    if x > y { println(1); } else { println(0); }
+}
+
+// suite: DR-floats: arithmetic + comparison work on f64
+// expect: double x
+// expect: double y
+// expect: x + y
+// expect: x > y

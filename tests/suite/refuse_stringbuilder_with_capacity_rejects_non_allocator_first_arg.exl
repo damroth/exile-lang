@@ -1,0 +1,3 @@
+fn main() { let sb = StringBuilder::with_capacity(5, 16 as u32); println(1); }
+
+// suite: StringBuilder::with_capacity rejects non-Allocator first arg

@@ -1,0 +1,9 @@
+struct Big { a: int, b: int, c: int, d: int }
+fn main() {
+    let a = default_allocator();
+    let mut tiny = Arena::with_capacity(a, 8 as u32);
+    let p: *Big = tiny.alloc_borrowed();
+    if p == null { println(0); }
+}
+
+// suite: P2: arena exhaustion returns null (no crash, no UB)

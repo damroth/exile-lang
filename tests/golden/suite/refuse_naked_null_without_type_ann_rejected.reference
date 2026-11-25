@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_naked_null_without_type_ann_rejected.exl:2:9: error: cannot infer pointer type for 'null'; add a type annotation like 'let p: *T = null;'

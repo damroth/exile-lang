@@ -1,0 +1,4 @@
+pub mod raw { extern const FOO: c_int; }
+fn main() { raw::FOO = 5; }
+
+// suite: extern var rejects assignment to extern const

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_for_bound_must_be_an_integer.exl:2:5: error: 'for' loop bound must be an integer, got str

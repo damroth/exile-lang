@@ -1,0 +1,18 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut kw: HashMap<str, int> = HashMap::with_capacity(a, 8 as u32);
+    kw.insert("fn", 1);
+    kw.insert("let", 2);
+    println(kw.length() as int);
+    match kw.get("fn") {
+        Option::Some(v) => { println(v); }
+        | Option::None => { println(-1); }
+    }
+}
+
+// suite: `HashMap<str, int>` insert + get round-trips
+// expect: HashMap__with_capacity_str_i32
+// expect: HashMap__insert_str_i32
+// expect: HashMap__get_str_i32
+// expect: str__hash

@@ -1,0 +1,11 @@
+fn main() {
+    let p = sys::sys_alloc(null as *c_void, 16 as c_ulong);
+    sys::sys_free(null as *c_void, p, 16 as c_ulong);
+    println(1);
+}
+
+// suite: program calling sys_alloc emits its extern decl
+// expect: extern void *sys_alloc
+// expect: extern void sys_free
+// expect: p = sys_alloc
+// expect: sys_free(

@@ -1,0 +1,7 @@
+fn helper() {
+    let v = try Option::Some(5);
+    println(v);
+}
+fn main() { helper(); }
+
+// suite: try outside Option/Result-returning fn rejected

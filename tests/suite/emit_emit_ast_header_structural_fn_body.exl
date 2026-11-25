@@ -1,0 +1,9 @@
+fn add(x: int, y: int) -> int { x + y }
+
+// suite: --emit-ast header + structural fn body
+// emit: ast
+// expect: ;; exile-ast-dump v1 tests/suite/emit_emit_ast_header_structural_fn_body.exl\n
+// expect: (fn add
+// expect: (param x (int i32))
+// expect: (param y (int i32))
+// expect: (binop + (var x) (var y))

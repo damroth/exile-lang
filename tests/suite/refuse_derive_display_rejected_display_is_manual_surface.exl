@@ -1,0 +1,5 @@
+@derive(Display)
+struct P { x: int }
+fn main() { println(1); }
+
+// suite: @derive(Display) rejected (Display is manual surface)

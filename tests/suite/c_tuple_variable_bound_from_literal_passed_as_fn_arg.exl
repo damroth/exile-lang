@@ -1,0 +1,11 @@
+fn show(t: (int, int)) {
+    let (a, b) = t;
+    println(a);
+    println(b);
+}
+fn main() {
+    let t = (10, 20);
+    show(t);
+}
+
+// suite: tuple variable bound from literal, passed as fn arg

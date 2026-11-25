@@ -1,0 +1,7 @@
+enum H { Has(Allocator) | Empty }
+fn pick(h: H) -> H { return h; }
+fn main() { println(0); }
+
+// suite: W1: user enum with `Allocator` variant payload pulls in `ex_Allocator` def
+// expect: struct ex_Allocator {
+// expect: struct ex_H {

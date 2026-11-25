@@ -1,0 +1,11 @@
+struct C { n: int }
+impl C {
+    pub fn bump(*self) { self.n = self.n + 1; }
+}
+fn run(p: *const C) { p.bump(); }
+fn main() {
+    let mut c = C { n: 0 };
+    run(&c);
+}
+
+// suite: receiver-mutability: `*self` through `*const T` receiver rejected

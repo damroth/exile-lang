@@ -1,0 +1,13 @@
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v1: Vec<int> = Vec::with_capacity(a, 4 as u32);
+    let mut v2: Vec<int> = Vec::with_capacity(a, 4 as u32);
+    v1.push(10);
+    v2.push(20);
+    let s2 = v2.as_slice();
+    v1.push(99);
+    println(s2[0]);
+}
+
+// suite: mutation on one container leaves another's borrow alive

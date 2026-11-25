@@ -1,0 +1,13 @@
+enum E { A | B }
+fn main() {
+    let mut i: int = 0;
+    loop {
+        let e = E::A;
+        match e {
+            E::A => { if i >= 3 { break; } println(i); i = i + 1; }
+            | E::B => { break; }
+        }
+    }
+}
+
+// suite: break inside match-in-loop routes to if-else (break hits the loop)

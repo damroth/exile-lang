@@ -1,0 +1,6 @@
+pub mod raw { extern fn put_char as putchar(c: c_int) -> c_int; }
+fn main() {
+raw::put_char(72);
+}
+
+// suite: extern fn name mapping: `as <C-name>` decouples exile and C names

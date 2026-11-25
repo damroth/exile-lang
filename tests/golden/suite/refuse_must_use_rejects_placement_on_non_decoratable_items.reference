@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_must_use_rejects_placement_on_non_decoratable_items.exl:1:1: error: '@must_use' can only decorate fn / enum decls

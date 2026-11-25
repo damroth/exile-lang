@@ -1,0 +1,10 @@
+enum E { Lit(int) | Add(own *E, own *E) }
+fn steal(e: *const E, a: Allocator) {
+    match *e {
+        E::Lit(_n) => { }
+        | E::Add(l, _r) => { free(a, l); }
+    }
+}
+fn main() { println(0); }
+
+// suite: B11: stealing an own child through a *const borrow rejected

@@ -1,0 +1,8 @@
+struct A { v: Vec<int> }
+fn pick(a: A) -> A { return a; }
+fn main() { println(0); }
+
+// suite: W1: user struct with `Vec<int>` field pulls in `ex_Allocator` transitively
+// expect: struct ex_Allocator {
+// expect: struct ex_Vec_i32 {
+// expect: struct ex_A {

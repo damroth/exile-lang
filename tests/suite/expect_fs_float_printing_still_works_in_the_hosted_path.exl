@@ -1,0 +1,4 @@
+fn main() { println(1.5); }
+
+// suite: FS: float printing still works in the hosted path
+// expect: printf("%g

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_variadic_call_too_few_args_below_fixed_param_count_rejected.exl:2:13: error: function 'raw::printf' expects at least 1 argument(s), got 0

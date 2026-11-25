@@ -1,0 +1,6 @@
+fn main() {
+    let g: str = "Hello, " ++ "World" ++ "!";
+    println(g);
+}
+
+// suite: string ++ literal concat: folded to single rodata

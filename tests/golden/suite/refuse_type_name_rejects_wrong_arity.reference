@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_type_name_rejects_wrong_arity.exl:1:21: error: type_name() takes exactly one argument, got 2

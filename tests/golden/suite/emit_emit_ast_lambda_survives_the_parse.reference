@@ -1,0 +1,4 @@
+exit 0
+c a8fe3169f12b3ac76f9700fd0fde3005
+has (lambda\s
+has (param x (int i32))

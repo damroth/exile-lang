@@ -1,0 +1,2 @@
+pub fn hello() -> int { 42 }
+pub fn world() -> int { 7 }

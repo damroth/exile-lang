@@ -1,0 +1,4 @@
+exit 0
+c 0193b95a68aefd3571ba8cda96aba872
+has h & (self->cap -\s
+lacks % self->cap

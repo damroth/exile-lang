@@ -1,0 +1,6 @@
+trait Boxed { fn echo<T>(*const self, x: T) -> T { x } }
+struct A {}
+impl Boxed for A {}
+fn main() { let a = A {}; println(a.echo(99)); }
+
+// suite: generic default method synthesises on a bare impl

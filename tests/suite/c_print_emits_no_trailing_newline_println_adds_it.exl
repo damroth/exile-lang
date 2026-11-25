@@ -1,0 +1,7 @@
+fn main() {
+    print("a");
+    print("b");
+    println("c");
+}
+
+// suite: print emits no trailing newline (println adds it)

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_duplicate_let_in_the_same_scope.exl:3:9: error: variable 'x' already declared in this scope

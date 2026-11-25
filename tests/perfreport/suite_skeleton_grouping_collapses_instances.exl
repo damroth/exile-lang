@@ -1,0 +1,9 @@
+// The instances of one generic fn, Vec<int>'s and Vec<u32>'s push, are one group counted by its instances.
+// expect: Vec::push  [2 inst]
+fn main() {
+    let a = default_allocator();
+    let mut vi: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    let mut vu: Vec<u32> = Vec::with_capacity(a, 8 as u32);
+    vi.push(1);
+    vu.push(1 as u32);
+}

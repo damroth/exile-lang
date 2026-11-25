@@ -1,0 +1,16 @@
+enum Expr { Lit(int) | Add(*const Expr, *const Expr) }
+fn eval(e: *const Expr) -> int {
+    match *e {
+        Expr::Lit(n) => n
+        | Expr::Add(a, b) => eval(a) + eval(b)
+    }
+}
+fn main() {
+    let al = default_allocator();
+    let l = new(al) Expr::Lit(13);
+    let r = new(al) Expr::Lit(29);
+    let s = new(al) Expr::Add(l, r);
+    println(eval(s));
+}
+
+// suite: recursive enum AST via *const Self payload

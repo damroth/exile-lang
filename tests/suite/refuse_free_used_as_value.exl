@@ -1,0 +1,9 @@
+struct Point { x: int, y: int }
+fn main() {
+    let a = default_allocator();
+    let p = new(a) Point { x: 0, y: 0 };
+    let x = free(a, p);
+    println(x);
+}
+
+// suite: free used as value

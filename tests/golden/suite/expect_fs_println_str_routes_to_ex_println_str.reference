@@ -1,0 +1,3 @@
+exit 0
+c 58317bd8fee717123d902fe3942073f0
+has __ex_println_str("hi")

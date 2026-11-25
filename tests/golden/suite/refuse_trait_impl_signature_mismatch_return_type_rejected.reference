@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_trait_impl_signature_mismatch_return_type_rejected.exl:3:23: error: method 'area' return type does not match trait 'Area'

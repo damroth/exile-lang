@@ -1,0 +1,14 @@
+enum Cmd { Run(int) | Stop }
+fn main() {
+    let c = Cmd::Run(3);
+    match c {
+        Cmd::Run(n) => {
+            for i in 0..n {
+                println(i);
+            }
+        }
+        | Cmd::Stop => println(-1)
+    }
+}
+
+// suite: for-range inside a match arm expands (was ICE)

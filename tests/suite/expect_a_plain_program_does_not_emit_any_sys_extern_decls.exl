@@ -1,0 +1,5 @@
+fn main() { println("hi"); }
+
+// suite: a plain program does not emit any `sys_*` extern decls
+// absent: sys_alloc
+// absent: sys_write

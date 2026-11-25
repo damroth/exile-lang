@@ -1,0 +1,11 @@
+pub mod raw {
+extern struct Library;
+extern fn lib_open() -> *Library;
+extern fn lib_close(lib: *Library);
+}
+fn main() {
+let lib: *Library = raw::lib_open();
+raw::lib_close(lib);
+}
+
+// suite: extern struct: opaque, used through pointer in extern fn signatures

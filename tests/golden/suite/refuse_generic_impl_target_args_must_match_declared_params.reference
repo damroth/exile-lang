@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_generic_impl_target_args_must_match_declared_params.exl:2:1: error: 'impl<A, B>' target must be 'Pair<A, B>' — the type arguments must match the declared parameters in order

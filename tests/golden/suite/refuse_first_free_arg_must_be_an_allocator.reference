@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_first_free_arg_must_be_an_allocator.exl:5:5: error: first argument of 'free' must be the Allocator that produced the pointer (symmetric with `new(alloc)`), got own *P

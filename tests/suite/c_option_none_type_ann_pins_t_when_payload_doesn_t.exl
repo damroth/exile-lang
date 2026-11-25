@@ -1,0 +1,10 @@
+enum Option<T> { None | Some(T) }
+fn main() {
+    let o: Option<int> = Option::None;
+    match o {
+        Option::None => println(0)
+        | Option::Some(x) => println(x)
+    }
+}
+
+// suite: Option::None: type-ann pins T when payload doesn't

@@ -1,0 +1,10 @@
+enum E { A(int) | B }
+fn main() {
+    let e = E::A(5);
+    match e {
+        E::A(n) => { if n > 0 { println(99); } println(n); }
+        | E::B => { println(0); }
+    }
+}
+
+// suite: multi-stmt arm: bind stays in scope after a nested `if`

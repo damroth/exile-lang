@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_let_annotation_mismatch.exl:2:9: error: variable 'x' declared as str but initializer has type i32

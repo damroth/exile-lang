@@ -1,0 +1,6 @@
+fn main() {
+    let unsigned: u32 = 5;
+    println(unsigned);
+}
+
+// suite: C keyword as variable name

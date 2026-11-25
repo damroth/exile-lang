@@ -1,0 +1,7 @@
+fn first(s: Slice<int>) -> int { s[0] }
+fn main() {
+    let arr: [int; 4] = [1, 2, 3, 4];
+    println(first(arr[1..4]));
+}
+
+// suite: sub-slice as fn arg type-checks (Slice<int> param)

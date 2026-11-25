@@ -1,0 +1,11 @@
+enum E { A | B(int) }
+fn main() {
+    let e = E::B(2);
+    let total = 1 + match e {
+        E::A => 0
+        | E::B(n) => n
+    };
+    println(total);
+}
+
+// suite: Match as sub-expression in BinOp lifts to __lift_N

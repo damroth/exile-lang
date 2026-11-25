@@ -1,0 +1,7 @@
+fn main() {
+    let mut b: *const int = null;
+    b = 5;
+    println(1);
+}
+
+// suite: assignment type-checks its RHS (was silent invalid C)

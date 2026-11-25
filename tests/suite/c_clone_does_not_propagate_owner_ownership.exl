@@ -1,0 +1,12 @@
+pub mod raw { extern fn make() -> Allocator; }
+@derive(Clone)
+struct H { name: String }
+fn main() {
+    let a = raw::make();
+    let h1 = H { name: String::with_str(a, "x") };
+    let h2 = h1.clone();
+    println(h1.name.length() as int);
+    println(h2.name.length() as int);
+}
+
+// suite: `clone()` does NOT propagate owner ownership

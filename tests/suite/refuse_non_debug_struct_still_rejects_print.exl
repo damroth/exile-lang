@@ -1,0 +1,4 @@
+struct Plain { x: int }
+fn main() { let p = Plain { x: 1 }; println(p); }
+
+// suite: non-@debug struct still rejects print

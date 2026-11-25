@@ -1,0 +1,7 @@
+fn label<T>(x: T) -> str { return type_name(x) ++ "!"; }
+fn main() {
+    println(label(42));
+    println(label("hi"));
+}
+
+// suite: type_name() in '++' folds per generic instance

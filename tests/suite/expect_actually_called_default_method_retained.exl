@@ -1,0 +1,21 @@
+struct UpTo { cur: int, stop: int }
+impl Iterator for UpTo {
+    type Item = int;
+    fn next(*self) -> Option<int> {
+        if self.cur >= self.stop { return Option::None; }
+        let v = self.cur;
+        self.cur = self.cur + 1;
+        Option::Some(v)
+    }
+}
+fn main() {
+    let up = UpTo { cur: 0, stop: 5 };
+    let mut s: int = 0;
+    for x in up.take(3 as u32) { s = s + x; }
+    println(s);
+}
+
+// suite: actually called default-method retained
+// expect: UpTo__take
+// absent: UpTo__enumerate
+// absent: UpTo__collect

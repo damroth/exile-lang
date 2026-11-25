@@ -1,0 +1,13 @@
+trait Shape { fn area(*const self) -> int; }
+trait Apply { fn run<S: Shape>(*const self, s: S) -> int; }
+struct Circle { r: int }
+impl Shape for Circle { fn area(*const self) -> int { self.r * self.r * 3 } }
+struct Runner {}
+impl Apply for Runner {
+    fn run<S: Shape>(*const self, s: S) -> int { s.area() }
+}
+fn main() { let r = Runner {}; println(r.run(Circle { r: 5 })); }
+
+// suite: bound on method tparam dispatches through the bound
+// expect: Runner__run_ex_Circle
+// expect: Circle__area

@@ -1,0 +1,3 @@
+fn main() { let e = Nope::A; }
+
+// suite: unknown enum in constructor rejected

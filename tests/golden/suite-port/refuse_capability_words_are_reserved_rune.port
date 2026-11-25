@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_capability_words_are_reserved_rune.exl:1:17: error: expected variable name after 'let', got 'rune'

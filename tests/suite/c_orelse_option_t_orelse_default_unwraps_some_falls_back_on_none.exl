@@ -1,0 +1,11 @@
+fn first_or(o: ?int, d: int) -> int {
+    return o orelse d;
+}
+fn main() {
+    let some = Option::Some(7);
+    let none: ?int = Option::None;
+    println(first_or(some, 99));
+    println(first_or(none, 99));
+}
+
+// suite: orelse: Option<T> orelse default unwraps Some, falls back on None

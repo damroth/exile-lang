@@ -1,0 +1,4 @@
+pub mod raw { extern fn map<T>(x: T) -> T; }
+fn main() {}
+
+// suite: extern fn rejects generic params

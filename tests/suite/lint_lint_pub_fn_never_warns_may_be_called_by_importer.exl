@@ -1,0 +1,5 @@
+pub fn api() -> int { return 1; }
+fn main() { println(2); }
+
+// suite: lint: pub fn never warns (may be called by importer)
+// profile: full

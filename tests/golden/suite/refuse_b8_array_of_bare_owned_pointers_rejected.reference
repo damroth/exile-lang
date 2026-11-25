@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_b8_array_of_bare_owned_pointers_rejected.exl:5:9: error: an array of bare `own *T` cannot be auto-dropped (no allocator at hand for the elements) — wrap the pointers in an allocator-carrying struct, or use a Vec

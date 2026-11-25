@@ -1,0 +1,7 @@
+fn main() {}
+
+// suite: --emit-tokens header + EOF sentinel
+// emit: tokens
+// expect: ;; exile-tokens-dump v1 tests/suite/emit_emit_tokens_header_eof_sentinel.exl\n
+// expect: Fn @tests/suite/emit_emit_tokens_header_eof_sentinel.exl:1:1
+// expect: Eof @tests/suite/emit_emit_tokens_header_eof_sentinel.exl:

@@ -1,0 +1,11 @@
+enum E { A | B }
+fn main() {
+    let e = E::A;
+    let r = match e {
+        E::A => { let x = 1; }
+        | E::B => 2
+    };
+    println(r);
+}
+
+// suite: multi-stmt arm body: value position requires trailing expr

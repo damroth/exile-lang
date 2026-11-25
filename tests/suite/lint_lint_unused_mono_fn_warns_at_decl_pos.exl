@@ -1,0 +1,6 @@
+fn dead() -> int { return 1; }
+fn main() { println(2); }
+
+// suite: lint: unused mono fn warns at decl pos
+// profile: full
+// expect: unused function 'dead'

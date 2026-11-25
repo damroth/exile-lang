@@ -1,0 +1,4 @@
+use lib;
+fn main() { println(0); }
+
+// suite: bare `use foo;` after sibling still introduces Module

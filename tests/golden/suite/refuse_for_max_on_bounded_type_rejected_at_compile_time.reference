@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_for_max_on_bounded_type_rejected_at_compile_time.exl:2:5: error: inclusive `for ... ..=255` reaches the maximum of u8 — `i + 1` wraps and the loop never ends; widen the counter type

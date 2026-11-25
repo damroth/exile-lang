@@ -1,0 +1,13 @@
+enum St { Go | Stop }
+fn main() {
+    let mut n = 0;
+    let mut st = St::Go;
+    while match st { St::Go => true | St::Stop => false } {
+        n = n + 1;
+        if n >= 3 { st = St::Stop; }
+    }
+    println(n);
+}
+
+// suite: B2: block-shaped while-cond re-evaluates every iteration
+// expect: while (1)

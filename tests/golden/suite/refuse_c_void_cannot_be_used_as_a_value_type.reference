@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_c_void_cannot_be_used_as_a_value_type.exl:1:25: error: 'c_void' has no values — only `*c_void` is usable as a type

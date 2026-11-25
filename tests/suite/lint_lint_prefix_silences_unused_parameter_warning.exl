@@ -1,0 +1,5 @@
+fn cb(_event: int) { println(1); }
+fn main() { cb(99); }
+
+// suite: lint: '_' prefix silences unused-parameter warning
+// profile: full

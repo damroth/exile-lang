@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_reassign_immutable_parameter_rejected.exl:2:5: error: cannot assign to immutable 'n' — declare it with `let mut` (or mark the parameter `mut`)

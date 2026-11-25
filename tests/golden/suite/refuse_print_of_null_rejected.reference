@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_print_of_null_rejected.exl:2:5: error: cannot print 'null'

@@ -1,0 +1,13 @@
+struct AddOne { _tag: int }
+impl Fn1 for AddOne {
+    type Arg = int;
+    type Output = int;
+    fn call(*const self, a: int) -> int { a + 1 }
+}
+fn apply<F: Fn1>(f: F, x: F::Arg) -> F::Output { f.call(x) }
+fn main() {
+    let a = AddOne { _tag: 0 };
+    println(apply(a, 41));
+}
+
+// suite: prelude Fn1 trait + assoc-type projection through bound

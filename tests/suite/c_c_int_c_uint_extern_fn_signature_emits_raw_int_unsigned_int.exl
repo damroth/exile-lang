@@ -1,0 +1,10 @@
+pub mod raw {
+extern fn putchar(c: c_int) -> c_int;
+extern fn rand_seed(s: c_uint);
+}
+fn main() {
+raw::putchar(72);
+raw::rand_seed(42);
+}
+
+// suite: c_int / c_uint: extern fn signature emits raw `int` / `unsigned int`

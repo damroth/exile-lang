@@ -1,0 +1,5 @@
+struct Foo { x: int, y: int }
+const HSZ: c_uint = size_of(Foo);
+fn main() { let n: c_uint = HSZ; println(n as int); }
+
+// suite: size_of(T) in a const folds to a C sizeof expression

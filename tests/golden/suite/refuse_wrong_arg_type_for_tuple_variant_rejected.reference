@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_wrong_arg_type_for_tuple_variant_rejected.exl:2:21: error: argument 1 of 'E::A': expected str, got i32

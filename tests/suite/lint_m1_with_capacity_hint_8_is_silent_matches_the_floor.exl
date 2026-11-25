@@ -1,0 +1,9 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(1);
+}
+
+// suite: M1: with_capacity hint = 8 is silent (matches the floor)
+// profile: full

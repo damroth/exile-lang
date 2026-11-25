@@ -1,0 +1,4 @@
+const X: int = 5;
+fn main() { X = 6; println(X); }
+
+// suite: assignment to a const rejected

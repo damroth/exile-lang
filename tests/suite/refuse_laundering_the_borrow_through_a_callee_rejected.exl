@@ -1,0 +1,8 @@
+fn id(p: *const int) -> *const int { p }
+fn f(a: Allocator) -> *const int {
+    let q: own *int = a.alloc();
+    return id(q);
+}
+fn main() { let a = default_allocator(); println(*f(a)); }
+
+// suite: laundering the borrow through a callee rejected

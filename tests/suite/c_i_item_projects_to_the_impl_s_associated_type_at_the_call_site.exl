@@ -1,0 +1,22 @@
+struct UpTo { cur: int, stop: int }
+impl Iterator for UpTo {
+    type Item = int;
+    fn next(*self) -> Option<int> {
+        if self.cur >= self.stop { return Option::None; }
+        let v = self.cur;
+        self.cur = self.cur + 1;
+        Option::Some(v)
+    }
+}
+fn first<I: Iterator>(it: *I) -> Option<I::Item> {
+    return it.next();
+}
+fn main() {
+    let up = UpTo { cur: 0, stop: 2 };
+    match first(&up) {
+        Option::Some(v) => { println(v); }
+        | Option::None => { println(99); }
+    }
+}
+
+// suite: I::Item projects to the impl's associated type at the call site

@@ -1,0 +1,4 @@
+pub mod raw { extern var X; }
+fn main() {}
+
+// suite: extern var requires type annotation

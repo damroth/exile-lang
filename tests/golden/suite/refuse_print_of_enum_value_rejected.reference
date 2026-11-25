@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_print_of_enum_value_rejected.exl:2:27: error: cannot print an enum value (E); match on it and print per variant, or mark the enum with `@debug`

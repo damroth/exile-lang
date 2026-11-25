@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_derive_of_an_unknown_trait_rejected.exl:2:8: error: cannot derive 'Ord' (supported: Eq, Hash, Clone, Debug)

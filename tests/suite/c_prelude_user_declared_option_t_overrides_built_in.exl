@@ -1,0 +1,10 @@
+enum Option<T> { Empty | Full(T) }
+fn main() {
+    let o = Option::Full(7);
+    match o {
+        Option::Full(x) => println(x)
+        | Option::Empty => println(0)
+    }
+}
+
+// suite: prelude: user-declared Option<T> overrides built-in

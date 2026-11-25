@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_a_move_diagnostic_names_the_binding_the_user_wrote_not_the.exl:4:63: error: double free: 'p' was already consumed at tests/suite/refuse_a_move_diagnostic_names_the_binding_the_user_wrote_not_the.exl:4:51

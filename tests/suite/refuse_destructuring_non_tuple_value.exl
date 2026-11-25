@@ -1,0 +1,6 @@
+fn main() {
+    let (a, b) = 5;
+    println(a);
+}
+
+// suite: destructuring non-tuple value

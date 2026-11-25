@@ -1,0 +1,7 @@
+trait Iterator { type Item; fn next(self) -> Option<Self::Item>; }
+struct C { n: int }
+impl Iterator for C { type Item = int; fn next(self) -> Option<bool> { Option::None } }
+fn main() { let c = C { n: 0 };
+    match c.next() { Option::Some(v) => println(1) | Option::None => println(-1) } }
+
+// suite: associated type: `Self::Item` mismatch in impl sig rejected

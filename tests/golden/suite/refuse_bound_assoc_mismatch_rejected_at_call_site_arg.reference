@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_bound_assoc_mismatch_rejected_at_call_site_arg.exl:10:13: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = i32' but type 'Sink' has 'Fn1::Arg = u32'

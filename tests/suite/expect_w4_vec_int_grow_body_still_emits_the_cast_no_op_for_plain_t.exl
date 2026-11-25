@@ -1,0 +1,9 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut v: Vec<int> = Vec::with_capacity(a, 2 as u32);
+    v.push(1);
+}
+
+// suite: W4: `Vec<int>` grow body still emits the cast (no-op for plain T)
+// expect: new_ptr[i] = ((long)(src.ptr[i]))

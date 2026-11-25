@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_default_allocator_rejects_extra_arguments.exl:1:22: error: default_allocator() takes no arguments, got 1

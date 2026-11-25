@@ -1,0 +1,5 @@
+struct P { x: int }
+impl P { fn foo(self: int) {} }
+fn main() {}
+
+// suite: method 'self' must have struct type

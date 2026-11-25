@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_reassign_immutable_let_rejected.exl:3:5: error: cannot assign to immutable 'x' — declare it with `let mut`

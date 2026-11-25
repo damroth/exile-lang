@@ -1,0 +1,6 @@
+pub fn printt(s: str) { println("hi"); }
+fn main() { printt("lol"); }
+
+// suite: lint: unused parameter warns
+// profile: full
+// expect: unused parameter 's'

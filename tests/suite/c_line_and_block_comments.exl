@@ -1,0 +1,9 @@
+// top comment
+fn main() {
+    /* block
+       comment */
+    let x = 1; // trailing
+    println(x);
+}
+
+// suite: line and block comments

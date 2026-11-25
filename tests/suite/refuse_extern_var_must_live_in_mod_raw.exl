@@ -1,0 +1,4 @@
+extern var DOSBase: c_int;
+fn main() {}
+
+// suite: extern var must live in mod raw

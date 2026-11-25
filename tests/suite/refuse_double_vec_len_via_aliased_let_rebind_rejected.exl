@@ -1,0 +1,9 @@
+mod raw { extern fn make_a() -> Allocator; }
+fn main() {
+    let a = raw::make_a();
+    let v: Vec<int> = Vec::with_capacity(a, 4 as u32);
+    let v2 = v;
+    println(v.length() as int);
+}
+
+// suite: double `Vec::len` via aliased let-rebind rejected

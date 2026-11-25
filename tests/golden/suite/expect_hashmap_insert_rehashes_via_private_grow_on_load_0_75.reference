@@ -1,0 +1,5 @@
+exit 0
+c 01475219a788cd7a7fbadf43262cda56
+has HashMap__grow
+has memset
+has HashMap__insert

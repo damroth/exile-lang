@@ -1,0 +1,5 @@
+@amiga_lib(SysBase)
+fn bad() -> int { return 0; }
+fn main() {}
+
+// suite: @amiga_lib rejected on non-extern fn

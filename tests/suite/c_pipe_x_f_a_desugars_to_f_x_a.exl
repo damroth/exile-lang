@@ -1,0 +1,7 @@
+fn add(a: int, b: int) -> int { a + b }
+fn main() {
+    let r = 3 |> add(4);
+    println(r);
+}
+
+// suite: pipe: x |> f(a) desugars to f(x, a)

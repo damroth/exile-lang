@@ -1,0 +1,12 @@
+enum Maybe { Some(int) | None }
+fn main() {
+    let m = Maybe::Some(5);
+    let r = match m {
+        Maybe::Some(n) if n > 0 => 1
+        | Maybe::Some(_) => 2
+        | Maybe::None => 0
+    };
+    println(r);
+}
+
+// suite: guard: pat if cond => emits goto-based decision chain

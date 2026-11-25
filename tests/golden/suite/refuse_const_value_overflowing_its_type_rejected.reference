@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_const_value_overflowing_its_type_rejected.exl:1:7: error: constant 'X' = 300 does not fit in u8

@@ -1,0 +1,6 @@
+fn main() { println(cstr_len("hi")); }
+
+// suite: FS: cstr_len routes to __ex_strlen, not libc strlen
+// flags: --freestanding
+// expect: ((unsigned long)__ex_strlen("hi"))
+// absent: ((unsigned long)strlen(

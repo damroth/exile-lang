@@ -1,0 +1,6 @@
+@tier(core)
+fn id<T>(x: T) -> T { return x; }
+fn main() { println(id(42)); }
+
+// suite: lint: @tier(core) override silences warning under core
+// profile: core

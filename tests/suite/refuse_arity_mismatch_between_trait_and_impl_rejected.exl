@@ -1,0 +1,8 @@
+trait Boxed { fn echo<T>(*const self, x: T) -> T; }
+struct A {}
+impl Boxed for A {
+    fn echo(*const self, x: int) -> int { x }
+}
+fn main() {}
+
+// suite: arity mismatch between trait and impl rejected

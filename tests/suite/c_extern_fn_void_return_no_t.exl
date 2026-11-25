@@ -1,0 +1,6 @@
+pub mod raw { extern fn my_init(); }
+fn main() {
+raw::my_init();
+}
+
+// suite: extern fn: void return (no -> T)

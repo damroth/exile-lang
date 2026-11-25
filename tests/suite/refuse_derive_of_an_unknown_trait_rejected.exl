@@ -1,0 +1,5 @@
+@derive(Ord)
+struct P { x: int }
+fn main() { let a = P { x: 1 }; println(a.x); }
+
+// suite: @derive of an unknown trait rejected

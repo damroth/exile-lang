@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_pub_use_of_unknown_name_rejected_at_decl_site.exl:2:5: error: 'pub use raw::nonexistent' refers to unknown item — no fn, struct, enum, or type alias with that path is visible from this scope

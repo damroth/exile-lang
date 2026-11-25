@@ -1,0 +1,13 @@
+@derive(Debug)
+struct Q { a: int }
+fn main() {
+    let al = default_allocator();
+    let q = Q { a: 7 };
+    let mut sb = StringBuilder::with_capacity(al, 32 as u32);
+    q.fmt_debug(&sb);
+    let s = String::build(sb);
+    println(s.as_str());
+}
+
+// suite: derived Debug closes with ' }'
+// expect: " }"

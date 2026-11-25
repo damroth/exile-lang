@@ -1,0 +1,14 @@
+struct AddOne { _tag: int }
+impl Fn1 for AddOne {
+    type Arg = int;
+    type Output = int;
+    fn call(*const self, a: int) -> int { a + 1 }
+}
+struct Holder { f: AddOne }
+fn main() {
+    let h = Holder { f: AddOne { _tag: 0 } };
+    println(h.f(41));
+}
+
+// suite: h.f(v) sugar on field carrying Fn1-impl struct
+// expect: AddOne__call

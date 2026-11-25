@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_bare_new_enum_box_rejected_explicit_allocator_required.exl:2:51: error: bare `new E::V(...)` requires an explicit allocator: write `new(alloc) E::V(...)` (obtain one via `default_allocator()`).  Heap allocation is always explicit-allocator in exile.

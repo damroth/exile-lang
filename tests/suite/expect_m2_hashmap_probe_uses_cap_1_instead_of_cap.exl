@@ -1,0 +1,11 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut m: HashMap<int, int> = HashMap::with_capacity(a, 16 as u32);
+    m.insert(1, 100);
+    if m.contains(1) { println(1); } else { println(0); }
+}
+
+// suite: M2: HashMap probe uses `& (cap - 1)` instead of `% cap`
+// expect: h & (self->cap -\s
+// absent: % self->cap

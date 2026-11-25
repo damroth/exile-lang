@@ -1,0 +1,9 @@
+fn compute() -> int { 42 }
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let n = compute();
+    println(run(|x: int| -> int x + n, 5));
+}
+
+// suite: Call to top-level fn infers ret_ty
+// expect: __closure_0

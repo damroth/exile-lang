@@ -1,0 +1,4 @@
+fn main() { let s: String = String::with_str(make(), 42); println(1); }
+fn make() -> Allocator { return make(); }
+
+// suite: String::with_str rejects a non-str second argument

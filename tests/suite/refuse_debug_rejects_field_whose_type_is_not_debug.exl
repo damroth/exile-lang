@@ -1,0 +1,6 @@
+struct Plain { x: int }
+@debug
+struct Outer { inner: Plain }
+fn main() { println(1); }
+
+// suite: @debug rejects field whose type is not @debug

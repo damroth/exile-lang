@@ -1,0 +1,4 @@
+enum E { V(int) }
+fn main() { let al = default_allocator(); let p = new E::V(1); free(p); }
+
+// suite: bare `new` enum-box rejected (explicit allocator required)

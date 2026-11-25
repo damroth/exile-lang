@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_empty_array_literal_rejected.exl:2:13: error: empty array literal `[]` is not allowed

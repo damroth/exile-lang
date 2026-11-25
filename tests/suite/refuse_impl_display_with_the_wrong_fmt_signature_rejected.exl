@@ -1,0 +1,7 @@
+struct P { x: int }
+impl Display for P {
+    fn fmt(*const self, out: int) {}
+}
+fn main() { println(1); }
+
+// suite: impl Display with the wrong fmt signature rejected

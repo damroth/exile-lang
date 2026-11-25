@@ -1,0 +1,16 @@
+struct Triple { _tag: int }
+impl Fn3 for Triple {
+    type Arg1 = int;
+    type Arg2 = int;
+    type Arg3 = int;
+    type Output = int;
+    fn call(*const self, a: int, b: int, c: int) -> int { a + b + c }
+}
+fn apply3<F: |int, int, int|->int>(f: F, x: int, y: int, z: int) -> int { f(x, y, z) }
+fn main() {
+    let f = Triple { _tag: 0 };
+    println(apply3(f, 10, 13, 19));
+}
+
+// suite: Fn3 prelude trait + |A, B, C|->R bound dispatch
+// expect: Triple__call

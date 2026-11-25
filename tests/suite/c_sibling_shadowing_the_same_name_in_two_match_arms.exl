@@ -1,0 +1,10 @@
+enum E { A(int) | B(int) }
+fn f(e: E) -> int {
+    return match e {
+        E::A(x) => { let v = x * 2; v }
+        | E::B(x) => { let v = x * 3; v }
+    };
+}
+fn main() { println(f(E::A(5))); }
+
+// suite: sibling shadowing: the same name in two match arms

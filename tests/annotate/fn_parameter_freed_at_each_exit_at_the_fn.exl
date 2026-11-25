@@ -1,0 +1,17 @@
+// A fn's parameter that owns is freed at each exit under a marker at the fn's name, between its return value put aside and the return, both at the return.
+// expect: 13:4
+// expect: 14:35
+// expect: 13:4
+// expect: 14:35
+// expect: 15:5
+// expect: 13:4
+// expect: 15:5
+// count: 13:4 3
+// count: 14:35 2
+// count: 15:5 2
+struct B { s: String }
+fn size(b: B) -> int {
+    if b.s.length() == 0 as u32 { return 0; }
+    return 1;
+}
+fn main() { let a = default_allocator(); let b = B { s: String::with_str(a, "x") }; println(size(b)); }

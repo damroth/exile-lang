@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_opaque_extern_struct_as_a_struct_field_by_value_rejected.exl:2:8: error: opaque type 'Win' can only be used through a pointer (`*Win`) — exile doesn't know its layout (use `extern struct Win { ... }` to expose fields)

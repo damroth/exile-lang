@@ -1,0 +1,9 @@
+fn make<T>() -> *T {
+    return null;
+}
+fn main() {
+    let p = make();
+    if p == null { println(1); } else { println(0); }
+}
+
+// suite: generic free fn: under-determined T errors with hint

@@ -1,0 +1,4 @@
+pub mod raw { extern fn foo(@reg(zzz) x: c_int); }
+fn main() {}
+
+// suite: @reg(...) rejects invalid m68k register name

@@ -1,0 +1,6 @@
+mod m {
+    extern fn foo();
+}
+fn main() {}
+
+// suite: extern fn inside non-raw module rejected

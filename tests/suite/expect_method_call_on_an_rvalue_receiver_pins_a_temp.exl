@@ -1,0 +1,8 @@
+struct P { x: int }
+impl P { pub fn get(*const self) -> int { return self.x; } }
+fn make() -> P { return P { x: 9 }; }
+fn main() { println(make().get()); }
+
+// suite: method call on an rvalue receiver pins a temp
+// expect: &__lift_0
+// absent: &(ex_make())

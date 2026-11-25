@@ -1,0 +1,9 @@
+fn f(n: int) -> int {
+    n = n + 1;
+    return n;
+}
+fn main() {
+    println(f(5));
+}
+
+// suite: reassign immutable parameter rejected

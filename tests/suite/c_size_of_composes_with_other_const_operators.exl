@@ -1,0 +1,5 @@
+struct P { x: int }
+const T: c_uint = size_of(P) * 2 as c_uint;
+fn main() { println(T as int); }
+
+// suite: size_of composes with other const operators

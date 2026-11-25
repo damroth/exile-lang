@@ -1,0 +1,6 @@
+fn main() {
+    let x: i8 = -1;
+    println(x);
+}
+
+// suite: negative literal fits in signed

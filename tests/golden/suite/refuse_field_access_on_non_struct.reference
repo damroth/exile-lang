@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_field_access_on_non_struct.exl:3:14: error: field access '.foo' requires a struct value or pointer to struct, got i32

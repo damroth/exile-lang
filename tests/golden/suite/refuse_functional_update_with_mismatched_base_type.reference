@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_functional_update_with_mismatched_base_type.exl:5:13: error: '..base' in struct literal 'Point' expects a value of type Point, got Other

@@ -1,0 +1,10 @@
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let a = 10;
+    let b = a;
+    let c = b;
+    println(run(|x: int| -> int x + c, 5));
+}
+
+// suite: Var-of-Var chain flows the inferred type
+// expect: __closure_0

@@ -1,0 +1,12 @@
+enum E { A(int) | B }
+fn main() {
+    let e = E::A(5);
+    let r = match e {
+        E::A(_n) => 1
+        | E::B => 2
+    };
+    println(r);
+}
+
+// suite: unused match-payload bind emits no C variable
+// absent: _n

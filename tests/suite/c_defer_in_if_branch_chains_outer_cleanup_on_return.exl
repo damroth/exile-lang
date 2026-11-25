@@ -1,0 +1,13 @@
+fn process(n: int) -> int {
+    defer println("outer");
+    if n > 0 {
+        defer println("inner");
+        return n;
+    }
+    return 0;
+}
+fn main() {
+    println(process(5));
+}
+
+// suite: defer in if branch chains outer cleanup on return

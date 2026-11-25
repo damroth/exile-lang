@@ -1,0 +1,5 @@
+fn main() { let n: u32 = 7; println(n); }
+
+// suite: FS: println(u32) routes to __ex_println_u32
+// flags: --freestanding
+// expect: __ex_println_u32((unsigned long)(n))

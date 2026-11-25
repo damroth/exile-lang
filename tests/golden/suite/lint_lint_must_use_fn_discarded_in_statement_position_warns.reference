@@ -1,0 +1,3 @@
+exit 0
+c 76303aba08c943f33afb95ef663b99de
+tests/suite/lint_lint_must_use_fn_discarded_in_statement_position_warns.exl:3:13: warning: call result is `@must_use`; bind it or use `let _ = ...`

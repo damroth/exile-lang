@@ -1,0 +1,12 @@
+@move
+struct Owner { tag: int }
+fn take(o: Owner) -> int { return o.tag; }
+fn helper(a: Owner) -> int {
+    if a.tag < 0 {
+        return take(a);
+    }
+    return take(a);
+}
+fn main() { println(helper(Owner { tag: 1 })); }
+
+// suite: @move binding consumed on early-return branch stays Live after the if

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_unknown_escape.exl:2:18: error: unknown escape \q

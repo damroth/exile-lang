@@ -1,0 +1,4 @@
+enum E { A { x: int } }
+fn main() { let e = E::A { x: 1 }; match e { E::A(x) => println(x) } }
+
+// suite: tuple pattern on struct variant rejected

@@ -1,0 +1,8 @@
+fn passthrough(p: *int) -> *int { p }
+fn make() -> *int {
+    let mut x: int = 7;
+    return passthrough(&x);
+}
+fn main() { let _p = make(); println(0); }
+
+// suite: laundering &local through a pass-through call rejected

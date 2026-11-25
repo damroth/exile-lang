@@ -1,0 +1,6 @@
+fn main() {
+    let s: String = String::empty();
+    println(1);
+}
+
+// suite: String::empty rejects extra arguments

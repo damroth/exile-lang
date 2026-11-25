@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_missing_field_in_struct_variant_ctor_rejected.exl:2:21: error: missing field 'y' in 'E::A' construction

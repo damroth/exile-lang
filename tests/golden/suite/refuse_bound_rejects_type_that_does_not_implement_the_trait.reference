@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_bound_rejects_type_that_does_not_implement_the_trait.exl:9:14: error: type 'Bare' does not implement trait 'Show' (required by bound 'T: Show' on 'show')

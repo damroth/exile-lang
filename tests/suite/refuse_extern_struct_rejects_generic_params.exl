@@ -1,0 +1,4 @@
+pub mod raw { extern struct Pair<T>; }
+fn main() {}
+
+// suite: extern struct rejects generic params

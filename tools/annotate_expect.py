@@ -5,10 +5,11 @@ holds `exit 0`, the md5 line of the annotated C and its marker lines, each
 `/* FILE:LINE:COL */` in the C's order. Each `// expect: [FILE:]LINE:COL` of
 the fixture is a marker, the expects in the markers' order - FILE the fixture
 itself when not given, `<prelude>` or a path beside the fixture; each `//
-absent: LINE:COL` of the fixture names no marker; a fixture names at least one
-expect. Every marker names `<prelude>` or a file under the fixture's
-directory as the command line gave it, so the capture reads the same wherever
-the tree is. Prints each that fails and exits 1, or prints nothing."""
+absent: LINE:COL` names no marker; each `// count: [FILE:]LINE:COL N` names
+exactly N markers; a fixture names at least one expect. Every marker names
+`<prelude>` or a file under the fixture's directory as the command line gave
+it, so the capture reads the same wherever the tree is. Prints each that
+fails and exits 1, or prints nothing."""
 import os, re, sys
 
 MARK = re.compile(r'^( *)/\* (.+):(\d+):(\d+) \*/$')
@@ -17,6 +18,7 @@ def main(fixture, capture):
     src = open(fixture, encoding='utf-8').read()
     expect = re.findall(r'^// expect: (.*)$', src, re.M)
     absent = re.findall(r'^// absent: (.*)$', src, re.M)
+    count = re.findall(r'^// count: (\S+) (\d+)$', src, re.M)
     lines = open(capture, encoding='utf-8', errors='replace').read().split('\n')
     while lines and lines[-1] == '':
         lines.pop()
@@ -68,6 +70,13 @@ def main(fixture, capture):
             bad.append('`%s` is no position' % a)
         elif any(names(a, mk) for mk in marks):
             bad.append('a marker names `%s`' % a)
+    for c, k in count:
+        if names(c, ('', 0, 0)) is None:
+            bad.append('`%s` is no position' % c)
+            continue
+        got = sum(1 for mk in marks if names(c, mk))
+        if got != int(k):
+            bad.append('%d markers name `%s`, the fixture counts %s' % (got, c, k))
     for b in bad:
         print(b)
     return 1 if bad else 0

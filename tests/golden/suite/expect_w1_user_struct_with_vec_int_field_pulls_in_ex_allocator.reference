@@ -1,0 +1,5 @@
+exit 0
+c fbd286a39625f29efab2b425d462af5c
+has struct ex_Allocator {
+has struct ex_Vec_i32 {
+has struct ex_A {

@@ -1,0 +1,3 @@
+fn main() { let x = 0x; print(x); }
+
+// suite: hex literal: 0x with no digits rejected

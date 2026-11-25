@@ -1,0 +1,6 @@
+fn main() { let f = |x: int| -> int x * 2; println(f(7)); }
+
+// suite: --emit-ast lambda survives the parse
+// emit: ast
+// expect: (lambda\s
+// expect: (param x (int i32))

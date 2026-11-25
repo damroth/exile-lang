@@ -1,0 +1,6 @@
+fn main() {
+    let s = "ab\0cd";
+    println(s);
+}
+
+// suite: should-fix: embedded NUL in a string literal rejected

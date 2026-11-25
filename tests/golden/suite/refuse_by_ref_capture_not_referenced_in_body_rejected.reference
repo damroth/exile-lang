@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_by_ref_capture_not_referenced_in_body_rejected.exl:4:18: error: by-ref capture `&n` has no reference in lambda body

@@ -1,0 +1,4 @@
+fn bad(@reg(d0) x: int) -> int { return x; }
+fn main() { println(0); }
+
+// suite: @reg(...) rejected on non-extern fn

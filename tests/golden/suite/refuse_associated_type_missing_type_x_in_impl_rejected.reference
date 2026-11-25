@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_associated_type_missing_type_x_in_impl_rejected.exl:3:1: error: missing associated type 'type Item = ...;' required by trait 'Iterator'

@@ -1,0 +1,10 @@
+struct H { s: Slice<int> }
+fn touch(h: *H) -> u32 { return h.s.len; }
+fn main() {
+    let arr: [int; 2] = [10, 20];
+    let v: Slice<int> = Slice { ptr: &arr[0], len: 2 as u32 };
+    let h: H = H { s: v };
+    println(touch(&h) as int);
+}
+
+// suite: Slice<int> as a struct field — instance fields refreshed post-resolve

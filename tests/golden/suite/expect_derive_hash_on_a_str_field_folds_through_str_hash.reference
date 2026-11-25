@@ -1,0 +1,4 @@
+exit 0
+c 6ccf9e4ffa7c5e8bd73deca263627c1d
+has P__hash
+has str__hash(self->name)

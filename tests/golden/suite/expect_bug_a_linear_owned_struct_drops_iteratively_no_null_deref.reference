@@ -1,0 +1,5 @@
+exit 0
+c df857856c7e041979d5f165fc26e4903
+has while (__p != ((void *)0))
+has __next = __p->next;
+lacks __drop_ptr_0(__p->alloc, __p->next)

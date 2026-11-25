@@ -1,0 +1,5 @@
+struct Wrap<F> { inner: F }
+fn make<F: Fn1>(f: F) -> Wrap<F> { Wrap { inner: f } }
+fn main() { println(42); }
+
+// suite: F::Arg + F::Output usable in fn sig without impl in scope

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_extern_struct_bare_non_pointer_use_rejected.exl:2:4: error: opaque type 'Library' can only be used through a pointer (`*Library`) — exile doesn't know its layout (use `extern struct Library { ... }` to expose fields)

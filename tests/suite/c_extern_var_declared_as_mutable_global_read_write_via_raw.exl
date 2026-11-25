@@ -1,0 +1,11 @@
+pub mod raw {
+    extern struct Library;
+    extern var DOSBase: *Library;
+    extern fn lib_open() -> *Library;
+}
+fn main() {
+    raw::DOSBase = raw::lib_open();
+    if raw::DOSBase == null { println(0); } else { println(1); }
+}
+
+// suite: extern var: declared as mutable global, read+write via raw::

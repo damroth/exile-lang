@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_type_name_rejects_null_literal.exl:1:21: error: type_name() needs a typed expression — 'null' has no statically-known target type

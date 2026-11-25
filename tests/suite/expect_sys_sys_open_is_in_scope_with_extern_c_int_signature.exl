@@ -1,0 +1,8 @@
+fn main() {
+    let p = "/tmp/__exilc_dr032_unused" as *const c_char;
+    let _fd = sys::sys_open(p, 0 as c_int);
+    println(0);
+}
+
+// suite: sys::sys_open is in scope with extern c_int signature
+// expect: sys_open

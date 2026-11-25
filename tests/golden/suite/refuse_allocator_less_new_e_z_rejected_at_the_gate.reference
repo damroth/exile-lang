@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_allocator_less_new_e_z_rejected_at_the_gate.exl:2:22: error: bare `new E::Z(...)` requires an explicit allocator: write `new(alloc) E::Z(...)` (obtain one via `default_allocator()`).  Heap allocation is always explicit-allocator in exile.

@@ -1,0 +1,10 @@
+@move
+struct Owner { tag: int }
+fn take(o: Owner) -> int { return o.tag; }
+fn main() {
+    let a = Owner { tag: 1 };
+    let _arr: [Owner; 1] = [a];
+    println(take(a));
+}
+
+// suite: S1: array literal consumes @move element, post-lit use rejected

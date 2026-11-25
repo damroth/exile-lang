@@ -1,0 +1,6 @@
+fn id<T>(x: T) -> T { return x; }
+fn main() { println(id(42)); println(id(7)); }
+
+// suite: lint: generic fn under --profile=core warns once per fn
+// profile: core
+// expect: generic fn 'id' is tier=full but compiled under --profile=core

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_bare_self_outside_an_impl_rejected.exl:1:4: error: bare 'self' is only allowed as the receiver of an 'impl' method

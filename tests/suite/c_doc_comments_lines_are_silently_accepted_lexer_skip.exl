@@ -1,0 +1,6 @@
+/// Adds two integers.
+/// First argument is the left operand.
+fn add(a: int, b: int) -> int { a + b }
+fn main() { println(add(2, 3)); }
+
+// suite: doc-comments: `///` lines are silently accepted (lexer skip)

@@ -1,0 +1,6 @@
+fn main() {
+    let p = new Foo { x: 1 };
+    println(p.x);
+}
+
+// suite: new of unknown struct

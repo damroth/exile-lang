@@ -1,0 +1,3 @@
+fn main() { let i128 = 5; println(i128); }
+
+// suite: KF#3: 'i128' is reserved (future integer width)

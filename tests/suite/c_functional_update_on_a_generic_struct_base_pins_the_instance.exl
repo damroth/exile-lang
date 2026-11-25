@@ -1,0 +1,8 @@
+struct Pair<A, B> { fst: A, snd: B }
+fn main() {
+    let p = Pair { fst: 1, snd: true };
+    let q = Pair { fst: 99, ..p };
+    println(q.fst);
+}
+
+// suite: functional update on a generic struct (base pins the instance)

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_non_fn_field_still_errors_no_method.exl:4:14: error: no method 'v' on type 'Holder'

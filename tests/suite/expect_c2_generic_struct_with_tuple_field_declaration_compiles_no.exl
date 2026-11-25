@@ -1,0 +1,5 @@
+struct Pair<T> { p: (T, int) }
+fn main() { println(0); }
+
+// suite: C2: generic struct with tuple field declaration compiles (no codegen ICE)
+// expect: int main

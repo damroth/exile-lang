@@ -1,0 +1,8 @@
+struct Box<T> { v: T }
+struct Wrapper<T> { inner: Box<T> }
+fn main() {
+    let w = Wrapper { inner: Box { v: 7 } };
+    println(w.inner.v);
+}
+
+// suite: nested generic struct field normalizes to a flat instance

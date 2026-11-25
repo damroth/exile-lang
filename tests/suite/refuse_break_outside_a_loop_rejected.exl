@@ -1,0 +1,5 @@
+fn main() {
+    break;
+}
+
+// suite: `break` outside a loop rejected

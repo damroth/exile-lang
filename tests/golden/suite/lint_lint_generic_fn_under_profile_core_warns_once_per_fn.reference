@@ -1,0 +1,3 @@
+exit 0
+c 001208d02e38e4bfd4bc25fef54833de
+tests/suite/lint_lint_generic_fn_under_profile_core_warns_once_per_fn.exl:2:21: warning: generic fn 'id' is tier=full but compiled under --profile=core; each instantiation adds a body copy (use --profile=full to silence, or refactor to a mono alternative)

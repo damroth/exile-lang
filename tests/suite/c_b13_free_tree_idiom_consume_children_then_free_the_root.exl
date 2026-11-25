@@ -1,0 +1,16 @@
+enum E { Lit(int) | Add(own *E, own *E) }
+fn free_tree(a: Allocator, e: own *E) {
+    match *e {
+        E::Lit(_n) => { }
+        | E::Add(l, r) => { free_tree(a, l); free_tree(a, r); }
+    }
+    free(a, e);
+}
+fn main() {
+    let a = default_allocator();
+    let t = new(a) E::Add(new(a) E::Lit(1), new(a) E::Lit(2));
+    free_tree(a, t);
+    println(0);
+}
+
+// suite: B13: free_tree idiom — consume children, then free the root

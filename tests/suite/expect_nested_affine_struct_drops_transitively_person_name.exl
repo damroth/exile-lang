@@ -1,0 +1,9 @@
+struct Person { name: String, age: int }
+fn main() {
+    let a = default_allocator();
+    let p = Person { name: String::with_str(a, "bob"), age: 30 };
+    println(p.age);
+}
+
+// suite: nested affine struct drops transitively (Person.name)
+// expect: (p.name.alloc.free_fn)

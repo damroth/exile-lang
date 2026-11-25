@@ -1,0 +1,11 @@
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let a: int = 20;
+    let b: int = 5;
+    let f = [&a] |x: int| -> int x + a + b;
+    println(run(f, 1));
+}
+
+// suite: mixed by-ref + implicit by-value compiles
+// expect: const long *a
+// expect: long b

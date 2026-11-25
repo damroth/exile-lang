@@ -1,0 +1,10 @@
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(1); v.push(2);
+    let out: Vec<int> = v.iter().collect(a);
+    println(out.length());
+}
+
+// suite: collect(a) drains iterator into Vec<Item>
+// expect: VecIter__collect_i32

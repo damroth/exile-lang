@@ -1,0 +1,5 @@
+fn main() { println("hi"); }
+
+// suite: FS: println(str) routes to __ex_println_str
+// flags: --freestanding
+// expect: __ex_println_str("hi")

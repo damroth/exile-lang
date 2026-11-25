@@ -1,0 +1,18 @@
+trait Iterator {
+    type Item;
+    fn next(self) -> Option<Self::Item>;
+}
+struct Counter { n: int }
+impl Iterator for Counter {
+    type Item = int;
+    fn next(self) -> Option<int> { Option::Some(self.n) }
+}
+fn main() {
+    let c = Counter { n: 7 };
+    match c.next() {
+        Option::Some(v) => println(v)
+        | Option::None => println(0)
+    }
+}
+
+// suite: associated type: `type Item;` + `Self::Item` in sig conforms

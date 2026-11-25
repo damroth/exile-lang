@@ -1,0 +1,6 @@
+fn main() { println(42); }
+
+// suite: FS: println(int) routes to __ex_println_i32, no printf
+// flags: --freestanding
+// expect: __ex_println_i32((long)(42))
+// absent: printf

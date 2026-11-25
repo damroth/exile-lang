@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_reading_the_loan_after_free_a_q_rejected.exl:7:14: error: use of borrow 'b' after it was invalidated by 'free' at tests/suite/refuse_reading_the_loan_after_free_a_q_rejected.exl:6:5 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

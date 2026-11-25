@@ -1,0 +1,9 @@
+struct Forty { _tag: int }
+impl Fn0 for Forty {
+    type Output = int;
+    fn call(*const self) -> int { 42 }
+}
+fn run<F: ||->int>(f: F) -> F::Output { f() }
+fn main() { let f = Forty { _tag: 0 }; println(run(f)); }
+
+// suite: F::Output projects via bound on Fn0

@@ -1,0 +1,34 @@
+struct IsEven { _t: int }
+impl Fn1 for IsEven {
+    type Arg = int;
+    type Output = bool;
+    fn call(*const self, x: int) -> bool { x % 2 == 0 }
+}
+struct Double { _t: int }
+impl Fn1 for Double {
+    type Arg = int;
+    type Output = int;
+    fn call(*const self, x: int) -> int { x + x }
+}
+struct Sum { _t: int }
+impl Fn2 for Sum {
+    type Arg1 = int;
+    type Arg2 = int;
+    type Output = int;
+    fn call(*const self, acc: int, x: int) -> int { acc + x }
+}
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(1); v.push(2); v.push(3); v.push(4);
+    let pred = IsEven { _t: 0 };
+    let bumper = Double { _t: 0 };
+    let summer = Sum { _t: 0 };
+    let r: int =
+        v.iter().filter(pred).map(bumper).fold(0, summer);
+    println(r);
+}
+
+// suite: filter().map().fold() pipeline fuses
+// expect: Filter_ex_VecIter_i32_ex_IsEven
+// expect: Map_ex_Filter_ex_VecIter_i32_ex_IsEven_ex_Double

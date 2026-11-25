@@ -1,0 +1,6 @@
+trait Show { fn show(self) -> int; }
+struct C { n: int }
+impl Show for C { type Bogus = int; fn show(self) -> int { self.n } }
+fn main() { let c = C { n: 5 }; println(c.show()); }
+
+// suite: associated type: binding not in trait rejected

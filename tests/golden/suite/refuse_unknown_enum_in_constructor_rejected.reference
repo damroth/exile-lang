@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_unknown_enum_in_constructor_rejected.exl:1:21: error: unknown enum 'Nope'

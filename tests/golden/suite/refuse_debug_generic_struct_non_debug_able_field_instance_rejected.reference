@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_debug_generic_struct_non_debug_able_field_instance_rejected.exl:2:8: error: '@debug' struct 'W<(i32, i32)>': field 'f' of type (i32, i32) is not debug-able (mark the type `@debug`, or remove `@debug` from the struct)

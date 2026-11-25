@@ -1111,7 +1111,7 @@ selfhost-outdir: $(EXILC_BIN)
 #
 # A non-empty diff means the port's output depends on which compiler built it —
 # i.e. the port is not a fixpoint of itself.  Hard failure.
-.PHONY: host-selfhost-cg bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-seed-parity selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
+.PHONY: host-selfhost-cg bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-seed-parity selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
 
 # The oracle-built codegen driver.  `bootstrap-fixpoint` used to be its only
 # consumer and now builds from the seed; kept as the manual entry point, and its
@@ -1280,7 +1280,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1300,7 +1300,8 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
 EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port-tc-errors \
   selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
-  selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control
+  selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control \
+  selfhost-suite
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -2433,6 +2434,13 @@ PERFREPORT_FIXTURES := array_passed_by_value \
                        struct_returned_by_value \
                        struct_returned_in_a_let_else_body \
                        struct_returned_in_a_loop \
+                       suite_folds_at_o2_on_literal_times_literal_only \
+                       suite_hot_flag_on_i32_modulo_anywhere \
+                       suite_i32_mul_div_mod_are_soft_call_sites \
+                       suite_in_loop_on_a_site_in_a_while_body \
+                       suite_json_report_carries_its_envelope \
+                       suite_no_cap_on_vec_with_capacity_below_8 \
+                       suite_skeleton_grouping_collapses_instances \
                        tuple_passed_by_value \
                        two_fns_of_one_size \
                        type_with_capacity_of_a_short_name \
@@ -2472,9 +2480,11 @@ selfhost-perf-capture:
 # in their order, written from the fixture's relative path so it reads the
 # same in any tree. The port's flag is K5's; until then no port runs here: the
 # gate holds the captures, present, fresh, each holding the markers its fixture
-# names in their order (`// expect:`) and none it says are absent (`// absent:`).
+# names in their order (`// expect:`), none it says are absent (`// absent:`),
+# and as many at a position as it counts (`// count:`).
 # Named, not globbed: a deleted fixture is MISSING, an unlisted one unwalked.
-ANNOTATE_FIXTURES := assign_deref_marked_at_its_star \
+ANNOTATE_FIXTURES := array_of_structs_freed_element_by_element \
+                     assign_deref_marked_at_its_star \
                      assign_field_marked_at_its_dot \
                      assign_index_marked_at_its_bracket \
                      assign_marked_at_its_target \
@@ -2489,17 +2499,21 @@ ANNOTATE_FIXTURES := assign_deref_marked_at_its_star \
                      extern_fn_has_no_marker \
                      file_module_fn_marked_at_its_file \
                      fn_marked_at_its_name \
+                     fn_parameter_freed_at_each_exit_at_the_fn \
+                     for_bound_needing_a_temporary_marked_at_the_for \
                      for_over_a_range_marked_at_its_keyword \
                      for_over_a_range_value_marked_at_its_keyword \
                      for_over_an_inclusive_range_marked_at_its_keyword \
                      for_over_an_inclusive_range_value_marked_at_its_keyword \
                      for_over_an_iterator_marked_at_its_keyword \
                      generic_instances_each_marked_at_the_generic \
+                     hashmap_of_owning_values_freed_through_its_glue \
                      hoisted_enum_marked_before_its_statement \
                      hoisted_in_an_if_value_branch_unmarked \
                      hoisted_slice_marked_before_its_statement \
                      if_marked_at_its_condition \
                      lambda_marked_at_its_bar \
+                     let_else_body_nested_blocks_marked \
                      let_else_in_a_loop_marks_its_break \
                      let_else_marks_its_else_body \
                      let_marked_at_its_name \
@@ -2510,15 +2524,21 @@ ANNOTATE_FIXTURES := assign_deref_marked_at_its_star \
                      method_call_statement_marked_at_its_dot \
                      method_marked_at_its_name \
                      module_fn_marked_at_its_name \
+                     nested_field_freed_at_its_binding \
                      nothing_in_a_match_arm_is_marked \
+                     old_value_freed_before_an_assignment \
                      orelse_marked_at_its_let \
+                     own_pointer_to_a_struct_freed_through_its_glue \
                      prelude_fn_marked_prelude \
                      return_marked_at_its_keyword \
                      return_of_a_struct_marked_once \
                      tail_expression_marked_at_its_value \
                      trait_method_marked_at_its_name \
                      try_marked_at_its_let \
+                     vec_of_structs_freed_through_its_glue \
                      view_marked_at_its_name \
+                     view_parameter_freed_at_each_exit_at_the_view \
+                     while_condition_needing_a_temporary_marked_at_the_condition \
                      while_marked_at_its_condition \
                      with_marked_at_its_keyword
 .PHONY: selfhost-annotate-capture
@@ -2543,6 +2563,25 @@ selfhost-annotate-capture:
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$n -lt 1 ]; then echo "selfhost-annotate-capture: no fixture - the markers would go unheld"; exit 1; fi; \
 	echo "selfhost-annotate-capture: clean ($$n fixtures, each capture the reference's annotated C holding the markers its fixture names in their order; the port's --annotate is K5's)"
+
+# The dune suite moved (the user's decision for K5, 2026-11-25): each case of
+# test/test_exile_lang.ml is a fixture of tests/suite in the shape its helper
+# had - the whole C (c_), an error line (refuse_), text the C holds or lacks
+# (expect_), the warnings (lint_), a dump (emit_) - the program as the suite
+# holds it and its trailer after it, a case with modules in tests/suite/multi.
+# The reference's answer on each is captured (tools/suite_answer.sh, sets suite
+# and suite-multi); here the port answers each through the same script. A case
+# whose answer is not the reference's stands in one of two lists: PINNED, a
+# decided divergence held at the port's own answer, or OWED, a refusal the port
+# lacks, held RED until the round of its entry takes it off - the tag asks for
+# OWED empty. The capture keys name every fixture.
+.PHONY: selfhost-suite
+selfhost-suite: $(EXILC_BIN)
+	@$(CAPTURE) check suite suite-multi || exit 1; \
+	for f in tools/suite_gate.py tools/suite_answer.sh tools/suite_expect.py tests/suite/PINNED tests/suite/OWED; do \
+	  test -s $$f || { echo "selfhost-suite: MISSING $$f"; exit 1; }; \
+	done; \
+	python3 tools/suite_gate.py $(EXILC_BIN)
 
 # ===== registers #358 / #359 - an enum's instance the reference cannot finish =====
 #

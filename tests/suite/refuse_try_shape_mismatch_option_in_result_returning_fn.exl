@@ -1,0 +1,7 @@
+fn f() -> Result<int, int> {
+    let v = try Option::Some(5);
+    return Result::Ok(v);
+}
+fn main() { match f() { Result::Ok(_) => println(1) | Result::Err(_) => println(0) } }
+
+// suite: try shape mismatch (Option in Result-returning fn)

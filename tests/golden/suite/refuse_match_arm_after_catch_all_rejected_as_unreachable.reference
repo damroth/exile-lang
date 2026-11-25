@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_match_arm_after_catch_all_rejected_as_unreachable.exl:4:32: error: unreachable match arm: earlier arms already cover this case

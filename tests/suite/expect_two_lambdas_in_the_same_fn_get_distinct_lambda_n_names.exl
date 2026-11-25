@@ -1,0 +1,9 @@
+fn apply(f: fn(int) -> int, x: int) -> int { f(x) }
+fn main() {
+    println(apply(|x: int| -> int x + 1, 1));
+    println(apply(|x: int| -> int x * 2, 2));
+}
+
+// suite: two lambdas in the same fn get distinct __lambda_N names
+// expect: ex___lambda_0
+// expect: ex___lambda_1

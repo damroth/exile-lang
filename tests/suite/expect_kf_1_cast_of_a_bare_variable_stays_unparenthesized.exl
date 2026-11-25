@@ -1,0 +1,7 @@
+fn main() {
+    let w: u16 = 7;
+    println((w as u8) as int);
+}
+
+// suite: KF#1: cast of a bare variable stays unparenthesized
+// expect: ((unsigned char)w)

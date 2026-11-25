@@ -1,0 +1,11 @@
+struct Node { value: int, next: *Node }
+fn main() {
+    let a = default_allocator();
+    let n = new(a) Node { value: 5, next: null };
+    defer free(a, n);
+    if n.next == null {
+        println(n.value);
+    }
+}
+
+// suite: null literal in struct field + equality check

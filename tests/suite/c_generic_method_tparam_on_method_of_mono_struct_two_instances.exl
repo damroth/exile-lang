@@ -1,0 +1,13 @@
+struct Box { value: int }
+impl Box {
+    pub fn first<T>(self: Box, x: T) -> T {
+        return x;
+    }
+}
+fn main() {
+    let b = Box { value: 99 };
+    println(b.first(42));
+    println(b.first(true));
+}
+
+// suite: generic method: tparam on method of mono struct, two instances

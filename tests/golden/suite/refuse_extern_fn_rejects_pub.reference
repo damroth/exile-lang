@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_extern_fn_rejects_pub.exl:1:5: error: 'pub' is redundant on 'extern' — extern items are always callable / referenceable

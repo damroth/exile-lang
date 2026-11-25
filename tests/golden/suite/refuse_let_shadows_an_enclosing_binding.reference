@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_let_shadows_an_enclosing_binding.exl:3:21: error: variable 'x' shadows a binding that is still visible here — two DISJOINT blocks may reuse a name, but this one is nested inside the binding it would hide

@@ -1,0 +1,7 @@
+fn main() {
+    if nope > 0 {
+        println(1);
+    }
+}
+
+// suite: undefined variable in if cond

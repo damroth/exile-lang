@@ -1,0 +1,18 @@
+fn incr(o: ?int) -> ?int {
+    let v = try o;
+    return Option::Some(v + 1);
+}
+fn main() {
+    let some = Option::Some(7);
+    let none: ?int = Option::None;
+    match incr(some) {
+        Option::Some(x) => println(x)
+        | Option::None    => println(0)
+    }
+    match incr(none) {
+        Option::Some(x) => println(x)
+        | Option::None    => println(0)
+    }
+}
+
+// suite: try: Option<T> early-returns None from enclosing fn

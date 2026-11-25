@@ -1,0 +1,4 @@
+fn pair(a: int, b: str) -> (int, int) { return (a, b); }
+fn main() { println(1); }
+
+// suite: return: tuple element type mismatch rejected

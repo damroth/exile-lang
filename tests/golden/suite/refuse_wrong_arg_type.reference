@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_wrong_arg_type.exl:5:5: error: argument 1 of 'greet': expected str, got i32

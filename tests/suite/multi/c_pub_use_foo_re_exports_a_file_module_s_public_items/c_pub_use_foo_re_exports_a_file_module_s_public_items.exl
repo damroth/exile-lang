@@ -1,0 +1,4 @@
+use bar;
+fn main() { println(bar::ping()); }
+
+// suite: pub use foo::* re-exports a file module's public items

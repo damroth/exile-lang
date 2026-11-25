@@ -1,0 +1,11 @@
+struct P { x: int }
+fn make(a: Allocator) -> own *P {
+    return new(a) P { x: 1 };
+}
+fn main() {
+    let a = default_allocator();
+    make(a);
+    println(0);
+}
+
+// suite: B12: discarding an own-returning call rejected

@@ -1,0 +1,4 @@
+exit 0
+c 9ae6ea61cb6f07a23d1a746d6e18b3a3
+has ((unsigned long)__ex_strlen("hi"))
+lacks ((unsigned long)strlen(

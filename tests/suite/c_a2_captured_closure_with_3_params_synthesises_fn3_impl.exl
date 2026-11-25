@@ -1,0 +1,8 @@
+fn apply3<F: |int, int, int|->int>(f: F, x: int, y: int, z: int) -> int { f(x, y, z) }
+fn main() {
+    let base: int = 100;
+    let g = |a: int, b: int, c: int| -> int a + b + c + base;
+    println(apply3(g, 13, 19, 10));
+}
+
+// suite: A2 captured closure with 3 params synthesises Fn3 impl

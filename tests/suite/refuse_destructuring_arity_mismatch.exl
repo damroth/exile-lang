@@ -1,0 +1,9 @@
+fn split() -> (int, int) {
+    return (1, 2);
+}
+fn main() {
+    let (a, b, c) = split();
+    println(a);
+}
+
+// suite: destructuring arity mismatch

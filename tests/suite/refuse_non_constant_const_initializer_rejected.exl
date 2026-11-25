@@ -1,0 +1,5 @@
+fn f() -> int { 5 }
+const X: int = f();
+fn main() { println(X); }
+
+// suite: non-constant const initializer rejected

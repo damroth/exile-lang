@@ -1,0 +1,3 @@
+fn main() { let s = "x"; match s { _ => println("x") } }
+
+// suite: match on a non-enum non-integer rejected

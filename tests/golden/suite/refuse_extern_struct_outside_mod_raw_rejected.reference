@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_extern_struct_outside_mod_raw_rejected.exl:2:19: error: 'extern struct Library' must live inside a `mod raw { ... }` block (FFI hygiene rule); wrap with `mod raw { ... }` and call as `raw::Library` or import via `use raw::*;`

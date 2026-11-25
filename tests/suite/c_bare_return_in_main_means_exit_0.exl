@@ -1,0 +1,6 @@
+fn main() {
+    if true { return; }
+    println(1);
+}
+
+// suite: bare 'return' in main means exit 0

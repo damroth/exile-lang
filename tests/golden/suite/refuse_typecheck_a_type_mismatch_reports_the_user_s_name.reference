@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_typecheck_a_type_mismatch_reports_the_user_s_name.exl:4:17: error: variable 'v' declared as i32 but initializer has type bool

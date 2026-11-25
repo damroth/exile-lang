@@ -1,0 +1,11 @@
+enum IoErr { NotFound }
+fn make() -> Result<int, IoErr> { return Result::Ok(42); }
+fn main() {
+    let r = make();
+    match r {
+        Result::Ok(v) => println(v)
+        | Result::Err(_) => println(0)
+    }
+}
+
+// suite: prelude: Result<T, E> usable without explicit declaration

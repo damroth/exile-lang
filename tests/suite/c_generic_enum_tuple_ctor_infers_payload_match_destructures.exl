@@ -1,0 +1,10 @@
+enum Option<T> { None | Some(T) }
+fn main() {
+    let o = Option::Some(42);
+    match o {
+        Option::Some(x) => println(x)
+        | Option::None => println(0)
+    }
+}
+
+// suite: generic enum: tuple ctor infers payload + match destructures

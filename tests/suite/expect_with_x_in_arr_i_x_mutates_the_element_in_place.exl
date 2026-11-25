@@ -1,0 +1,9 @@
+fn main() {
+    let mut arr: [int; 4] = [10, 20, 30, 40];
+    with x in arr[2] { *x = 999; }
+    println(arr[2]);
+}
+
+// suite: `with x in arr[i] { *x = ... }` mutates the element in place
+// expect: x__with0 = &(arr.data[2])
+// expect: *x__with0 = 999

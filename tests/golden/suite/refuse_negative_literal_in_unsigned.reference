@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_negative_literal_in_unsigned.exl:2:9: error: negative literal -1 cannot fit in u8

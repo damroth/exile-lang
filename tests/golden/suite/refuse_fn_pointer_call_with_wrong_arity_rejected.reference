@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_fn_pointer_call_with_wrong_arity_rejected.exl:4:13: error: function pointer 'f' expects 2 argument(s), got 1

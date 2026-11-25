@@ -1,0 +1,4 @@
+exit 0
+c 14fab0416c05056454418f17bd49e019
+has str__hash("a")
+has acc * 31 + ((unsigned long)(bytes.ptr[i]))

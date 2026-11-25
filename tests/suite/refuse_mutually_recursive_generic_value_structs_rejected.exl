@@ -1,0 +1,6 @@
+struct A<T> { b: B<T> }
+struct B<T> { a: A<T> }
+fn use_it(x: A<int>) -> int { return 1; }
+fn main() { println(1); }
+
+// suite: mutually-recursive GENERIC value structs rejected

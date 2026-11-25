@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_kf_3_u64_is_reserved_future_integer_width.exl:1:17: error: 'u64' is a reserved word (future integer width) — pick a different name

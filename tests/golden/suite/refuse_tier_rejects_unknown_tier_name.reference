@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_tier_rejects_unknown_tier_name.exl:1:7: error: unknown tier 'bogus' (expected: core, standard, full)

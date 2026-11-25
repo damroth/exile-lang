@@ -1,0 +1,6 @@
+fn main() {
+    let arr: [int; 3] = [1, 2, 3];
+    println(arr);
+}
+
+// suite: C1: `println([T; N])` errors with an iterate hint (no ICE)

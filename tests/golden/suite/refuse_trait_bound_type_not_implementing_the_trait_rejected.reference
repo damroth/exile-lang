@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_trait_bound_type_not_implementing_the_trait_rejected.exl:9:13: error: type 'Plain' does not implement trait 'Area' (required by bound 'T: Area' on 'total')

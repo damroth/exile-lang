@@ -1,0 +1,10 @@
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let t: int = 10;
+    let f = |x: int| -> int x + t;
+    println(run(f, 5));
+}
+
+// suite: A2 single-capture from annotated let
+// expect: __closure_0__call
+// expect: __closure_0

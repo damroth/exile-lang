@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_c_keyword_as_top_level_function_name.exl:1:4: error: function 'signed' is a reserved C keyword

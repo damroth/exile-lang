@@ -1,0 +1,4 @@
+fn f<T>(x: T) { f((x, x)); }
+fn main() { f(1); }
+
+// suite: runaway monomorphization rejected

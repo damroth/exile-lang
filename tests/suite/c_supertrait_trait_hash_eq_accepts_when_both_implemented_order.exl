@@ -1,0 +1,11 @@
+trait Eq { fn eq(self, other: Self) -> bool; }
+trait Hash: Eq { fn hash(self) -> int; }
+struct K { v: int }
+impl Hash for K { fn hash(self) -> int { self.v } }
+impl Eq for K { fn eq(self, other: K) -> bool { self.v == other.v } }
+fn main() {
+    let a = K { v: 7 };
+    println(a.hash());
+}
+
+// suite: supertrait: `trait Hash: Eq` accepts when both implemented (order-independent)

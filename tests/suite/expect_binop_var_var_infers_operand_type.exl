@@ -1,0 +1,10 @@
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let a = 40;
+    let b = 2;
+    let n = a + b;
+    println(run(|x: int| -> int x + n, 5));
+}
+
+// suite: BinOp Var+Var infers operand type
+// expect: __closure_0

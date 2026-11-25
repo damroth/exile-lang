@@ -1,0 +1,6 @@
+fn id<T>(x: T) -> T { return x; }
+fn main() { println(id(42)); }
+
+// suite: lint origin pos points to call site, not skeleton decl
+// profile: core
+// expect: lint_lint_origin_pos_points_to_call_site_not_skeleton_decl.exl:2:

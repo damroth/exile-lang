@@ -1,0 +1,5 @@
+@derive(Eq)
+struct Box<T> { v: T }
+fn main() { println(1); }
+
+// suite: @derive on a generic struct rejected (MVP)

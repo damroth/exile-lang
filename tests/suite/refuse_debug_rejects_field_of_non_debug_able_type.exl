@@ -1,0 +1,5 @@
+@debug
+struct Bad { cb: fn(int) -> int }
+fn main() { println(1); }
+
+// suite: @debug rejects field of non-debug-able type

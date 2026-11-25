@@ -1,0 +1,13 @@
+pub mod raw { extern fn make_a() -> Allocator; }
+fn main() {
+    let a = raw::make_a();
+    let s1 = String::with_str(a, "x");
+    let s2 = String::with_str(a, "x");
+    if s1.eq(s2) { println(1); } else { println(0); }
+    s1.free(); s2.free();
+}
+
+// suite: `String::eq` delegates to `str::eq` over `as_str`
+// expect: String__eq(
+// expect: str__eq(
+// expect: String__as_str

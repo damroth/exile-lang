@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_free_used_as_value.exl:5:13: error: 'free' returns void, cannot use as a value

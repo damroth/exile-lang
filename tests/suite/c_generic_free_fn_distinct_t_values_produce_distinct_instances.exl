@@ -1,0 +1,9 @@
+fn id<T>(x: T) -> T {
+    return x;
+}
+fn main() {
+    println(id(42));
+    println(id(true));
+}
+
+// suite: generic free fn: distinct T values produce distinct instances

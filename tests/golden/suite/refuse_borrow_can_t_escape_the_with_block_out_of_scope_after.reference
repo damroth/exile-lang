@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_borrow_can_t_escape_the_with_block_out_of_scope_after.exl:4:14: error: undefined variable 'x'

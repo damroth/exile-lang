@@ -1,0 +1,4 @@
+fn shared() -> int { return 1; }
+fn main() { println(shared()); }
+
+// suite: capability words are reserved (shared)

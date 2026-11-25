@@ -1,0 +1,4 @@
+exit 0
+c 4091fe8ca5e72d9317e73613f3e2e1c0
+lacks sys_alloc
+lacks sys_write

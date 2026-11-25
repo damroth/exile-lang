@@ -1,0 +1,7 @@
+fn main() {
+    let a: [int; 3] = [10, 20, 30];
+    println(a[0]);
+    println(len(a));
+}
+
+// suite: array literal, index and len

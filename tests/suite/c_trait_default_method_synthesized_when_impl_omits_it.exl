@@ -1,0 +1,14 @@
+trait Greet {
+    fn hi(self) -> int;
+    fn greet(self) -> int { self.hi() }
+}
+struct A { v: int }
+impl Greet for A {
+    fn hi(self) -> int { self.v }
+}
+fn main() {
+    let a = A { v: 5 };
+    println(a.greet());
+}
+
+// suite: trait default method: synthesized when impl omits it

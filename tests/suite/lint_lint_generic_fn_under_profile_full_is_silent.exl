@@ -1,0 +1,5 @@
+fn id<T>(x: T) -> T { return x; }
+fn main() { println(id(42)); }
+
+// suite: lint: generic fn under --profile=full is silent
+// profile: full

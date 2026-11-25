@@ -1,0 +1,4 @@
+exit 0
+c 94fe9c2d2c2899da463d589c61aff1cd
+has (ar.alloc.free_fn)(ar.alloc.state, ((void *)(ar.buf)), ar.cap * ((unsigned long)(sizeof(unsigned char))))
+has (self->buf + aligned)

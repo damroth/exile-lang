@@ -1,0 +1,4 @@
+struct Foo { x: int }
+fn main() { let _p = new Foo; }
+
+// suite: F10: `new Foo` (single segment, no body) keeps the parser error

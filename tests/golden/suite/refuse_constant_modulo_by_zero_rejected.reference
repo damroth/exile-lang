@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_constant_modulo_by_zero_rejected.exl:2:15: error: modulo by zero

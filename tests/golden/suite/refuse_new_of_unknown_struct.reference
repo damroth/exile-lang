@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_new_of_unknown_struct.exl:2:13: error: unknown struct 'Foo'

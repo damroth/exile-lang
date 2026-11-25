@@ -1,0 +1,13 @@
+struct Tree { val: int, left: own *Tree, right: own *Tree, alloc: Allocator }
+fn main() {
+    let a = default_allocator();
+    let l: own *Tree = new(a) Tree { val: 2, left: null, right: null, alloc: a };
+    let r: own *Tree = new(a) Tree { val: 3, left: null, right: null, alloc: a };
+    let root: own *Tree = new(a) Tree { val: 1, left: l, right: r, alloc: a };
+    println(root.val);
+}
+
+// suite: BUG-A: owned struct tree keeps recursion but null-guards the leaf
+// expect: if (__p == ((void *)0))
+// expect: __drop_ptr_0(__p->alloc, __p->left)
+// expect: __drop_ptr_0(__p->alloc, __p->right)

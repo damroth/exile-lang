@@ -1,0 +1,10 @@
+@move
+struct Owner { tag: int }
+fn take(o: Owner) -> int { return o.tag; }
+fn main() {
+    let a = Owner { tag: 1 };
+    let _t = (a, 1);
+    println(take(a));
+}
+
+// suite: S1: tuple literal consumes @move element, post-lit use rejected

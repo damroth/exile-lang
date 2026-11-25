@@ -1,0 +1,9 @@
+fn f(a: Allocator) -> *const int {
+    let q: own *int = a.alloc();
+    let mut b: *const int = null;
+    b = q;
+    return b;
+}
+fn main() { let a = default_allocator(); println(*f(a)); }
+
+// suite: assign-channel borrow of a local own rejected

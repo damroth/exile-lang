@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_missing_return_on_if_without_else_path_rejected.exl:1:4: error: function 'early_exit' declared with return type i32, but not every control-flow path ends in `return`

@@ -1,0 +1,6 @@
+exit 0
+c b845d874d73d1a70a5e6ca69db1c87a7
+has float a
+has float b
+has 1.5f
+has 2.25f

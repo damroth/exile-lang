@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_break_outside_a_loop_rejected.exl:2:5: error: 'break' outside a loop

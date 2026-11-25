@@ -1,0 +1,8 @@
+fn pow(base: int, exp: int) -> int {
+    return base * exp;
+}
+fn main() {
+    println(pow(2, 3));
+}
+
+// suite: top-level fn name like a C stdlib symbol still works (ex_ prefix)

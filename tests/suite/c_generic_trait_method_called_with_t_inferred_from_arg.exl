@@ -1,0 +1,6 @@
+trait Boxed { fn echo<T>(*const self, x: T) -> T; }
+struct A {}
+impl Boxed for A { fn echo<T>(*const self, x: T) -> T { x } }
+fn main() { let a = A {}; println(a.echo(7)); }
+
+// suite: generic trait method called with T inferred from arg

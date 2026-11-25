@@ -1,0 +1,9 @@
+@derive(Clone)
+struct P { x: int }
+fn main() {
+    let a = P { x: 7 };
+    let b = a.clone();
+    println(b.x);
+}
+
+// suite: @derive(Clone) synthesizes a field-wise deep copy

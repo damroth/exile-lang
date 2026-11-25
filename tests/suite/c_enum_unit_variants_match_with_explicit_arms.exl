@@ -1,0 +1,15 @@
+enum Color {
+    Red
+    | Green
+    | Blue
+}
+fn main() {
+    let c = Color::Green;
+    match c {
+        Color::Red => println("r")
+        | Color::Green => println("g")
+        | Color::Blue => println("b")
+    }
+}
+
+// suite: enum unit variants + match with explicit arms

@@ -1,0 +1,2 @@
+pub fn private_one() -> int { 1 }
+pub fn private_two() -> int { 2 }

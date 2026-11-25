@@ -1,0 +1,10 @@
+@derive(Eq)
+struct Pt { x: int, y: int }
+fn main() {
+    let p1 = Pt { x: 1, y: 2 };
+    let p2 = Pt { x: 1, y: 2 };
+    if p1 == p2 { println(1); } else { println(0); }
+}
+
+// suite: W2: `@derive(Eq)` struct dispatches `==` through `T__eq`
+// expect: Pt__eq(&p1, &p2)

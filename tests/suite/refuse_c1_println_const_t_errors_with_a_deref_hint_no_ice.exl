@@ -1,0 +1,7 @@
+fn main() {
+    let x: int = 5;
+    let p: *const int = &x;
+    println(p);
+}
+
+// suite: C1: `println(*const T)` errors with a deref hint (no ICE)

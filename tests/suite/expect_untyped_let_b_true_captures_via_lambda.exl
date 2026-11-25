@@ -1,0 +1,8 @@
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let b = true;
+    println(run(|x: int| -> int if b { x + 1 } else { x }, 5));
+}
+
+// suite: untyped `let b = true` captures via lambda
+// expect: __closure_0

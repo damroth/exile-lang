@@ -1,0 +1,7 @@
+fn inc(x: int) -> int { x + 1 }
+fn main() {
+    let f: |int|->int = inc;
+    println(f(41));
+}
+
+// suite: |int|->int let-ann sugar = fn(int) -> int

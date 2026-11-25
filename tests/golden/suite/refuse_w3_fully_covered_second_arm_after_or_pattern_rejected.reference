@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_w3_fully_covered_second_arm_after_or_pattern_rejected.exl:5:11: error: unreachable match arm: earlier arms already cover this case

@@ -1,0 +1,16 @@
+view Sign(n: int) -> Negative | Zero | Positive {
+    if n < 0 { return Sign::Negative; }
+    if n == 0 { return Sign::Zero; }
+    return Sign::Positive;
+}
+fn classify(n: int) {
+    match n {
+        Sign::Negative => { println(-1); }
+        | Sign::Zero => { println(0); }
+        | Sign::Positive => { println(1); }
+    }
+}
+fn main() { classify(-5); classify(0); classify(42); }
+
+// suite: match-site view-call inserted automatically
+// expect: ex_Sign(n)

@@ -1,0 +1,9 @@
+struct Node { v: int }
+fn make(a: Allocator, k: int) -> own *Node { return new(a) Node { v: k }; }
+fn run(a: Allocator, b: bool) {
+    if b { let p = make(a, 1); free(a, p); }
+    if !b { let p = make(a, 2); println(p.v); }
+}
+fn main() { run(default_allocator(), true); }
+
+// suite: drop: `never consumed` reports the user's name

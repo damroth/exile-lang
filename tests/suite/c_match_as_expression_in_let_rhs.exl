@@ -1,0 +1,11 @@
+enum E { A | B(int) }
+fn main() {
+    let e = E::B(7);
+    let v = match e {
+        E::A => 0
+        | E::B(n) => n + 1
+    };
+    println(v);
+}
+
+// suite: match as expression in let RHS

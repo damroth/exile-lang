@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_struct_literal_duplicate_field.exl:3:13: error: duplicate field 'x' in struct literal 'Point'

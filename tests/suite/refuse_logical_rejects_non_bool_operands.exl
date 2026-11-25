@@ -1,0 +1,5 @@
+fn main() {
+    if 5 && true { println(1); }
+}
+
+// suite: logical `&&` rejects non-bool operands

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_try_outside_option_result_returning_fn_rejected.exl:2:13: error: 'try' is only allowed in fns that return Option or Result (this fn has no return type)

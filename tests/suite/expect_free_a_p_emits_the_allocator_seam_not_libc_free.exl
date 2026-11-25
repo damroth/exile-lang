@@ -1,0 +1,11 @@
+struct P { x: int }
+fn main() {
+    let a = default_allocator();
+    let p = new(a) P { x: 7 };
+    println(p.x);
+    free(a, p);
+}
+
+// suite: free(a, p) emits the allocator seam, not libc free
+// expect: (a.free_fn)(a.state, ((void *)p), ((unsigned long)sizeof(struct ex_P)))
+// absent:     free(p);

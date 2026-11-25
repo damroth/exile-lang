@@ -1,0 +1,3 @@
+exit 0
+c 8bce92fd4dfe70e61897a234f3319349
+has ((unsigned char)(w >> 8))

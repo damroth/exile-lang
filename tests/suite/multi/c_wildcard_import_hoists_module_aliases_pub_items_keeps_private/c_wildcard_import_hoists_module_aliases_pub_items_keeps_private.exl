@@ -1,0 +1,7 @@
+use lib::*;
+
+fn main() {
+    println(hello());
+}
+
+// suite: wildcard import hoists module, aliases pub items, keeps private encapsulated

@@ -1,0 +1,10 @@
+mod raw { extern fn make_a() -> Allocator; }
+fn main() {
+    let a = raw::make_a();
+    let s = String::with_str(a, "x");
+    let s2 = s;
+    s.free();
+    s2.free();
+}
+
+// suite: double `String::free` via aliased let-rebind rejected

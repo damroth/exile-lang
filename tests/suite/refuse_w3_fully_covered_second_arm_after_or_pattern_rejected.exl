@@ -1,0 +1,11 @@
+enum E { A | B | C }
+fn classify(e: E) {
+    match e {
+        E::A | E::B => { println(1); }
+        | E::B => { println(2); }
+        | E::C => { println(3); }
+    }
+}
+fn main() { classify(E::A); }
+
+// suite: W3: fully-covered second arm after or-pattern rejected

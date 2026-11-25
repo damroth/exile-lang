@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_reg_rejected_on_non_extern_fn.exl:1:4: error: '@reg(...)' on parameter 'x' is only allowed on `extern fn`

@@ -1,0 +1,14 @@
+@move struct Owner { tag: int }
+enum H { Has(Owner) | Empty }
+fn run(h: H) -> int {
+    let mut sum: int = 0;
+    match h {
+        H::Has(inner) => { sum = inner.tag; }
+        | H::Empty => {}
+    }
+    let _b = h;
+    return sum;
+}
+fn main() { println(run(H::Has(Owner { tag: 5 }))); }
+
+// suite: S3: scrutinee reusable after read-only arm (no payload consume)

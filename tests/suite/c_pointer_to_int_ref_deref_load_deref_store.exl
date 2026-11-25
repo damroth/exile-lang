@@ -1,0 +1,9 @@
+fn main() {
+    let n = 5;
+    let pn = &n;
+    println(*pn);
+    *pn = 99;
+    println(n);
+}
+
+// suite: pointer to int: ref, deref-load, deref-store

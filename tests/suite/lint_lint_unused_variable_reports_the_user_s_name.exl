@@ -1,0 +1,11 @@
+fn f(b: bool) -> int {
+    let mut out = 0;
+    if b { let v = 1; out = v; }
+    if !b { let v = 2; out = 7; }
+    return out;
+}
+fn main() { println(f(true)); }
+
+// suite: lint: `unused variable` reports the user's name
+// profile: full
+// expect: unused variable 'v' (prefix name with '_' to silence)

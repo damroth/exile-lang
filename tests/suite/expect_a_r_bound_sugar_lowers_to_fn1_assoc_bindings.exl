@@ -1,0 +1,11 @@
+struct AddOne { _tag: int }
+impl Fn1 for AddOne {
+    type Arg = int;
+    type Output = int;
+    fn call(*const self, a: int) -> int { a + 1 }
+}
+fn apply<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() { let a = AddOne { _tag: 0 }; println(apply(a, 41)); }
+
+// suite: |A|->R bound sugar lowers to Fn1 + assoc bindings
+// expect: AddOne__call

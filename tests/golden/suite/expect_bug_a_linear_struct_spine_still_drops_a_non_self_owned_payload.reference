@@ -1,0 +1,5 @@
+exit 0
+c 8199f59d19b945fc155de44344f49855
+has while (__p != ((void *)0))
+has __next = __p->next;
+has ((void *)(__p->blob))

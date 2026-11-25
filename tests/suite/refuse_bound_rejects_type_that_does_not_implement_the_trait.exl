@@ -1,0 +1,12 @@
+trait Show { fn show(*const self) -> int; }
+struct Bare { x: int }
+struct Box<T> { v: T }
+impl<T: Show> Show for Box<T> {
+    fn show(*const self) -> int { self.v.show() + 1 }
+}
+fn main() {
+    let b = Box { v: Bare { x: 7 } };
+    println(b.show());
+}
+
+// suite: bound rejects type that does not implement the trait

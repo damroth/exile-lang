@@ -1,0 +1,10 @@
+enum E { V(int) }
+fn read(e: *const E) -> int {
+    match *e { E::V(n) => n }
+}
+fn main() {
+    let a = default_allocator();
+    println(read(new(a) E::V(7)));
+}
+
+// suite: B3/F3: new(a) rvalue loaned into a *const param rejected

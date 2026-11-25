@@ -1,0 +1,7 @@
+trait Iterator { type Item; fn next(self) -> Option<Self::Item>; }
+struct C { n: int }
+impl Iterator for C { fn next(self) -> Option<int> { Option::None } }
+fn main() { let c = C { n: 0 };
+    match c.next() { Option::Some(v) => println(v) | Option::None => println(-1) } }
+
+// suite: associated type: missing `type X = ...` in impl rejected

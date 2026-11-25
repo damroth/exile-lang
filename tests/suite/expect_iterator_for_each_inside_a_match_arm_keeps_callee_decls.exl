@@ -1,0 +1,18 @@
+enum C { Go | No }
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(10);
+    let c = C::Go;
+    match c {
+        C::Go => {
+            for x in v.iter() {
+                println(x);
+            }
+        }
+        | C::No => println(-1)
+    }
+}
+
+// suite: iterator for-each inside a match arm keeps callee decls
+// expect: struct ex_Option_i32 VecIter__next_i32

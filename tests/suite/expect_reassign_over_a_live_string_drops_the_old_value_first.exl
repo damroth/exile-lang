@@ -1,0 +1,9 @@
+fn main() {
+    let a = default_allocator();
+    let mut s = String::with_str(a, "one");
+    s = String::with_str(a, "two");
+    println(s.length() as int);
+}
+
+// suite: reassign over a live String drops the old value first
+// expect: (s.alloc.free_fn)

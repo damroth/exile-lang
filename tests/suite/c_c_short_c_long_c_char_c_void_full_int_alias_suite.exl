@@ -1,0 +1,14 @@
+pub mod raw {
+extern fn alloc(n: c_ulong) -> *c_void;
+extern fn free_p(p: *c_void);
+extern fn read_byte(p: *c_void) -> c_uchar;
+extern fn small(x: c_short, y: c_ushort) -> c_long;
+}
+fn main() {
+let buf: *c_void = raw::alloc(1024);
+let _b: c_uchar = raw::read_byte(buf);
+let _r: c_long = raw::small(-100, 200);
+raw::free_p(buf);
+}
+
+// suite: c_short / c_long / c_char / c_void: full int alias suite

@@ -1,0 +1,12 @@
+struct Node { val: int, next: own *Node, alloc: Allocator }
+fn main() {
+    let a = default_allocator();
+    let n2: own *Node = new(a) Node { val: 2, next: null, alloc: a };
+    let n1: own *Node = new(a) Node { val: 1, next: n2, alloc: a };
+    println(n1.val);
+}
+
+// suite: BUG-A: linear owned struct drops iteratively, no null deref
+// expect: while (__p != ((void *)0))
+// expect: __next = __p->next;
+// absent: __drop_ptr_0(__p->alloc, __p->next)

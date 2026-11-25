@@ -1,0 +1,12 @@
+pub mod raw { extern fn make() -> Allocator; }
+@derive(Clone)
+enum E { Has(String) | Empty }
+fn main() {
+    let a = raw::make();
+    let e1 = E::Has(String::with_str(a, "x"));
+    let _e2 = e1.clone();
+}
+
+// suite: S4: `@derive(Clone)` on an enum String payload recurses through `String__clone`
+// expect: E__clone
+// expect: String__clone(&__dc_a0)

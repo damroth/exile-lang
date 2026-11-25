@@ -1,0 +1,6 @@
+mod cfg { pub const DEPTH: int = 1 << 3; }
+fn main() {
+    println(cfg::DEPTH);
+}
+
+// suite: module const with shift fold, qualified reference

@@ -1,0 +1,12 @@
+// An array of structs that own is freed element by element, each under a marker at the name that bound it.
+// expect: 10:9
+// expect: 11:5
+// expect: 10:9
+// expect: 10:9
+// count: 10:9 3
+struct B { s: String }
+fn main() {
+    let a = default_allocator();
+    let arr = [B { s: String::with_str(a, "x") }, B { s: String::with_str(a, "y") }];
+    println(arr[0].s.length() as int);
+}

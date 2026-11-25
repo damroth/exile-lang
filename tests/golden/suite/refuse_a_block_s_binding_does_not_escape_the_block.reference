@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_a_block_s_binding_does_not_escape_the_block.exl:3:13: error: undefined variable 'x'

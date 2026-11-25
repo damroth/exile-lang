@@ -1,0 +1,6 @@
+fn main() {
+    let msg = "hi";
+    println(msg);
+}
+
+// suite: let string + print

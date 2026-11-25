@@ -1,0 +1,6 @@
+pub mod raw { pub struct Inner { x: int } }
+pub use raw::Inner;
+fn make() -> Inner { return Inner { x: 42 }; }
+fn main() { println(make().x); }
+
+// suite: pub use: struct re-export — Inner visible without raw:: prefix

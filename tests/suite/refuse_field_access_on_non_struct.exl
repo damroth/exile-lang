@@ -1,0 +1,6 @@
+fn main() {
+    let x = 5;
+    println(x.foo);
+}
+
+// suite: field access on non-struct

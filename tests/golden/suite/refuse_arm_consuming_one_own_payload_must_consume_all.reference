@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_arm_consuming_one_own_payload_must_consume_all.exl:3:11: error: own payload 'r' stays alive in an arm that moves out its sibling — after the arm the matched value keeps only its shell, so 'r' would silently leak; free or move it in this arm too

@@ -1,0 +1,5 @@
+fn run(f: fn(int) -> int, x: int) -> int { f(x) }
+fn main() { println(run(|x: int| -> int x + 1, 41)); }
+
+// suite: captureless lambda still takes A1 fn-ptr path
+// expect: __lambda_0

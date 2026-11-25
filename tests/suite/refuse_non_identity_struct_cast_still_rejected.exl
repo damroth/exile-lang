@@ -1,0 +1,9 @@
+struct A { x: int }
+struct B { x: int }
+fn main() {
+    let a = A { x: 1 };
+    let b = a as B;
+    println(b.x);
+}
+
+// suite: non-identity struct cast still rejected

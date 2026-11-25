@@ -1,0 +1,6 @@
+fn main() {
+    let x: str = 5;
+    println(x);
+}
+
+// suite: let annotation mismatch

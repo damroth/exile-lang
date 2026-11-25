@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_print_arity_two.exl:2:5: error: println() takes exactly one argument, got 2

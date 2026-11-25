@@ -1,0 +1,9 @@
+struct Point { x: int, y: int }
+fn main() {
+    let a = default_allocator();
+    let p = new(a) Point { x: 1, y: 2 };
+    defer free(a, p);
+    println(p.x);
+}
+
+// suite: new(alloc) + free + defer-free for heap struct

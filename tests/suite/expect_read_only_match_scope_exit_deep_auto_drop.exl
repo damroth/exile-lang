@@ -1,0 +1,12 @@
+enum Tree { Leaf | Node(own *Tree, int, own *Tree) }
+fn main() {
+    let a = default_allocator();
+    let n = new(a) Tree::Node(new(a) Tree::Leaf, 5, new(a) Tree::Leaf);
+    match *n {
+        Tree::Leaf => println(0)
+        | Tree::Node(_l, x, _r) => println(x)
+    }
+}
+
+// suite: read-only match + scope-exit deep auto-drop
+// expect: __drop_ptr

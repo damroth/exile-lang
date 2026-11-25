@@ -1,0 +1,13 @@
+enum E { A(int) | B }
+fn main() {
+    let e = E::A(7);
+    match e {
+        E::A(n) => {
+            println(n);
+            println(n + 1);
+        }
+        | E::B => println(0)
+    }
+}
+
+// suite: multi-stmt arm body: void position (no trailing expr)

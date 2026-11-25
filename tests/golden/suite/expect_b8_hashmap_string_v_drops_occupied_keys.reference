@@ -1,0 +1,4 @@
+exit 0
+c 23415e9545859515b7f837b25b922382
+has __drop_hm_0
+has .state == 1

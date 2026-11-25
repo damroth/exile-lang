@@ -1,0 +1,6 @@
+fn main() {
+    let a: f64 = 1.0;
+    if a.eq(a) { println(1); } else { println(0); }
+}
+
+// suite: DR-floats: float.eq() not built-in (no Eq trait on float)

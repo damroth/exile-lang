@@ -1,0 +1,7 @@
+fn main() {
+    defer { println("a"); println("b"); }
+    defer println("c");
+    println("body");
+}
+
+// suite: defer block fires its stmts in source order

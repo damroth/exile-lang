@@ -1,0 +1,7 @@
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let f = [&missing] |x: int| -> int x + 1;
+    println(run(f, 0));
+}
+
+// suite: by-ref capture of name not in scope rejected

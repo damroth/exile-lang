@@ -1,0 +1,22 @@
+exit 0
+c c3a34767e11a3b2845735b149103106b
+/* tests/annotate/old_value_freed_before_an_assignment.exl:11:4 */
+    /* tests/annotate/old_value_freed_before_an_assignment.exl:12:9 */
+    /* tests/annotate/old_value_freed_before_an_assignment.exl:13:13 */
+    /* tests/annotate/old_value_freed_before_an_assignment.exl:14:5 */
+    /* tests/annotate/old_value_freed_before_an_assignment.exl:13:13 */
+    /* tests/annotate/old_value_freed_before_an_assignment.exl:14:5 */
+    /* tests/annotate/old_value_freed_before_an_assignment.exl:15:5 */
+    /* tests/annotate/old_value_freed_before_an_assignment.exl:13:13 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */

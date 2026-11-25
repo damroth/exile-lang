@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_wrong_arg_count_for_tuple_variant_rejected.exl:2:21: error: variant 'E::A' takes 1 argument(s), got 2

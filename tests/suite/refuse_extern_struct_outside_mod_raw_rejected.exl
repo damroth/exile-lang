@@ -1,0 +1,6 @@
+mod m {
+    extern struct Library;
+}
+fn main() {}
+
+// suite: extern struct outside `mod raw` rejected

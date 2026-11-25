@@ -1,0 +1,6 @@
+fn main() {
+    let x = if 3 < 5 { 10 } else { 20 };
+    println(x);
+}
+
+// suite: if-expression in let RHS

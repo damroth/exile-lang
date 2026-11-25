@@ -1,0 +1,8 @@
+fn f(a: Allocator) {
+let mut x: Vec<int> = Vec::with_capacity(a, 8 as u32); x.push(1);
+let mut y: Vec<int> = Vec::with_capacity(a, 8 as u32); y.push(9);
+y = x;
+}
+fn main() { let a = default_allocator(); f(a); }
+
+// suite: own transfer via `y = x` reassign frees old + new once each

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_dr_floats_mixed_width_comparison_rejected_without_explicit_cast.exl:4:10: error: comparison '<' between f32 and f64 — mixed-width float comparison requires an explicit `as` cast

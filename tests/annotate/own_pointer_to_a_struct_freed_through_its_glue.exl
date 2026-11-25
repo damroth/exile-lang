@@ -1,0 +1,14 @@
+// An own pointer to a struct that owns is freed through a glue fn the compiler writes, called under a marker at the binding; the glue fn and its statements are marked `<prelude>:1:1`.
+// expect: 10:4
+// expect: 12:9
+// expect: 13:5
+// expect: 12:9
+// expect: <prelude>:1:1
+// count: 12:9 2
+// count: <prelude>:1:1 17
+struct B { s: String }
+fn main() {
+    let a = default_allocator();
+    let p = new(a) B { s: String::with_str(a, "x") };
+    println(p.s.length() as int);
+}

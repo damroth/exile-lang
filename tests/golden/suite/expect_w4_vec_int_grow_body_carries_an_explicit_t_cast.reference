@@ -1,0 +1,3 @@
+exit 0
+c 16f2f7db98e9bef167974a6392636bec
+has new_ptr[i] = ((long *)(src.ptr[i]))

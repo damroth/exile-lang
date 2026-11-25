@@ -1,0 +1,11 @@
+struct Point { x: int, y: int }
+impl Point {
+    pub fn shift(self: *Point, dx: int) { self.x = self.x + dx; }
+}
+fn main() {
+    let mut p = Point { x: 1, y: 2 };
+    p.shift(10);
+    println(p.x);
+}
+
+// suite: ptr-self method auto-refs receiver, mutates fields

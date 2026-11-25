@@ -1,0 +1,11 @@
+struct Op { f: fn(int) -> int }
+fn id(x: int) -> int { return x; }
+fn dbl(x: int) -> int { return x + x; }
+fn main() {
+    let a = Op { f: id };
+    let b = Op { f: dbl };
+    println(a.f(7));
+    println(b.f(21));
+}
+
+// suite: fn-ptr field call: recv.field(args) routes through TIndirectCall

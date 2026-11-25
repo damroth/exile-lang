@@ -1,0 +1,7 @@
+fn main() {
+    let y: int = 5;
+    let f = |x: int| -> int x + y;
+    println(f(7));
+}
+
+// suite: lambda capturing annotated outer local compiles

@@ -1,0 +1,6 @@
+pub mod raw { extern fn my_add(a: int, b: int) -> int; }
+fn main() {
+println(raw::my_add(2, 3));
+}
+
+// suite: extern fn: forward decl + raw call site name (no ex_ prefix)

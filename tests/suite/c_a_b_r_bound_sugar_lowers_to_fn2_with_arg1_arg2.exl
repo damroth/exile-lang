@@ -1,0 +1,16 @@
+struct Add { _tag: int }
+impl Fn2 for Add {
+    type Arg1 = int;
+    type Arg2 = int;
+    type Output = int;
+    fn call(*const self, a: int, b: int) -> int { a + b }
+}
+fn apply2<F: |int, int|->int>(f: F, x: int, y: int) -> int {
+    f(x, y)
+}
+fn main() {
+    let f = Add { _tag: 0 };
+    println(apply2(f, 13, 29));
+}
+
+// suite: |A, B|->R bound sugar lowers to Fn2 with Arg1/Arg2

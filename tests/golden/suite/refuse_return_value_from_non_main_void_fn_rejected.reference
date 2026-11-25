@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_return_value_from_non_main_void_fn_rejected.exl:3:5: error: cannot return a value from a function with no return type (declare `-> i32` if the value is intended)

@@ -1,0 +1,5 @@
+@derive(Eq)
+struct P { x: f64 }
+fn main() {}
+
+// suite: DR-floats: @derive(Eq) on a struct with a float field cascades to reject

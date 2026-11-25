@@ -1,0 +1,10 @@
+struct P { x: int }
+fn main() {
+    let a = default_allocator();
+    let q = new(a) P { x: 1 };
+    free(a, q);
+    q.x = 99;
+    println(0);
+}
+
+// suite: B7: write through a field after free rejected

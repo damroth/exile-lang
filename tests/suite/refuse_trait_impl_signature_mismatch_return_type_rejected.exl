@@ -1,0 +1,6 @@
+trait Area { fn area(self) -> int; }
+struct Sq { side: int }
+impl Area for Sq { fn area(self) -> bool { true } }
+fn main() { let s = Sq { side: 2 }; println(s.side); }
+
+// suite: trait impl: signature mismatch (return type) rejected

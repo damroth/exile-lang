@@ -1,0 +1,5 @@
+@derive(Clone)
+struct Box<T> { v: T }
+fn main() { println(1); }
+
+// suite: S4: `@derive(Clone)` on a generic struct rejected (MVP)

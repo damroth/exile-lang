@@ -1,0 +1,8 @@
+@derive(Eq, Hash)
+struct P { x: int, y: int }
+fn main() {
+    let a = P { x: 1, y: 2 };
+    println(a.hash() as int);
+}
+
+// suite: @derive(Hash) synthesizes a multiplicative field fold

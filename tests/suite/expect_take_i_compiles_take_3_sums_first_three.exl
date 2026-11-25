@@ -1,0 +1,12 @@
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(1); v.push(2); v.push(3); v.push(4);
+    let mut s: int = 0;
+    for x in v.iter().take(3 as u32) { s = s + x; }
+    println(s);
+}
+
+// suite: Take<I> compiles + take(3) sums first three
+// expect: Take_ex_VecIter_i32
+// expect: remaining

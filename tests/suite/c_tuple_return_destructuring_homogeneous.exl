@@ -1,0 +1,10 @@
+fn split(n: int) -> (int, int) {
+    return (n * 2, n * 3);
+}
+fn main() {
+    let (a, b) = split(5);
+    println(a);
+    println(b);
+}
+
+// suite: tuple return + destructuring (homogeneous)

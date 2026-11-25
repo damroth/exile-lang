@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_private_method_called_from_outside_rejected.exl:3:42: error: method 'priv' is private to 'P'

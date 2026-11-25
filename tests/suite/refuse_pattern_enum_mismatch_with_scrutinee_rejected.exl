@@ -1,0 +1,5 @@
+enum A { X }
+enum B { Y }
+fn main() { let a = A::X; match a { B::Y => println("b") } }
+
+// suite: pattern enum mismatch with scrutinee rejected

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_self_recursive_value_enum_rejected.exl:1:6: error: recursive value type 'List' (cycle: List -> List) — a field embeds the type by value, making it infinitely sized; break the cycle with a pointer (`*T`)

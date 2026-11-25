@@ -1,0 +1,11 @@
+struct AddOne { _tag: int }
+impl Fn1 for AddOne {
+    type Arg = int;
+    type Output = int;
+    fn call(*const self, a: int) -> int { a + 1 }
+}
+fn apply<F: Fn1>(f: F, x: F::Arg) -> F::Output { f(x) }
+fn main() { let a = AddOne { _tag: 0 }; println(apply(a, 41)); }
+
+// suite: f(x) sugar on Fn1-bound tparam desugars to f.call(x)
+// expect: AddOne__call

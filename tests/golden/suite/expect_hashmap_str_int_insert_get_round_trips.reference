@@ -1,0 +1,6 @@
+exit 0
+c c710f19b9ce20504f19078661e680c4e
+has HashMap__with_capacity_str_i32
+has HashMap__insert_str_i32
+has HashMap__get_str_i32
+has str__hash

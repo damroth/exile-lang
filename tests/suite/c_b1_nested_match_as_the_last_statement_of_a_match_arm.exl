@@ -1,0 +1,18 @@
+enum A { X | Y }
+enum B { P | Q }
+fn main() {
+    let a = A::X;
+    let b = B::P;
+    match a {
+        A::X => {
+            println(1);
+            match b {
+                B::P => println(2)
+                | B::Q => println(3)
+            }
+        }
+        | A::Y => println(0)
+    }
+}
+
+// suite: B1: nested match as the LAST statement of a match arm

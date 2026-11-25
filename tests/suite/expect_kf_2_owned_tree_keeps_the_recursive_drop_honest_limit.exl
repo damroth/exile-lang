@@ -1,0 +1,11 @@
+enum Tree { Node(own *Tree, own *Tree) | Leaf(int) }
+fn main() {
+    let a = default_allocator();
+    let t: own *Tree = new(a) Tree::Node(
+        new(a) Tree::Leaf(1), new(a) Tree::Leaf(2));
+    println(7);
+}
+
+// suite: KF#2: owned tree keeps the recursive drop (honest limit)
+// expect: __drop_ptr_0(__a, __d__0)
+// expect: __drop_ptr_0(__a, __d__1)

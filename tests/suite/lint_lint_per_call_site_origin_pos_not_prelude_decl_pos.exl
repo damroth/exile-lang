@@ -1,0 +1,6 @@
+fn id<T>(x: T) -> T { return x; }
+fn main() { println(id(42)); }
+
+// suite: lint: per-call-site origin pos (not prelude decl pos)
+// profile: core
+// expect: generic fn 'id'

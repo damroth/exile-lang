@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_dr_floats_derive_eq_on_a_struct_with_a_float_field_cascades_to.exl:2:8: error: method call '.eq()' requires a struct or enum value (or a pointer to one), got f64

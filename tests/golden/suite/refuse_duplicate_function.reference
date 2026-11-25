@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_duplicate_function.exl:4:4: error: function 'foo' already defined

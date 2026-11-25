@@ -1,0 +1,6 @@
+fn main() {
+    let r = 12 & 10 == 8;
+    println(r);
+}
+
+// suite: bitwise binds tighter than comparison (parens emitted)

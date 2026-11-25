@@ -1,0 +1,6 @@
+enum Option<T> { None | Some(T) }
+struct Pair<A, B> { fst: A, snd: B }
+fn id<T>(x: T) -> T { return x; }
+fn main() {}
+
+// suite: generic decls without instantiation emit nothing

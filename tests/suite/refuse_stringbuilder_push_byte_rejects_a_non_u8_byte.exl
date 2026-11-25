@@ -1,0 +1,6 @@
+fn touch(sb: *StringBuilder) {
+    sb.push_byte(257 as int);
+}
+fn main() { println(1); }
+
+// suite: StringBuilder::push_byte rejects a non-u8 byte

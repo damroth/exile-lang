@@ -1,0 +1,9 @@
+mod raw { extern fn make_a() -> Allocator; }
+fn main() {
+    let a = raw::make_a();
+    let s = String::with_str(a, "x");
+    s.free();
+    s.free();
+}
+
+// suite: double `s.free()` rejected — free consumes the binding

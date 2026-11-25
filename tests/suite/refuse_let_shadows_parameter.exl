@@ -1,0 +1,9 @@
+fn foo(x: int) -> int {
+    let x = 5;
+    return x;
+}
+fn main() {
+    println(foo(1));
+}
+
+// suite: let shadows parameter

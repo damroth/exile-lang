@@ -1,0 +1,8 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32);
+    with sl in v.as_slice() { println(sl.len as int); }
+}
+
+// suite: `with` over a fn-call result rejected (rvalue)

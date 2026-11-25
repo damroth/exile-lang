@@ -1,0 +1,9 @@
+struct P { x: int }
+fn main() {
+    let a = default_allocator();
+    let p = new(a) P { x: 5 };
+    println(p.x);
+}
+
+// suite: `new(a)` counts as a use of `a` (no false unused)
+// profile: full

@@ -1,0 +1,11 @@
+struct P { x: int }
+fn make(a: Allocator) -> own *P {
+    return new(a) P { x: 1 };
+}
+fn main() {
+    let a = default_allocator();
+    let p = make(a);
+    println(p.x);
+}
+
+// suite: own from a call with unknown provenance must be consumed

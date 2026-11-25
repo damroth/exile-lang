@@ -1,0 +1,4 @@
+exit 0
+c b92ba16f6331aed1f0168a50766991a1
+has __ex_println_i32((long)(42))
+lacks printf

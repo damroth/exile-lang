@@ -1,0 +1,4 @@
+impl Nope { fn x(self: Nope) {} }
+fn main() {}
+
+// suite: method on unknown struct rejected

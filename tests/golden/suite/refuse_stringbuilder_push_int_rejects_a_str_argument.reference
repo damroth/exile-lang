@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_stringbuilder_push_int_rejects_a_str_argument.exl:2:7: error: argument 1 of 'StringBuilder::push_int': expected i32, got str

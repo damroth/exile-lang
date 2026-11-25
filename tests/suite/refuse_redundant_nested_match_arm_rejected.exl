@@ -1,0 +1,9 @@
+enum Inner { A(int) | B }
+enum Outer { Wrap(Inner) | Empty }
+fn main() {
+    let o = Outer::Empty;
+    let r = match o { Outer::Wrap(Inner::A(n)) => n | Outer::Wrap(Inner::A(m)) => m | _ => 0 };
+    println(r);
+}
+
+// suite: redundant nested match arm rejected

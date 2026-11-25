@@ -1,0 +1,13 @@
+enum E { A | B(int) }
+fn classify(e: E) -> int {
+    return match e {
+        E::A => 0
+        | E::B(n) => n
+    };
+}
+fn main() {
+    let e = E::B(42);
+    println(classify(e));
+}
+
+// suite: match as expression in return position

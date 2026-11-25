@@ -1,0 +1,13 @@
+enum E {
+    A
+    | B { x: int, y: int }
+}
+fn main() {
+    let e = E::B { x: 3, y: 4 };
+    match e {
+        E::A => println(0)
+        | E::B { x, y } => println(x + y)
+    }
+}
+
+// suite: struct-like variant: shorthand bind in pattern

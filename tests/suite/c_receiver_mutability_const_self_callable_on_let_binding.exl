@@ -1,0 +1,10 @@
+struct C { n: int }
+impl C {
+    pub fn read(*const self) -> int { return self.n; }
+}
+fn main() {
+    let c = C { n: 7 };
+    println(c.read());
+}
+
+// suite: receiver-mutability: `*const self` callable on `let` binding

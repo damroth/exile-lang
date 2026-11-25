@@ -1,0 +1,7 @@
+pub mod raw { extern fn signal(sig: c_int, handler: fn(c_int)) -> fn(c_int); }
+fn my_handler(s: c_int) { println(s as int); }
+fn main() {
+let _prev: fn(c_int) = raw::signal(2, my_handler);
+}
+
+// suite: fn pointer as extern fn parameter: signal-style callback

@@ -1,0 +1,10 @@
+fn main() {
+    let arr: [int; 6] = [0, 1, 2, 3, 4, 5];
+    let s1: Slice<int> = arr[0..6];
+    let s2 = s1[2..5];
+    println(s2.len as int);
+    println(s2[0]);
+}
+
+// suite: sub-slice of an existing Slice produces a nested Slice
+// expect: s2.ptr = &(s1.ptr[2])

@@ -1,0 +1,9 @@
+struct P { x: int }
+fn main() {
+    let a = default_allocator();
+    let p = new(a) P { x: 1 };
+    let q = ptr_offset(p, 4 as u32);
+    println(0);
+}
+
+// suite: P2: ptr_offset requires a byte-pointer base

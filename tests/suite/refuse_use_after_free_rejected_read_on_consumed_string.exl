@@ -1,0 +1,9 @@
+mod raw { extern fn make_a() -> Allocator; }
+fn main() {
+    let a = raw::make_a();
+    let s = String::with_str(a, "x");
+    s.free();
+    println(s.length() as int);
+}
+
+// suite: use-after-`free` rejected — read on consumed String

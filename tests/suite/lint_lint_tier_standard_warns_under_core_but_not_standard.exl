@@ -1,0 +1,7 @@
+@tier(standard)
+fn id<T>(x: T) -> T { return x; }
+fn main() { println(id(42)); }
+
+// suite: lint: @tier(standard) warns under core but not standard
+// profile: core
+// expect: generic fn 'id' is tier=standard

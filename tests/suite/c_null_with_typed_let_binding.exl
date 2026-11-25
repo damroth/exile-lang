@@ -1,0 +1,9 @@
+struct Point { x: int, y: int, }
+fn main() {
+    let p: *Point = null;
+    if p == null {
+        println(42);
+    }
+}
+
+// suite: null with typed let binding

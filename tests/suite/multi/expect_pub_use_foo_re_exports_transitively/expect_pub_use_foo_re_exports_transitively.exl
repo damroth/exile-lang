@@ -1,0 +1,6 @@
+use lib::*;
+fn main() { println(hello() + world()); }
+
+// suite: pub use foo::* re-exports transitively
+// expect: lib__hello
+// expect: lib__world

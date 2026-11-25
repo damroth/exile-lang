@@ -1,0 +1,5 @@
+fn run(f: |int, int|->int, a: int, b: int) -> int { f(a, b) }
+fn add(a: int, b: int) -> int { a + b }
+fn main() { println(run(add, 13, 29)); }
+
+// suite: |A, B|->R multi-arg sugar in fn parameter

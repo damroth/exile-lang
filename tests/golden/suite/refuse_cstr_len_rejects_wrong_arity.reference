@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_cstr_len_rejects_wrong_arity.exl:1:21: error: cstr_len() takes exactly one argument, got 2

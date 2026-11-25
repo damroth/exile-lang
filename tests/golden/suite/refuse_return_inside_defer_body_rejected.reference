@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_return_inside_defer_body_rejected.exl:2:13: error: 'return' inside a defer body is not supported

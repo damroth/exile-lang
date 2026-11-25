@@ -1,0 +1,10 @@
+struct Buffer { p: own *u8, alloc: Allocator }
+fn main() {
+    let a = default_allocator();
+    let buf: own *u8 = a.alloc();
+    let one = Buffer { p: buf, alloc: a };
+    let two = Buffer { p: one.p, alloc: a };
+    println(0);
+}
+
+// suite: moving an own field out via field-access rejected

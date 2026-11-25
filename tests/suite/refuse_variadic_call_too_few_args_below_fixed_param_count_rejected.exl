@@ -1,0 +1,4 @@
+pub mod raw { extern fn printf(fmt: str, ...) -> c_int; }
+fn main() { raw::printf(); }
+
+// suite: variadic call: too few args (below fixed-param count) rejected

@@ -1,0 +1,13 @@
+trait Show { fn show(*const self) -> int; }
+struct N { v: int }
+impl Show for N { fn show(*const self) -> int { self.v } }
+struct Cell<K, V> { key: K, val: V }
+impl<K, V: Show> Show for Cell<K, V> {
+    fn show(*const self) -> int { self.val.show() }
+}
+fn main() {
+    let c = Cell { key: 7, val: N { v: 100 } };
+    println(c.show());
+}
+
+// suite: bound on one of multiple impl tparams

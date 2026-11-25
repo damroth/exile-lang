@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_cstr_len_rejects_non_str_argument.exl:1:21: error: 'cstr_len' expects a `str`, got i32

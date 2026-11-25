@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_duplicate_bind_name_in_pattern_rejected.exl:2:43: error: duplicate bind name 'x' in pattern

@@ -1,0 +1,4 @@
+fn free(p: *int) { }
+fn main() { println(1); }
+
+// suite: top-level fn shadowing builtin 'free' rejected

@@ -1,0 +1,8 @@
+fn main() {
+    let bang = '!';
+    println(bang);
+    if bang == 33 { println(1); }
+}
+
+// suite: char literal is int sugar in expressions
+// expect: bang = 33

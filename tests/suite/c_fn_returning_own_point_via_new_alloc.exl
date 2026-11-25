@@ -1,0 +1,12 @@
+struct Point { x: int, y: int }
+fn make(a: Allocator) -> own *Point {
+    return new(a) Point { x: 0, y: 0 };
+}
+fn main() {
+    let a = default_allocator();
+    let p = make(a);
+    defer free(a, p);
+    println(p.x);
+}
+
+// suite: fn returning own *Point via new(alloc)

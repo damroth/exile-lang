@@ -1,0 +1,8 @@
+fn run<F: |u32|->u32>(f: F, x: u32) -> u32 { f(x) }
+fn main() {
+    let n = 42 as u32;
+    println(run(|x: u32| -> u32 x + n, 5 as u32) as int);
+}
+
+// suite: explicit cast literal `let n = 42 as u32` captures
+// expect: __closure_0

@@ -1,0 +1,3 @@
+fn main() { let x = 1 |> ; }
+
+// suite: pipe: missing ident after `|>` rejected

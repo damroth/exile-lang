@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_b13_reading_the_root_after_its_payload_moved_out_rejected.exl:12:18: error: use of 't' after its payload was moved out at tests/suite/refuse_b13_reading_the_root_after_its_payload_moved_out_rejected.exl:8:11 — the children are gone, only releasing the storage is left: `free(alloc, t)`

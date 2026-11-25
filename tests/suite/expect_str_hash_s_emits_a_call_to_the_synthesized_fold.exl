@@ -1,0 +1,5 @@
+fn main() { println(str::hash("a") as int); }
+
+// suite: `str::hash(s)` emits a call to the synthesized fold
+// expect: str__hash("a")
+// expect: acc * 31 + ((unsigned long)(bytes.ptr[i]))

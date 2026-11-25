@@ -1,0 +1,22 @@
+exit 0
+c 2abd2b48a8d93703d24fbc0141b4cf74
+/* tests/annotate/array_of_structs_freed_element_by_element.exl:8:4 */
+    /* tests/annotate/array_of_structs_freed_element_by_element.exl:9:9 */
+    /* tests/annotate/array_of_structs_freed_element_by_element.exl:10:16 */
+    /* tests/annotate/array_of_structs_freed_element_by_element.exl:10:51 */
+    /* tests/annotate/array_of_structs_freed_element_by_element.exl:10:9 */
+    /* tests/annotate/array_of_structs_freed_element_by_element.exl:11:5 */
+    /* tests/annotate/array_of_structs_freed_element_by_element.exl:10:9 */
+    /* tests/annotate/array_of_structs_freed_element_by_element.exl:10:9 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */

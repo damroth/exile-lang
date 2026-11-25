@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_double_vec_len_via_aliased_let_rebind_rejected.exl:6:13: error: use of 'v' after it was consumed at tests/suite/refuse_double_vec_len_via_aliased_let_rebind_rejected.exl:5:14 (move-marked types are use-at-most-once — borrow with '&v' / take '*const Vec_i32' or clone to keep the source live)

@@ -1,0 +1,3 @@
+exit 0
+c f153d58e61d8ae0718cef5362ab66a2c
+tests/suite/lint_lint_per_call_site_origin_pos_not_prelude_decl_pos.exl:2:21: warning: generic fn 'id' is tier=full but compiled under --profile=core; each instantiation adds a body copy (use --profile=full to silence, or refactor to a mono alternative)

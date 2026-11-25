@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_literal_wider_than_the_scrutinee_type_rejected.exl:1:32: error: literal pattern 300 does not fit the matched type u8

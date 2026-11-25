@@ -1,0 +1,3 @@
+exit 0
+c 367ff1b22d3d9f2759fb0b9f939eb4ef
+tests/suite/lint_m1_with_capacity_hint_8_warns_about_grow_thrashing.exl:4:27: warning: 'Vec__with_capacity_i32' called with hint 4; the prelude clamps growable collections to a minimum of 8, so any hint < 8 only hides intent (use 8 if you want the default, or a realistic estimate to avoid the first one or two `grow` calls)

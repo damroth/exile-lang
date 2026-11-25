@@ -1,0 +1,9 @@
+fn sz<T>(_p: *T) -> c_uint { return size_of(T); }
+fn main() {
+    let p: *int = null;
+    let q: *bool = null;
+    println(sz(p) as int);
+    println(sz(q) as int);
+}
+
+// suite: size_of substitutes T per generic instance

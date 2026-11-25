@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_if_expression_branch_with_statements_is_deferred.exl:2:13: error: `if` then branch must be a single expression to yield a value (block expressions in branches are not yet supported)

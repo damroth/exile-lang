@@ -1,0 +1,10 @@
+fn main() {
+    let a: i8 = 5;
+    let b: u16 = 100;
+    println(type_name(a));
+    println(type_name(b));
+    println(type_name("hi"));
+    println(type_name(42));
+}
+
+// suite: type_name(expr): scalar types rendered at compile time

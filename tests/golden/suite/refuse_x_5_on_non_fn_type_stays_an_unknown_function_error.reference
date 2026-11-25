@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_x_5_on_non_fn_type_stays_an_unknown_function_error.exl:1:38: error: unknown function 'x'

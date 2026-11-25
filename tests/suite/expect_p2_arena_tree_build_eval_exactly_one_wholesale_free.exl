@@ -1,0 +1,25 @@
+enum E { Lit(int) | Add(*E, *E) }
+fn eval(e: *const E) -> int {
+    match *e {
+        E::Lit(n) => n
+        | E::Add(a, b) => eval(a) + eval(b)
+    }
+}
+fn lit(ar: *Arena, v: int) -> *E {
+    let n: *E = ar.alloc_borrowed();
+    *n = E::Lit(v);
+    return n;
+}
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 4096 as u32);
+    let l = lit(&ar, 40);
+    let r = lit(&ar, 2);
+    let t: *E = ar.alloc_borrowed();
+    *t = E::Add(l, r);
+    println(eval(t));
+}
+
+// suite: P2: arena tree build + eval, exactly one wholesale free
+// expect: (ar.alloc.free_fn)(ar.alloc.state, ((void *)(ar.buf)), ar.cap * ((unsigned long)(sizeof(unsigned char))))
+// expect: (self->buf + aligned)

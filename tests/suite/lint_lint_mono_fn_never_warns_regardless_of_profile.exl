@@ -1,0 +1,5 @@
+fn add(a: int, b: int) -> int { return a + b; }
+fn main() { println(add(1, 2)); }
+
+// suite: lint: mono fn never warns regardless of profile
+// profile: core

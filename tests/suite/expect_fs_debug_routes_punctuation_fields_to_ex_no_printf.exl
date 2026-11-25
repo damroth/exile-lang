@@ -1,0 +1,9 @@
+@debug
+struct Point { x: int, y: int }
+fn main() { let p = Point { x: 3, y: 4 }; println(p); }
+
+// suite: FS: @debug routes punctuation + fields to __ex_*, no printf
+// flags: --freestanding
+// expect: __ex_print_str("Point { ")
+// expect: __ex_print_i32((long)(self.x))
+// absent: printf

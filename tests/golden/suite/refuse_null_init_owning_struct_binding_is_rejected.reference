@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_null_init_owning_struct_binding_is_rejected.exl:4:13: error: owning binding 'head' cannot start as `null` — an `own *T` must own an allocation; initialize it from `new(a) ...` (use a `Nil` enum variant, or a sentinel node, for an empty list)

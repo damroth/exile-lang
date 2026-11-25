@@ -1,0 +1,10 @@
+type ParseRes<T> = Result<T, str>;
+fn make() -> ParseRes<int> { return Result::Ok(42); }
+fn main() {
+    match make() {
+        Result::Ok(v) => { println(v); }
+        | Result::Err(_) => { println(0); }
+    }
+}
+
+// suite: type alias: generic alias `type ParseRes<T> = Result<T, str>` resolves

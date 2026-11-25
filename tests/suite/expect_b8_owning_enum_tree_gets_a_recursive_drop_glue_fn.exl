@@ -1,0 +1,10 @@
+enum E { Lit(int) | Add(own *E, own *E) }
+fn main() {
+    let a = default_allocator();
+    let t = new(a) E::Add(new(a) E::Lit(1), new(a) E::Lit(2));
+    match *t { E::Lit(n) => println(n) | E::Add(_l, _r) => println(9) }
+}
+
+// suite: B8: owning enum tree gets a recursive drop glue fn
+// expect: __drop_ptr_0
+// expect: switch

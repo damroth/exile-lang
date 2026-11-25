@@ -1,0 +1,4 @@
+struct u64 { lo: u32, hi: u32 }
+fn main() { println(1); }
+
+// suite: KF#3: reserved width name rejected in type position too

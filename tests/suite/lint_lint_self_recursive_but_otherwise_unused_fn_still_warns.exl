@@ -1,0 +1,6 @@
+fn loop_self(n: int) -> int { return loop_self(n); }
+fn main() { println(1); }
+
+// suite: lint: self-recursive but otherwise unused fn still warns
+// profile: full
+// expect: unused function 'loop_self'

@@ -1,0 +1,4 @@
+fn id(x: int) -> str { return x; }
+fn main() { println(1); }
+
+// suite: return: scalar type mismatch rejected

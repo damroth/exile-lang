@@ -1,0 +1,10 @@
+struct P { x: int }
+impl P {
+    pub fn make(v: int) -> P { return P { x: v }; }
+}
+fn main() {
+    let p = P::make(42);
+    println(p.x);
+}
+
+// suite: static method (no self) invoked as Foo::name(...)

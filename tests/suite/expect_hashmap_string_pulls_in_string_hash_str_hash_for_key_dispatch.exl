@@ -1,0 +1,11 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut m: HashMap<String,int> = HashMap::with_capacity(a, 8 as u32);
+    m.insert(String::with_str(a, "x"), 1);
+}
+
+// suite: `HashMap<String,_>` pulls in String::hash / str::hash for key dispatch
+// expect: String__hash
+// expect: str__hash
+// expect: String__eq

@@ -1,0 +1,6 @@
+fn main() {
+    let v = try Option::Some(5);
+    println(v);
+}
+
+// suite: try inside main rejected (main returns an int exit code)

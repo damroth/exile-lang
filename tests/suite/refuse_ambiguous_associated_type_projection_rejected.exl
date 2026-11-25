@@ -1,0 +1,16 @@
+trait Container { type Item; fn first(self) -> Self::Item; }
+struct Counter { n: int }
+impl Iterator for Counter {
+    type Item = int;
+    fn next(*self) -> Option<int> { return Option::Some(self.n); }
+}
+impl Container for Counter {
+    type Item = str;
+    fn first(self) -> str { return "hi"; }
+}
+fn main() {
+    let x: Counter::Item = 5;
+    println(x);
+}
+
+// suite: ambiguous associated-type projection rejected

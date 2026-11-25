@@ -1,0 +1,11 @@
+pub mod raw {
+    extern struct Library;
+    @amiga_lib(SysBase)
+    extern fn open_library as OpenLibrary(
+        @reg(a1) name: *c_char,
+        @reg(d0) version: c_uint
+    ) -> *Library;
+}
+fn main() { println(0); }
+
+// suite: @reg / @amiga_lib parse + validate, emitted prototype stays plain

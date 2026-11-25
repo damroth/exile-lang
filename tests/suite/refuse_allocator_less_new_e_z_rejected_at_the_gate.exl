@@ -1,0 +1,4 @@
+enum E { Z }
+fn main() { let _p = new E::Z; }
+
+// suite: allocator-less `new E::Z` rejected at the gate

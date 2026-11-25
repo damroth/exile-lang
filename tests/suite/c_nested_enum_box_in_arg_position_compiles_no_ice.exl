@@ -1,0 +1,14 @@
+enum E { N(int) | A(own *E, own *E) }
+fn sum(e: *const E) -> int {
+    match *e {
+        E::N(v) => v
+        | E::A(l, r) => sum(l) + sum(r)
+    }
+}
+fn main() {
+    let a = default_allocator();
+    let t = new(a) E::A(new(a) E::N(2), new(a) E::N(3));
+    println(sum(t));
+}
+
+// suite: nested enum-box in arg position compiles (no ICE)

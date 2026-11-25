@@ -1,0 +1,12 @@
+// A remainder in a while body is in-loop.
+// expect:  mod32 in-loop
+fn looped(n: int) -> int {
+    let mut acc: int = 0;
+    let mut i: int = 0;
+    while i < n {
+        acc = acc + i % 5;
+        i = i + 1;
+    }
+    acc
+}
+fn main() { println(looped(10)); }

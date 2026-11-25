@@ -1,0 +1,10 @@
+pub mod raw {
+    extern struct Cfg { count: c_int }
+    extern fn get_cfg() -> *Cfg;
+}
+fn main() {
+    let c: *Cfg = raw::get_cfg();
+    c.count = 42 as c_int;
+}
+
+// suite: extern struct: field write through pointer

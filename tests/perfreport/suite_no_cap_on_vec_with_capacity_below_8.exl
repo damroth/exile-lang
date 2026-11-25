@@ -1,0 +1,7 @@
+// A Vec made with room below 8 is a no-capacity site.
+// expect:  no-cap
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 2 as u32);
+    v.push(1);
+}

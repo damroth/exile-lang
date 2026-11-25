@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_integer_match_without_a_catch_all_rejected.exl:1:22: error: non-exhaustive 'match' on an integer: add a final catch-all arm ('_' or a binding) — the integer domain cannot be enumerated

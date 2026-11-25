@@ -1,0 +1,8 @@
+enum One { Only(int) }
+fn parse() -> One { return One::Only(7); }
+fn main() {
+    let One::Only(v) = parse() else { return; };
+    println(v);
+}
+
+// suite: let-else: single-variant enum rejected (else unreachable)

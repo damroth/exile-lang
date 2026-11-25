@@ -1,0 +1,8 @@
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let n = 42;
+    println(run(|x: int| -> int x + n, 5));
+}
+
+// suite: untyped `let n = 42` captures via lambda
+// expect: __closure_0

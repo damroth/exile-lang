@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_derive_display_rejected_display_is_manual_surface.exl:2:8: error: cannot derive 'Display' — Display is a hand-written surface; use `@derive(Debug)` for an automatically-generated formatter

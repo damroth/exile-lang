@@ -1,0 +1,5 @@
+struct Sq { side: int }
+impl Area for Sq { fn area(self) -> int { 1 } }
+fn main() { let s = Sq { side: 2 }; println(s.area()); }
+
+// suite: trait impl: unknown trait rejected

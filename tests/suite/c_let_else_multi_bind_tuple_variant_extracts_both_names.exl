@@ -1,0 +1,8 @@
+enum Pair { Two(int, int) | One(int) }
+fn parse() -> Pair { return Pair::Two(7, 11); }
+fn main() {
+    let Pair::Two(a, b) = parse() else { return; };
+    println(a + b);
+}
+
+// suite: let-else: multi-bind tuple variant extracts both names

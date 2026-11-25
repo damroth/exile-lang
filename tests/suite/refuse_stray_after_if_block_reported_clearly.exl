@@ -1,0 +1,5 @@
+fn main() {
+    if true { println(1); };
+}
+
+// suite: stray ';' after if block reported clearly

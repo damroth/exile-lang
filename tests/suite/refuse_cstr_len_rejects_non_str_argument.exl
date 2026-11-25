@@ -1,0 +1,3 @@
+fn main() { let n = cstr_len(42); println(n as int); }
+
+// suite: cstr_len rejects non-str argument

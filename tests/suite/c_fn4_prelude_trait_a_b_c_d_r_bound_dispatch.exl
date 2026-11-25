@@ -1,0 +1,16 @@
+struct Quad { _tag: int }
+impl Fn4 for Quad {
+    type Arg1 = int;
+    type Arg2 = int;
+    type Arg3 = int;
+    type Arg4 = int;
+    type Output = int;
+    fn call(*const self, a: int, b: int, c: int, d: int) -> int { a + b + c + d }
+}
+fn apply4<F: |int, int, int, int|->int>(f: F, w: int, x: int, y: int, z: int) -> int { f(w, x, y, z) }
+fn main() {
+    let f = Quad { _tag: 0 };
+    println(apply4(f, 5, 10, 13, 14));
+}
+
+// suite: Fn4 prelude trait + |A, B, C, D|->R bound dispatch

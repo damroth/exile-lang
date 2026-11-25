@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_let_else_else_without_divergence_rejected.exl:3:5: error: let-else else-block must diverge (return / break / continue / never-returning fn)

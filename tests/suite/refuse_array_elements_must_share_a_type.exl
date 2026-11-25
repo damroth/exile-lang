@@ -1,0 +1,6 @@
+fn main() {
+    let a: [int; 2] = [1, true];
+    println(1);
+}
+
+// suite: array elements must share a type

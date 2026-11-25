@@ -1,0 +1,10 @@
+struct Box<T> { v: T }
+impl<T> Box<T> {
+    pub fn get(self) -> T { return self.v; }
+}
+fn main() {
+    let b = Box { v: 5 };
+    println(b.get());
+}
+
+// suite: generic impl method monomorphizes per receiver instance

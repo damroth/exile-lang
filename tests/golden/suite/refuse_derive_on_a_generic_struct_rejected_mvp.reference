@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_derive_on_a_generic_struct_rejected_mvp.exl:2:8: error: @derive(Eq) on a generic struct 'Box' is not supported yet

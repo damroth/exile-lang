@@ -1,0 +1,7 @@
+use lib::*;
+
+fn main() {
+    println(secret());
+}
+
+// suite: wildcard import does not expose a private item to the importer

@@ -1,0 +1,27 @@
+exit 0
+c 0f4407605a4438ce9be5555ebc778b74
+/* tests/annotate/view_parameter_freed_at_each_exit_at_the_view.exl:13:6 */
+    /* tests/annotate/view_parameter_freed_at_each_exit_at_the_view.exl:14:21 */
+        /* tests/annotate/view_parameter_freed_at_each_exit_at_the_view.exl:14:35 */
+        /* tests/annotate/view_parameter_freed_at_each_exit_at_the_view.exl:13:6 */
+        /* tests/annotate/view_parameter_freed_at_each_exit_at_the_view.exl:14:35 */
+    /* tests/annotate/view_parameter_freed_at_each_exit_at_the_view.exl:15:5 */
+    /* tests/annotate/view_parameter_freed_at_each_exit_at_the_view.exl:13:6 */
+    /* tests/annotate/view_parameter_freed_at_each_exit_at_the_view.exl:15:5 */
+/* tests/annotate/view_parameter_freed_at_each_exit_at_the_view.exl:17:4 */
+    /* tests/annotate/view_parameter_freed_at_each_exit_at_the_view.exl:18:9 */
+    /* tests/annotate/view_parameter_freed_at_each_exit_at_the_view.exl:19:9 */
+    /* tests/annotate/view_parameter_freed_at_each_exit_at_the_view.exl:20:9 */
+    /* tests/annotate/view_parameter_freed_at_each_exit_at_the_view.exl:21:5 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */

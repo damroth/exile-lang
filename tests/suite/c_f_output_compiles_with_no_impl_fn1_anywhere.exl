@@ -1,0 +1,4 @@
+fn echo<F: Fn1>(f: F, x: F::Arg) -> F::Output { f(x) }
+fn main() { println(42); }
+
+// suite: F::Output compiles with NO impl Fn1 anywhere

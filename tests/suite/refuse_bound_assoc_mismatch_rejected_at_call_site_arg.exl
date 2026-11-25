@@ -1,0 +1,13 @@
+struct Sink { _tag: int }
+impl Fn1 for Sink {
+    type Arg = u32;
+    type Output = int;
+    fn call(*const self, _a: u32) -> int { 0 }
+}
+fn apply<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let s = Sink { _tag: 0 };
+    println(apply(s, 1));
+}
+
+// suite: bound assoc mismatch rejected at call site (Arg)

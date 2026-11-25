@@ -1,0 +1,3 @@
+exit 0
+c 8e0d6fa1c997c84ca7bb3cb9fc830d0f
+tests/suite/lint_lint_unused_variable_reports_the_user_s_name.exl:4:17: warning: unused variable 'v' (prefix name with '_' to silence)

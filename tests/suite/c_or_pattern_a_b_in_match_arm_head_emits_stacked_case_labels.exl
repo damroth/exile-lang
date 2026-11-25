@@ -1,0 +1,10 @@
+enum Color { Red | Green | Blue }
+fn main() {
+    let c = Color::Green;
+    match c {
+        Color::Red | Color::Green => println(1)
+        | Color::Blue => println(0)
+    }
+}
+
+// suite: or-pattern: A | B in match arm head emits stacked case labels

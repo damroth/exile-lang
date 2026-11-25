@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_assignment_type_checks_its_rhs_was_silent_invalid_c.exl:3:5: error: cannot assign i32 to 'b' (declared as *const i32)

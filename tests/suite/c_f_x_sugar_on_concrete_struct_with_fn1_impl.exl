@@ -1,0 +1,12 @@
+struct AddOne { _tag: int }
+impl Fn1 for AddOne {
+    type Arg = int;
+    type Output = int;
+    fn call(*const self, a: int) -> int { a + 1 }
+}
+fn main() {
+    let f = AddOne { _tag: 0 };
+    println(f(41));
+}
+
+// suite: f(x) sugar on concrete struct with Fn1 impl

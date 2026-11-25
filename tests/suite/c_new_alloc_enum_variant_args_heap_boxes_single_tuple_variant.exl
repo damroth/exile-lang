@@ -1,0 +1,12 @@
+enum E { Lit(int) | Add(int, int) }
+fn main() {
+    let al = default_allocator();
+    let p = new(al) E::Add(13, 29);
+    match *p {
+        E::Lit(n) => println(n)
+        | E::Add(a, b) => println(a + b)
+    }
+    free(al, p);
+}
+
+// suite: new(alloc) Enum::Variant(args) heap-boxes single tuple-variant

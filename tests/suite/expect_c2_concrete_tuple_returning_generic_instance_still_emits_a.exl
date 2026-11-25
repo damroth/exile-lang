@@ -1,0 +1,10 @@
+fn wrap<T>(x: T, y: int) -> (T, int) { return (x, y); }
+fn main() {
+    let p = wrap(42, 7);
+    let (a, b) = p;
+    println(a); println(b);
+}
+
+// suite: C2: concrete tuple-returning generic instance still emits a tuple typedef
+// expect: tup2_i32_i32
+// expect: ex_wrap_i32

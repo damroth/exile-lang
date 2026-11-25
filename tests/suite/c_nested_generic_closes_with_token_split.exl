@@ -1,0 +1,10 @@
+struct Box<T> { v: T }
+fn inner(b: Box<Box<int>>) -> int {
+    b.v.v
+}
+fn main() {
+    let b: Box<Box<int>> = Box { v: Box { v: 7 } };
+    println(inner(b));
+}
+
+// suite: nested generic closes with `>>` (token split)

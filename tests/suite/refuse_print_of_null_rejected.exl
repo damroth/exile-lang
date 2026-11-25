@@ -1,0 +1,5 @@
+fn main() {
+    println(null);
+}
+
+// suite: print of null rejected

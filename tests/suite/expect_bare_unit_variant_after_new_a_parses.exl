@@ -1,0 +1,9 @@
+enum Tree { Leaf | Node(own *Tree, int, own *Tree) }
+fn main() {
+    let a = default_allocator();
+    let t: own *Tree = new(a) Tree::Leaf;
+    match *t { Tree::Leaf => println(0) | Tree::Node(_l, x, _r) => println(x) }
+}
+
+// suite: bare unit variant after new(a) parses
+// expect: free_fn

@@ -1,0 +1,4 @@
+exit 0
+c 89564ae80495596394a346139d4673d1
+has str__eq(a, b)
+lacks return a == b

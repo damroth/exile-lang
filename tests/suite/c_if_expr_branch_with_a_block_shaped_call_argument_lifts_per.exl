@@ -1,0 +1,12 @@
+enum E { A(int) | B(int) }
+fn unwrap(e: E) -> int {
+    return match e { E::A(n) => n | E::B(n) => n };
+}
+fn choose(c: bool) -> int {
+    return if c { unwrap(E::A(7)) } else { unwrap(E::B(9)) };
+}
+fn main() {
+    println(choose(true));
+}
+
+// suite: if-expr branch with a block-shaped call argument lifts per-branch

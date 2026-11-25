@@ -1,0 +1,7 @@
+exit 0
+c 5407064d213e7dcf8ad5ed4aef7cc6b9
+has static struct ex_Allocator exile_default_allocator(void)
+has a.alloc_fn = sys_alloc;
+has a.free_fn = sys_free;
+has extern void *sys_alloc
+has extern void sys_free

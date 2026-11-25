@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_let_else_single_variant_enum_rejected_else_unreachable.exl:4:5: error: let-else else-branch is unreachable: enum 'One' has only one variant — use a plain `let` instead

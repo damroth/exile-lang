@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_pattern_enum_mismatch_with_scrutinee_rejected.exl:3:37: error: pattern matches 'B' but the value has type 'A'

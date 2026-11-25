@@ -1,0 +1,12 @@
+enum E { A | B | C | D }
+fn classify(e: E) {
+    match e {
+        E::A | E::B => { println(1); }
+        | E::C | E::D => { println(2); }
+    }
+}
+fn main() { classify(E::A); classify(E::C); }
+
+// suite: W3: non-overlapping cross-arm or-patterns still compile
+// expect: case ex_E_A
+// expect: case ex_E_C

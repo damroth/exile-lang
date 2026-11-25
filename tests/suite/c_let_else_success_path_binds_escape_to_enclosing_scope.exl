@@ -1,0 +1,7 @@
+fn parse() -> Option<int> { return Option::Some(42); }
+fn main() {
+    let Option::Some(v) = parse() else { return; };
+    println(v);
+}
+
+// suite: let-else: success path binds escape to enclosing scope

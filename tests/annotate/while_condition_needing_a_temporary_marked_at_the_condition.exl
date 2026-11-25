@@ -1,0 +1,27 @@
+// A while whose condition needs a temporary is lowered to a loop on true, the temporary built in it, and an if breaking out when the condition fails: the loop, the if and the break each at the condition, the temporary at its own place.
+// expect: 19:35
+// expect: 19:12
+// expect: 19:35
+// expect: 19:35
+// expect: 20:9
+// expect: 23:27
+// expect: 23:15
+// expect: 23:27
+// expect: 23:27
+// expect: 24:9
+// count: 19:35 3
+// count: 23:27 3
+struct P { x: int }
+fn get(p: P) -> int { p.x }
+fn main() {
+    let mut n = 2;
+    let c = true;
+    while (if c { n } else { 0 }) > 0 {
+        n = n - 1;
+    }
+    n = 2;
+    while get(P { x: n }) > 0 {
+        n = n - 1;
+    }
+    println(n);
+}

@@ -1,0 +1,8 @@
+fn main() {
+    let a = 12 & 10;
+    let b = 12 | 10;
+    let c = 12 ^ 10;
+    println(a + b + c);
+}
+
+// suite: bitwise and/or/xor

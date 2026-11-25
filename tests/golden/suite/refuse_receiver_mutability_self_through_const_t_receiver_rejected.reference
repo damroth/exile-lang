@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_receiver_mutability_self_through_const_t_receiver_rejected.exl:5:24: error: method 'C::bump' takes a mutable receiver (`*self`) but receiver is *const C (read-only) — call a `*const self` method, or pass a `*T` to the value

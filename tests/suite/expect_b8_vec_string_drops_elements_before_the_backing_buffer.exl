@@ -1,0 +1,10 @@
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<String> = Vec::with_capacity(a, 8 as u32);
+    v.push(String::with_str(a, "hello"));
+    println(v.length() as int);
+}
+
+// suite: B8: Vec<String> drops elements before the backing buffer
+// expect: __drop_vec_0
+// expect: while (__i <

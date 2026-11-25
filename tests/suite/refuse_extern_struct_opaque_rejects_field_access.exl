@@ -1,0 +1,10 @@
+pub mod raw {
+    extern struct Library;
+    extern fn open_lib() -> *Library;
+}
+fn main() {
+    let lib: *Library = raw::open_lib();
+    println(lib.lib_Version as int);
+}
+
+// suite: extern struct opaque rejects field access

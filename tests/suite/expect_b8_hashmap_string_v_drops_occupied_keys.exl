@@ -1,0 +1,10 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut m: HashMap<String,int> = HashMap::with_capacity(a, 8 as u32);
+    m.insert(String::with_str(a, "x"), 1);
+}
+
+// suite: B8: HashMap<String, V> drops occupied keys
+// expect: __drop_hm_0
+// expect: .state == 1

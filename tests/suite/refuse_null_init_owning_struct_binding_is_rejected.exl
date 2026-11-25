@@ -1,0 +1,9 @@
+struct Node { val: int, next: own *Node, alloc: Allocator }
+fn main() {
+    let a = default_allocator();
+    let mut head: own *Node = null;
+    head = new(a) Node { val: 1, next: head, alloc: a };
+    println(head.val);
+}
+
+// suite: null-init owning struct binding is rejected

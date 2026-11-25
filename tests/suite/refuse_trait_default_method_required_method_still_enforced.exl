@@ -1,0 +1,9 @@
+trait Greet {
+    fn hi(self) -> int;
+    fn greet(self) -> int { self.hi() }
+}
+struct A { v: int }
+impl Greet for A { }
+fn main() { let a = A { v: 5 }; println(a.v); }
+
+// suite: trait default method: required method still enforced

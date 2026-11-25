@@ -1,0 +1,8 @@
+fn foo(static: int) -> int {
+    return static;
+}
+fn main() {
+    println(foo(1));
+}
+
+// suite: C keyword as parameter name

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_dropped_trailing_value_footgun_suggests_dropping_the.exl:2:4: error: function 'f' returns i32 but its last statement is a discarded expression — drop the trailing `;` to return its value, or add an explicit `return`

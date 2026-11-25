@@ -1,0 +1,14 @@
+// A HashMap whose values own is freed through a glue fn the compiler writes, called under a marker at the binding; the glue fn and its statements are marked `<prelude>:1:1`.
+// expect: 9:4
+// expect: 11:13
+// expect: 13:5
+// expect: 11:13
+// expect: <prelude>:1:1
+// count: 11:13 2
+// count: <prelude>:1:1 70
+fn main() {
+    let a = default_allocator();
+    let mut m: HashMap<int, String> = HashMap::with_capacity(a, 8 as u32);
+    m.insert(1, String::with_str(a, "x"));
+    println(m.length() as int);
+}

@@ -1,0 +1,8 @@
+@escapes
+fn make() -> Slice<int> {
+    let arr: [int; 3] = [1, 2, 3];
+    return Slice { ptr: &arr[0], len: 3 as u32 };
+}
+fn main() { let _s = make(); println(0); }
+
+// suite: `@escapes` suppresses the floor for the marked fn

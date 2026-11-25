@@ -1,0 +1,11 @@
+fn main() {
+    let a: f32 = 1.5f32;
+    let b: f32 = 2.25f32;
+    println(a + b);
+}
+
+// suite: DR-floats: f32 literal carries the `f` suffix and emits `float`
+// expect: float a
+// expect: float b
+// expect: 1.5f
+// expect: 2.25f

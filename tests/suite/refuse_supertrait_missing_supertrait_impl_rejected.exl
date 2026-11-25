@@ -1,0 +1,7 @@
+trait Eq { fn eq(self, other: Self) -> bool; }
+trait Hash: Eq { fn hash(self) -> int; }
+struct K { v: int }
+impl Hash for K { fn hash(self) -> int { self.v } }
+fn main() { let a = K { v: 7 }; println(a.hash()); }
+
+// suite: supertrait: missing supertrait impl rejected

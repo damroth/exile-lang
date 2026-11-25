@@ -1,0 +1,10 @@
+fn main() {
+    let mut i = 0;
+    while i < 2 {
+        let doubled = i * 2;
+        println(doubled);
+        i = i + 1;
+    }
+}
+
+// suite: while with hoisted inner let

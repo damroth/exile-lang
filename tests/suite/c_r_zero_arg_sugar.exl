@@ -1,0 +1,7 @@
+fn forty_two() -> int { 42 }
+fn main() {
+    let f: ||->int = forty_two;
+    println(f());
+}
+
+// suite: ||->R zero-arg sugar

@@ -1,0 +1,10 @@
+struct P { x: int }
+fn main() {
+    let a = default_allocator();
+    let p = new(a) P { x: 1 };
+    (*p).x = 99;
+    println((*p).x);
+}
+
+// suite: B4: write through an explicit deref-field parenthesizes
+// absent: *p.x

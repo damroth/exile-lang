@@ -1,0 +1,10 @@
+pub mod raw {
+extern type LONG;
+extern fn add(a: LONG, b: LONG) -> LONG;
+}
+fn main() {
+let r: LONG = raw::add(40, 2);
+println(r as int);
+}
+
+// suite: extern type T: alias visible as a name in fn signatures

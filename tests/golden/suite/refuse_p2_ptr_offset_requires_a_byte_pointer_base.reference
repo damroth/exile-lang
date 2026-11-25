@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_p2_ptr_offset_requires_a_byte_pointer_base.exl:5:13: error: 'ptr_offset' steps in BYTES, so the base must be a u8 pointer, got a pointer to P — cast first

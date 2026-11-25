@@ -1,0 +1,9 @@
+enum Tree { Node(int, own *Tree, own *Tree) | Leaf }
+fn main() {
+    let a = default_allocator();
+    let t: own *Tree = new(a) Tree::Node(1, null, null);
+    println(0);
+}
+
+// suite: BUG-A: owned enum tree null-guards a raw-null child
+// expect: if (__p == ((void *)0))

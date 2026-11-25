@@ -1,0 +1,9 @@
+fn split() -> (int, int) {
+    return (1, 2);
+}
+fn main() {
+    let (a, a) = split();
+    println(a);
+}
+
+// suite: duplicate name in destructuring

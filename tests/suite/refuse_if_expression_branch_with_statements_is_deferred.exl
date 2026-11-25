@@ -1,0 +1,6 @@
+fn main() {
+    let x = if 1 < 2 { let y = 3; y } else { 0 };
+    println(x);
+}
+
+// suite: if-expression branch with statements is deferred

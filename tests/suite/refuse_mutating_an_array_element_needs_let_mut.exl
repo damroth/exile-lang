@@ -1,0 +1,7 @@
+fn main() {
+    let a: [int; 2] = [1, 2];
+    a[0] = 9;
+    println(a[0]);
+}
+
+// suite: mutating an array element needs `let mut`

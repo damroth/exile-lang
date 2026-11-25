@@ -1,0 +1,5 @@
+struct Pair<A, B> { fst: A, snd: B }
+impl<A, B> Pair<B, A> { pub fn f(self) -> A { return self.snd; } }
+fn main() { println(1); }
+
+// suite: generic impl target args must match declared params

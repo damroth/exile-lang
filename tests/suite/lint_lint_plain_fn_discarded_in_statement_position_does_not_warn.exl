@@ -1,0 +1,5 @@
+fn classify(n: int) -> int { return n; }
+fn main() { classify(19); println(classify(20)); }
+
+// suite: lint: plain fn discarded in statement position does not warn
+// profile: full

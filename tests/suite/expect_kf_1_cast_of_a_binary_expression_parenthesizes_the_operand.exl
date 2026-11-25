@@ -1,0 +1,8 @@
+fn main() {
+    let w: u16 = 0x1234;
+    let hi: u8 = (w >> 8) as u8;
+    println(hi as int);
+}
+
+// suite: KF#1: cast of a binary expression parenthesizes the operand
+// expect: ((unsigned char)(w >> 8))

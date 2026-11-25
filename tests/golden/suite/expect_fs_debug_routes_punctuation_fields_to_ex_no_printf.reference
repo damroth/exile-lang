@@ -1,0 +1,5 @@
+exit 0
+c 9d00d5915fbf2fc23c89b1771f55b300
+has __ex_print_str("Point { ")
+has __ex_print_i32((long)(self.x))
+lacks printf

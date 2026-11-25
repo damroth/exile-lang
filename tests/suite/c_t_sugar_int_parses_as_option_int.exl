@@ -1,0 +1,9 @@
+fn main() {
+    let o: ?int = Option::Some(5);
+    match o {
+        Option::Some(x) => println(x)
+        | Option::None    => println(0)
+    }
+}
+
+// suite: ?T sugar: ?int parses as Option<int>

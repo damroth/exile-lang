@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_duplicate_method_across_impl_blocks_rejected.exl:3:13: error: method 'foo' on 'P' already defined in another 'impl' block

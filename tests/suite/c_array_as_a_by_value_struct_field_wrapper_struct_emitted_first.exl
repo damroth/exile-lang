@@ -1,0 +1,4 @@
+struct G { cells: [int; 3] }
+fn main() { let g: G = G { cells: [10, 20, 30] }; println(g.cells[1]); }
+
+// suite: array as a by-value struct field (wrapper struct emitted first)

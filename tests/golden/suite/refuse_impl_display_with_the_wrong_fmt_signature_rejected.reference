@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_impl_display_with_the_wrong_fmt_signature_rejected.exl:3:8: error: method 'fmt': parameter 'out' type does not match trait 'Display' (expected *StringBuilder, got i32)

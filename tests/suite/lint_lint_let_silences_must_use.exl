@@ -1,0 +1,6 @@
+@must_use
+fn classify(n: int) -> int { return n; }
+fn main() { let _ignored: int = classify(19); println(1); }
+
+// suite: lint: `let _ = ...` silences must_use
+// profile: full

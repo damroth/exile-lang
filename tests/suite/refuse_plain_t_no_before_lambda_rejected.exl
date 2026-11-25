@@ -1,0 +1,8 @@
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let t: int = 1;
+    let f = [t] |x: int| -> int x + t;
+    println(run(f, 0));
+}
+
+// suite: plain `[t]` (no `&`) before lambda rejected

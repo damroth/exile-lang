@@ -1,0 +1,6 @@
+exit 0
+c a427875d1d4458b9fc287ed4bada7abe
+has ;; exile-typed-ir-dump v1 tests/suite/emit_emit_typed_ir_carries_ty_on_every_node.exl\n
+has :ty (int i32)
+has (tfn ex_add
+has (call ex_add

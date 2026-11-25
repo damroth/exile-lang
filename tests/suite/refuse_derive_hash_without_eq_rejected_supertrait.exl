@@ -1,0 +1,5 @@
+@derive(Hash)
+struct P { x: int }
+fn main() { let a = P { x: 1 }; println(a.x); }
+
+// suite: @derive(Hash) without Eq rejected (supertrait)

@@ -1,0 +1,9 @@
+fn id<T>(x: T) -> T {
+    return x;
+}
+fn main() {
+    println(id(42));
+    println(id(7));
+}
+
+// suite: generic free fn: T inferred from positional arg, one instance per T

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_by_ref_capture_of_name_not_in_scope_rejected.exl:3:24: error: by-ref capture `&missing`: name not in scope at lambda (captures must be fn params or type-annotated lets)

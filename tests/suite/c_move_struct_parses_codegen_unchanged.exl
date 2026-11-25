@@ -1,0 +1,8 @@
+@move
+struct Owner { ptr: int, len: u32 }
+fn main() {
+    let o = Owner { ptr: 0, len: 0 as u32 };
+    println(o.ptr);
+}
+
+// suite: @move struct parses; codegen unchanged

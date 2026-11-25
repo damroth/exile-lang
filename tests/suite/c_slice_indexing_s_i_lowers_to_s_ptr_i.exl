@@ -1,0 +1,7 @@
+fn main() {
+    let arr: [int; 4] = [10, 20, 30, 40];
+    let s: Slice<int> = Slice { ptr: &arr[0], len: 4 };
+    println(s[0]);
+}
+
+// suite: slice: indexing s[i] lowers to s.ptr[i]

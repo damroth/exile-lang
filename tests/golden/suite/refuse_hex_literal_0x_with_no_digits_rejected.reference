@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_hex_literal_0x_with_no_digits_rejected.exl:1:21: error: hex literal '0x' has no digits

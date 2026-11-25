@@ -1,0 +1,21 @@
+// A for whose start needs a temporary - an if-expression's value, a match's - is lowered to its end, the statement building the start and the loop, each marked at the for.
+// expect: 15:5
+// expect: 15:5
+// expect: 15:5
+// expect: 16:9
+// expect: 18:5
+// expect: 18:5
+// expect: 18:5
+// expect: 19:9
+// count: 15:5 3
+// count: 18:5 3
+fn main() {
+    let c = true;
+    let n = 1;
+    for i in (if c { 1 } else { 0 })..3 {
+        println(i);
+    }
+    for j in (match n { 1 => 0 | _ => 2 })..3 {
+        println(j);
+    }
+}

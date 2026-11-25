@@ -1,0 +1,6 @@
+fn main() {
+    let p = null;
+    println(p);
+}
+
+// suite: naked null without type ann rejected

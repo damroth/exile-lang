@@ -1,0 +1,13 @@
+struct PtrSlot { val: *const int }
+fn fill(s: *PtrSlot) {
+    let n: int = 42;
+    s.val = &n as *const int;
+}
+fn main() {
+    let n0: int = 0;
+    let mut s = PtrSlot { val: &n0 as *const int };
+    fill(&s as *PtrSlot);
+    println(0);
+}
+
+// suite: address of local stored through non-local *ptr rejected

@@ -1,0 +1,18 @@
+exit 0
+c ea63c713e94db720db19b32d89e1925c
+/* tests/annotate/nested_field_freed_at_its_binding.exl:9:4 */
+    /* tests/annotate/nested_field_freed_at_its_binding.exl:10:9 */
+    /* tests/annotate/nested_field_freed_at_its_binding.exl:11:20 */
+    /* tests/annotate/nested_field_freed_at_its_binding.exl:11:9 */
+    /* tests/annotate/nested_field_freed_at_its_binding.exl:12:5 */
+    /* tests/annotate/nested_field_freed_at_its_binding.exl:11:9 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */

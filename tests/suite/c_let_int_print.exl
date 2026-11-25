@@ -1,0 +1,6 @@
+fn main() {
+    let x = 6 * 7;
+    println(x);
+}
+
+// suite: let int + print

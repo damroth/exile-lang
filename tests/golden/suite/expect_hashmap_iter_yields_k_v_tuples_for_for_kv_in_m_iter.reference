@@ -1,0 +1,5 @@
+exit 0
+c a27401522ada173461866d022b1a03a3
+has HashMap__iter
+has HashMapIter__next
+has tup2_i32_i32

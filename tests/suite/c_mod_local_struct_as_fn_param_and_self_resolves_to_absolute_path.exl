@@ -1,0 +1,14 @@
+mod geom {
+    pub struct Point { x: int, y: int }
+    pub fn area(p: Point) -> int { return p.x * p.y; }
+    impl Point {
+        pub fn sum(self: Point) -> int { return self.x + self.y; }
+    }
+}
+fn main() {
+    let p = geom::Point { x: 3, y: 4 };
+    println(geom::area(p));
+    println(p.sum());
+}
+
+// suite: mod-local struct as fn param and self resolves to absolute path

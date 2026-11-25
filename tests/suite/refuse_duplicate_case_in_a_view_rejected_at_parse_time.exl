@@ -1,0 +1,6 @@
+view Sign(n: int) -> A | B | A {
+    return Sign::A;
+}
+fn main() {}
+
+// suite: duplicate case in a view rejected at parse time

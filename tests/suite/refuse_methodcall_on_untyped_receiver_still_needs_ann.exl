@@ -1,0 +1,9 @@
+fn main() {
+    let a = default_allocator();
+    let v = Vec::with_capacity(a, 8 as u32);
+    let n = v.length();
+    let f = |x: u32| -> u32 x + n;
+    println(f(5 as u32) as int);
+}
+
+// suite: MethodCall on untyped receiver still needs ann

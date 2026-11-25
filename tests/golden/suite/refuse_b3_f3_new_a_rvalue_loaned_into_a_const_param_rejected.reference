@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_b3_f3_new_a_rvalue_loaned_into_a_const_param_rejected.exl:7:18: error: this owned value is only borrowed here, so nothing would own (or ever release) the allocation — bind it first (`let x: own *T = ...;`), then lend `x`

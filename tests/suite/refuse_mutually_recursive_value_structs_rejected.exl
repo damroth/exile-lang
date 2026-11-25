@@ -1,0 +1,5 @@
+struct A { b: B }
+struct B { a: A }
+fn main() { println(1); }
+
+// suite: mutually-recursive value structs rejected

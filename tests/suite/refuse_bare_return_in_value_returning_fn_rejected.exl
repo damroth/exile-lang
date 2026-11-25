@@ -1,0 +1,7 @@
+fn f() -> int {
+    if true { return; }
+    return 5;
+}
+fn main() { println(f()); }
+
+// suite: bare 'return' in value-returning fn rejected

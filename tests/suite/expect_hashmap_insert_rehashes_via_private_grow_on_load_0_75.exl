@@ -1,0 +1,11 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut m: HashMap<int,int> = HashMap::with_capacity(a, 4 as u32);
+    m.insert(1, 100);
+}
+
+// suite: `HashMap::insert` rehashes via private `grow` on load > 0.75
+// expect: HashMap__grow
+// expect: memset
+// expect: HashMap__insert

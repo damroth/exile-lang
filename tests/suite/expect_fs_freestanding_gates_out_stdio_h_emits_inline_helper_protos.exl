@@ -1,0 +1,8 @@
+fn main() { println(1); }
+
+// suite: FS: freestanding gates out <stdio.h>, emits inline helper protos
+// flags: --freestanding
+// expect: extern long sys_write(int fd, const unsigned char *buf
+// expect: void __ex_println_i32(long v);
+// absent: #include <stdio.h>
+// absent: #include

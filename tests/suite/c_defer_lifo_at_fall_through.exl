@@ -1,0 +1,7 @@
+fn main() {
+    defer println("A");
+    defer println("B");
+    println("body");
+}
+
+// suite: defer LIFO at fall-through

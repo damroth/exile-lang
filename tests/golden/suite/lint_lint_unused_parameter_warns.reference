@@ -1,0 +1,3 @@
+exit 0
+c b0f596553c042f061dd2bbab2beba308
+tests/suite/lint_lint_unused_parameter_warns.exl:1:8: warning: unused parameter 's' (prefix name with '_' to silence)

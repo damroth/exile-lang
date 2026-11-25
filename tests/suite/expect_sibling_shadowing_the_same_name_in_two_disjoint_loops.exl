@@ -1,0 +1,13 @@
+fn f(n: int) -> int {
+    let mut s = 0;
+    let mut i = 0;
+    while i < n { let v = i * 2; s = s + v; i = i + 1; }
+    let mut j = 0;
+    while j < n { let v = j * 3; s = s + v; j = j + 1; }
+    return s;
+}
+fn main() { println(f(3)); }
+
+// suite: sibling shadowing: the same name in two disjoint loops
+// expect: long v;
+// expect: long v__1;

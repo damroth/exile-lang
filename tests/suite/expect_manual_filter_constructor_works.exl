@@ -1,0 +1,19 @@
+struct GT { threshold: int }
+impl Fn1 for GT {
+    type Arg = int;
+    type Output = bool;
+    fn call(*const self, x: int) -> bool { x > self.threshold }
+}
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(7); v.push(8); v.push(9);
+    let f: Filter<VecIter<int>, GT> =
+        Filter { inner: v.iter(), p: GT { threshold: 7 } };
+    let mut s: int = 0;
+    for x in f { s = s + x; }
+    println(s);
+}
+
+// suite: manual Filter constructor works
+// expect: Filter_ex_VecIter_i32_ex_GT

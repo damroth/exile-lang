@@ -1,0 +1,6 @@
+fn f(n: int) -> int {
+    let x: int = n;
+}
+fn main() { println(f(5)); }
+
+// suite: missing return when no return at end of body

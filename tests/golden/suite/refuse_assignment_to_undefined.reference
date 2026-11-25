@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_assignment_to_undefined.exl:2:5: error: assignment to undefined variable 'x'

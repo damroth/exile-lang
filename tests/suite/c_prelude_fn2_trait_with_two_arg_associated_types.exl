@@ -1,0 +1,16 @@
+struct Add { _tag: int }
+impl Fn2 for Add {
+    type Arg1 = int;
+    type Arg2 = int;
+    type Output = int;
+    fn call(*const self, a: int, b: int) -> int { a + b }
+}
+fn apply2<F: Fn2>(f: F, x: F::Arg1, y: F::Arg2) -> F::Output {
+    f.call(x, y)
+}
+fn main() {
+    let f = Add { _tag: 0 };
+    println(apply2(f, 13, 29));
+}
+
+// suite: prelude Fn2 trait with two arg associated types

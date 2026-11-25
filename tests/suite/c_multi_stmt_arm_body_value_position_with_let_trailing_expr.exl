@@ -1,0 +1,14 @@
+enum E { A(int) | B }
+fn main() {
+    let e = E::A(7);
+    let r = match e {
+        E::A(n) => {
+            let doubled = n + n;
+            doubled + 1
+        }
+        | E::B => 0
+    };
+    println(r);
+}
+
+// suite: multi-stmt arm body: value position with let + trailing expr

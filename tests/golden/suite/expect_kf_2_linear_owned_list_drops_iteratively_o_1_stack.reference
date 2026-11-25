@@ -1,0 +1,4 @@
+exit 0
+c 0f6ba66a6397e6c2a84c1f95272d23a6
+has while (__p != ((void *)0))
+lacks __drop_ptr_0(__a

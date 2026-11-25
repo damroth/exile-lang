@@ -1,0 +1,4 @@
+pub mod raw { extern fn weird() -> c_void; }
+fn main() {}
+
+// suite: c_void cannot be used as a value type

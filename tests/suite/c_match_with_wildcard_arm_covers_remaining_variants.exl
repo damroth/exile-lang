@@ -1,0 +1,10 @@
+enum E { A | B | C }
+fn main() {
+    let e = E::A;
+    match e {
+        E::A => println("a")
+        | _ => println("other")
+    }
+}
+
+// suite: match with wildcard arm covers remaining variants

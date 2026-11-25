@@ -1,0 +1,11 @@
+fn main() {
+    let a = 3;
+    let b = 5;
+    if a < b && b > 0 || a == 0 {
+        println(1);
+    } else {
+        println(0);
+    }
+}
+
+// suite: logical `&&` / `||` compose with comparisons

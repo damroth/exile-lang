@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_w3_cross_arm_or_pattern_with_overlap_rejected_as_unreachable.exl:5:11: error: unreachable match arm: earlier arms already cover this case

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_non_constant_const_initializer_rejected.exl:2:16: error: not a constant expression

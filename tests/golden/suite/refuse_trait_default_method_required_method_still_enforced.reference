@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_trait_default_method_required_method_still_enforced.exl:6:1: error: missing method 'hi' required by trait 'Greet'

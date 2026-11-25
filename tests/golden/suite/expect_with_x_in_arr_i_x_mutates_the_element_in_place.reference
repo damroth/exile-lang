@@ -1,0 +1,4 @@
+exit 0
+c 9674b5382790ca419237cacdca86a44d
+has x__with0 = &(arr.data[2])
+has *x__with0 = 999

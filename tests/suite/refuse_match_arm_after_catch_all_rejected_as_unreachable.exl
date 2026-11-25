@@ -1,0 +1,8 @@
+enum E { A | B }
+fn main() {
+    let e = E::A;
+    let r = match e { _ => 1 | E::A => 2 };
+    println(r);
+}
+
+// suite: match arm after catch-all rejected as unreachable

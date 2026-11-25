@@ -1,0 +1,19 @@
+exit 0
+c 65aff4aeaeb1fb479c4b9b1ced54d54d
+/* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:15:4 */
+    /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:15:24 */
+/* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:16:4 */
+    /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:17:13 */
+    /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:18:9 */
+    /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:19:35 */
+        /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:19:12 */
+        /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:19:35 */
+            /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:19:35 */
+        /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:20:9 */
+    /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:22:5 */
+    /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:23:27 */
+        /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:23:15 */
+        /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:23:27 */
+            /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:23:27 */
+        /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:24:9 */
+    /* tests/annotate/while_condition_needing_a_temporary_marked_at_the_condition.exl:26:5 */

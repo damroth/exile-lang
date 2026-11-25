@@ -1,0 +1,10 @@
+struct C { n: int }
+impl C {
+    pub fn bump(*self) { self.n = self.n + 1; }
+}
+fn main() {
+    let c = C { n: 0 };
+    c.bump();
+}
+
+// suite: receiver-mutability: `*self` on immutable binding rejected

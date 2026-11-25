@@ -1,0 +1,8 @@
+fn main() {
+    let a = default_allocator();
+    let x = 20;
+    defer free(a, &x);
+    println(x);
+}
+
+// suite: free(&local) rejected at typecheck (would corrupt allocator)

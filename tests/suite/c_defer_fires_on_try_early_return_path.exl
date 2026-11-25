@@ -1,0 +1,17 @@
+fn maybe(ok: bool) -> ?int {
+    if ok { return Option::Some(42); }
+    return Option::None;
+}
+fn run(ok: bool) -> ?int {
+    defer println(-1);
+    let v = try maybe(ok);
+    return Option::Some(v + 1);
+}
+fn main() {
+    match run(false) {
+        Option::Some(x) => println(x)
+        | Option::None    => println(0)
+    }
+}
+
+// suite: defer fires on `try` early-return path

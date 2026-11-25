@@ -1,0 +1,3 @@
+fn main() { if "x" == 5 { println(1); } }
+
+// suite: equality '==' between str and int rejected

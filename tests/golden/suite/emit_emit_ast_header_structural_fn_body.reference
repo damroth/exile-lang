@@ -1,0 +1,7 @@
+exit 0
+c 4cc71d7bbf98616bffd626fffe43e7e5
+has ;; exile-ast-dump v1 tests/suite/emit_emit_ast_header_structural_fn_body.exl\n
+has (fn add
+has (param x (int i32))
+has (param y (int i32))
+has (binop + (var x) (var y))

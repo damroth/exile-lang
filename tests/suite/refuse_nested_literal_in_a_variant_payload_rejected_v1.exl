@@ -1,0 +1,5 @@
+enum E { V(int) }
+fn f(e: E) -> int { match e { E::V(0) => 1 | E::V(_n) => 0 } }
+fn main() { println(f(E::V(0))); }
+
+// suite: nested literal in a variant payload rejected (v1)

@@ -1,0 +1,7 @@
+exit 0
+c d49216a201fa3d611b6b3d3edf5c7431
+lacks UpTo__take
+lacks UpTo__enumerate
+lacks UpTo__collect
+lacks Vec__with_capacity_i32
+has UpTo__next

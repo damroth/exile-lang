@@ -1,0 +1,8 @@
+fn split() -> (int, int) {
+    return (1, 2);
+}
+fn main() {
+    println(split());
+}
+
+// suite: tuple cannot be printed

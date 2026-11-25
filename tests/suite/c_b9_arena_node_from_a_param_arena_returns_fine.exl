@@ -1,0 +1,14 @@
+struct P { x: int }
+fn node(ar: *Arena, v: int) -> *P {
+    let p: *P = ar.alloc_borrowed();
+    p.x = v;
+    return p;
+}
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 256 as u32);
+    let p = node(&ar, 7);
+    println(p.x);
+}
+
+// suite: B9: arena node from a PARAM arena returns fine

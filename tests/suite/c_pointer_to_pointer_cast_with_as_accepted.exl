@@ -1,0 +1,7 @@
+fn main() {
+    let p: *c_void = null;
+    let q: *int = p as *int;
+    if q == null { println(1); } else { println(0); }
+}
+
+// suite: pointer-to-pointer cast with `as` accepted

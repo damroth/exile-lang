@@ -1,0 +1,15 @@
+pub mod raw { extern fn make_a() -> Allocator; }
+fn main() {
+    let a = raw::make_a();
+    let s = String::with_str(a, "x");
+    let h = s.hash();
+    let c = s.clone();
+    println(h as int);
+    s.free(); c.free();
+}
+
+// suite: `String::hash` delegates to `str::hash` and clone deep-copies
+// expect: String__hash(
+// expect: str__hash(
+// expect: String__clone(
+// expect: String__with_str(self->alloc

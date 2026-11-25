@@ -1,0 +1,4 @@
+pub mod raw { extern fn foo() { println(1); } }
+fn main() {}
+
+// suite: extern fn rejects body block

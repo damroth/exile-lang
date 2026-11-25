@@ -1,0 +1,7 @@
+fn apply(f: fn(int) -> int, x: int) -> int { f(x) }
+fn main() {
+    println(apply(|x: int| -> int x + 1, 10));
+}
+
+// suite: lambda inlined at the call site works
+// expect: apply(ex___lambda_

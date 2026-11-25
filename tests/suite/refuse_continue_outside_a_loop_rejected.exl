@@ -1,0 +1,5 @@
+fn main() {
+    continue;
+}
+
+// suite: `continue` outside a loop rejected

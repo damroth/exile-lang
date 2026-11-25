@@ -1,0 +1,5 @@
+exit 0
+c ffae903595105667f299b12d50c4519d
+has ;; exile-tokens-dump v1 tests/suite/emit_emit_tokens_header_eof_sentinel.exl\n
+has Fn @tests/suite/emit_emit_tokens_header_eof_sentinel.exl:1:1
+has Eof @tests/suite/emit_emit_tokens_header_eof_sentinel.exl:

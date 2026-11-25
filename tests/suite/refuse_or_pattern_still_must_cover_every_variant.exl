@@ -1,0 +1,9 @@
+enum E { A | B | C }
+fn main() {
+    let e = E::A;
+    match e {
+        E::A | E::B => println(1)
+    }
+}
+
+// suite: or-pattern: still must cover every variant

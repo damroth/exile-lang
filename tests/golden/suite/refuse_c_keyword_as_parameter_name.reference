@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_c_keyword_as_parameter_name.exl:1:4: error: parameter 'static' is a reserved C keyword

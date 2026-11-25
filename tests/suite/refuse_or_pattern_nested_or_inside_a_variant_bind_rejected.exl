@@ -1,0 +1,11 @@
+enum Color { Red | Green | Blue }
+enum Boxed { B(Color) }
+fn main() {
+    let b = Boxed::B(Color::Red);
+    match b {
+        Boxed::B(Color::Red | Color::Green) => println(1)
+        | Boxed::B(Color::Blue) => println(0)
+    }
+}
+
+// suite: or-pattern: nested or inside a variant bind rejected

@@ -1,0 +1,5 @@
+exit 0
+c 925b70982a0b30699a88a09810cf4989
+has ex___lambda_
+has long ex_apply
+has twice = ex___lambda_

@@ -1,0 +1,7 @@
+fn main() {
+    let mut a: [int; 4] = [0; 4];
+    a[2] = 7;
+    println(a[2]);
+}
+
+// suite: array repeat literal fills with a loop, element assign

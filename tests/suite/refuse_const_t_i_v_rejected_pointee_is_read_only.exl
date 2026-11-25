@@ -1,0 +1,9 @@
+mod raw {
+    extern fn malloc(n: c_ulong) -> *c_void;
+}
+fn main() {
+    let p = raw::malloc(1 as c_ulong) as *const u8;
+    p[0] = 5 as u8;
+}
+
+// suite: `*const T[i] = v` rejected (pointee is read-only)

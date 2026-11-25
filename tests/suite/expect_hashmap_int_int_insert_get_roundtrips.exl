@@ -1,0 +1,12 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut m: HashMap<int,int> = HashMap::with_capacity(a, 8 as u32);
+    m.insert(42, 7);
+}
+
+// suite: `HashMap<int,int>` insert+get roundtrips
+// expect: HashMap__insert
+// expect: HashMap__with_capacity
+// expect: memset
+// expect: Slot

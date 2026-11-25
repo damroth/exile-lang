@@ -1,0 +1,10 @@
+@derive(Eq, Hash)
+struct P { name: str }
+fn main() {
+    let a = P { name: "x" };
+    println(a.hash() as int);
+}
+
+// suite: @derive(Hash) on a str field folds through `str::hash`
+// expect: P__hash
+// expect: str__hash(self->name)

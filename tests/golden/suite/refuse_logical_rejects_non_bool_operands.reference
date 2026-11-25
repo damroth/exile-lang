@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_logical_rejects_non_bool_operands.exl:2:10: error: logical '&&' requires bool operands, got i32 and bool

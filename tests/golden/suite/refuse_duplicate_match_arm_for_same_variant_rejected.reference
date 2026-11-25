@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_duplicate_match_arm_for_same_variant_rejected.exl:4:35: error: unreachable match arm: earlier arms already cover this case

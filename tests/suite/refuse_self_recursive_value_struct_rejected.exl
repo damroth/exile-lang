@@ -1,0 +1,4 @@
+struct Node { next: Node }
+fn main() { println(1); }
+
+// suite: self-recursive value struct rejected

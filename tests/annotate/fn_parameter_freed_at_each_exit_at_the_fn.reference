@@ -1,0 +1,26 @@
+exit 0
+c 72d4ca78268dfa27d71f3b55ad8cdfd3
+/* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:13:4 */
+    /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:14:21 */
+        /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:14:35 */
+        /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:13:4 */
+        /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:14:35 */
+    /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:15:5 */
+    /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:13:4 */
+    /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:15:5 */
+/* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:17:4 */
+    /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:17:17 */
+    /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:17:46 */
+    /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:17:85 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+        /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+    /* <prelude>:1:1 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */

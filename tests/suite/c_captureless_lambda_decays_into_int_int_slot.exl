@@ -1,0 +1,6 @@
+fn main() {
+    let f: |int|->int = |x: int| -> int x * 2;
+    println(f(21));
+}
+
+// suite: captureless lambda decays into |int|->int slot

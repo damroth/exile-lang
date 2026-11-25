@@ -1,0 +1,15 @@
+// A Vec of structs that own is freed through a glue fn the compiler writes, called under a marker at the binding; the glue fn and its statements are marked `<prelude>:1:1`.
+// expect: 10:4
+// expect: 12:13
+// expect: 14:5
+// expect: 12:13
+// expect: <prelude>:1:1
+// count: 12:13 2
+// count: <prelude>:1:1 40
+struct B { s: String }
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<B> = Vec::with_capacity(a, 2 as u32);
+    v.push(B { s: String::with_str(a, "x") });
+    println(v.length() as int);
+}

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_try_inside_main_rejected_main_returns_an_int_exit_code.exl:2:13: error: 'try' on Option_i32 value but enclosing fn returns i32 — they must share the same Option/Result shape

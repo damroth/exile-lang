@@ -1,0 +1,12 @@
+trait Area { fn area(self) -> int; }
+struct Square { side: int }
+impl Area for Square { fn area(self) -> int { self.side * self.side } }
+struct Plain { x: int }
+fn total<T: Area>(a: T, b: T) -> int { a.area() + b.area() }
+fn main() {
+    let p1 = Plain { x: 3 };
+    let p2 = Plain { x: 4 };
+    println(total(p1, p2));
+}
+
+// suite: trait bound: type not implementing the trait rejected

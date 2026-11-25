@@ -1,0 +1,13 @@
+struct Blob { tag: int, alloc: Allocator }
+struct Node { val: int, blob: own *Blob, next: own *Node, alloc: Allocator }
+fn main() {
+    let a = default_allocator();
+    let b: own *Blob = new(a) Blob { tag: 9, alloc: a };
+    let n: own *Node = new(a) Node { val: 1, blob: b, next: null, alloc: a };
+    println(n.val);
+}
+
+// suite: BUG-A: linear struct spine still drops a non-self owned payload
+// expect: while (__p != ((void *)0))
+// expect: __next = __p->next;
+// expect: ((void *)(__p->blob))

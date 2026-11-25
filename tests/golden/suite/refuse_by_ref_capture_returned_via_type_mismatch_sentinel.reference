@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_by_ref_capture_returned_via_type_mismatch_sentinel.exl:5:5: error: trailing expression: expected Returned, got __closure_0

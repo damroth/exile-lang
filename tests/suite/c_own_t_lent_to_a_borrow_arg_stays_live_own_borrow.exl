@@ -1,0 +1,11 @@
+struct P { x: int }
+fn bump(p: *P, d: int) { p.x = p.x + d; }
+fn main() {
+    let a = default_allocator();
+    let q = new(a) P { x: 1 };
+    bump(q, 5);
+    println(q.x);
+    free(a, q);
+}
+
+// suite: own *T lent to a borrow arg stays Live (own-borrow)

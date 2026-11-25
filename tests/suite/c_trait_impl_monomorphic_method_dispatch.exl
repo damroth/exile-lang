@@ -1,0 +1,11 @@
+trait Area { fn area(self) -> int; }
+struct Square { side: int }
+impl Area for Square {
+    fn area(self) -> int { self.side * self.side }
+}
+fn main() {
+    let sq = Square { side: 5 };
+    println(sq.area());
+}
+
+// suite: trait + impl: monomorphic method dispatch

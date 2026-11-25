@@ -1,0 +1,11 @@
+fn id(x: int) -> int {
+    return x;
+}
+fn main() {
+    let a = -5;
+    let b = -a;
+    println(b);
+    println(-id(7));
+}
+
+// suite: unary minus on literal var and call

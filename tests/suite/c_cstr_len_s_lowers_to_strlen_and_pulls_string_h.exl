@@ -1,0 +1,7 @@
+fn main() {
+    let s = "hi";
+    let n: u32 = cstr_len(s);
+    println(n as int);
+}
+
+// suite: cstr_len(s) lowers to strlen and pulls <string.h>

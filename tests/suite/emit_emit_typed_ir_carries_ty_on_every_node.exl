@@ -1,0 +1,10 @@
+fn add(x: int, y: int) -> int { x + y }
+fn main() { println(add(2, 3)); }
+
+// suite: --emit-typed-ir carries :ty on every node
+// emit: typed-ir
+// flags: --user-only
+// expect: ;; exile-typed-ir-dump v1 tests/suite/emit_emit_typed_ir_carries_ty_on_every_node.exl\n
+// expect: :ty (int i32)
+// expect: (tfn ex_add
+// expect: (call ex_add

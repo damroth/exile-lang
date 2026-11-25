@@ -1,0 +1,13 @@
+fn f(b: bool) -> int {
+    let v__1 = 99;
+    let mut out = 0;
+    if b { let v = 1; out = v + v__1; }
+    if !b { let v = 2; out = v + v__1; }
+    return out;
+}
+fn main() { println(f(true)); }
+
+// suite: the sibling rename skips a name the user already took
+// expect: long v__1;
+// expect: long v;
+// expect: long v__2;

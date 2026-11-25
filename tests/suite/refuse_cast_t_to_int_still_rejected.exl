@@ -1,0 +1,7 @@
+fn main() {
+    let p: *i32 = null;
+    let n = p as int;
+    println(n);
+}
+
+// suite: cast: *T to int still rejected

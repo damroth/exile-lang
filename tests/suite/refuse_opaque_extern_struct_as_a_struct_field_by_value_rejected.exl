@@ -1,0 +1,6 @@
+pub mod raw { extern struct Win; }
+struct S { w: raw::Win }
+fn use_s(_x: S) -> int { return 1; }
+fn main() { println(1); }
+
+// suite: opaque extern struct as a struct field by value rejected

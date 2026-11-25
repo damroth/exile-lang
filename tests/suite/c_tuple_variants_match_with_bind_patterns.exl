@@ -1,0 +1,15 @@
+enum Shape {
+    Square
+    | Circle(int)
+    | Rect(int, int)
+}
+fn main() {
+    let s = Shape::Rect(3, 4);
+    match s {
+        Shape::Square => println("sq")
+        | Shape::Circle(r) => println(r)
+        | Shape::Rect(w, h) => println(w + h)
+    }
+}
+
+// suite: tuple variants + match with bind patterns

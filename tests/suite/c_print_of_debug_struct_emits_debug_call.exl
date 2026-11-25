@@ -1,0 +1,8 @@
+@debug
+struct Point { x: int, y: int }
+fn main() {
+    let p = Point { x: 3, y: 4 };
+    println(p);
+}
+
+// suite: print of @debug struct: emits __debug call

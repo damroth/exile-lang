@@ -1,0 +1,10 @@
+struct Point { x: int, y: int }
+impl Point {
+    pub fn area(self: Point) -> int { return self.x * self.y; }
+}
+fn main() {
+    let p = Point { x: 3, y: 4 };
+    println(p.area());
+}
+
+// suite: by-value method called via dot form

@@ -1,0 +1,4 @@
+struct Pt { x: int }
+fn main() { let p = Pt { x: 1 }; println(p); }
+
+// suite: println(struct) without impl Display still rejected with helpful hint

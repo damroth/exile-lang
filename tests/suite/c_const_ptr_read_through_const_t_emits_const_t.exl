@@ -1,0 +1,7 @@
+fn main() {
+    let x: int = 42;
+    let p: *const int = &x;
+    println(*p);
+}
+
+// suite: const-ptr: read through *const T emits `const T *`

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_generic_free_fn_under_determined_t_errors_with_hint.exl:5:13: error: could not infer type parameter 'T' from arguments (add a type annotation on the surrounding let / return)

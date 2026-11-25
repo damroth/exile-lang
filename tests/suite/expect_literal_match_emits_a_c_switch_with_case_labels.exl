@@ -1,0 +1,17 @@
+fn classify(b: u8) -> int {
+    match b {
+        'a' => 1
+        | 'b' | 'c' => 2
+        | 10 => 3
+        | _ => 0
+    }
+}
+fn main() { println(classify('a' as u8)); }
+
+// suite: literal match emits a C switch with case labels
+// expect: switch (__m)
+// expect: case 97:
+// expect: case 98:
+// expect: case 99:
+// expect: case 10:
+// expect: default:

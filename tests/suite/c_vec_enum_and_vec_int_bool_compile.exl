@@ -1,0 +1,14 @@
+enum Kind { Word | Num(int) }
+fn main() {
+    let a = default_allocator();
+    let mut k: Vec<Kind> = Vec::with_capacity(a, 8 as u32);
+    let mut j = 0;
+    while j < 10 { k.push(Kind::Num(j)); j = j + 1; }
+    println(k.length() as int);
+    let mut tp: Vec<(int, bool)> = Vec::with_capacity(a, 8 as u32);
+    let mut m = 0;
+    while m < 10 { tp.push((m, true)); m = m + 1; }
+    println(tp.length() as int);
+}
+
+// suite: Vec<enum> and Vec<(int, bool)> compile

@@ -1,0 +1,11 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut v: Vec<int> = Vec::with_capacity(a, 2 as u32);
+    v.push(7);
+    let sl = v.as_slice();
+    with e in sl[0] { println(*e); }
+}
+
+// suite: `with` over a Slice element inherits *const T
+// expect: const long *e__with

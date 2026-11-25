@@ -1,0 +1,4 @@
+fn helper() -> int { return 7; }
+fn main() { println(helper()); }
+
+// suite: bloat report: one entry per defined fn

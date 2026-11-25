@@ -1,0 +1,8 @@
+fn add(x: int, x: int) -> int {
+    return x;
+}
+fn main() {
+    println(add(1, 2));
+}
+
+// suite: duplicate parameter

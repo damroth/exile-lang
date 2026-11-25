@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_mutating_an_array_element_needs_let_mut.exl:3:6: error: cannot assign into immutable 'a' — declare it with `let mut`

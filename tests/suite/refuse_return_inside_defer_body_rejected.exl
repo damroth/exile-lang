@@ -1,0 +1,9 @@
+fn foo() -> int {
+    defer { return 5; }
+    return 10;
+}
+fn main() {
+    println(foo());
+}
+
+// suite: return inside defer body rejected

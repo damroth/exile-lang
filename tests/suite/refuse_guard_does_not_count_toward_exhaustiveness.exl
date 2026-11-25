@@ -1,0 +1,11 @@
+enum E { A | B }
+fn main() {
+    let x = 0;
+    let e = E::A;
+    match e {
+        E::A if x == 0 => println(1)
+        | E::B => println(0)
+    }
+}
+
+// suite: guard: does not count toward exhaustiveness

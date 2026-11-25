@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_unknown_field_in_variant_pattern_rejected.exl:2:46: error: variant 'A' has no field 'y'

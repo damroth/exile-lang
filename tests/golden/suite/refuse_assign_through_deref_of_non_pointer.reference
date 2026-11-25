@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_assign_through_deref_of_non_pointer.exl:3:5: error: assignment through '*' requires a pointer, got i32

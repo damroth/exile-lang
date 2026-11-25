@@ -1,0 +1,6 @@
+struct Inner { v: int }
+@derive(Debug)
+struct Outer { i: Inner }
+fn main() { println(1); }
+
+// suite: @derive(Debug) on a struct with a non-Debug field rejected

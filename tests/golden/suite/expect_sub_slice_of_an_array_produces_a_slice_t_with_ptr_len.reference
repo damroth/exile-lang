@@ -1,0 +1,3 @@
+exit 0
+c 5a7d5f04221e415c5b4c24bb6d37eb10
+has s.ptr = &(arr.data[1])

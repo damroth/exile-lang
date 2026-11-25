@@ -1,0 +1,8 @@
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let n: int = 10;
+    let f = [&n] |x: int| -> int x + 1;
+    println(run(f, 0));
+}
+
+// suite: by-ref capture not referenced in body rejected

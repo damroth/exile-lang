@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_unknown_type_name_in_param_annotation_rejected.exl:1:4: error: unknown type 'NoSuchType'

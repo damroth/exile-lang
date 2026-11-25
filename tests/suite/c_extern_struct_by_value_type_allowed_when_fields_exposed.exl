@@ -1,0 +1,10 @@
+pub mod raw {
+    extern struct Point { x: c_int, y: c_int }
+    extern fn make_pt() -> Point;
+}
+fn main() {
+    let p: Point = raw::make_pt();
+    println(p.x as int);
+}
+
+// suite: extern struct: by-value type allowed when fields exposed

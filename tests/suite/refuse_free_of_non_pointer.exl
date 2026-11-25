@@ -1,0 +1,7 @@
+fn main() {
+    let a = default_allocator();
+    let n = 5;
+    free(a, n);
+}
+
+// suite: free of non-pointer

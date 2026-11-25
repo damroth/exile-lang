@@ -1,0 +1,3 @@
+fn main() { let x: int = 5; println(x.foo()); }
+
+// suite: method call on non-struct rejected

@@ -1,0 +1,6 @@
+fn main() {
+    let x = 5;
+    x[0] = 7;
+}
+
+// suite: indexed assignment on a non-array, non-pointer value rejected

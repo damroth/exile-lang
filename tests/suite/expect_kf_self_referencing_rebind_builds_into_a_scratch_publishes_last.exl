@@ -1,0 +1,11 @@
+enum List { Cons(int, own *List) | Nil }
+fn main() {
+    let a = default_allocator();
+    let mut head: own *List = new(a) List::Nil;
+    head = new(a) List::Cons(1, head);
+    println(1);
+}
+
+// suite: KF: self-referencing rebind builds into a scratch, publishes last
+// expect: __newv->data.Cons._1 = head;
+// expect: head = __newv;

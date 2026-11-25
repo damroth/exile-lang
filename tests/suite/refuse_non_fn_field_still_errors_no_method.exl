@@ -1,0 +1,7 @@
+struct Holder { v: int }
+fn main() {
+    let h = Holder { v: 10 };
+    println(h.v(5));
+}
+
+// suite: non-Fn field still errors 'no method'

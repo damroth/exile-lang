@@ -1,0 +1,10 @@
+fn apply(f: fn(int) -> int, x: int) -> int { f(x) }
+fn main() {
+    let twice = |x: int| -> int x * 2;
+    println(apply(twice, 7));
+}
+
+// suite: lambda decays to fn-ptr; `apply(|x: int| -> int x*2, n)` works
+// expect: ex___lambda_
+// expect: long ex_apply
+// expect: twice = ex___lambda_

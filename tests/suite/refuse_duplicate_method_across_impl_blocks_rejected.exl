@@ -1,0 +1,6 @@
+struct P { x: int }
+impl P { fn foo(self: P) {} }
+impl P { fn foo(self: P) {} }
+fn main() {}
+
+// suite: duplicate method across impl blocks rejected

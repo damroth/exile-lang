@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_const_ptr_writing_field_through_const_rejected.exl:5:7: error: cannot assign field 'x' through '*const' pointer *const Point (pointee is read-only)

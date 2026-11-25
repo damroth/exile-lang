@@ -1,0 +1,6 @@
+fn main() {
+    let x = if 1 < 2 { 1 } else { "hi" };
+    println(x);
+}
+
+// suite: if-expression branches must agree in type

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_undefined_variable_in_if_cond.exl:2:8: error: undefined variable 'nope'

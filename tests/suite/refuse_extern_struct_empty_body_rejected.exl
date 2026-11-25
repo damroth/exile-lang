@@ -1,0 +1,4 @@
+pub mod raw { extern struct Library { } }
+fn main() {}
+
+// suite: extern struct empty body { } rejected

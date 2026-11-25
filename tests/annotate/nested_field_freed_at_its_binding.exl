@@ -1,0 +1,13 @@
+// A struct's field that owns, inside another struct, is freed at the end of the scope under a marker at the name that bound the outer struct.
+// expect: 11:20
+// expect: 11:9
+// expect: 12:5
+// expect: 11:9
+// count: 11:9 2
+struct B { s: String }
+struct C { b: B, n: int }
+fn main() {
+    let a = default_allocator();
+    let c = C { b: B { s: String::with_str(a, "x") }, n: 1 };
+    println(c.n);
+}

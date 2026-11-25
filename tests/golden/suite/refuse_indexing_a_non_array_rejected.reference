@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_indexing_a_non_array_rejected.exl:3:14: error: indexing `[...]` requires an array or Slice, got i32

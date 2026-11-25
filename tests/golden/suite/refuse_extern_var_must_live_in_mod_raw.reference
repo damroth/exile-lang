@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_extern_var_must_live_in_mod_raw.exl:1:12: error: 'extern var DOSBase' must live inside a `mod raw { ... }` block (FFI hygiene rule); wrap with `mod raw { ... }` and call as `raw::DOSBase` or import via `use raw::*;`

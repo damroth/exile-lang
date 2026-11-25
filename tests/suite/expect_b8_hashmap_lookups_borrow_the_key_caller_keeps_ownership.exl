@@ -1,0 +1,14 @@
+pub mod raw { extern fn make() -> Allocator; }
+fn main() {
+    let a = raw::make();
+    let mut m: HashMap<String,int> = HashMap::with_capacity(a, 8 as u32);
+    m.insert(String::with_str(a, "x"), 1);
+    let probe = String::with_str(a, "x");
+    match m.get(probe) {
+        Option::Some(v) => println(v)
+        | Option::None => println(-1)
+    }
+}
+
+// suite: B8: HashMap lookups borrow the key (caller keeps ownership)
+// expect: (probe.alloc.free_fn)

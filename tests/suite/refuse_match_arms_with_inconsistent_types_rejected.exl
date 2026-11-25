@@ -1,0 +1,4 @@
+enum E { A | B }
+fn main() { let v = match E::A { E::A => 1 | E::B => true }; println(v); }
+
+// suite: match arms with inconsistent types rejected

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_destructuring_non_tuple_value.exl:2:5: error: destructuring 'let (...)' expects a tuple value, got i32

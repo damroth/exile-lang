@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_w2_on_a_struct_without_eq_impl_errors_with_derive_hint.exl:5:11: error: type 'Pt' does not implement Eq, so `==` cannot compare two values of it (add `@derive(Eq)` to the decl or write `impl Eq for Pt` to define content equality)

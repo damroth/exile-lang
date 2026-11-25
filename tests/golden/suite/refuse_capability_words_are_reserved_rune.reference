@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_capability_words_are_reserved_rune.exl:1:17: error: 'rune' is a reserved word (capability model, future syntax) — pick a different name

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_with_over_a_fn_call_result_rejected_rvalue.exl:5:5: error: `with` target must be an lvalue — a local binding, a field, an index, or a deref.  Got an expression that produces a fresh value (e.g. a fn call returning by value); bind it to a `let mut` first and `with` over that.

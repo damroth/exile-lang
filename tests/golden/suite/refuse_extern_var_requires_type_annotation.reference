@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_extern_var_requires_type_annotation.exl:1:27: error: 'extern var X' must declare its type with `: T`, got ';'

@@ -1,0 +1,8 @@
+struct Node { v: int }
+fn run(a: Allocator, b: bool) {
+    if b { let p = new(a) Node { v: 1 }; free(a, p); }
+    if !b { let p = new(a) Node { v: 2 }; free(a, p); free(a, p); }
+}
+fn main() { run(default_allocator(), true); }
+
+// suite: a move diagnostic names the binding the USER wrote, not the rename

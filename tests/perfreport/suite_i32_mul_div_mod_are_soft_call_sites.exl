@@ -1,0 +1,6 @@
+// An i32 product, quotient and remainder are each a soft-call cost site.
+// expect:  mul32
+// expect:  div32
+// expect:  mod32
+fn calc3(x: int, y: int) -> int { x * y + x / y + x % y }
+fn main() { println(calc3(10, 3)); }

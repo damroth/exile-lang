@@ -1,0 +1,7 @@
+fn add(a: c_int, b: c_int) -> c_int { return a + b; }
+fn main() {
+    let f: fn(c_int, c_int) -> c_int = add;
+    let _ = f(1);
+}
+
+// suite: fn pointer call with wrong arity rejected

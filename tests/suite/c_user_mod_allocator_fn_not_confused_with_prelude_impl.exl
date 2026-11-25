@@ -1,0 +1,8 @@
+mod Allocator {
+    pub fn helper() -> int { return 1; }
+}
+fn main() {
+    println(Allocator::helper());
+}
+
+// suite: user `mod Allocator { fn ... }` not confused with prelude impl

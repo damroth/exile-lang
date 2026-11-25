@@ -1,0 +1,10 @@
+struct C0 { p: *const int }
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn make() -> C0 {
+    let n: int = 5;
+    let f = [&n] |x: int| -> int x + n;
+    f
+}
+fn main() { println(run(make(), 1)); }
+
+// suite: closure with by-ref capture is type-distinct from raw struct

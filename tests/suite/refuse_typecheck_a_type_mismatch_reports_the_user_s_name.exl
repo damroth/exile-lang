@@ -1,0 +1,9 @@
+fn f(b: bool) -> int {
+    let mut out = 0;
+    if b { let v: int = 1; out = v; }
+    if !b { let v: int = true; out = 2; }
+    return out;
+}
+fn main() { println(f(true)); }
+
+// suite: typecheck: a type mismatch reports the user's name

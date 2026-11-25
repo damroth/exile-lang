@@ -1,0 +1,11 @@
+struct Point { x: int, y: int }
+fn main() {
+    let a = default_allocator();
+    let p = Point { x: 1, y: 2 };
+    let r = new(a) Point { y: 50, ..p };
+    defer free(a, r);
+    println(r.x);
+    println(r.y);
+}
+
+// suite: functional update with new(alloc) copies through deref

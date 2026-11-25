@@ -1,0 +1,10 @@
+struct H { o: Option<int> }
+fn main() {
+    let h: H = H { o: Option::Some(42) };
+    match h.o {
+        Option::Some(v) => { println(v); }
+        | Option::None    => { println(0); }
+    }
+}
+
+// suite: Option<int> as a struct field — variant payloads refreshed post-resolve

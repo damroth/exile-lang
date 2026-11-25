@@ -1,0 +1,6 @@
+fn main() {
+    if true { let x = 1; println(x); }
+    println(x);
+}
+
+// suite: a block's binding does not escape the block

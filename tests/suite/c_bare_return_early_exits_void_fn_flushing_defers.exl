@@ -1,0 +1,8 @@
+fn f(b: bool) {
+    defer { println(9); }
+    if b { return; }
+    println(1);
+}
+fn main() { f(true); }
+
+// suite: bare 'return' early-exits void fn, flushing defers

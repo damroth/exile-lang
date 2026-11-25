@@ -1,0 +1,2 @@
+use inner;
+fn shadow() -> int { inner::private_one() }

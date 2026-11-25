@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_defer_inside_defer_body_rejected.exl:2:13: error: 'defer' inside a defer body is not supported

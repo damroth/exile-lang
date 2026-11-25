@@ -1,0 +1,7 @@
+struct Pair<A, B> { fst: A, snd: B }
+fn main() {
+    let p = Pair { fst: 5, snd: "hi" };
+    println(p.fst);
+}
+
+// suite: generic struct construction infers type args from fields

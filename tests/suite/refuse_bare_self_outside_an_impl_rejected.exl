@@ -1,0 +1,4 @@
+fn foo(self) -> int { return 1; }
+fn main() { println(1); }
+
+// suite: bare 'self' outside an impl rejected

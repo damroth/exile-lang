@@ -1,0 +1,7 @@
+fn main() {
+    let arr: [int; 4] = [1, 2, 3, 4];
+    let s = arr[true];
+    println(s);
+}
+
+// suite: indexing with a non-integer non-Range rejected

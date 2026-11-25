@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_b11_stealing_an_own_child_through_a_const_borrow_rejected.exl:5:30: error: 'free' expects an owned pointer `own *T`, got *const E — a borrow cannot be freed (the owner releases it).  Owned pointers come from `new(alloc) T { ... }` or `Allocator.alloc`.

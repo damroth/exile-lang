@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_double_s_free_rejected_free_consumes_the_binding.exl:6:5: error: use of 's' after it was consumed at tests/suite/refuse_double_s_free_rejected_free_consumes_the_binding.exl:5:5 (move-marked types are use-at-most-once — borrow with '&s' / take '*const String' or clone to keep the source live)

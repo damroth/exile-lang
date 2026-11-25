@@ -1,0 +1,14 @@
+struct Point {
+    x: int,
+    y: int,
+}
+fn make(a: int, b: int) -> Point {
+    return Point { x: a, y: b };
+}
+fn main() {
+    let p = make(3, 4);
+    println(p.x);
+    println(p.y);
+}
+
+// suite: struct decl + literal + field access + by-value param/return

@@ -1,0 +1,5 @@
+fn wrap<T>(x: T) -> (T, int) { return (x, 1); }
+fn main() { println(0); }
+
+// suite: C2: tuple-returning generic fn declaration compiles (no codegen ICE)
+// expect: int main

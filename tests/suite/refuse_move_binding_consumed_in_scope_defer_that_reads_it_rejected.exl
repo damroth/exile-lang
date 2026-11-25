@@ -1,0 +1,11 @@
+@move
+struct Owner { tag: int }
+fn take(o: Owner) -> int { return o.tag; }
+fn drop(o: *const Owner) { println(o.tag); }
+fn main() {
+    let a = Owner { tag: 42 };
+    defer drop(&a);
+    println(take(a));
+}
+
+// suite: @move binding consumed in scope, defer that reads it rejected

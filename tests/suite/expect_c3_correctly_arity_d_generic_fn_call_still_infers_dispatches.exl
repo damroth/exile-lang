@@ -1,0 +1,8 @@
+fn pair<A, B>(a: A, b: B) -> A { return a; }
+fn main() {
+    let x = pair(1, 2);
+    println(x);
+}
+
+// suite: C3: correctly-arity'd generic fn call still infers + dispatches
+// expect: ex_pair_i32_i32

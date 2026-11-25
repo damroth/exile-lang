@@ -1,0 +1,4 @@
+@c_include("stdio.h")
+fn main() {}
+
+// suite: @c_include emits #include line in generated C

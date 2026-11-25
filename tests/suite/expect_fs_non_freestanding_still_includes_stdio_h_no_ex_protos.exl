@@ -1,0 +1,5 @@
+fn main() { println(1); }
+
+// suite: FS: non-freestanding still includes <stdio.h>, no __ex_ protos
+// expect: #include <stdio.h>
+// absent: __ex_

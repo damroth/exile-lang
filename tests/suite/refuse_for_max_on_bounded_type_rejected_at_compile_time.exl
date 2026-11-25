@@ -1,0 +1,5 @@
+fn main() {
+    for i in 0 as u8 ..= 255 as u8 { println(i); }
+}
+
+// suite: `for ... ..=MAX` on bounded type rejected at compile time

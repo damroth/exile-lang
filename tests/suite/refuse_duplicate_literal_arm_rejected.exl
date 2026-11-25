@@ -1,0 +1,4 @@
+fn f(b: u8) -> int { match b { 1 => 1 | 1 => 2 | _ => 0 } }
+fn main() { println(f(1 as u8)); }
+
+// suite: duplicate literal arm rejected

@@ -1,0 +1,13 @@
+exit 0
+c 2cea717291a4f80fc45857953cb407c7
+/* tests/annotate/for_bound_needing_a_temporary_marked_at_the_for.exl:12:4 */
+    /* tests/annotate/for_bound_needing_a_temporary_marked_at_the_for.exl:13:9 */
+    /* tests/annotate/for_bound_needing_a_temporary_marked_at_the_for.exl:14:9 */
+    /* tests/annotate/for_bound_needing_a_temporary_marked_at_the_for.exl:15:5 */
+    /* tests/annotate/for_bound_needing_a_temporary_marked_at_the_for.exl:15:5 */
+    /* tests/annotate/for_bound_needing_a_temporary_marked_at_the_for.exl:15:5 */
+        /* tests/annotate/for_bound_needing_a_temporary_marked_at_the_for.exl:16:9 */
+    /* tests/annotate/for_bound_needing_a_temporary_marked_at_the_for.exl:18:5 */
+    /* tests/annotate/for_bound_needing_a_temporary_marked_at_the_for.exl:18:5 */
+    /* tests/annotate/for_bound_needing_a_temporary_marked_at_the_for.exl:18:5 */
+        /* tests/annotate/for_bound_needing_a_temporary_marked_at_the_for.exl:19:9 */

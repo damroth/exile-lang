@@ -1,0 +1,11 @@
+fn main() {
+    let a = default_allocator();
+    let q: own *int = a.alloc();
+    *q = 42;
+    let b: *const int = q;
+    println(*q);
+    println(*b);
+}
+
+// suite: local loan of an own is legal — q stays the owner
+// expect: free_fn

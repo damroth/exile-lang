@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_extern_fn_rejects_body_block.exl:1:31: error: 'extern fn foo' must end with ';', not a body — extern declares an existing C symbol

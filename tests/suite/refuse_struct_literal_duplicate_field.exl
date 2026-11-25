@@ -1,0 +1,7 @@
+struct Point { x: int, y: int, }
+fn main() {
+    let p = Point { x: 1, x: 2, y: 3 };
+    println(p.x);
+}
+
+// suite: struct literal duplicate field

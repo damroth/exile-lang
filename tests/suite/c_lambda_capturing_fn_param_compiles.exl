@@ -1,0 +1,8 @@
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn caller(base: int) -> int {
+    let f = |x: int| -> int x + base;
+    run(f, 5)
+}
+fn main() { println(caller(100)); }
+
+// suite: lambda capturing fn param compiles

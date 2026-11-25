@@ -1,0 +1,6 @@
+fn same(a: str, b: str) -> bool { return a == b; }
+fn main() { if same("foo", "foo") { println(1); } else { println(0); } }
+
+// suite: `str == str` lowers to `str::eq` content compare
+// expect: str__eq(a, b)
+// absent: return a == b

@@ -1,0 +1,5 @@
+@must_use
+impl Allocator { }
+fn main() { println(1); }
+
+// suite: @must_use rejects placement on non-decoratable items

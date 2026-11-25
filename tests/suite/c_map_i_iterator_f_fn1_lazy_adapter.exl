@@ -1,0 +1,26 @@
+struct AddOne { _tag: int }
+impl Fn1 for AddOne {
+    type Arg = int;
+    type Output = int;
+    fn call(*const self, a: int) -> int { a + 1 }
+}
+struct Map<I, F> { inner: I, f: F }
+impl<I: Iterator, F: Fn1> Iterator for Map<I, F> {
+    type Item = F::Output;
+    fn next(*self) -> Option<F::Output> {
+        let v = try self.inner.next();
+        Option::Some(self.f.call(v))
+    }
+}
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(10); v.push(20); v.push(30);
+    let m: Map<VecIter<int>, AddOne> =
+        Map { inner: v.iter(), f: AddOne { _tag: 0 } };
+    let mut acc: int = 0;
+    for x in m { acc = acc + x; }
+    println(acc);
+}
+
+// suite: Map<I: Iterator, F: Fn1> lazy adapter

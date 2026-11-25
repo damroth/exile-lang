@@ -1,0 +1,7 @@
+fn main() {
+    let mut arr: [int; 3] = [1, 2, 3];
+    with x in arr[0] { *x = 100; }
+    println(*x);
+}
+
+// suite: borrow can't escape the `with` block (out-of-scope after)

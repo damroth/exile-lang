@@ -1,0 +1,4 @@
+const FLAG: bool = !true;
+fn main() { if FLAG { println(1); } else { println(0); } }
+
+// suite: logical not: folds in a bool const

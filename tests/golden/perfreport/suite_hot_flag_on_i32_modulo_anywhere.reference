@@ -1,0 +1,20 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 3 fns, 194 B C-text
+
+Per skeleton (by total bytes desc):
+       91 B  main
+       52 B  cooled
+       51 B  spicy
+
+Hot fns + cost-sites:
+       51 B  ex_spicy HOT
+             ↳ tests/perfreport/suite_hot_flag_on_i32_modulo_anywhere.exl:4:29 mod32
+
+{"version":1,"total_bytes":194,"fn_count":3,"groups":[{"name":"main","total_bytes":91,"instances":["main"]},{"name":"cooled","total_bytes":52,"instances":["ex_cooled"]},{"name":"spicy","total_bytes":51,"instances":["ex_spicy"]}],"fns":[{"mangled":"main","skeleton":"main","pos":"tests/perfreport/suite_hot_flag_on_i32_modulo_anywhere.exl:6:4","c_text_bytes":91,"hot":false,"is_prelude":false,"sites":[]},{"mangled":"ex_cooled","skeleton":"cooled","pos":"tests/perfreport/suite_hot_flag_on_i32_modulo_anywhere.exl:5:4","c_text_bytes":52,"hot":false,"is_prelude":false,"sites":[]},{"mangled":"ex_spicy","skeleton":"spicy","pos":"tests/perfreport/suite_hot_flag_on_i32_modulo_anywhere.exl:4:4","c_text_bytes":51,"hot":true,"is_prelude":false,"sites":[{"kind":"mod32","file":"tests/perfreport/suite_hot_flag_on_i32_modulo_anywhere.exl","line":4,"col":29,"in_loop":false,"folds_at_o2":false}]}]}

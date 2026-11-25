@@ -1,0 +1,15 @@
+enum List { Cons(int, own *List) | Nil }
+fn main() {
+    let a = default_allocator();
+    let mut head: own *List = new(a) List::Nil;
+    let mut i = 0;
+    while i < 10 {
+        head = new(a) List::Cons(i, head);
+        i = i + 1;
+    }
+    println(1);
+}
+
+// suite: KF#2: linear owned list drops iteratively (O(1) stack)
+// expect: while (__p != ((void *)0))
+// absent: __drop_ptr_0(__a

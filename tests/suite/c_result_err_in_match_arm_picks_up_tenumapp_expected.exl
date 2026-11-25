@@ -1,0 +1,15 @@
+fn fwd<T>(r: Result<T, str>) -> Result<T, str> {
+    match r {
+        Result::Ok(v) => Result::Ok(v)
+        | Result::Err(e) => Result::Err(e)
+    }
+}
+fn main() {
+    let r: Result<int, str> = Result::Ok(42);
+    match fwd(r) {
+        Result::Ok(v) => println(v)
+        | Result::Err(_e) => println(0)
+    }
+}
+
+// suite: Result::Err in match arm picks up TEnumApp expected

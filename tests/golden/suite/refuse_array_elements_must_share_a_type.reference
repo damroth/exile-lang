@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_array_elements_must_share_a_type.exl:2:27: error: array elements must share one type: i32 vs bool

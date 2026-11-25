@@ -1,0 +1,16 @@
+fn sum(s: Slice<int>) -> int {
+    let mut total: int = 0;
+    let mut i: u32 = 0;
+    while i < s.len {
+        total = total + s[i];
+        i = i + 1;
+    }
+    total
+}
+fn main() {
+    let arr: [int; 4] = [10, 20, 30, 40];
+    let s: Slice<int> = Slice { ptr: &arr[0], len: 4 };
+    println(sum(s));
+}
+
+// suite: slice: .len + iter via while loop

@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_negative_literal_out_of_signed_range.exl:2:9: error: literal -200 does not fit in i8

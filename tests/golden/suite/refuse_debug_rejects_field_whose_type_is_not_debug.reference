@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_debug_rejects_field_whose_type_is_not_debug.exl:3:8: error: '@debug' struct 'Outer': field 'inner' of type Plain is not debug-able (mark the type `@debug`, or remove `@debug` from the struct)

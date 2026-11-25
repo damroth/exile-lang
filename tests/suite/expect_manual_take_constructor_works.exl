@@ -1,0 +1,13 @@
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
+    v.push(7); v.push(8); v.push(9);
+    let t: Take<VecIter<int>> =
+        Take { inner: v.iter(), remaining: 2 as u32 };
+    let mut s: int = 0;
+    for x in t { s = s + x; }
+    println(s);
+}
+
+// suite: manual Take constructor works
+// expect: Take_ex_VecIter_i32

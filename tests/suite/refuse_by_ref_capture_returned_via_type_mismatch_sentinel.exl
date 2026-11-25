@@ -1,0 +1,9 @@
+struct Returned { dummy: int }
+fn make() -> Returned {
+    let n: int = 5;
+    let f = [&n] |x: int| -> int x + n;
+    f
+}
+fn main() { let _r = make(); println(0); }
+
+// suite: by-ref capture returned via type-mismatch sentinel

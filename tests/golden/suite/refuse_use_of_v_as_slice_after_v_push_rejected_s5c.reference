@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_use_of_v_as_slice_after_v_push_rejected_s5c.exl:8:13: error: use of borrow 's' after it was invalidated by 'Vec::push' at tests/suite/refuse_use_of_v_as_slice_after_v_push_rejected_s5c.exl:7:6 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

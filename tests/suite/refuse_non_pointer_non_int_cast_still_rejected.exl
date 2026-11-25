@@ -1,0 +1,6 @@
+fn main() {
+    let b = true;
+    let _ = b as *int;
+}
+
+// suite: non-pointer-non-int cast still rejected

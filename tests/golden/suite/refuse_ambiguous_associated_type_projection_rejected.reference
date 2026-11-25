@@ -1,0 +1,3 @@
+exit 1
+c none
+tests/suite/refuse_ambiguous_associated_type_projection_rejected.exl:12:9: error: ambiguous associated-type projection 'Counter::Item' (multiple traits define 'Item' — qualified `<Counter as Trait>::Item` is not yet supported)

@@ -1,0 +1,21 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 2 fns, 154 B C-text
+
+Per skeleton (by total bytes desc):
+       79 B  main
+       75 B  calc3
+
+Hot fns + cost-sites:
+       75 B  ex_calc3 HOT
+             ↳ tests/perfreport/suite_i32_mul_div_mod_are_soft_call_sites.exl:5:37 mul32
+             ↳ tests/perfreport/suite_i32_mul_div_mod_are_soft_call_sites.exl:5:45 div32
+             ↳ tests/perfreport/suite_i32_mul_div_mod_are_soft_call_sites.exl:5:53 mod32
+
+{"version":1,"total_bytes":154,"fn_count":2,"groups":[{"name":"main","total_bytes":79,"instances":["main"]},{"name":"calc3","total_bytes":75,"instances":["ex_calc3"]}],"fns":[{"mangled":"main","skeleton":"main","pos":"tests/perfreport/suite_i32_mul_div_mod_are_soft_call_sites.exl:6:4","c_text_bytes":79,"hot":false,"is_prelude":false,"sites":[]},{"mangled":"ex_calc3","skeleton":"calc3","pos":"tests/perfreport/suite_i32_mul_div_mod_are_soft_call_sites.exl:5:4","c_text_bytes":75,"hot":true,"is_prelude":false,"sites":[{"kind":"mul32","file":"tests/perfreport/suite_i32_mul_div_mod_are_soft_call_sites.exl","line":5,"col":37,"in_loop":false,"folds_at_o2":false},{"kind":"div32","file":"tests/perfreport/suite_i32_mul_div_mod_are_soft_call_sites.exl","line":5,"col":45,"in_loop":false,"folds_at_o2":false},{"kind":"mod32","file":"tests/perfreport/suite_i32_mul_div_mod_are_soft_call_sites.exl","line":5,"col":53,"in_loop":false,"folds_at_o2":false}]}]}
