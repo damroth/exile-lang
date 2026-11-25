@@ -1,0 +1,6 @@
+// An i32 quotient is DIVU through libgcc: anywhere, it makes its fn hot.
+// expect:  div32
+// expect: ex_f HOT
+// absent: in-loop
+fn f(a: int, b: int) -> int { return a / b; }
+fn main() { println(f(12, 4)); }

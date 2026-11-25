@@ -1,0 +1,6 @@
+// A call through a fn-pointer field in a loop is in-loop and makes its fn hot.
+// expect:  indirect in-loop
+// expect: main HOT
+struct Ops { op: fn(int) -> int }
+fn g(x: int) -> int { return x + 1; }
+fn main() { let o = Ops { op: g }; let mut t = 0; for i in 0..4 { t = t + o.op(i); } println(t); }

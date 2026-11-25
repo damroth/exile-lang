@@ -1,0 +1,19 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 2 fns, 298 B C-text
+
+Per skeleton (by total bytes desc):
+      218 B  main
+       80 B  take
+
+Hot fns + cost-sites:
+      218 B  main
+             ↳ tests/perfreport/array_passed_by_value.exl:4:26 copy
+
+{"version":1,"total_bytes":298,"fn_count":2,"groups":[{"name":"main","total_bytes":218,"instances":["main"]},{"name":"take","total_bytes":80,"instances":["ex_take"]}],"fns":[{"mangled":"main","skeleton":"main","pos":"tests/perfreport/array_passed_by_value.exl:4:4","c_text_bytes":218,"hot":false,"is_prelude":false,"sites":[{"kind":"copy","file":"tests/perfreport/array_passed_by_value.exl","line":4,"col":26,"in_loop":false,"folds_at_o2":false}]},{"mangled":"ex_take","skeleton":"take","pos":"tests/perfreport/array_passed_by_value.exl:3:4","c_text_bytes":80,"hot":false,"is_prelude":false,"sites":[]}]}

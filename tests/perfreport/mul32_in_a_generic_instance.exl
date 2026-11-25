@@ -1,0 +1,5 @@
+// Each instance of a generic carries its own sites; the group counts its instances.
+// expect:  mul32
+// expect: twice  [2 inst]
+fn twice<T>(x: T, k: int) -> int { let _y = x; return k * 2; }
+fn main() { println(twice(1 as u8, 3) + twice(true, 4)); }

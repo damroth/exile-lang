@@ -1,0 +1,5 @@
+// A u16 remainder is a native DIVU: no site.
+// expect: (none)
+// absent: mod32
+fn f(a: u16, b: u16) -> u16 { return a % b; }
+fn main() { println(f(12 as u16, 5 as u16)); }

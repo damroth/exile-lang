@@ -1,0 +1,6 @@
+// An enum passed by value is no copy for the model, a struct is.
+// expect: (none)
+// absent: copy
+enum E { A(int) | B }
+fn take(e: E) -> int { return match e { E::A(x) => x | E::B => 0 }; }
+fn main() { println(take(E::A(3))); }

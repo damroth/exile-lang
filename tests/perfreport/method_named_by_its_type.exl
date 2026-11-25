@@ -1,0 +1,5 @@
+// A method's group is named by its type.
+// expect: P::sum
+struct P { x: int, y: int }
+impl P { pub fn sum(*const self) -> int { return self.x * self.y; } }
+fn main() { let p = P { x: 3, y: 4 }; println(p.sum()); }

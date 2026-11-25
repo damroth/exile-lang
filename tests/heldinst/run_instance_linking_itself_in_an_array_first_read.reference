@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_instance_linking_itself_in_an_array_first_read.exl:4:58: error: 'match' requires an enum, integer, or bool value, got Option<*Node<u16>>

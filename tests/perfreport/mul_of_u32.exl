@@ -1,0 +1,5 @@
+// A u32 product is a libgcc call on the 68000 too, and the model does not mark it: only i32 is read.
+// expect: (none)
+// absent: mul32
+fn f(a: u32, b: u32) -> u32 { return a * b; }
+fn main() { println(f(3 as u32, 4 as u32)); }

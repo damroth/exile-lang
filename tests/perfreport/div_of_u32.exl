@@ -1,0 +1,5 @@
+// A u32 quotient is a libgcc call too, and the model does not mark it.
+// expect: (none)
+// absent: div32
+fn f(a: u32, b: u32) -> u32 { return a / b; }
+fn main() { println(f(12 as u32, 4 as u32)); }

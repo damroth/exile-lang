@@ -1,0 +1,29 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 5 fns, 4411 B C-text
+
+Per skeleton (by total bytes desc):
+     1790 B  HashMap::grow
+     1301 B  HashMap::insert
+      807 B  HashMap::with_capacity
+      408 B  main
+      105 B  HashMap::length
+
+Hot fns + cost-sites:
+     1790 B  HashMap__grow_i32_i32
+             ↳ <prelude>:1:1 indirect
+             ↳ <prelude>:1:1 indirect
+      807 B  HashMap__with_capacity_i32_i32
+             ↳ <prelude>:1:1 indirect
+             ↳ <prelude>:1:1 copy
+      408 B  main
+             ↳ tests/perfreport/hashmap_with_capacity_of_one.exl:7:77 no-cap
+             ↳ tests/perfreport/hashmap_with_capacity_of_one.exl:7:54 indirect
+
+{"version":1,"total_bytes":4411,"fn_count":5,"groups":[{"name":"HashMap::grow","total_bytes":1790,"instances":["HashMap__grow_i32_i32"]},{"name":"HashMap::insert","total_bytes":1301,"instances":["HashMap__insert_i32_i32"]},{"name":"HashMap::with_capacity","total_bytes":807,"instances":["HashMap__with_capacity_i32_i32"]},{"name":"main","total_bytes":408,"instances":["main"]},{"name":"HashMap::length","total_bytes":105,"instances":["HashMap__length_i32_i32"]}],"fns":[{"mangled":"HashMap__grow_i32_i32","skeleton":"HashMap::grow","pos":"<prelude>:1:1","c_text_bytes":1790,"hot":false,"is_prelude":true,"sites":[{"kind":"indirect","file":"<prelude>","line":1,"col":1,"in_loop":false,"folds_at_o2":false},{"kind":"indirect","file":"<prelude>","line":1,"col":1,"in_loop":false,"folds_at_o2":false}]},{"mangled":"HashMap__insert_i32_i32","skeleton":"HashMap::insert","pos":"<prelude>:1:1","c_text_bytes":1301,"hot":false,"is_prelude":true,"sites":[]},{"mangled":"HashMap__with_capacity_i32_i32","skeleton":"HashMap::with_capacity","pos":"<prelude>:1:1","c_text_bytes":807,"hot":false,"is_prelude":true,"sites":[{"kind":"indirect","file":"<prelude>","line":1,"col":1,"in_loop":false,"folds_at_o2":false},{"kind":"copy","file":"<prelude>","line":1,"col":1,"in_loop":false,"folds_at_o2":false}]},{"mangled":"main","skeleton":"main","pos":"tests/perfreport/hashmap_with_capacity_of_one.exl:7:4","c_text_bytes":408,"hot":false,"is_prelude":false,"sites":[{"kind":"no-cap","file":"tests/perfreport/hashmap_with_capacity_of_one.exl","line":7,"col":77,"in_loop":false,"folds_at_o2":false},{"kind":"indirect","file":"tests/perfreport/hashmap_with_capacity_of_one.exl","line":7,"col":54,"in_loop":false,"folds_at_o2":false}]},{"mangled":"HashMap__length_i32_i32","skeleton":"HashMap::length","pos":"<prelude>:1:1","c_text_bytes":105,"hot":false,"is_prelude":true,"sites":[]}]}

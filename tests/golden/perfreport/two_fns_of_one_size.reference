@@ -1,0 +1,19 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 3 fns, 175 B C-text
+
+Per skeleton (by total bytes desc):
+       81 B  main
+       47 B  g
+       47 B  f
+
+Hot fns + cost-sites:
+  (none)
+
+{"version":1,"total_bytes":175,"fn_count":3,"groups":[{"name":"main","total_bytes":81,"instances":["main"]},{"name":"g","total_bytes":47,"instances":["ex_g"]},{"name":"f","total_bytes":47,"instances":["ex_f"]}],"fns":[{"mangled":"main","skeleton":"main","pos":"tests/perfreport/two_fns_of_one_size.exl:6:4","c_text_bytes":81,"hot":false,"is_prelude":false,"sites":[]},{"mangled":"ex_f","skeleton":"f","pos":"tests/perfreport/two_fns_of_one_size.exl:4:4","c_text_bytes":47,"hot":false,"is_prelude":false,"sites":[]},{"mangled":"ex_g","skeleton":"g","pos":"tests/perfreport/two_fns_of_one_size.exl:5:4","c_text_bytes":47,"hot":false,"is_prelude":false,"sites":[]}]}

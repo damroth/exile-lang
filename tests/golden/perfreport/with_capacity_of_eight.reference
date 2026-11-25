@@ -1,0 +1,28 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 5 fns, 2017 B C-text
+
+Per skeleton (by total bytes desc):
+      736 B  Vec::grow
+      578 B  Vec::with_capacity
+      351 B  main
+      263 B  Vec::push
+       89 B  Vec::length
+
+Hot fns + cost-sites:
+      736 B  Vec__grow_i32
+             ↳ <prelude>:1:1 indirect
+             ↳ <prelude>:1:1 indirect
+      578 B  Vec__with_capacity_i32
+             ↳ <prelude>:1:1 indirect
+             ↳ <prelude>:1:1 copy
+      351 B  main
+             ↳ tests/perfreport/with_capacity_of_eight.exl:6:54 indirect
+
+{"version":1,"total_bytes":2017,"fn_count":5,"groups":[{"name":"Vec::grow","total_bytes":736,"instances":["Vec__grow_i32"]},{"name":"Vec::with_capacity","total_bytes":578,"instances":["Vec__with_capacity_i32"]},{"name":"main","total_bytes":351,"instances":["main"]},{"name":"Vec::push","total_bytes":263,"instances":["Vec__push_i32"]},{"name":"Vec::length","total_bytes":89,"instances":["Vec__length_i32"]}],"fns":[{"mangled":"Vec__grow_i32","skeleton":"Vec::grow","pos":"<prelude>:1:1","c_text_bytes":736,"hot":false,"is_prelude":true,"sites":[{"kind":"indirect","file":"<prelude>","line":1,"col":1,"in_loop":false,"folds_at_o2":false},{"kind":"indirect","file":"<prelude>","line":1,"col":1,"in_loop":false,"folds_at_o2":false}]},{"mangled":"Vec__with_capacity_i32","skeleton":"Vec::with_capacity","pos":"<prelude>:1:1","c_text_bytes":578,"hot":false,"is_prelude":true,"sites":[{"kind":"indirect","file":"<prelude>","line":1,"col":1,"in_loop":false,"folds_at_o2":false},{"kind":"copy","file":"<prelude>","line":1,"col":1,"in_loop":false,"folds_at_o2":false}]},{"mangled":"main","skeleton":"main","pos":"tests/perfreport/with_capacity_of_eight.exl:6:4","c_text_bytes":351,"hot":false,"is_prelude":false,"sites":[{"kind":"indirect","file":"tests/perfreport/with_capacity_of_eight.exl","line":6,"col":54,"in_loop":false,"folds_at_o2":false}]},{"mangled":"Vec__push_i32","skeleton":"Vec::push","pos":"<prelude>:1:1","c_text_bytes":263,"hot":false,"is_prelude":true,"sites":[]},{"mangled":"Vec__length_i32","skeleton":"Vec::length","pos":"<prelude>:1:1","c_text_bytes":89,"hot":false,"is_prelude":true,"sites":[]}]}

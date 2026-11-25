@@ -1,0 +1,5 @@
+// A call through a local bound to a fn is a call through a pointer in the C, and the model reads it as a direct call: no site.
+// expect: (none)
+// absent: indirect
+fn g(x: int) -> int { return x + 1; }
+fn main() { let f: fn(int) -> int = g; println(f(3)); }

@@ -1,0 +1,5 @@
+// An i32 quotient of two literals folds at -O2, and still makes its fn hot.
+// expect:  div32 folds-at-O2
+// expect: ex_f HOT
+fn f() -> int { return 10 / 2; }
+fn main() { println(f()); }

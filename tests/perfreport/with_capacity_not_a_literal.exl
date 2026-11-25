@@ -1,0 +1,7 @@
+// Room that is not a literal is no site.
+// absent: no-cap
+mod raw {
+    extern fn make_c_allocator() -> Allocator;
+}
+fn make(n: u32) -> u32 { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, n); v.push(1); return v.length(); }
+fn main() { println(make(0 as u32)); }

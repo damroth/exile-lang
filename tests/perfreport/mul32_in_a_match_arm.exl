@@ -1,0 +1,5 @@
+// An i32 product in a match arm is reported.
+// expect:  mul32
+// absent: in-loop
+fn f(x: int, k: int) -> int { let mut t = 0; match x { 1 => { t = k + 1; } | _ => { t = k * 2; } } return t; }
+fn main() { println(f(2, 9)); }

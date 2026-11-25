@@ -1,0 +1,4 @@
+// A literal under a cast is a literal: the product folds.
+// expect:  mul32 folds-at-O2
+fn f() -> int { return (6 as int) * (7 as int); }
+fn main() { println(f()); }

@@ -1111,7 +1111,7 @@ selfhost-outdir: $(EXILC_BIN)
 #
 # A non-empty diff means the port's output depends on which compiler built it —
 # i.e. the port is not a fixpoint of itself.  Hard failure.
-.PHONY: host-selfhost-cg bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-seed-parity selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
+.PHONY: host-selfhost-cg bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-seed-parity selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
 
 # The oracle-built codegen driver.  `bootstrap-fixpoint` used to be its only
 # consumer and now builds from the seed; kept as the manual entry point, and its
@@ -1280,7 +1280,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1924,7 +1924,7 @@ fuzz: $(EXILC_BIN)
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 1
+FUZZ_WITNESS_SEED ?= 4
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -2372,6 +2372,84 @@ selfhost-chipptr: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-chipptr: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-chipptr: clean ($$nr run_ fixtures the port builds with the board's memory and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses all $$((nr+nf)), each pinned)"
+
+# K4's capture of the reference's `--perf-report` (the user's decision of
+# 2026-11-25): each program of tests/perfreport is one rule of the cost model,
+# and its capture in tests/golden/perfreport the reference's report in both
+# forms - the floor of the port's flag, which K5 ports. Until then no port runs
+# here: the gate holds the captures, present, fresh and each holding the report
+# in both forms and the lines its fixture names (`// expect:` is the end of a
+# line of the human report past `Totals:`, `// absent:` in none of them).
+# Named, not globbed: a deleted fixture is MISSING, an unlisted one unwalked.
+PERFREPORT_FIXTURES := array_passed_by_value \
+                       closure_call_in_a_loop \
+                       div32_in_a_match_arm \
+                       div32_of_two_literals \
+                       div32_outside_a_loop \
+                       div_of_u32 \
+                       enum_passed_by_value \
+                       fn_pointer_local_called \
+                       fn_pointer_parameter_called \
+                       generic_with_three_instances \
+                       hashmap_with_capacity_of_one \
+                       hot_fn_beside_a_cold_fn \
+                       indirect_call_in_a_loop \
+                       indirect_call_outside_a_loop \
+                       method_named_by_its_type \
+                       mod32_in_a_for \
+                       mod_of_u16 \
+                       module_fn_named_by_its_module \
+                       mul32_in_a_defer \
+                       mul32_in_a_for \
+                       mul32_in_a_generic_instance \
+                       mul32_in_a_match_arm \
+                       mul32_in_a_nested_loop \
+                       mul32_in_a_while_body \
+                       mul32_in_a_while_condition \
+                       mul32_in_an_else \
+                       mul32_in_an_if \
+                       mul32_of_a_literal_and_a_variable \
+                       mul32_of_cast_literals \
+                       mul32_of_two_literals \
+                       mul32_outside_a_loop \
+                       mul_of_i16 \
+                       mul_of_u16 \
+                       mul_of_u32 \
+                       no_cost_site \
+                       pointer_to_a_struct_passed \
+                       struct_copied_in_a_loop \
+                       struct_passed_by_value \
+                       struct_receiver_by_value \
+                       struct_returned_by_value \
+                       tuple_passed_by_value \
+                       two_fns_of_one_size \
+                       with_capacity_not_a_literal \
+                       with_capacity_of_eight \
+                       with_capacity_of_seven \
+                       with_capacity_of_zero \
+                       with_capacity_of_zero_in_a_loop
+.PHONY: selfhost-perf-capture
+selfhost-perf-capture:
+	@$(CAPTURE) check perfreport || exit 1; \
+	n=0; fail=0; mkdir -p $(C_OUT); \
+	test -s tools/perfreport_expect.py || { echo "selfhost-perf-capture: MISSING tools/perfreport_expect.py"; exit 1; }; \
+	for b in $(PERFREPORT_FIXTURES); do \
+	  test -f tests/perfreport/$$b.exl || { echo "selfhost-perf-capture: MISSING tests/perfreport/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/perfreport/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(PERFREPORT_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-perf-capture: $$b is not in PERFREPORT_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(PERFREPORT_FIXTURES); do \
+	  ref=tests/golden/perfreport/$$b.reference; \
+	  test -s $$ref || { echo "selfhost-perf-capture: MISSING/EMPTY $$ref - the reference's report would go unheld"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	  why=`python3 tools/perfreport_expect.py tests/perfreport/$$b.exl $$ref 2>&1` \
+	    || { echo "selfhost-perf-capture: $$b - the capture does not hold what the fixture names:"; echo "$$why" | sed 's/^/  /'; fail=1; }; \
+	done; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-perf-capture: no fixture - the cost model would go unheld"; exit 1; fi; \
+	echo "selfhost-perf-capture: clean ($$n fixtures, each capture the reference's cost report in both forms holding the lines its fixture names; the port's --perf-report is K5's)"
 
 # ===== registers #358 / #359 - an enum's instance the reference cannot finish =====
 #
@@ -3340,7 +3418,9 @@ HELDINST_FIXTURES := refuse_nested_field_written_through_an_immutable_root refus
                      run_instance_linking_itself_first_held_behind_a_pointer_read \
                      run_instance_linking_itself_first_held_in_a_vec_declared \
                      run_instance_linking_itself_first_through_a_result_held_in_an_array_read \
-                     run_instance_linking_only_itself_held_in_a_tuple_declared
+                     run_instance_linking_only_itself_held_in_a_tuple_declared \
+                     run_instance_linking_itself_in_a_tuple_first_read \
+                     run_instance_linking_itself_in_an_array_first_read
 selfhost-heldinst: $(EXILC_BIN)
 	@$(CAPTURE) check heldinst || exit 1; \
 	nr=0; nf=0; rr=0; rcc=0; rx=0; rh=0; nb=0; nd=0; fail=0; \

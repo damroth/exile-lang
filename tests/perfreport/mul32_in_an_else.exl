@@ -1,0 +1,5 @@
+// An i32 product in an else body is reported.
+// expect:  mul32
+// absent: in-loop
+fn f(c: bool, a: int, b: int) -> int { let mut t = 0; if c { t = a; } else { t = a * b; } return t; }
+fn main() { println(f(false, 3, 4)); }

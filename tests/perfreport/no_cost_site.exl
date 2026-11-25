@@ -1,0 +1,4 @@
+// A program with no site says so.
+// expect: (none)
+fn f(a: u16) -> u16 { return a + 1 as u16; }
+fn main() { println(f(3 as u16)); }

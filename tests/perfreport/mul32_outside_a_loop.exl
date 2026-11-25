@@ -1,0 +1,7 @@
+// An i32 product is a libgcc call on the 68000; outside a loop it does not make its fn hot.
+// expect:  mul32
+// expect: ex_f
+// absent: in-loop
+// absent: HOT
+fn f(a: int, b: int) -> int { return a * b; }
+fn main() { println(f(3, 4)); }

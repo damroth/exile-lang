@@ -1,0 +1,6 @@
+// Two fns of one size: the report orders them as the reference does.
+// expect: B  f
+// expect: B  g
+fn f(a: int) -> int { return a + 1; }
+fn g(a: int) -> int { return a + 2; }
+fn main() { println(f(1) + g(2)); }

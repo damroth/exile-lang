@@ -1,0 +1,4 @@
+// A generic's instances are one group, counted.
+// expect: id  [3 inst]
+fn id<T>(x: T) -> T { return x; }
+fn main() { let a = id(1); let b = id(true); let c = id(2 as u8); println(a); println(b); println(c); }

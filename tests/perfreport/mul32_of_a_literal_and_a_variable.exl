@@ -1,0 +1,5 @@
+// An i32 product of a literal and a variable does not fold.
+// expect:  mul32
+// absent: folds-at-O2
+fn f(a: int) -> int { return a * 7; }
+fn main() { println(f(6)); }

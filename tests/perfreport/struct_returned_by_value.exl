@@ -1,0 +1,6 @@
+// A struct returned by value is a copy at the return.
+// expect:  copy
+// absent: in-loop
+struct P { x: int, y: int }
+fn mk(a: int) -> P { return P { x: a, y: a }; }
+fn main() { let p = mk(3); println(p.y); }

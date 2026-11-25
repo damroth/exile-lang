@@ -1,0 +1,5 @@
+// An i32 remainder in a loop is in-loop and makes its fn hot.
+// expect:  mod32 in-loop
+// expect: ex_f HOT
+fn f(n: int, k: int) -> int { let mut t = 0; for i in 0..n { t = t + i % k; } return t; }
+fn main() { println(f(10, 3)); }

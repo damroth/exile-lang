@@ -1,0 +1,2 @@
+refuses
+tests/heldinst/run_instance_linking_itself_in_a_tuple_first_read.exl:4:84: error: 'match' requires an enum, integer, or bool value, got Option<*Node_u16>

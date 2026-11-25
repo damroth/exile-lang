@@ -1,0 +1,29 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 6 fns, 2167 B C-text
+
+Per skeleton (by total bytes desc):
+      736 B  Vec::grow
+      578 B  Vec::with_capacity
+      401 B  make
+      263 B  Vec::push
+      100 B  main
+       89 B  Vec::length
+
+Hot fns + cost-sites:
+      736 B  Vec__grow_i32
+             ↳ <prelude>:1:1 indirect
+             ↳ <prelude>:1:1 indirect
+      578 B  Vec__with_capacity_i32
+             ↳ <prelude>:1:1 indirect
+             ↳ <prelude>:1:1 copy
+      401 B  ex_make
+             ↳ tests/perfreport/with_capacity_not_a_literal.exl:6:67 indirect
+
+{"version":1,"total_bytes":2167,"fn_count":6,"groups":[{"name":"Vec::grow","total_bytes":736,"instances":["Vec__grow_i32"]},{"name":"Vec::with_capacity","total_bytes":578,"instances":["Vec__with_capacity_i32"]},{"name":"make","total_bytes":401,"instances":["ex_make"]},{"name":"Vec::push","total_bytes":263,"instances":["Vec__push_i32"]},{"name":"main","total_bytes":100,"instances":["main"]},{"name":"Vec::length","total_bytes":89,"instances":["Vec__length_i32"]}],"fns":[{"mangled":"Vec__grow_i32","skeleton":"Vec::grow","pos":"<prelude>:1:1","c_text_bytes":736,"hot":false,"is_prelude":true,"sites":[{"kind":"indirect","file":"<prelude>","line":1,"col":1,"in_loop":false,"folds_at_o2":false},{"kind":"indirect","file":"<prelude>","line":1,"col":1,"in_loop":false,"folds_at_o2":false}]},{"mangled":"Vec__with_capacity_i32","skeleton":"Vec::with_capacity","pos":"<prelude>:1:1","c_text_bytes":578,"hot":false,"is_prelude":true,"sites":[{"kind":"indirect","file":"<prelude>","line":1,"col":1,"in_loop":false,"folds_at_o2":false},{"kind":"copy","file":"<prelude>","line":1,"col":1,"in_loop":false,"folds_at_o2":false}]},{"mangled":"ex_make","skeleton":"make","pos":"tests/perfreport/with_capacity_not_a_literal.exl:6:4","c_text_bytes":401,"hot":false,"is_prelude":false,"sites":[{"kind":"indirect","file":"tests/perfreport/with_capacity_not_a_literal.exl","line":6,"col":67,"in_loop":false,"folds_at_o2":false}]},{"mangled":"Vec__push_i32","skeleton":"Vec::push","pos":"<prelude>:1:1","c_text_bytes":263,"hot":false,"is_prelude":true,"sites":[]},{"mangled":"main","skeleton":"main","pos":"tests/perfreport/with_capacity_not_a_literal.exl:7:4","c_text_bytes":100,"hot":false,"is_prelude":false,"sites":[]},{"mangled":"Vec__length_i32","skeleton":"Vec::length","pos":"<prelude>:1:1","c_text_bytes":89,"hot":false,"is_prelude":true,"sites":[]}]}

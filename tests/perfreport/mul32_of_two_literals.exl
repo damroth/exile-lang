@@ -1,0 +1,4 @@
+// An i32 product of two literals folds at -O2 and is marked so.
+// expect:  mul32 folds-at-O2
+fn f() -> int { return 6 * 7; }
+fn main() { println(f()); }

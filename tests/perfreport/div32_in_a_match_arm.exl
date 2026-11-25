@@ -1,0 +1,5 @@
+// An i32 quotient in a match arm makes its fn hot.
+// expect:  div32
+// expect: ex_f HOT
+fn f(x: int, k: int) -> int { let mut t = 0; match x { 1 => { t = k / 3; } | _ => { t = k; } } return t; }
+fn main() { println(f(1, 9)); }

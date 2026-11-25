@@ -1,0 +1,6 @@
+// A fn with a quotient is hot, a fn with a product beside it is not.
+// expect: ex_f HOT
+// expect: ex_g
+fn f(a: int, b: int) -> int { return a / b; }
+fn g(a: int, b: int) -> int { return a * b; }
+fn main() { println(f(8, 2) + g(3, 4)); }

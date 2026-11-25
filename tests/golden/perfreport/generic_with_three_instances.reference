@@ -1,0 +1,18 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 4 fns, 398 B C-text
+
+Per skeleton (by total bytes desc):
+      238 B  main
+      160 B  id  [3 inst]
+
+Hot fns + cost-sites:
+  (none)
+
+{"version":1,"total_bytes":398,"fn_count":4,"groups":[{"name":"main","total_bytes":238,"instances":["main"]},{"name":"id","total_bytes":160,"instances":["ex_id_i32","ex_id_bool","ex_id_u8"]}],"fns":[{"mangled":"main","skeleton":"main","pos":"tests/perfreport/generic_with_three_instances.exl:4:4","c_text_bytes":238,"hot":false,"is_prelude":false,"sites":[]},{"mangled":"ex_id_u8","skeleton":"id","pos":"tests/perfreport/generic_with_three_instances.exl:3:4","c_text_bytes":65,"hot":false,"is_prelude":false,"sites":[]},{"mangled":"ex_id_i32","skeleton":"id","pos":"tests/perfreport/generic_with_three_instances.exl:3:4","c_text_bytes":48,"hot":false,"is_prelude":false,"sites":[]},{"mangled":"ex_id_bool","skeleton":"id","pos":"tests/perfreport/generic_with_three_instances.exl:3:4","c_text_bytes":47,"hot":false,"is_prelude":false,"sites":[]}]}

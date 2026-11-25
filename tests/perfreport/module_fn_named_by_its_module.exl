@@ -1,0 +1,6 @@
+// A module's fn is named by its module.
+// expect: m::f
+mod m {
+    pub fn f(a: int, b: int) -> int { return a * b; }
+}
+fn main() { println(m::f(3, 4)); }

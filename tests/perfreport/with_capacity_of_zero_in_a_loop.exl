@@ -1,0 +1,8 @@
+// A collection made without room in a loop is in-loop; it is dropped in the loop too, and the free through its allocator is an indirect call in-loop, which makes main hot.
+// expect:  no-cap in-loop
+// expect:  indirect in-loop
+// expect: main HOT
+mod raw {
+    extern fn make_c_allocator() -> Allocator;
+}
+fn main() { let a = raw::make_c_allocator(); let mut t = 0 as u32; for _i in 0..3 { let mut v: Vec<int> = Vec::with_capacity(a, 1 as u32); v.push(1); t = t + v.length(); } println(t); }

@@ -1,0 +1,5 @@
+// A u16 product is a native MULU: no site.
+// expect: (none)
+// absent: mul32
+fn f(a: u16, b: u16) -> u16 { return a * b; }
+fn main() { println(f(3 as u16, 4 as u16)); }

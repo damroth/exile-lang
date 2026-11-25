@@ -1,0 +1,7 @@
+// A HashMap made with room for 1 is a site, as a Vec is; the prelude's own sites are named <prelude>.
+// expect:  no-cap
+// expect: <prelude>:1:1 indirect
+mod raw {
+    extern fn make_c_allocator() -> Allocator;
+}
+fn main() { let a = raw::make_c_allocator(); let mut m: HashMap<int, int> = HashMap::with_capacity(a, 1 as u32); m.insert(1, 2); println(m.length()); }

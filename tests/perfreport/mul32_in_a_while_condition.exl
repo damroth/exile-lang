@@ -1,0 +1,5 @@
+// An i32 product in a while condition is reported outside the loop: the walk reads the condition with the statement, not with the body.
+// expect:  mul32
+// absent: in-loop
+fn f(n: int, k: int) -> int { let mut i = 0; while i * k < n { i = i + 1; } return i; }
+fn main() { println(f(10, 2)); }

@@ -1,0 +1,4 @@
+// An i32 product in a while body is in-loop.
+// expect:  mul32 in-loop
+fn f(a: int, b: int, n: int) -> int { let mut t = 0; let mut i = 0; while i < n { t = t + a * b; i = i + 1; } return t; }
+fn main() { println(f(3, 4, 5)); }

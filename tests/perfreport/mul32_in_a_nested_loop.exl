@@ -1,0 +1,4 @@
+// An i32 product in a loop inside a loop is in-loop.
+// expect:  mul32 in-loop
+fn f(a: int, n: int) -> int { let mut t = 0; for i in 0..n { for j in 0..n { t = t + i * j + a; } } return t; }
+fn main() { println(f(1, 3)); }

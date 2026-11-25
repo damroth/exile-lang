@@ -1,0 +1,8 @@
+// A call through a struct field holding a fn pointer is a JSR through a register; outside a loop it does not make its fn hot.
+// expect:  indirect
+// expect:   main
+// absent: in-loop
+// absent: HOT
+struct Ops { op: fn(int) -> int }
+fn g(x: int) -> int { return x + 1; }
+fn main() { let o = Ops { op: g }; println(o.op(3)); }

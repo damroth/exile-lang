@@ -1,0 +1,21 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 3 fns, 312 B C-text
+
+Per skeleton (by total bytes desc):
+      192 B  twice  [2 inst]
+      120 B  main
+
+Hot fns + cost-sites:
+      105 B  ex_twice_u8
+             ↳ tests/perfreport/mul32_in_a_generic_instance.exl:4:57 mul32
+       87 B  ex_twice_bool
+             ↳ tests/perfreport/mul32_in_a_generic_instance.exl:4:57 mul32
+
+{"version":1,"total_bytes":312,"fn_count":3,"groups":[{"name":"twice","total_bytes":192,"instances":["ex_twice_bool","ex_twice_u8"]},{"name":"main","total_bytes":120,"instances":["main"]}],"fns":[{"mangled":"main","skeleton":"main","pos":"tests/perfreport/mul32_in_a_generic_instance.exl:5:4","c_text_bytes":120,"hot":false,"is_prelude":false,"sites":[]},{"mangled":"ex_twice_u8","skeleton":"twice","pos":"tests/perfreport/mul32_in_a_generic_instance.exl:4:4","c_text_bytes":105,"hot":false,"is_prelude":false,"sites":[{"kind":"mul32","file":"tests/perfreport/mul32_in_a_generic_instance.exl","line":4,"col":57,"in_loop":false,"folds_at_o2":false}]},{"mangled":"ex_twice_bool","skeleton":"twice","pos":"tests/perfreport/mul32_in_a_generic_instance.exl:4:4","c_text_bytes":87,"hot":false,"is_prelude":false,"sites":[{"kind":"mul32","file":"tests/perfreport/mul32_in_a_generic_instance.exl","line":4,"col":57,"in_loop":false,"folds_at_o2":false}]}]}

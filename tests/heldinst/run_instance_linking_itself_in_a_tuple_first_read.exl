@@ -1,0 +1,5 @@
+// Node<u16>'s first field is a tuple whose first element links to it; two nodes read through H (#360's chain, through a tuple).
+struct Node<T> { next: (Option<*Node<T>>, int), v: T }
+struct H { q: Node<u16> }
+fn rd(c: *H) -> int { let sv = c.q; let (l, k) = sv.next; return sv.v as int + k + match l { Option::Some(p) => p.v as int | Option::None => 0 }; }
+fn main() { let n: Option<*Node<u16>> = Option::None; let mut b: Node<u16> = Node { next: (n, 0), v: 5 as u16 }; let o: Option<*Node<u16>> = Option::Some(&b); let mut s: Node<u16> = Node { next: (o, 0), v: 300 as u16 }; let mut c: H = H { q: s }; println(rd(&c)); }

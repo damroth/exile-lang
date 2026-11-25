@@ -1,0 +1,6 @@
+// An i32 product in a for body is in-loop; a product alone does not make its fn hot.
+// expect:  mul32 in-loop
+// expect: ex_f
+// absent: HOT
+fn f(a: int, b: int, n: int) -> int { let mut t = 0; for _i in 0..n { t = t + a * b; } return t; }
+fn main() { println(f(3, 4, 5)); }

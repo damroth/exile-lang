@@ -1,0 +1,4 @@
+// An array passed by value is a copy.
+// expect:  copy
+fn take(a: [int; 4]) -> int { return a[0] + a[3]; }
+fn main() { println(take([1, 2, 3, 4])); }

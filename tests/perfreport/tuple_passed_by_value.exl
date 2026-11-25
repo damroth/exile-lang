@@ -1,0 +1,4 @@
+// A tuple passed by value is a copy.
+// expect:  copy
+fn take(t: (int, int)) -> int { let (a, b) = t; return a + b; }
+fn main() { println(take((1, 2))); }

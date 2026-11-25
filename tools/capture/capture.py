@@ -233,6 +233,12 @@ cat $T/e
     'port-escape':        script('tests/escape', ESCAPE, ext='.reference'),
     'port-escape-examples': script('examples', ESCAPE, dir='tests/golden/escape', ext='.reference', exclude='error_*',
                                   skips_dropped=True),
+    # The reference's cost report of each program, from its stderr: the status,
+    # the human report from its header on, and the json report's line.
+    'perfreport':         script('tests/perfreport', '''
+ref --target c --c-out $T/o.c --perf-report $F >/dev/null 2>$T/h; echo "exit $?"; sed -n '/^exile perf-report v1/,$p' $T/h
+ref --target c --c-out $T/o.c --perf-report=json $F >/dev/null 2>$T/j; grep '^{"version":' $T/j
+''', dir='tests/golden/perfreport', ext='.reference'),
     # The reference's status and C, the number of NUL bytes in its first line of
     # stderr and that line without them: a line no `str` of the port can hold.
     'port-lex-divergence': script('src/lex_divergence', '''

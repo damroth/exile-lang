@@ -1,0 +1,6 @@
+// A struct passed by value is a copy at the argument.
+// expect:  copy
+// absent: in-loop
+struct P { x: int, y: int }
+fn take(p: P) -> int { return p.x; }
+fn main() { println(take(P { x: 1, y: 2 })); }

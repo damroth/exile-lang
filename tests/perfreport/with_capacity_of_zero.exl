@@ -1,0 +1,9 @@
+// A collection made with room for 0 grows on its first push; the site does not make its fn hot.
+// expect:  no-cap
+// expect:   main
+// absent: in-loop
+// absent: main HOT
+mod raw {
+    extern fn make_c_allocator() -> Allocator;
+}
+fn main() { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 0 as u32); v.push(1); println(v.length()); }

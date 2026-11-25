@@ -1,0 +1,19 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 2 fns, 180 B C-text
+
+Per skeleton (by total bytes desc):
+      118 B  main
+       62 B  P::sum
+
+Hot fns + cost-sites:
+      118 B  main
+             ↳ tests/perfreport/struct_receiver_by_value.exl:6:47 copy
+
+{"version":1,"total_bytes":180,"fn_count":2,"groups":[{"name":"main","total_bytes":118,"instances":["main"]},{"name":"P::sum","total_bytes":62,"instances":["P__sum"]}],"fns":[{"mangled":"main","skeleton":"main","pos":"tests/perfreport/struct_receiver_by_value.exl:6:4","c_text_bytes":118,"hot":false,"is_prelude":false,"sites":[{"kind":"copy","file":"tests/perfreport/struct_receiver_by_value.exl","line":6,"col":47,"in_loop":false,"folds_at_o2":false}]},{"mangled":"P__sum","skeleton":"P::sum","pos":"tests/perfreport/struct_receiver_by_value.exl:5:17","c_text_bytes":62,"hot":false,"is_prelude":false,"sites":[]}]}

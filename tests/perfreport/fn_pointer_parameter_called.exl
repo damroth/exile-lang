@@ -1,0 +1,6 @@
+// A call through a parameter of a fn type is a JSR through a register, and the model reads it as a direct call: no site.
+// expect: (none)
+// absent: indirect
+fn apply(f: fn(int) -> int, x: int) -> int { return f(x); }
+fn g(x: int) -> int { return x + 1; }
+fn main() { println(apply(g, 3)); }
