@@ -1,0 +1,9 @@
+// An enum value passed as an argument is built in a temporary first, marked at the value, before the statement that passes it.
+// expect: 8:17
+// expect: 8:5
+fn get(o: Option<int>) -> int {
+    return o orelse 0;
+}
+fn main() {
+    println(get(Option::Some(3)));
+}

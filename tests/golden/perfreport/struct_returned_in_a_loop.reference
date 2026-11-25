@@ -1,0 +1,20 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 2 fns, 600 B C-text
+
+Per skeleton (by total bytes desc):
+      497 B  f
+      103 B  main
+
+Hot fns + cost-sites:
+      497 B  ex_f HOT
+             ↳ tests/perfreport/struct_returned_in_a_loop.exl:8:21 copy in-loop
+             ↳ tests/perfreport/struct_returned_in_a_loop.exl:10:5 copy
+
+{"version":1,"total_bytes":600,"fn_count":2,"groups":[{"name":"f","total_bytes":497,"instances":["ex_f"]},{"name":"main","total_bytes":103,"instances":["main"]}],"fns":[{"mangled":"ex_f","skeleton":"f","pos":"tests/perfreport/struct_returned_in_a_loop.exl:6:4","c_text_bytes":497,"hot":true,"is_prelude":false,"sites":[{"kind":"copy","file":"tests/perfreport/struct_returned_in_a_loop.exl","line":8,"col":21,"in_loop":true,"folds_at_o2":false},{"kind":"copy","file":"tests/perfreport/struct_returned_in_a_loop.exl","line":10,"col":5,"in_loop":false,"folds_at_o2":false}]},{"mangled":"main","skeleton":"main","pos":"tests/perfreport/struct_returned_in_a_loop.exl:12:4","c_text_bytes":103,"hot":false,"is_prelude":false,"sites":[]}]}

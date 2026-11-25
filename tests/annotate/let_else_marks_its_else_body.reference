@@ -1,0 +1,10 @@
+exit 0
+c 30dfed3c2ab94a94f2a83884b2f2de18
+/* tests/annotate/let_else_marks_its_else_body.exl:6:4 */
+    /* tests/annotate/let_else_marks_its_else_body.exl:7:5 */
+                /* tests/annotate/let_else_marks_its_else_body.exl:8:9 */
+                /* tests/annotate/let_else_marks_its_else_body.exl:9:9 */
+    /* tests/annotate/let_else_marks_its_else_body.exl:11:5 */
+/* tests/annotate/let_else_marks_its_else_body.exl:13:4 */
+    /* tests/annotate/let_else_marks_its_else_body.exl:13:23 */
+    /* tests/annotate/let_else_marks_its_else_body.exl:13:13 */

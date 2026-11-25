@@ -1,0 +1,17 @@
+// A method and a static method are each marked at their name, after the fns outside an impl.
+// expect: 14:4
+// expect: 7:12
+// expect: 10:12
+struct P { x: int, y: int }
+impl P {
+    pub fn sum(*const self) -> int {
+        return self.x + self.y;
+    }
+    pub fn make(a: int) -> P {
+        return P { x: a, y: a };
+    }
+}
+fn main() {
+    let p = P::make(2);
+    println(p.sum());
+}

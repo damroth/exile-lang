@@ -1,0 +1,13 @@
+// A fn of the prelude and each of its statements are marked `<prelude>:1:1`.
+// expect: 8:4
+// expect: <prelude>:1:1
+// expect: <prelude>:1:1
+mod raw {
+    extern fn make_c_allocator() -> Allocator;
+}
+fn main() {
+    let al = raw::make_c_allocator();
+    let q: own *int = al.alloc();
+    *q = 3;
+    println(*q);
+}

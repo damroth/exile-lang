@@ -1,0 +1,9 @@
+exit 0
+c 3ab6a477ebc9b1caf1111763b093a72a
+/* tests/annotate/let_marked_at_its_name.exl:6:4 */
+    /* tests/annotate/let_marked_at_its_name.exl:7:9 */
+    /* tests/annotate/let_marked_at_its_name.exl:8:13 */
+    /* tests/annotate/let_marked_at_its_name.exl:9:9 */
+    /* tests/annotate/let_marked_at_its_name.exl:10:5 */
+/* tests/annotate/let_marked_at_its_name.exl:12:4 */
+    /* tests/annotate/let_marked_at_its_name.exl:12:13 */

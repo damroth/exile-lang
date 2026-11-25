@@ -1,0 +1,6 @@
+// A quotient in a match arm's guard is not read: no site, and its fn is not hot.
+// expect: (none)
+// absent: div32
+// absent: HOT
+fn f(n: int, k: int) -> int { return match n { x if x / k > 1 => 1 | _ => 0 }; }
+fn main() { println(f(9, 2)); }

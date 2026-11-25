@@ -1,0 +1,11 @@
+// A call whose value is dropped is marked at the name it calls.
+// expect: 9:5
+// expect: 10:5
+fn bump(p: *int) {
+    *p = *p + 1;
+}
+fn main() {
+    let mut t = 0;
+    bump(&t);
+    println(t);
+}

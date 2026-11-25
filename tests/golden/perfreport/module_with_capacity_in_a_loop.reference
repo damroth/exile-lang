@@ -1,0 +1,19 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 2 fns, 363 B C-text
+
+Per skeleton (by total bytes desc):
+      291 B  main
+       72 B  pool::with_capacity
+
+Hot fns + cost-sites:
+      291 B  main
+             ↳ tests/perfreport/module_with_capacity_in_a_loop.exl:12:17 no-cap in-loop
+
+{"version":1,"total_bytes":363,"fn_count":2,"groups":[{"name":"main","total_bytes":291,"instances":["main"]},{"name":"pool::with_capacity","total_bytes":72,"instances":["pool__with_capacity"]}],"fns":[{"mangled":"main","skeleton":"main","pos":"tests/perfreport/module_with_capacity_in_a_loop.exl:8:4","c_text_bytes":291,"hot":false,"is_prelude":false,"sites":[{"kind":"no-cap","file":"tests/perfreport/module_with_capacity_in_a_loop.exl","line":12,"col":17,"in_loop":true,"folds_at_o2":false}]},{"mangled":"pool__with_capacity","skeleton":"pool::with_capacity","pos":"tests/perfreport/module_with_capacity_in_a_loop.exl:7:19","c_text_bytes":72,"hot":false,"is_prelude":false,"sites":[]}]}

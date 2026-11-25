@@ -1,0 +1,8 @@
+exit 0
+c 8753c0abe3d4c39f4fada4a6f0427408
+/* tests/annotate/lambda_marked_at_its_bar.exl:5:4 */
+    /* tests/annotate/lambda_marked_at_its_bar.exl:6:5 */
+/* tests/annotate/lambda_marked_at_its_bar.exl:8:4 */
+    /* tests/annotate/lambda_marked_at_its_bar.exl:9:5 */
+/* tests/annotate/lambda_marked_at_its_bar.exl:9:19 */
+    /* tests/annotate/lambda_marked_at_its_bar.exl:9:37 */

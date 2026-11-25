@@ -1,0 +1,13 @@
+// A method call whose value is dropped is marked at the dot before the method.
+// expect: 11:6
+struct P { x: int }
+impl P {
+    pub fn bump(*self) {
+        self.x = self.x + 1;
+    }
+}
+fn main() {
+    let mut p = P { x: 1 };
+    p.bump();
+    println(p.x);
+}

@@ -1,0 +1,8 @@
+// An assignment through a pointer is marked at its star.
+// expect: 6:5
+fn main() {
+    let mut t = 0;
+    let q: *int = &t;
+    *q = 7;
+    println(t);
+}

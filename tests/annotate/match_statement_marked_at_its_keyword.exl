@@ -1,0 +1,19 @@
+// A match whose value is dropped is marked once, at its keyword; the statements of its arms are not marked.
+// expect: 9:5
+// expect: 17:5
+// absent: 11:13
+// absent: 14:13
+enum E { A(int) | B }
+fn f(e: E) -> int {
+    let mut t = 0;
+    match e {
+        E::A(x) => {
+            t = x;
+        }
+        | E::B => {
+            t = 2;
+        }
+    }
+    return t;
+}
+fn main() { println(f(E::A(1))); }

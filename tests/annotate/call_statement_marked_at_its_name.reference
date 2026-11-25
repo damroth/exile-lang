@@ -1,0 +1,8 @@
+exit 0
+c 800b1bf5c2e667b92ea51f1f5628a1b6
+/* tests/annotate/call_statement_marked_at_its_name.exl:4:4 */
+    /* tests/annotate/call_statement_marked_at_its_name.exl:5:5 */
+/* tests/annotate/call_statement_marked_at_its_name.exl:7:4 */
+    /* tests/annotate/call_statement_marked_at_its_name.exl:8:13 */
+    /* tests/annotate/call_statement_marked_at_its_name.exl:9:5 */
+    /* tests/annotate/call_statement_marked_at_its_name.exl:10:5 */

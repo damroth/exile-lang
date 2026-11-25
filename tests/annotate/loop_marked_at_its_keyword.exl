@@ -1,0 +1,11 @@
+// A loop is a while on true, marked at its keyword.
+// expect: 6:5
+// expect: 7:9
+fn main() {
+    let mut t = 0;
+    loop {
+        t = t + 1;
+        if t > 3 { break; }
+    }
+    println(t);
+}

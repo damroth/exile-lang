@@ -1,0 +1,9 @@
+exit 0
+c ba21aa108d0871e671aa655bce4d1593
+/* tests/annotate/hoisted_in_an_if_value_branch_unmarked.exl:5:4 */
+    /* tests/annotate/hoisted_in_an_if_value_branch_unmarked.exl:6:5 */
+/* tests/annotate/hoisted_in_an_if_value_branch_unmarked.exl:8:4 */
+    /* tests/annotate/hoisted_in_an_if_value_branch_unmarked.exl:9:9 */
+    /* tests/annotate/hoisted_in_an_if_value_branch_unmarked.exl:10:5 */
+/* tests/annotate/hoisted_in_an_if_value_branch_unmarked.exl:12:4 */
+    /* tests/annotate/hoisted_in_an_if_value_branch_unmarked.exl:12:13 */

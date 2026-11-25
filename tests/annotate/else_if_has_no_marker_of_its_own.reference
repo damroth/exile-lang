@@ -1,0 +1,11 @@
+exit 0
+c fbeb495c67478d4a6de583ba09408058
+/* tests/annotate/else_if_has_no_marker_of_its_own.exl:7:4 */
+    /* tests/annotate/else_if_has_no_marker_of_its_own.exl:8:13 */
+    /* tests/annotate/else_if_has_no_marker_of_its_own.exl:9:10 */
+        /* tests/annotate/else_if_has_no_marker_of_its_own.exl:10:9 */
+        /* tests/annotate/else_if_has_no_marker_of_its_own.exl:12:9 */
+        /* tests/annotate/else_if_has_no_marker_of_its_own.exl:14:9 */
+    /* tests/annotate/else_if_has_no_marker_of_its_own.exl:16:5 */
+/* tests/annotate/else_if_has_no_marker_of_its_own.exl:18:4 */
+    /* tests/annotate/else_if_has_no_marker_of_its_own.exl:18:13 */

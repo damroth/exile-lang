@@ -1,0 +1,13 @@
+// A derived fn is marked at the name of the struct it derives for, its statements too.
+// expect: 9:4
+// expect: 8:8
+// expect: 8:8
+// expect: 8:8
+// expect: 8:8
+@derive(Eq, Clone)
+struct P { x: int, y: int }
+fn main() {
+    let p = P { x: 1, y: 2 };
+    let q = p.clone();
+    println(p == q);
+}

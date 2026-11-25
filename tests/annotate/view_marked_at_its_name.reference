@@ -1,0 +1,8 @@
+exit 0
+c eacf956e77002418359d8e410aab57ac
+/* tests/annotate/view_marked_at_its_name.exl:7:6 */
+    /* tests/annotate/view_marked_at_its_name.exl:8:10 */
+        /* tests/annotate/view_marked_at_its_name.exl:8:16 */
+    /* tests/annotate/view_marked_at_its_name.exl:9:5 */
+/* tests/annotate/view_marked_at_its_name.exl:11:4 */
+    /* tests/annotate/view_marked_at_its_name.exl:12:5 */

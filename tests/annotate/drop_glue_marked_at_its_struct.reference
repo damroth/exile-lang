@@ -1,0 +1,13 @@
+exit 0
+c 895084f7b233a237db39a90f030e2148
+/* tests/annotate/drop_glue_marked_at_its_struct.exl:9:4 */
+    /* tests/annotate/drop_glue_marked_at_its_struct.exl:10:9 */
+    /* tests/annotate/drop_glue_marked_at_its_struct.exl:11:9 */
+    /* tests/annotate/drop_glue_marked_at_its_struct.exl:12:9 */
+    /* tests/annotate/drop_glue_marked_at_its_struct.exl:13:5 */
+    /* tests/annotate/drop_glue_marked_at_its_struct.exl:14:5 */
+    /* tests/annotate/drop_glue_marked_at_its_struct.exl:12:9 */
+/* tests/annotate/drop_glue_marked_at_its_struct.exl:8:8 */
+    /* tests/annotate/drop_glue_marked_at_its_struct.exl:8:8 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */

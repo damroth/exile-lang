@@ -1,0 +1,24 @@
+// A for over an iterator is lowered to the iterator's copy, a loop and a match on its next, each marked at the for; its body is that match's arm and carries no marker.
+// expect: 20:5
+// expect: 20:5
+// expect: 20:5
+// expect: 23:5
+// absent: 21:9
+struct Countdown { n: int }
+impl Iterator for Countdown {
+    type Item = int;
+    fn next(*self) -> Option<int> {
+        if self.n <= 0 { return Option::None; }
+        let v = self.n;
+        self.n = self.n - 1;
+        Option::Some(v)
+    }
+}
+fn main() {
+    let mut t = 0;
+    let cd = Countdown { n: 3 };
+    for x in cd {
+        t = t + x;
+    }
+    println(t);
+}

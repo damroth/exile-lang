@@ -1,0 +1,15 @@
+// A for over a range held in a local copies it first: four statements, each marked at the for.
+// expect: 10:9
+// expect: 11:5
+// expect: 11:5
+// expect: 11:5
+// expect: 11:5
+// expect: 12:9
+fn main() {
+    let mut t = 0;
+    let r = 0..4;
+    for k in r {
+        t = t + k;
+    }
+    println(t);
+}

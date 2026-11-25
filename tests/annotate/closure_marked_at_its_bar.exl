@@ -1,0 +1,10 @@
+// A closure is lifted to a call fn marked at its first bar, its value returned under a marker at the value.
+// expect: 8:9
+// expect: 9:5
+// expect: 8:13
+// expect: 8:31
+fn main() {
+    let k = 5;
+    let g = |x: int| -> int x + k;
+    println(g(1));
+}

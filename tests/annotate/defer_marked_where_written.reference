@@ -1,0 +1,8 @@
+exit 0
+c 1a1ca7dd612255637da16f2a76d7e22b
+/* tests/annotate/defer_marked_where_written.exl:6:4 */
+    /* tests/annotate/defer_marked_where_written.exl:7:5 */
+    /* tests/annotate/defer_marked_where_written.exl:10:5 */
+    /* tests/annotate/defer_marked_where_written.exl:11:5 */
+/* tests/annotate/defer_marked_where_written.exl:13:4 */
+    /* tests/annotate/defer_marked_where_written.exl:13:13 */

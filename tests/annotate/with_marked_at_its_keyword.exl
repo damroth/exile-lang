@@ -1,0 +1,11 @@
+// A with is marked at its keyword; the statements of its body are not marked.
+// expect: 7:5
+// expect: 10:5
+// absent: 8:9
+fn main() {
+    let mut a: [int; 3] = [1, 2, 3];
+    with x in a[1] {
+        *x = 5;
+    }
+    println(a[1]);
+}

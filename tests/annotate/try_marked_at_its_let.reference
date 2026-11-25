@@ -1,0 +1,9 @@
+exit 0
+c d63f89b81078ea97b26c0bc6f5b2a6aa
+/* tests/annotate/try_marked_at_its_let.exl:4:4 */
+    /* tests/annotate/try_marked_at_its_let.exl:5:9 */
+    /* tests/annotate/try_marked_at_its_let.exl:6:5 */
+/* tests/annotate/try_marked_at_its_let.exl:8:4 */
+    /* tests/annotate/try_marked_at_its_let.exl:9:18 */
+    /* tests/annotate/try_marked_at_its_let.exl:9:9 */
+    /* tests/annotate/try_marked_at_its_let.exl:10:5 */

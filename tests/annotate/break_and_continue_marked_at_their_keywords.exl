@@ -1,0 +1,16 @@
+// A break and a continue are marked at their keywords.
+// expect: 9:13
+// expect: 12:13
+fn main() {
+    let mut t = 0;
+    while t < 10 {
+        t = t + 1;
+        if t == 2 {
+            continue;
+        }
+        if t == 5 {
+            break;
+        }
+    }
+    println(t);
+}

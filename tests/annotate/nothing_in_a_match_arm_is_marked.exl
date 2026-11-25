@@ -1,0 +1,30 @@
+// Nothing inside a match arm is marked, however deep: an if, a while and a for there and their statements carry no marker.
+// expect: 12:5
+// expect: 28:5
+// absent: 14:13
+// absent: 15:17
+// absent: 17:21
+// absent: 18:17
+// absent: 20:13
+// absent: 21:17
+fn f(n: int) -> int {
+    let mut t = 0;
+    match n {
+        1 => {
+            if t == 0 {
+                t = 5;
+            }
+            while t < 9 {
+                t = t + 1;
+            }
+            for i in 0..2 {
+                t = t + i;
+            }
+        }
+        | _ => {
+            t = 2;
+        }
+    }
+    return t;
+}
+fn main() { println(f(1)); }

@@ -1,0 +1,5 @@
+exit 0
+c 0cff7c3cfca64d19d1f17f0418821963
+/* tests/annotate/extern_fn_has_no_marker.exl:8:4 */
+    /* tests/annotate/extern_fn_has_no_marker.exl:9:9 */
+    /* tests/annotate/extern_fn_has_no_marker.exl:10:5 */

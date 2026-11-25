@@ -1,0 +1,12 @@
+// A let binding a tuple is marked at its `let`, the scope its value opens under the one marker.
+// expect: 9:5
+// expect: 10:5
+// expect: 11:5
+fn pair(n: int) -> (int, int) {
+    return (n, n + 1);
+}
+fn main() {
+    let (a, b) = pair(3);
+    let (c, d) = (a, b);
+    println(c + d);
+}

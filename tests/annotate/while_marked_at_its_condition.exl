@@ -1,0 +1,10 @@
+// A while is marked at its condition; the statements of its body are marked inside it.
+// expect: 6:13
+// expect: 7:9
+fn main() {
+    let mut t = 0;
+    while t < 4 {
+        t = t + 1;
+    }
+    println(t);
+}

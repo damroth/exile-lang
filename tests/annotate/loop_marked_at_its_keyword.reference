@@ -1,0 +1,9 @@
+exit 0
+c 11bcce0ee2325fe33f15fb0182a6306e
+/* tests/annotate/loop_marked_at_its_keyword.exl:4:4 */
+    /* tests/annotate/loop_marked_at_its_keyword.exl:5:13 */
+    /* tests/annotate/loop_marked_at_its_keyword.exl:6:5 */
+        /* tests/annotate/loop_marked_at_its_keyword.exl:7:9 */
+        /* tests/annotate/loop_marked_at_its_keyword.exl:8:14 */
+            /* tests/annotate/loop_marked_at_its_keyword.exl:8:20 */
+    /* tests/annotate/loop_marked_at_its_keyword.exl:10:5 */

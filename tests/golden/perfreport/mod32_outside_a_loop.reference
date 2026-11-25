@@ -1,0 +1,19 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 2 fns, 130 B C-text
+
+Per skeleton (by total bytes desc):
+       75 B  main
+       55 B  f
+
+Hot fns + cost-sites:
+       55 B  ex_f HOT
+             ↳ tests/perfreport/mod32_outside_a_loop.exl:5:40 mod32
+
+{"version":1,"total_bytes":130,"fn_count":2,"groups":[{"name":"main","total_bytes":75,"instances":["main"]},{"name":"f","total_bytes":55,"instances":["ex_f"]}],"fns":[{"mangled":"main","skeleton":"main","pos":"tests/perfreport/mod32_outside_a_loop.exl:6:4","c_text_bytes":75,"hot":false,"is_prelude":false,"sites":[]},{"mangled":"ex_f","skeleton":"f","pos":"tests/perfreport/mod32_outside_a_loop.exl:5:4","c_text_bytes":55,"hot":true,"is_prelude":false,"sites":[{"kind":"mod32","file":"tests/perfreport/mod32_outside_a_loop.exl","line":5,"col":40,"in_loop":false,"folds_at_o2":false}]}]}

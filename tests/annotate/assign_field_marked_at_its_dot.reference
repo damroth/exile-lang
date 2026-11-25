@@ -1,0 +1,8 @@
+exit 0
+c 5511d686cfe19f59384b28ce066c307c
+/* tests/annotate/assign_field_marked_at_its_dot.exl:5:4 */
+    /* tests/annotate/assign_field_marked_at_its_dot.exl:6:13 */
+    /* tests/annotate/assign_field_marked_at_its_dot.exl:7:6 */
+    /* tests/annotate/assign_field_marked_at_its_dot.exl:8:9 */
+    /* tests/annotate/assign_field_marked_at_its_dot.exl:9:6 */
+    /* tests/annotate/assign_field_marked_at_its_dot.exl:10:5 */

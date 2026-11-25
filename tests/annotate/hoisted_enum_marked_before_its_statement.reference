@@ -1,0 +1,7 @@
+exit 0
+c d096d85d8c706550ad24685809fb1f9d
+/* tests/annotate/hoisted_enum_marked_before_its_statement.exl:4:4 */
+    /* tests/annotate/hoisted_enum_marked_before_its_statement.exl:5:5 */
+/* tests/annotate/hoisted_enum_marked_before_its_statement.exl:7:4 */
+    /* tests/annotate/hoisted_enum_marked_before_its_statement.exl:8:17 */
+    /* tests/annotate/hoisted_enum_marked_before_its_statement.exl:8:5 */

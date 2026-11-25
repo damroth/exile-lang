@@ -1,0 +1,8 @@
+exit 0
+c df678185652e344fa68a65a82a96c8c6
+/* tests/annotate/tail_expression_marked_at_its_value.exl:4:4 */
+    /* tests/annotate/tail_expression_marked_at_its_value.exl:5:7 */
+/* tests/annotate/tail_expression_marked_at_its_value.exl:7:4 */
+    /* tests/annotate/tail_expression_marked_at_its_value.exl:8:5 */
+/* tests/annotate/tail_expression_marked_at_its_value.exl:10:4 */
+    /* tests/annotate/tail_expression_marked_at_its_value.exl:10:13 */

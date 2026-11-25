@@ -1,0 +1,13 @@
+exit 0
+c 7ac58c0ec1101ab23671c87a59599740
+/* tests/annotate/let_else_in_a_loop_marks_its_break.exl:6:4 */
+    /* tests/annotate/let_else_in_a_loop_marks_its_break.exl:7:13 */
+    /* tests/annotate/let_else_in_a_loop_marks_its_break.exl:8:13 */
+        /* tests/annotate/let_else_in_a_loop_marks_its_break.exl:9:13 */
+        /* tests/annotate/let_else_in_a_loop_marks_its_break.exl:10:9 */
+                /* tests/annotate/let_else_in_a_loop_marks_its_break.exl:11:13 */
+                /* tests/annotate/let_else_in_a_loop_marks_its_break.exl:12:13 */
+        /* tests/annotate/let_else_in_a_loop_marks_its_break.exl:14:9 */
+    /* tests/annotate/let_else_in_a_loop_marks_its_break.exl:16:5 */
+/* tests/annotate/let_else_in_a_loop_marks_its_break.exl:18:4 */
+    /* tests/annotate/let_else_in_a_loop_marks_its_break.exl:18:13 */

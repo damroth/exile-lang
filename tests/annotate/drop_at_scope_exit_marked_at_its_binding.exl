@@ -1,0 +1,22 @@
+// A value freed at the end of its scope is freed under a marker at the name that bound it, the last bound first.
+// expect: 19:9
+// expect: 20:9
+// expect: 21:5
+// expect: 20:9
+// expect: 19:9
+mod raw {
+    extern fn make_c_allocator() -> Allocator;
+}
+struct Buffer { p: own *int, alloc: Allocator }
+fn make(a: Allocator, value: int) -> Buffer {
+    let q: own *int = a.alloc();
+    let buf = Buffer { p: q, alloc: a };
+    *buf.p = value;
+    buf
+}
+fn main() {
+    let al = raw::make_c_allocator();
+    let x = make(al, 4);
+    let y = make(al, 5);
+    println(*x.p + *y.p);
+}

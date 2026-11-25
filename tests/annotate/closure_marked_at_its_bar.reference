@@ -1,0 +1,8 @@
+exit 0
+c 0fda8866273bf8f3b6d52fa48419dde6
+/* tests/annotate/closure_marked_at_its_bar.exl:6:4 */
+    /* tests/annotate/closure_marked_at_its_bar.exl:7:9 */
+    /* tests/annotate/closure_marked_at_its_bar.exl:8:9 */
+    /* tests/annotate/closure_marked_at_its_bar.exl:9:5 */
+/* tests/annotate/closure_marked_at_its_bar.exl:8:13 */
+    /* tests/annotate/closure_marked_at_its_bar.exl:8:31 */

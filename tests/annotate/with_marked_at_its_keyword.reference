@@ -1,0 +1,6 @@
+exit 0
+c aec654ff1d61fcf807903e12979cbba6
+/* tests/annotate/with_marked_at_its_keyword.exl:5:4 */
+    /* tests/annotate/with_marked_at_its_keyword.exl:6:13 */
+    /* tests/annotate/with_marked_at_its_keyword.exl:7:5 */
+    /* tests/annotate/with_marked_at_its_keyword.exl:10:5 */

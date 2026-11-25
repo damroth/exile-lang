@@ -1,0 +1,7 @@
+exit 0
+c 1c5b2b856ab6d88ae171d715bf70a8b0
+/* tests/annotate/assign_marked_at_its_target.exl:4:4 */
+    /* tests/annotate/assign_marked_at_its_target.exl:5:13 */
+    /* tests/annotate/assign_marked_at_its_target.exl:6:5 */
+    /* tests/annotate/assign_marked_at_its_target.exl:7:5 */
+    /* tests/annotate/assign_marked_at_its_target.exl:8:5 */

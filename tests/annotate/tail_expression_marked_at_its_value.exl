@@ -1,0 +1,10 @@
+// A fn's trailing expression is returned, marked at the expression: an operation at its operator.
+// expect: 5:7
+// expect: 8:5
+fn f(a: int) -> int {
+    a + 1
+}
+fn g(a: int) -> int {
+    a
+}
+fn main() { println(f(1) + g(2)); }

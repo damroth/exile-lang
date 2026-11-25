@@ -1,0 +1,6 @@
+exit 0
+c 393b30a3cfc7448bffc35334d68f431a
+/* tests/annotate/parts/shapes.exl:1:8 */
+    /* tests/annotate/parts/shapes.exl:2:5 */
+/* tests/annotate/file_module_fn_marked_at_its_file.exl:7:4 */
+    /* tests/annotate/file_module_fn_marked_at_its_file.exl:8:5 */

@@ -1,0 +1,13 @@
+// Each instance of a generic fn is marked at the generic's name, its statements at theirs.
+// expect: 10:4
+// expect: 7:4
+// expect: 8:5
+// expect: 7:4
+// expect: 8:5
+fn id<T>(v: T) -> T {
+    return v;
+}
+fn main() {
+    println(id(3));
+    println(id(true));
+}

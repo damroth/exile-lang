@@ -1,0 +1,11 @@
+// A let of a `try` is marked at its name; the return the try makes on none carries no marker.
+// expect: 5:9
+// expect: 6:5
+fn incr(o: ?int) -> ?int {
+    let v = try o;
+    return Option::Some(v + 1);
+}
+fn main() {
+    let n = incr(Option::Some(1)) orelse 0;
+    println(n);
+}

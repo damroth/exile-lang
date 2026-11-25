@@ -1,0 +1,11 @@
+exit 0
+c a8017344bd7f30c1f38c034a63e35de6
+/* tests/annotate/if_marked_at_its_condition.exl:6:4 */
+    /* tests/annotate/if_marked_at_its_condition.exl:7:13 */
+    /* tests/annotate/if_marked_at_its_condition.exl:8:10 */
+        /* tests/annotate/if_marked_at_its_condition.exl:9:9 */
+    /* tests/annotate/if_marked_at_its_condition.exl:11:8 */
+        /* tests/annotate/if_marked_at_its_condition.exl:12:9 */
+    /* tests/annotate/if_marked_at_its_condition.exl:14:5 */
+/* tests/annotate/if_marked_at_its_condition.exl:16:4 */
+    /* tests/annotate/if_marked_at_its_condition.exl:16:13 */

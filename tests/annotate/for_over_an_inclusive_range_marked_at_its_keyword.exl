@@ -1,0 +1,12 @@
+// A for over an inclusive range is lowered as a range is, each statement marked at the for.
+// expect: 8:5
+// expect: 8:5
+// expect: 8:5
+// expect: 9:9
+fn main() {
+    let mut t = 0;
+    for i in 0..=3 {
+        t = t + i;
+    }
+    println(t);
+}

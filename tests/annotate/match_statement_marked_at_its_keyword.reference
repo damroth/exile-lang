@@ -1,0 +1,9 @@
+exit 0
+c 118ea1256baed27b760c12460d9102dc
+/* tests/annotate/match_statement_marked_at_its_keyword.exl:7:4 */
+    /* tests/annotate/match_statement_marked_at_its_keyword.exl:8:13 */
+    /* tests/annotate/match_statement_marked_at_its_keyword.exl:9:5 */
+    /* tests/annotate/match_statement_marked_at_its_keyword.exl:17:5 */
+/* tests/annotate/match_statement_marked_at_its_keyword.exl:19:4 */
+    /* tests/annotate/match_statement_marked_at_its_keyword.exl:19:23 */
+    /* tests/annotate/match_statement_marked_at_its_keyword.exl:19:13 */

@@ -1,0 +1,10 @@
+// A lambda is lifted to a fn marked at its first bar, its value returned under a marker at the value.
+// expect: 9:5
+// expect: 9:19
+// expect: 9:37
+fn apply(f: fn(int) -> int, v: int) -> int {
+    return f(v);
+}
+fn main() {
+    println(apply(|x: int| -> int x * 2, 4));
+}

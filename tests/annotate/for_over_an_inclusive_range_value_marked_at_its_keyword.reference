@@ -1,0 +1,11 @@
+exit 0
+c a8862999c100dba9e437a3309366a2e8
+/* tests/annotate/for_over_an_inclusive_range_value_marked_at_its_keyword.exl:8:4 */
+    /* tests/annotate/for_over_an_inclusive_range_value_marked_at_its_keyword.exl:9:13 */
+    /* tests/annotate/for_over_an_inclusive_range_value_marked_at_its_keyword.exl:10:9 */
+    /* tests/annotate/for_over_an_inclusive_range_value_marked_at_its_keyword.exl:11:5 */
+    /* tests/annotate/for_over_an_inclusive_range_value_marked_at_its_keyword.exl:11:5 */
+    /* tests/annotate/for_over_an_inclusive_range_value_marked_at_its_keyword.exl:11:5 */
+    /* tests/annotate/for_over_an_inclusive_range_value_marked_at_its_keyword.exl:11:5 */
+        /* tests/annotate/for_over_an_inclusive_range_value_marked_at_its_keyword.exl:12:9 */
+    /* tests/annotate/for_over_an_inclusive_range_value_marked_at_its_keyword.exl:14:5 */

@@ -1,0 +1,9 @@
+exit 0
+c 65ac2d029875d22939a690c264c6567e
+/* tests/annotate/return_marked_at_its_keyword.exl:4:4 */
+    /* tests/annotate/return_marked_at_its_keyword.exl:5:5 */
+/* tests/annotate/return_marked_at_its_keyword.exl:7:4 */
+    /* tests/annotate/return_marked_at_its_keyword.exl:8:5 */
+    /* tests/annotate/return_marked_at_its_keyword.exl:9:5 */
+/* tests/annotate/return_marked_at_its_keyword.exl:11:4 */
+    /* tests/annotate/return_marked_at_its_keyword.exl:11:13 */

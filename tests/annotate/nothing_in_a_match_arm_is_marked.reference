@@ -1,0 +1,8 @@
+exit 0
+c 8c3001cbc9b746f6f40ae5bc8ead7ff2
+/* tests/annotate/nothing_in_a_match_arm_is_marked.exl:10:4 */
+    /* tests/annotate/nothing_in_a_match_arm_is_marked.exl:11:13 */
+    /* tests/annotate/nothing_in_a_match_arm_is_marked.exl:12:5 */
+    /* tests/annotate/nothing_in_a_match_arm_is_marked.exl:28:5 */
+/* tests/annotate/nothing_in_a_match_arm_is_marked.exl:30:4 */
+    /* tests/annotate/nothing_in_a_match_arm_is_marked.exl:30:13 */

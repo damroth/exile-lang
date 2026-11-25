@@ -1,0 +1,13 @@
+// A struct returned in a let ... else's else body is not read as a copy; the fn's own return of one is.
+// expect: 11:5 copy
+// absent: 8:9 copy
+struct P { x: int, y: int }
+fn f(opt: Option<int>, a: int) -> P {
+    let p = P { x: a, y: a };
+    let Option::Some(v) = opt else {
+        return p;
+    };
+    let q = P { x: v, y: 0 };
+    return q;
+}
+fn main() { let r = f(Option::Some(1), 2); println(r.x); }

@@ -1,0 +1,8 @@
+exit 0
+c 7c788d1d2cd94f73d739ff32fc95112d
+/* tests/annotate/let_tuple_marked_at_its_let.exl:5:4 */
+    /* tests/annotate/let_tuple_marked_at_its_let.exl:6:5 */
+/* tests/annotate/let_tuple_marked_at_its_let.exl:8:4 */
+    /* tests/annotate/let_tuple_marked_at_its_let.exl:9:5 */
+    /* tests/annotate/let_tuple_marked_at_its_let.exl:10:5 */
+    /* tests/annotate/let_tuple_marked_at_its_let.exl:11:5 */

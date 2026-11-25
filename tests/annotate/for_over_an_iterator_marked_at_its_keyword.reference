@@ -1,0 +1,15 @@
+exit 0
+c 2ff52a02c1d5ecc049a5f960dd2ac580
+/* tests/annotate/for_over_an_iterator_marked_at_its_keyword.exl:17:4 */
+    /* tests/annotate/for_over_an_iterator_marked_at_its_keyword.exl:18:13 */
+    /* tests/annotate/for_over_an_iterator_marked_at_its_keyword.exl:19:9 */
+    /* tests/annotate/for_over_an_iterator_marked_at_its_keyword.exl:20:5 */
+    /* tests/annotate/for_over_an_iterator_marked_at_its_keyword.exl:20:5 */
+        /* tests/annotate/for_over_an_iterator_marked_at_its_keyword.exl:20:5 */
+    /* tests/annotate/for_over_an_iterator_marked_at_its_keyword.exl:23:5 */
+/* tests/annotate/for_over_an_iterator_marked_at_its_keyword.exl:10:8 */
+    /* tests/annotate/for_over_an_iterator_marked_at_its_keyword.exl:11:19 */
+        /* tests/annotate/for_over_an_iterator_marked_at_its_keyword.exl:11:26 */
+    /* tests/annotate/for_over_an_iterator_marked_at_its_keyword.exl:12:13 */
+    /* tests/annotate/for_over_an_iterator_marked_at_its_keyword.exl:13:13 */
+    /* tests/annotate/for_over_an_iterator_marked_at_its_keyword.exl:14:9 */

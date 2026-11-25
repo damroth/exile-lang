@@ -1,0 +1,9 @@
+// An assignment to a local is marked at the local.
+// expect: 6:5
+// expect: 7:5
+fn main() {
+    let mut t = 0;
+    t = 4;
+    t = t + 1;
+    println(t);
+}

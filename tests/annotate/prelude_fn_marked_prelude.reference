@@ -1,0 +1,10 @@
+exit 0
+c 4d8d3e053f0c4651aa3c8d7503c2c5d7
+/* tests/annotate/prelude_fn_marked_prelude.exl:8:4 */
+    /* tests/annotate/prelude_fn_marked_prelude.exl:9:9 */
+    /* tests/annotate/prelude_fn_marked_prelude.exl:10:9 */
+    /* tests/annotate/prelude_fn_marked_prelude.exl:11:5 */
+    /* tests/annotate/prelude_fn_marked_prelude.exl:12:5 */
+    /* tests/annotate/prelude_fn_marked_prelude.exl:10:9 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */

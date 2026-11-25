@@ -1,0 +1,8 @@
+exit 0
+c 3c88fdd3087fddd5d00062de72a427d4
+/* tests/annotate/method_call_statement_marked_at_its_dot.exl:9:4 */
+    /* tests/annotate/method_call_statement_marked_at_its_dot.exl:10:13 */
+    /* tests/annotate/method_call_statement_marked_at_its_dot.exl:11:6 */
+    /* tests/annotate/method_call_statement_marked_at_its_dot.exl:12:5 */
+/* tests/annotate/method_call_statement_marked_at_its_dot.exl:5:12 */
+    /* tests/annotate/method_call_statement_marked_at_its_dot.exl:6:13 */

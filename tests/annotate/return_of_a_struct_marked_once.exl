@@ -1,0 +1,7 @@
+// A struct returned is built in a scope of its own, under the one marker of its return.
+// expect: 5:5
+struct P { x: int, y: int }
+fn mk(a: int) -> P {
+    return P { x: a, y: a };
+}
+fn main() { let p = mk(2); println(p.y); }

@@ -1,0 +1,6 @@
+exit 0
+c be49e0683efd8b3c31fe581412a45aa5
+/* tests/annotate/assign_index_marked_at_its_bracket.exl:3:4 */
+    /* tests/annotate/assign_index_marked_at_its_bracket.exl:4:13 */
+    /* tests/annotate/assign_index_marked_at_its_bracket.exl:5:6 */
+    /* tests/annotate/assign_index_marked_at_its_bracket.exl:6:5 */

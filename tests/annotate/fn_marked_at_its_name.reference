@@ -1,0 +1,6 @@
+exit 0
+c 38fc4b70808a4e610053c185b2614263
+/* tests/annotate/fn_marked_at_its_name.exl:4:4 */
+    /* tests/annotate/fn_marked_at_its_name.exl:5:5 */
+/* tests/annotate/fn_marked_at_its_name.exl:7:4 */
+    /* tests/annotate/fn_marked_at_its_name.exl:7:13 */

@@ -1,0 +1,19 @@
+exit 0
+exile perf-report v1 (DR-013) — cost-model on typed IR pre-O2-fold
+  kinds: mul32 div32 mod32 = i32 soft-call (libgcc),
+         indirect = JSR through fn-ptr, no-cap = with_capacity(_,<8),
+         copy = aggregate by-value pass/return
+  flags: hot = DIVU(any) or indirect/copy-in-loop;
+         folds-at-O2 = both operands literal → GCC O2 const-folds
+
+Totals: 2 fns, 200 B C-text
+
+Per skeleton (by total bytes desc):
+      131 B  main
+       69 B  V::with_capacity
+
+Hot fns + cost-sites:
+      131 B  main
+             ↳ tests/perfreport/type_with_capacity_of_a_short_name.exl:7:64 copy
+
+{"version":1,"total_bytes":200,"fn_count":2,"groups":[{"name":"main","total_bytes":131,"instances":["main"]},{"name":"V::with_capacity","total_bytes":69,"instances":["V__with_capacity"]}],"fns":[{"mangled":"main","skeleton":"main","pos":"tests/perfreport/type_with_capacity_of_a_short_name.exl:7:4","c_text_bytes":131,"hot":false,"is_prelude":false,"sites":[{"kind":"copy","file":"tests/perfreport/type_with_capacity_of_a_short_name.exl","line":7,"col":64,"in_loop":false,"folds_at_o2":false}]},{"mangled":"V__with_capacity","skeleton":"V::with_capacity","pos":"tests/perfreport/type_with_capacity_of_a_short_name.exl:6:17","c_text_bytes":69,"hot":false,"is_prelude":false,"sites":[]}]}

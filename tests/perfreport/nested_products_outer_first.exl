@@ -1,0 +1,6 @@
+// Nested sites are listed outer first, then those of its left operand, then those of its right.
+// order: 5:46 mul32
+// order: 5:41 mul32
+// order: 5:51 mul32
+fn f(a: int, b: int) -> int { return (a * b) * (a * a); }
+fn main() { println(f(3, 4)); }

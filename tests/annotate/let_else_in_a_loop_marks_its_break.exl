@@ -1,0 +1,18 @@
+// A let ... else in a loop marks the statements of its else body, a break among them.
+// expect: 10:9
+// expect: 11:13
+// expect: 12:13
+// expect: 14:9
+fn f(n: int) -> int {
+    let mut t = 0;
+    while t < n {
+        let o: Option<int> = if t > 2 { Option::None } else { Option::Some(t) };
+        let Option::Some(v) = o else {
+            t = t + 10;
+            break;
+        };
+        t = t + v + 1;
+    }
+    return t;
+}
+fn main() { println(f(5)); }

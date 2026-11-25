@@ -1,0 +1,18 @@
+exit 0
+c e40abc2b2d4aae826a35d9a01561bc64
+/* tests/annotate/drop_at_scope_exit_marked_at_its_binding.exl:11:4 */
+    /* tests/annotate/drop_at_scope_exit_marked_at_its_binding.exl:12:9 */
+    /* tests/annotate/drop_at_scope_exit_marked_at_its_binding.exl:13:9 */
+    /* tests/annotate/drop_at_scope_exit_marked_at_its_binding.exl:14:5 */
+    /* tests/annotate/drop_at_scope_exit_marked_at_its_binding.exl:15:5 */
+/* tests/annotate/drop_at_scope_exit_marked_at_its_binding.exl:17:4 */
+    /* tests/annotate/drop_at_scope_exit_marked_at_its_binding.exl:18:9 */
+    /* tests/annotate/drop_at_scope_exit_marked_at_its_binding.exl:19:9 */
+    /* tests/annotate/drop_at_scope_exit_marked_at_its_binding.exl:20:9 */
+    /* tests/annotate/drop_at_scope_exit_marked_at_its_binding.exl:21:5 */
+    /* tests/annotate/drop_at_scope_exit_marked_at_its_binding.exl:20:9 */
+    /* tests/annotate/drop_at_scope_exit_marked_at_its_binding.exl:19:9 */
+/* tests/annotate/drop_at_scope_exit_marked_at_its_binding.exl:10:8 */
+    /* tests/annotate/drop_at_scope_exit_marked_at_its_binding.exl:10:8 */
+/* <prelude>:1:1 */
+    /* <prelude>:1:1 */

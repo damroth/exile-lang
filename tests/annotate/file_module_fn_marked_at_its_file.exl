@@ -1,0 +1,9 @@
+// A fn of a module in a file of its own is marked with that file's path, joined to the directory the command line named.
+// expect: parts/shapes.exl:1:8
+// expect: parts/shapes.exl:2:5
+// expect: 7:4
+// expect: 8:5
+use parts::shapes;
+fn main() {
+    println(shapes::area(2, 3));
+}

@@ -1,0 +1,7 @@
+// A type's with_capacity whose C name is under 19 characters is read as any call: its struct argument is a copy, and no no-cap.
+// expect:  copy
+// absent: no-cap
+struct P { x: int, y: int }
+struct V { n: int }
+impl V { pub fn with_capacity(p: P, n: int) -> int { return p.x + n; } }
+fn main() { let p = P { x: 1, y: 2 }; println(V::with_capacity(p, 1)); }

@@ -1,0 +1,7 @@
+exit 0
+c 00c6863e44b9030589bf940fb03d7478
+/* tests/annotate/while_marked_at_its_condition.exl:4:4 */
+    /* tests/annotate/while_marked_at_its_condition.exl:5:13 */
+    /* tests/annotate/while_marked_at_its_condition.exl:6:13 */
+        /* tests/annotate/while_marked_at_its_condition.exl:7:9 */
+    /* tests/annotate/while_marked_at_its_condition.exl:9:5 */

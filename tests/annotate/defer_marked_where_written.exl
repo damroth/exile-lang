@@ -1,0 +1,13 @@
+// A defer is marked where it is written; its body, emitted at each exit, carries no marker.
+// expect: 7:5
+// expect: 10:5
+// expect: 11:5
+// absent: 8:9
+fn f(a: int) -> int {
+    defer {
+        println(a);
+    }
+    println(0);
+    return a;
+}
+fn main() { println(f(3)); }

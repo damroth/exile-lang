@@ -1,0 +1,18 @@
+// An if chained after an else is not marked; the statements of each branch are.
+// expect: 9:10
+// expect: 10:9
+// expect: 12:9
+// expect: 14:9
+// absent: 11:17
+fn f(n: int) -> int {
+    let mut t = 0;
+    if n > 2 {
+        t = 1;
+    } else if n > 1 {
+        t = 2;
+    } else {
+        t = 3;
+    }
+    return t;
+}
+fn main() { println(f(2)); }

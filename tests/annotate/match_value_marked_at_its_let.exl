@@ -1,0 +1,15 @@
+// A match whose value a let binds is marked at the let's name; its arms are not marked.
+// expect: 6:9
+// expect: 13:5
+// absent: 9:13
+fn f(n: int) -> int {
+    let v = match n {
+        1 => 10
+        | _ => {
+            println(n);
+            20
+        }
+    };
+    return v;
+}
+fn main() { println(f(1)); }

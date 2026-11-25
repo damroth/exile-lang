@@ -1,0 +1,8 @@
+exit 0
+c 9470370f87f9cdc5761feac71a7f4e8d
+/* tests/annotate/module_fn_marked_at_its_name.exl:8:12 */
+    /* tests/annotate/module_fn_marked_at_its_name.exl:9:9 */
+/* tests/annotate/module_fn_marked_at_its_name.exl:12:16 */
+    /* tests/annotate/module_fn_marked_at_its_name.exl:13:13 */
+/* tests/annotate/module_fn_marked_at_its_name.exl:17:4 */
+    /* tests/annotate/module_fn_marked_at_its_name.exl:18:5 */

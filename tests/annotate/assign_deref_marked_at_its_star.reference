@@ -1,0 +1,7 @@
+exit 0
+c 3642885ce7fcae001d167b2b762d189a
+/* tests/annotate/assign_deref_marked_at_its_star.exl:3:4 */
+    /* tests/annotate/assign_deref_marked_at_its_star.exl:4:13 */
+    /* tests/annotate/assign_deref_marked_at_its_star.exl:5:9 */
+    /* tests/annotate/assign_deref_marked_at_its_star.exl:6:5 */
+    /* tests/annotate/assign_deref_marked_at_its_star.exl:7:5 */

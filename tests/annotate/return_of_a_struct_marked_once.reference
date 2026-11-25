@@ -1,0 +1,7 @@
+exit 0
+c 6c67c4a54373a9f4615bc0aa6e6eb101
+/* tests/annotate/return_of_a_struct_marked_once.exl:4:4 */
+    /* tests/annotate/return_of_a_struct_marked_once.exl:5:5 */
+/* tests/annotate/return_of_a_struct_marked_once.exl:7:4 */
+    /* tests/annotate/return_of_a_struct_marked_once.exl:7:17 */
+    /* tests/annotate/return_of_a_struct_marked_once.exl:7:28 */

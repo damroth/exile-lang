@@ -1,0 +1,12 @@
+exit 0
+c 9fed2b3d1e1615f1485414dd04b0cda4
+/* tests/annotate/trait_method_marked_at_its_name.exl:14:4 */
+    /* tests/annotate/trait_method_marked_at_its_name.exl:15:13 */
+    /* tests/annotate/trait_method_marked_at_its_name.exl:16:9 */
+    /* tests/annotate/trait_method_marked_at_its_name.exl:17:15 */
+    /* tests/annotate/trait_method_marked_at_its_name.exl:17:5 */
+/* tests/annotate/trait_method_marked_at_its_name.exl:8:8 */
+    /* tests/annotate/trait_method_marked_at_its_name.exl:9:19 */
+        /* tests/annotate/trait_method_marked_at_its_name.exl:9:26 */
+    /* tests/annotate/trait_method_marked_at_its_name.exl:10:13 */
+    /* tests/annotate/trait_method_marked_at_its_name.exl:11:9 */

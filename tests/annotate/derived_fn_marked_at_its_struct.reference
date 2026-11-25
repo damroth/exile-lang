@@ -1,0 +1,10 @@
+exit 0
+c ca883aeeb9f4d5047284455e6524cd6e
+/* tests/annotate/derived_fn_marked_at_its_struct.exl:9:4 */
+    /* tests/annotate/derived_fn_marked_at_its_struct.exl:10:9 */
+    /* tests/annotate/derived_fn_marked_at_its_struct.exl:11:9 */
+    /* tests/annotate/derived_fn_marked_at_its_struct.exl:12:5 */
+/* tests/annotate/derived_fn_marked_at_its_struct.exl:8:8 */
+    /* tests/annotate/derived_fn_marked_at_its_struct.exl:8:8 */
+/* tests/annotate/derived_fn_marked_at_its_struct.exl:8:8 */
+    /* tests/annotate/derived_fn_marked_at_its_struct.exl:8:8 */

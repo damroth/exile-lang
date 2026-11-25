@@ -1,0 +1,4 @@
+// A product of two literals in a loop carries both flags, in-loop before folds-at-O2.
+// expect:  mul32 in-loop folds-at-O2
+fn f(n: int) -> int { let mut t = 0; for _i in 0..n { t = t + 6 * 7; } return t; }
+fn main() { println(f(3)); }

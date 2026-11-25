@@ -239,6 +239,12 @@ cat $T/e
 ref --target c --c-out $T/o.c --perf-report $F >/dev/null 2>$T/h; echo "exit $?"; sed -n '/^exile perf-report v1/,$p' $T/h
 ref --target c --c-out $T/o.c --perf-report=json $F >/dev/null 2>$T/j; grep '^{"version":' $T/j
 ''', dir='tests/golden/perfreport', ext='.reference'),
+    # The reference's C with `--annotate`, from the relative path of the fixture:
+    # the status, the md5 of the C and its marker lines in their order.
+    'annotate':           script('tests/annotate', '''
+ref --target c --annotate --c-out $T/o.c $F >/dev/null 2>&1; echo "exit $?"; cee $T/o.c
+grep -E '^ */[*] .+:[0-9]+:[0-9]+ [*]/$' $T/o.c || true
+''', ext='.reference'),
     # The reference's status and C, the number of NUL bytes in its first line of
     # stderr and that line without them: a line no `str` of the port can hold.
     'port-lex-divergence': script('src/lex_divergence', '''

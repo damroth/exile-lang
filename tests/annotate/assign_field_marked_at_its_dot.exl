@@ -1,0 +1,11 @@
+// An assignment to a field is marked at the dot before the field.
+// expect: 7:6
+// expect: 9:6
+struct P { x: int, y: int }
+fn main() {
+    let mut p = P { x: 1, y: 2 };
+    p.x = 3;
+    let q: *P = &p;
+    q.y = 4;
+    println(p.x + p.y);
+}

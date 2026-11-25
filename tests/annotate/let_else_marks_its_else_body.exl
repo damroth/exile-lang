@@ -1,0 +1,13 @@
+// A let ... else is marked at its `let`, and each statement of its else body at its own place.
+// expect: 7:5
+// expect: 8:9
+// expect: 9:9
+// expect: 11:5
+fn f(o: Option<int>) -> int {
+    let Option::Some(v) = o else {
+        println(0);
+        return 1;
+    };
+    return v;
+}
+fn main() { println(f(Option::Some(2))); }

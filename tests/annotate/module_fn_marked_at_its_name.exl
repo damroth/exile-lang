@@ -1,0 +1,19 @@
+// A module's fn is marked at its name, a nested module's too, ahead of the fns outside.
+// expect: 8:12
+// expect: 9:9
+// expect: 12:16
+// expect: 13:13
+// expect: 17:4
+mod m {
+    pub fn twice(a: int) -> int {
+        return a + a;
+    }
+    pub mod inner {
+        pub fn thrice(a: int) -> int {
+            return a * 3;
+        }
+    }
+}
+fn main() {
+    println(m::twice(4) + m::inner::thrice(1));
+}

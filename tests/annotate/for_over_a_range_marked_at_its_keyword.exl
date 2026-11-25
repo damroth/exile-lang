@@ -1,0 +1,12 @@
+// A for over a range is lowered to its end, its counter and the loop, each marked at the for; the statements of its body at their own places.
+// expect: 8:5
+// expect: 8:5
+// expect: 8:5
+// expect: 9:9
+fn main() {
+    let mut t = 0;
+    for i in 0..3 {
+        t = t + i;
+    }
+    println(t);
+}

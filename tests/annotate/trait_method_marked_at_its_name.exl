@@ -1,0 +1,18 @@
+// A method of a trait's impl is marked at its name.
+// expect: 14:4
+// expect: 8:8
+// expect: 9:19
+struct Countdown { n: int }
+impl Iterator for Countdown {
+    type Item = int;
+    fn next(*self) -> Option<int> {
+        if self.n <= 0 { return Option::None; }
+        self.n = self.n - 1;
+        Option::Some(self.n)
+    }
+}
+fn main() {
+    let mut c = Countdown { n: 2 };
+    let o = c.next();
+    println(o orelse 9);
+}

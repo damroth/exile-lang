@@ -1,0 +1,15 @@
+// The drop a struct holding an own pointer is given is marked at the struct's name, its statement too.
+// expect: 9:4
+// expect: 8:8
+// expect: 8:8
+mod raw {
+    extern fn make_c_allocator() -> Allocator;
+}
+struct Buffer { p: own *int, alloc: Allocator }
+fn main() {
+    let al = raw::make_c_allocator();
+    let q: own *int = al.alloc();
+    let b = Buffer { p: q, alloc: al };
+    *b.p = 3;
+    println(*b.p);
+}

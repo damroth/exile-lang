@@ -1,0 +1,12 @@
+// A temporary a branch of an if-expression needs is built inside that branch, under no marker of its own.
+// expect: 9:9
+// expect: 10:5
+// absent: 9:24
+fn get(o: Option<int>) -> int {
+    return o orelse 0;
+}
+fn f(c: bool) -> int {
+    let x = if c { get(Option::Some(3)) } else { 0 };
+    return x;
+}
+fn main() { println(f(true)); }

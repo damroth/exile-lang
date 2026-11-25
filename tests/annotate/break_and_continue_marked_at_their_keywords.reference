@@ -1,0 +1,11 @@
+exit 0
+c 0611971274417a799c7642bb94dc047f
+/* tests/annotate/break_and_continue_marked_at_their_keywords.exl:4:4 */
+    /* tests/annotate/break_and_continue_marked_at_their_keywords.exl:5:13 */
+    /* tests/annotate/break_and_continue_marked_at_their_keywords.exl:6:13 */
+        /* tests/annotate/break_and_continue_marked_at_their_keywords.exl:7:9 */
+        /* tests/annotate/break_and_continue_marked_at_their_keywords.exl:8:14 */
+            /* tests/annotate/break_and_continue_marked_at_their_keywords.exl:9:13 */
+        /* tests/annotate/break_and_continue_marked_at_their_keywords.exl:11:14 */
+            /* tests/annotate/break_and_continue_marked_at_their_keywords.exl:12:13 */
+    /* tests/annotate/break_and_continue_marked_at_their_keywords.exl:15:5 */

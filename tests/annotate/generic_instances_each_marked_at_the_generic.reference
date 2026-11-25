@@ -1,0 +1,9 @@
+exit 0
+c 926ac5f8a14bc37dcf7aa691d081cb55
+/* tests/annotate/generic_instances_each_marked_at_the_generic.exl:10:4 */
+    /* tests/annotate/generic_instances_each_marked_at_the_generic.exl:11:5 */
+    /* tests/annotate/generic_instances_each_marked_at_the_generic.exl:12:5 */
+/* tests/annotate/generic_instances_each_marked_at_the_generic.exl:7:4 */
+    /* tests/annotate/generic_instances_each_marked_at_the_generic.exl:8:5 */
+/* tests/annotate/generic_instances_each_marked_at_the_generic.exl:7:4 */
+    /* tests/annotate/generic_instances_each_marked_at_the_generic.exl:8:5 */

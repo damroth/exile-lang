@@ -1,0 +1,9 @@
+exit 0
+c 3352766722634306ea3dda2430aea996
+/* tests/annotate/method_marked_at_its_name.exl:14:4 */
+    /* tests/annotate/method_marked_at_its_name.exl:15:9 */
+    /* tests/annotate/method_marked_at_its_name.exl:16:5 */
+/* tests/annotate/method_marked_at_its_name.exl:7:12 */
+    /* tests/annotate/method_marked_at_its_name.exl:8:9 */
+/* tests/annotate/method_marked_at_its_name.exl:10:12 */
+    /* tests/annotate/method_marked_at_its_name.exl:11:9 */

@@ -1,0 +1,5 @@
+// A negated literal is not a literal for the model: its product does not fold.
+// expect:  mul32
+// absent: folds-at-O2
+fn f() -> int { return (-6) * 7; }
+fn main() { println(f()); }

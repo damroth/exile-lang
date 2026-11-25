@@ -1,0 +1,11 @@
+// An extern fn has no body and so no marker; a let of its call is marked as any let is.
+// expect: 8:4
+// expect: 9:9
+// absent: 6:15
+mod raw {
+    extern fn ticks() -> int;
+}
+fn main() {
+    let t = raw::ticks();
+    println(t);
+}

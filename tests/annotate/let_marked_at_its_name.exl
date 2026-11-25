@@ -1,0 +1,12 @@
+// A let is marked at the name it binds, with `mut` or a type before it or not.
+// expect: 6:4
+// expect: 7:9
+// expect: 8:13
+// expect: 9:9
+fn f(n: int) -> int {
+    let a = n + 1;
+    let mut b = a;
+    let c: int = b * 2;
+    return c;
+}
+fn main() { println(f(1)); }

@@ -1,0 +1,6 @@
+// An 8-bit product, u8 or i8, is a native MULU or MULS: no site.
+// expect: (none)
+// absent: mul32
+fn f(a: u8, b: u8) -> u8 { return a * b; }
+fn g(a: i8, b: i8) -> i8 { return a * b; }
+fn main() { println(f(3 as u8, 4 as u8)); println(g(3 as i8, 4 as i8)); }

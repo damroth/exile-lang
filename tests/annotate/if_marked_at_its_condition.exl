@@ -1,0 +1,16 @@
+// An if is marked at its condition: an operation at its operator, a name at the name.
+// expect: 8:10
+// expect: 9:9
+// expect: 11:8
+// expect: 12:9
+fn f(n: int, c: bool) -> int {
+    let mut t = 0;
+    if n > 2 {
+        t = 1;
+    }
+    if c {
+        t = t + 2;
+    }
+    return t;
+}
+fn main() { println(f(3, true)); }

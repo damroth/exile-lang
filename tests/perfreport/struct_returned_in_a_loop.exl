@@ -1,0 +1,12 @@
+// A struct returned by value in a loop is a copy in-loop and makes its fn hot.
+// expect: 8:21 copy in-loop
+// expect: 10:5 copy
+// expect: ex_f HOT
+struct P { x: int, y: int }
+fn f(n: int) -> P {
+    for i in 0..n {
+        if i == 2 { return P { x: i, y: i }; }
+    }
+    return P { x: 0, y: 0 };
+}
+fn main() { let p = f(4); println(p.x); }

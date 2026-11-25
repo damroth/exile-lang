@@ -1,0 +1,7 @@
+exit 0
+c 61aae58d69ea4981eb0adf336c8b1fee
+/* tests/annotate/match_value_marked_at_its_let.exl:5:4 */
+    /* tests/annotate/match_value_marked_at_its_let.exl:6:9 */
+    /* tests/annotate/match_value_marked_at_its_let.exl:13:5 */
+/* tests/annotate/match_value_marked_at_its_let.exl:15:4 */
+    /* tests/annotate/match_value_marked_at_its_let.exl:15:13 */

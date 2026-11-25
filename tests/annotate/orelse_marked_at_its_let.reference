@@ -1,0 +1,6 @@
+exit 0
+c a9e3c2d5e7b1349862ac221c0e60c0ef
+/* tests/annotate/orelse_marked_at_its_let.exl:4:4 */
+    /* tests/annotate/orelse_marked_at_its_let.exl:5:9 */
+    /* tests/annotate/orelse_marked_at_its_let.exl:6:9 */
+    /* tests/annotate/orelse_marked_at_its_let.exl:7:5 */

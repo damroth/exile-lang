@@ -1,0 +1,8 @@
+// A let of an `orelse` is marked at its name, the match it is under the one marker.
+// expect: 6:9
+// expect: 7:5
+fn main() {
+    let none: ?int = Option::None;
+    let n = none orelse 4;
+    println(n);
+}
