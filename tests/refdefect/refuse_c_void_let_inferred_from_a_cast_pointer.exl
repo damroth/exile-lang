@@ -1,0 +1,2 @@
+// A let with no annotation reading a `c_void` through a cast pointer: refused at the let.
+fn main() { let p: *c_void = null; let _q = *(p as *c_void); }

@@ -1,0 +1,3 @@
+// An extern const of type `c_void`: refused at the const.
+pub mod raw { extern struct Lib; extern const K: c_void; }
+fn main() {}

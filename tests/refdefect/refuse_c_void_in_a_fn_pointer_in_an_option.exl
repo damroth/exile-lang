@@ -1,0 +1,3 @@
+// A fn pointer taking a `c_void` as an Option's argument: refused at the prelude's position.
+pub fn take(_o: Option<fn(c_void) -> int>) {}
+fn main() {}

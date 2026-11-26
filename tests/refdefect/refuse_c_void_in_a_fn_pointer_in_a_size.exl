@@ -1,0 +1,2 @@
+// The size of a fn pointer taking a `c_void`: refused at the size.
+fn main() { println(size_of(fn(c_void) -> int) as int); }

@@ -1,0 +1,2 @@
+// A let with no annotation whose value is a value `match` of `c_void` values: refused at the let.
+fn main() { let p: *c_void = null; let _v = match 1 { 1 => *p | _ => *p }; }

@@ -1,0 +1,2 @@
+// A naked `c_void` as an Option's argument in a let is refused in the reference's line, at the prelude's position.
+fn main() { let p: *Option<c_void> = null; }

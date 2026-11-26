@@ -1,0 +1,1 @@
+tests/refdefect/refuse_c_void_vec_by_value_lambda_parameter.exl:2:22: error: 'c_void' has no values — only `*c_void` is usable as a type

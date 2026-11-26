@@ -1,0 +1,4 @@
+// A user enum's payload and an Option's instance: the user enum comes first.
+enum E { A(c_void) | B }
+fn f(_o: *Option<c_void>) {}
+fn main() {}

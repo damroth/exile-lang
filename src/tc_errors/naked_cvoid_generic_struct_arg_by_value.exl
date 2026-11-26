@@ -1,0 +1,4 @@
+// A naked `c_void` as a generic struct's argument is refused in the reference's line, at the template's name.
+struct W<U> { v: U }
+fn take(_w: W<c_void>) {}
+fn main() {}

@@ -1,0 +1,3 @@
+// A chip pointer to `c_void` is a pointer as `*c_void` is: its C `volatile void *`, held, passed and compared.
+fn take(p: *chip c_void) -> int { if p == null { return 1; } return 2; }
+fn main() { let q: *chip c_void = null; let r = q; println(take(r)); }

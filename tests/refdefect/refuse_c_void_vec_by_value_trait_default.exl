@@ -1,0 +1,5 @@
+// A Vec of `c_void` by value as a trait default method's parameter, the default taken by an impl: refused at the method.
+trait Tr { fn take(*const self, _v: Vec<c_void>) {} }
+struct S { n: int }
+impl Tr for S {}
+fn main() {}

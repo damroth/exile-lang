@@ -1,0 +1,4 @@
+// An opaque `extern struct` by value as a tuple's element in a field is refused in the reference's line, at the struct's name.
+pub mod raw { extern struct Lib; extern fn mk() -> *raw::Lib; }
+struct S { v: (int, raw::Lib) }
+fn main() {}

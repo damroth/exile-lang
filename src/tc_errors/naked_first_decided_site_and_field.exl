@@ -1,0 +1,4 @@
+// A struct's field of a naked c_void beside one holding it in a fn pointer: the field's line.
+struct S { f: fn(c_void) -> int }
+struct T { v: c_void }
+fn main() {}

@@ -1,0 +1,4 @@
+// A naked `c_void` through a type alias is refused in the reference's line, where the alias is used.
+type A = c_void;
+fn take(_v: A) {}
+fn main() {}

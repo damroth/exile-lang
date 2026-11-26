@@ -1,4 +1,4 @@
-# Fixtures the REFERENCE cannot compile
+# Fixtures the REFERENCE cannot compile, or compiles where the port refuses
 
 Every other differential gate in this repo runs both compilers and compares them.
 These cannot: the reference aborts on them, so there is nothing to compare against
@@ -21,3 +21,12 @@ The second half is the port's registered divergence made executable. The port do
 not copy an abort: an abort replaces the reader's program with a crash, and the
 zone rule lets the port do better here provided the difference is registered and
 gated behaviourally - which is what this directory is.
+
+A fixture named `refuse_compiled_*` is the other kind: one the reference does NOT
+abort on but COMPILES, which the user decided the port refuses all the same - an
+extern holding a `c_void` in a tuple or an array, never read, refused at its
+declaration where the reference stops only once it is read (the return of B1).
+Its capture is the reference's status 0 and its C's md5, and the gate pins that
+the reference still compiles it - a reference that stops on it or refuses it
+moves it back to the kind above or out of this directory - and that the port
+refuses it in its `.expected` line, writing no C.

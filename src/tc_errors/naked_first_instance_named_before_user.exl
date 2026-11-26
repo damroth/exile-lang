@@ -1,0 +1,5 @@
+// A generic's instance named before a user struct: the user struct still comes first.
+struct W<U> { v: U }
+fn f(_w: *W<c_void>) {}
+struct S { v: c_void }
+fn main() {}

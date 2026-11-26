@@ -1,0 +1,5 @@
+// An opaque `extern struct` by value as a generic fn's argument is refused in the reference's line, at the generic fn's name: its instance's parameter holds it.
+pub mod raw { extern struct Lib; extern fn mk() -> *raw::Lib; }
+fn id<U>(u: U) -> U { return u; }
+fn f(p: *raw::Lib) { let _x = id(*p); }
+fn main() {}

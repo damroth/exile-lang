@@ -1,0 +1,4 @@
+// An enum's payload declared before a struct's field: the structs come first.
+enum E { A(c_void) | B }
+struct S { v: c_void }
+fn main() {}

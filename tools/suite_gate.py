@@ -12,9 +12,18 @@ Two lists in tests/suite name the cases whose answer is not the reference's:
   OWED    `NAME  #N  why` - a refusal the port owes before the tag: its answer
           must differ from the reference's while listed; a case that agrees
           is taken off by the round that closes #N.
-Every other case answers as the reference. --survey prints each fixture
-that does not and exits 0; --pin writes NAME's .port from the compiler."""
+Every other case answers as the reference. Before any compiler runs, each
+capture - listed or not - is held to what its fixture says of itself: a
+refuse_ capture a refusal (a status, `c none`, one error line), a c_ capture a
+compile (exit 0, an md5, a `werror` line), an expect_ / emit_ capture's facts
+the fixture's claims, a lint_ capture as many warnings as the fixture has
+`// expect:` lines, each holding its text, in order (the suite's check_lint);
+and every fixture carries its `// suite:` trailer. --survey prints each
+fixture that answers otherwise and exits 0; --pin writes NAME's .port from
+the compiler."""
 import glob, os, re, shutil, subprocess, sys, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import suite_expect  # noqa: E402
 
 PRELUDE = '''ref() { $REF "$@"; }
 m5() { md5sum < "$1" | cut -c1-32; }
@@ -39,6 +48,50 @@ def answer(exilc, fx):
         return 'the compiler does not finish in 300 s\n'
     finally:
         shutil.rmtree(t, ignore_errors=True)
+
+# The one fixture naming no text: the suite compares two runs of the dump,
+# and the capture's md5 holds one of them.
+NAMES_NO_TEXT = {'emit_emit_typed_ir_is_deterministic_across_runs'}
+
+def claims_wrong(f, cap):
+    """What a fixture says of itself that its capture does not hold, with no
+    compiler: the reasons, or nothing."""
+    n = os.path.splitext(os.path.basename(f))[0]
+    lines = cap.rstrip('\n').split('\n')
+    need = suite_expect.needles(f)
+    claims = ['%s %s' % ('has' if k == 'expect' else 'lacks', t) for k, t in need]
+    facts = [l for l in lines if l.startswith('has ') or l.startswith('lacks ')]
+    bad = []
+    if '\n// suite: ' not in open(f, encoding='latin-1').read():
+        bad.append('it carries no `// suite:` trailer')
+    form = n.split('_')[0]
+    if form == 'refuse':
+        if lines[0] == 'exit 0' or len(lines) != 3 or lines[1] != 'c none' or ': error: ' not in lines[2]:
+            bad.append('a refuse_ capture is not a refusal with one error line')
+        if need:
+            bad.append('a refuse_ fixture names text')
+    elif form == 'c':
+        if lines[0] != 'exit 0' or len(lines) != 3 or not re.fullmatch(r'c [0-9a-f]{32}', lines[1]) or lines[2] not in ('werror 0', 'werror 1'):
+            bad.append('a c_ capture is not a compile with its md5')
+        if need:
+            bad.append('a c_ fixture names text')
+    elif form in ('expect', 'emit'):
+        if lines[0] != 'exit 0':
+            bad.append('the reference does not compile it')
+        if facts != claims:
+            bad.append('its claims %s, the capture %s' % (claims, facts))
+        if not need and n not in NAMES_NO_TEXT:
+            bad.append('it names no text')
+        if need and n in NAMES_NO_TEXT:
+            bad.append('it is named as naming no text, and names some')
+    elif form == 'lint':
+        warns = [l for l in lines if ': warning: ' in l]
+        if len(need) != len(warns) or any(k != 'expect' for k, _ in need) \
+           or not all(suite_expect.decode(t) in w for (_, t), w in zip(need, warns)):
+            bad.append('%d warnings, the fixture names %d of them' % (len(warns), len(need)))
+    else:
+        bad.append('its name holds no form')
+    return bad
 
 def bare(text):
     return '\n'.join(l for l in text.rstrip('\n').split('\n') if not l.startswith('werror ')) + '\n'
@@ -96,7 +149,12 @@ def main(argv):
         if not os.path.isfile(cap) or os.path.getsize(cap) == 0:
             bad.append('%s: MISSING/EMPTY %s - the reference\'s answer would go unheld' % (n, cap))
             continue
-        want = bare(open(cap, encoding='latin-1').read())
+        captext = open(cap, encoding='latin-1').read()
+        wrong = claims_wrong(f, captext)
+        if wrong and mode != '--survey':
+            bad.append('%s: the capture is not what the fixture says: %s' % (n, '; '.join(wrong)))
+            continue
+        want = bare(captext)
         got = bare(answer(exilc, f))
         if mode == '--survey':
             if got != want:
@@ -127,7 +185,7 @@ def main(argv):
         print('selfhost-suite: ' + b)
     if bad:
         return 1
-    print('selfhost-suite: clean (%d fixtures through %s: %d answer as the reference, %d pinned at the port\'s own answer, %d owed - each still answering otherwise than the reference)'
+    print('selfhost-suite: clean (%d fixtures, each capture what its fixture says of itself; through %s: %d answer as the reference, %d pinned at the port\'s own answer, %d owed - each still answering otherwise than the reference)'
           % (len(fx), exilc, n_agree, n_pin, n_owed))
     return 0
 

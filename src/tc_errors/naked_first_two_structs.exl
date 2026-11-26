@@ -1,0 +1,4 @@
+// Two structs' fields: the first declared is refused.
+struct A { v: c_void }
+struct B { v: c_void }
+fn main() {}

@@ -1,0 +1,4 @@
+// A Vec of `c_void` by value as a method's parameter: refused at the method.
+struct S { n: int }
+impl S { pub fn take(*const self, _v: Vec<c_void>) {} }
+fn main() {}

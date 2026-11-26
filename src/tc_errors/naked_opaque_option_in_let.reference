@@ -1,0 +1,1 @@
+<prelude>:1:1: error: opaque type 'Lib' can only be used through a pointer (`*Lib`) — exile doesn't know its layout (use `extern struct Lib { ... }` to expose fields)

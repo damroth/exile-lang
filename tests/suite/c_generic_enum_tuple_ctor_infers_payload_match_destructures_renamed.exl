@@ -1,0 +1,11 @@
+enum Opt<T> { None | Some(T) }
+fn main() {
+    let o = Opt::Some(42);
+    match o {
+        Opt::Some(x) => println(x)
+        | Opt::None => println(0)
+    }
+}
+
+// suite: generic enum: tuple ctor infers payload + match destructures
+// twin: c_generic_enum_tuple_ctor_infers_payload_match_destructures, its types renamed off the prelude's names - the original stands pinned at the port's refusal of those

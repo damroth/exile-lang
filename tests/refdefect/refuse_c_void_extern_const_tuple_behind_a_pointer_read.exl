@@ -1,0 +1,3 @@
+// An extern const pointing to a tuple holding a `c_void`, read: refused at the const.
+pub mod raw { extern const K: *(c_void, int); }
+fn main() { let p = raw::K; let _q = p; }

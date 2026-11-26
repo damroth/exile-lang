@@ -1,0 +1,3 @@
+// A fn pointer taking a `c_void` behind a pointer, in a parameter: its typedef is still written, so it is refused at the fn.
+pub fn take(_f: *fn(c_void) -> int) {}
+fn main() {}

@@ -1,0 +1,6 @@
+// A struct named like the prefix of a `@debug` generic enum's instance: the payload is refused at the enum.
+struct Plain { n: int }
+struct W { n: int }
+@debug enum W_x<U> { A(U) | B }
+fn f(_w: *W_x<Plain>) {}
+fn main() {}

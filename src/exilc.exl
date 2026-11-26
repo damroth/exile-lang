@@ -411,6 +411,7 @@ fn run_codegen_checked(a: Allocator, ar: *Arena, ca: *const CliArgs, prog: *cons
             drop_report(a, defer_jump_error(ar, &tprog));
             lint(a, ar, profile_of(ca), &tprog);
             drop_report(a, no_c_type_error(a, ar, &tprog));
+            drop_report(a, void_spelling_error(ar, &tprog));
             let mut out = StringBuilder::with_capacity(a, 16384 as u32);
             let mut fserr: Vec<pos::Pos> = Vec::with_capacity(a, 8 as u32);
             gen_program(a, ar, &tprog, ca.ca_freestanding, &fserr, &out);
@@ -427,7 +428,8 @@ fn run_codegen_checked(a: Allocator, ar: *Arena, ca: *const CliArgs, prog: *cons
 // A value that needs a C type of its own has none when it holds the null
 // pointer - a tuple or an array holding `null` (#333), a value `if` or `match` of
 // the null pointer's type hoisted to a temporary (#342) - or a type parameter:
-// a generic fn taken as a value, its site holding the parameter (#351). The
+// a generic fn taken as a value, its site holding the parameter (#351) - or a
+// `c_void` in a fn pointer's type, a chip cell's, an extern's or a size (#379). The
 // reference stops on each with an internal error - on a tuple or an array while
 // naming its type, after its type errors and BEFORE its move check; on a
 // temporary and on a generic fn's value in codegen. The port refuses each after
@@ -438,16 +440,43 @@ fn no_c_type_error(a: Allocator, ar: *Arena, tp: *const Tprogram) -> Option<*con
     let mut first: Option<*const CompileError> = Option::None;
     for st in tp.tp_tuple_sites.iter() {
         first = match first {
-            Option::None => site_refusal(a, ar, st)
+            Option::None => site_refusal(a, ar, tp, st)
             | Option::Some(_e) => first
         };
     }
     return first;
 }
-fn site_refusal(a: Allocator, ar: *Arena, st: TupleSite) -> Option<*const CompileError> {
+fn site_refusal(a: Allocator, ar: *Arena, tp: *const Tprogram, st: TupleSite) -> Option<*const CompileError> {
     return match *st.ts_ty {
         Typ::TVar(n) => Option::Some(alloc(ar, st.ts_pos, uninferred_line(a, ar, n)))
-        | _t => if st.ts_ty.holds_null() { Option::Some(alloc(ar, st.ts_pos, null_site_line(st.ts_ty))) } else { Option::None }
+        | _t => if st.ts_ty.holds_null() { Option::Some(alloc(ar, st.ts_pos, null_site_line(st.ts_ty))) }
+                else if st.ts_ty.spells_void() || void_typedef_named(tp, st.ts_ty) { Option::Some(alloc(ar, st.ts_pos, void_line())) }
+                else { Option::None }
+    };
+}
+// A fn pointer's type taking or giving a `c_void` that this one names, and the
+// program writes a typedef for: the reference stops there emitting it; one it
+// writes no typedef for (a local's, behind a pointer) both leave to cc.
+fn void_typedef_named(tp: *const Tprogram, t: *const Typ) -> bool {
+    let mut named = false;
+    if t.is_void_fnptr() {
+        for f in tp.tp_fnptr_types.iter() { named = named || typ_eq(f.ty, t); }
+    }
+    for k in 0..t.kid_count() { named = named || void_typedef_named(tp, t.kid(k)); }
+    return named;
+}
+fn void_line() -> str { return "'c_void' has no values — only `*c_void` is usable as a type"; }
+// What the reference stops on with its internal error and no site above names:
+// a `c_void` the C would be written with, a local's whose type was inferred, a
+// prelude instance's, a size or a cast the drop pass wrote (#379). Refused
+// where codegen would write it, after every other check, as the user decided
+// for B1.
+fn void_spelling_error(ar: *Arena, tp: *const Tprogram) -> Option<*const CompileError> {
+    let mut at: Vec<pos::Pos> = Vec::with_capacity(default_allocator(), 8);
+    void_spellings(tp, &at);
+    return match at.get(0 as u32) {
+        Option::Some(p) => Option::Some(alloc(ar, p, void_line()))
+        | Option::None => Option::None
     };
 }
 // A value of the null pointer's own type is refused in the bare `let`'s line,

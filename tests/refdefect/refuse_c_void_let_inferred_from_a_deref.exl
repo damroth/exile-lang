@@ -1,0 +1,2 @@
+// A let with no annotation whose value is a `c_void` read through a pointer: refused at the let.
+fn main() { let p: *c_void = null; let _v = *p; }

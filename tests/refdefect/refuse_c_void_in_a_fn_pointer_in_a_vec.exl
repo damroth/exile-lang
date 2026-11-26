@@ -1,0 +1,3 @@
+// A fn pointer taking a `c_void` as a Vec's element, behind a pointer: refused at the prelude's position.
+pub fn take(_v: *Vec<fn(c_void) -> int>) {}
+fn main() {}

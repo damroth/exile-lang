@@ -1,0 +1,7 @@
+enum Opt<T> { None | Some(T) }
+struct Pair<A, B> { fst: A, snd: B }
+fn id<T>(x: T) -> T { return x; }
+fn main() {}
+
+// suite: generic decls without instantiation emit nothing
+// twin: c_generic_decls_without_instantiation_emit_nothing, its types renamed off the prelude's names - the original stands pinned at the port's refusal of those

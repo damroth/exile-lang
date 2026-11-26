@@ -1,0 +1,1 @@
+src/tc_errors/naked_cvoid_prelude_method_parameter_after_a_type_error.exl:3:17: error: return: expected i32, got bool

@@ -1,0 +1,2 @@
+// A naked `c_void` as a tuple's element in a let's annotation is refused in the reference's line, at the let.
+fn main() { let p: *(c_void, int) = null; let v: (c_void, int) = *p; }

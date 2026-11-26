@@ -1,0 +1,5 @@
+// A field declared before a fn: the fn's signature is refused first, every field being checked after every fn.
+pub mod raw { extern struct Lib; extern struct Shown { x: int } }
+struct S { v: raw::Lib }
+fn f(_v: c_void) {}
+fn main() {}

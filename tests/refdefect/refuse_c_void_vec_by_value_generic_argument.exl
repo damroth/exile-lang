@@ -1,0 +1,3 @@
+// A Vec of `c_void` by value passed to a generic fn: refused where it is released.
+fn id<Q>(q: Q) -> Q { return q; }
+fn main() { let p: *Vec<c_void> = null; let _v = id(*p); }

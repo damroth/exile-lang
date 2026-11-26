@@ -1,0 +1,4 @@
+// A naked `c_void` as a static method's parameter is refused in the reference's line, at the method's name.
+struct S { n: int }
+impl S { pub fn take(_v: c_void) {} }
+fn main() {}

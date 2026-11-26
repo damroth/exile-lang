@@ -1,0 +1,1 @@
+src/tc_errors/naked_cvoid_method_return.exl:3:17: error: 'c_void' has no values — only `*c_void` is usable as a type

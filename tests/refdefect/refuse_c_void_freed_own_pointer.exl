@@ -1,0 +1,3 @@
+// An own pointer to `c_void` freed, whose size the release takes: refused at the free.
+pub fn f(a: Allocator, p: own *c_void) { free(a, p); }
+fn main() {}

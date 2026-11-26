@@ -1,0 +1,3 @@
+// A parameter pointing to an array of `c_void`: refused at the fn.
+pub fn f(_p: *[c_void; 2]) {}
+fn main() {}

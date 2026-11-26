@@ -1,0 +1,2 @@
+// A let with no annotation whose value is a value `if` of `c_void` values: refused at the let.
+fn main() { let p: *c_void = null; let c = true; let _v = if c { *p } else { *p }; }

@@ -1,0 +1,1 @@
+src/tc_errors/naked_first_sig_then_later_body.exl:2:4: error: 'c_void' has no values — only `*c_void` is usable as a type

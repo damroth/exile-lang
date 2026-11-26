@@ -1,0 +1,2 @@
+// The size of an Option of a fn pointer giving a `c_void`: refused at the size.
+fn main() { println(size_of(Option<fn(int) -> c_void>) as int); }

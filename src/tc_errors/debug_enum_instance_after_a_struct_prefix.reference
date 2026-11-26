@@ -1,0 +1,1 @@
+src/tc_errors/debug_enum_instance_after_a_struct_prefix.exl:4:13: error: '@debug' enum 'W_x<Plain>': variant 'A' payload '_0' of type Plain is not debug-able

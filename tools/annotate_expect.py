@@ -19,6 +19,7 @@ def main(fixture, capture):
     expect = re.findall(r'^// expect: (.*)$', src, re.M)
     absent = re.findall(r'^// absent: (.*)$', src, re.M)
     count = re.findall(r'^// count: (\S+) (\d+)$', src, re.M)
+    counts_written = re.findall(r'^// count:.*$', src, re.M)
     lines = open(capture, encoding='utf-8', errors='replace').read().split('\n')
     while lines and lines[-1] == '':
         lines.pop()
@@ -70,6 +71,9 @@ def main(fixture, capture):
             bad.append('`%s` is no position' % a)
         elif any(names(a, mk) for mk in marks):
             bad.append('a marker names `%s`' % a)
+    for l in counts_written:
+        if not re.fullmatch(r'// count: (\S+) (\d+)', l):
+            bad.append('a `// count:` line that is no `POS N`: %r' % l)
     for c, k in count:
         if names(c, ('', 0, 0)) is None:
             bad.append('`%s` is no position' % c)

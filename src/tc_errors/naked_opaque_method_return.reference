@@ -1,0 +1,1 @@
+src/tc_errors/naked_opaque_method_return.exl:4:17: error: opaque type 'Lib' can only be used through a pointer (`*Lib`) — exile doesn't know its layout (use `extern struct Lib { ... }` to expose fields)

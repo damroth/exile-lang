@@ -1,0 +1,1 @@
+src/tc_errors/debug_struct_instance_after_an_enum_prefix.exl:4:15: error: '@debug' struct 'W_x<Plain>': field 'v' of type Plain is not debug-able (mark the type `@debug`, or remove `@debug` from the struct)

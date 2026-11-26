@@ -1,0 +1,4 @@
+// A naked `c_void` as a generic fn's argument is refused in the reference's line, at the generic fn's name: its instance's parameter holds it.
+fn id<U>(u: U) -> U { return u; }
+fn f(p: *c_void) { let _x = id(*p); }
+fn main() {}

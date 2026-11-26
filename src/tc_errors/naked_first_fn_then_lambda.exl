@@ -1,0 +1,3 @@
+// A fn's parameter before a lambda's: the fn is met first.
+fn f(_v: c_void) {}
+fn main() { let _g = |v: c_void| -> int 1; }

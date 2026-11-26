@@ -1,0 +1,5 @@
+// An opaque `extern struct` by value as a method's parameter is refused in the reference's line, at the method's name.
+pub mod raw { extern struct Lib; extern fn mk() -> *raw::Lib; }
+struct S { n: int }
+impl S { pub fn take(*const self, _v: raw::Lib) {} }
+fn main() {}

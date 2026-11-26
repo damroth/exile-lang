@@ -3217,7 +3217,7 @@ fn elab_args(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
 fn elab_cast(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
              sub: *const Expr, ann: *const TypeAnn, p: Pos) -> *const Texpr {
     let s = elab_expr(a, ar, g, sc, env, none_ty(), sub);
-    let ty = resolve_sig_ty(a, ar, sc, ann, p);
+    let ty = void_sited(sc, resolve_sig_ty(a, ar, sc, ann, p), p);
     // A cast that crosses a C-honoured KIND boundary (scalar/ptr) keeps its node
     // — the prelude vec_grow's `src[i] as T` relies on the emitted pointer cast
     // to strip the slice-read const.  An IDENTITY cast on an aggregate is a
@@ -10111,7 +10111,7 @@ fn elab_expr_av(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const Ty
         | Expr::NewEnum { tname, args, alloc } => elab_new_enum(a, ar, g, sc, env, &tname, &args, alloc, p)
         | Expr::Range { lo, hi, inclusive } => elab_range_value(a, ar, g, sc, env, lo, hi, inclusive, p)
         | Expr::Lambda { params, ret_ty, body, captures } => elab_lambda(a, ar, g, sc, env, e, &params, ret_ty, p)
-        | Expr::SizeOf(t, _q) => te_node(ar, TexprNode::TSizeOf(resolve_sig_ty(a, ar, sc, t, p)), ty_node(ar, Typ::TCInt { is_signed: false }), p)
+        | Expr::SizeOf(t, _q) => te_node(ar, TexprNode::TSizeOf(size_sited(a, sc, resolve_sig_ty(a, ar, sc, t, p), p)), ty_node(ar, Typ::TCInt { is_signed: false }), p)
     };
 }
 
@@ -10593,7 +10593,12 @@ fn elaborate_lifted(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *
                        sc_mono_structs: idx.pi_mono_structs, sc_mono_sargs: idx.pi_mono_sargs, sc_mono_enums: idx.pi_mono_enums, sc_mono_eargs: idx.pi_mono_eargs, sc_mono_fields: idx.pi_mono_fields, sc_mono_efields: idx.pi_mono_efields,
                        sc_tbinds: idx.pi_tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: none_ty(), sc_gsigs: idx.pi_gsigs, sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: privmod, sc_vis: idx.pi_vis, sc_is_main: false, sc_prelude: false, };
     let param_tys = resolve_param_tys(a, ar, &sc, &lparams, fpos);
+    for t in param_tys.iter() { naked_checked(a, ar, &sc, t, fpos); }
     let ret = resolve_sig_ret(a, ar, &sc, ret_ty, fpos);
+    match ret {
+        Option::Some(t) => { naked_checked(a, ar, &sc, t, fpos); }
+        | Option::None => { }
+    }
     let mut env: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
     build_param_env(a, ar, &sc, &lparams, &env, fpos);
     let scb = scope_with_ret(&sc, ret);
@@ -10710,23 +10715,71 @@ fn enumlit_const(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const T
     return te_node(ar, TexprNode::TVar(gf.mangled), t, p);
 }
 
-// `c_void` is the C `void`: it has no values.  Only `*c_void` — a pointer to
-// something the compiler is not allowed to look inside — is usable.
-fn forbid_naked_void(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, p: Pos) {
+// `c_void` is the C `void`: it has no values. An `extern struct Foo;` is
+// opaque: its name is known, its layout is not. Either is usable only behind a
+// pointer; an extern struct declared with its fields is a value type. The walk
+// enters a tuple's and an array's elements only, as the reference's does.
+fn forbid_naked(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, p: Pos) {
     match *t {
         Typ::TCVoid => { tc_fail(ar, sc, p, "'c_void' has no values — only `*c_void` is usable as a type"); }
-        | Typ::TArray { elem, size } => { forbid_naked_void(a, ar, sc, elem, p); }
-        | Typ::TTuple(ts) => { forbid_naked_void_all(a, ar, sc, &ts, p); }
+        | Typ::TExtStruct(n) => { forbid_opaque(a, ar, sc, n, p); }
+        | Typ::TArray { elem, size } => { forbid_naked(a, ar, sc, elem, p); }
+        | Typ::TTuple(ts) => { for e in ts.iter() { forbid_naked(a, ar, sc, e, p); } }
         | _o => { }
     }
-    return;
 }
-fn forbid_naked_void_all(a: Allocator, ar: *Arena, sc: *const TyScope, ts: *const Vec<*const Typ>, p: Pos) {
-    let n = ts.length();
-    let sl = ts.as_slice();
-    let mut i = 0 as u32;
-    while i < n { forbid_naked_void(a, ar, sc, sl[i], p); i = i + 1 as u32; }
-    return;
+fn forbid_opaque(a: Allocator, ar: *Arena, sc: *const TyScope, n: str, p: Pos) {
+    if !xstruct_has_fields(sc, n) { tc_fail(ar, sc, p, opaque_line(a, ar, n)); }
+}
+fn opaque_line(a: Allocator, ar: *Arena, n: str) -> str {
+    let mut sb = StringBuilder::with_capacity(a, 160 as u32);
+    sb.push_str("opaque type '"); sb.push_str(n);
+    sb.push_str("' can only be used through a pointer (`*"); sb.push_str(n);
+    sb.push_str("`) — exile doesn't know its layout (use `extern struct "); sb.push_str(n);
+    sb.push_str(" { ... }` to expose fields)");
+    return str::from_slice(ar, sb.as_slice());
+}
+// A `c_void` the walk above does not reach - an extern's, a size's, a chip
+// cell's, one behind a pointer to a tuple or an array, or a fn pointer's type the
+// program writes a typedef for - is where the reference stops with its internal
+// error. The port keeps each site naming one and refuses the first that holds it
+// after its other checks, in the line above (the user's decision for B1).
+fn void_site(sc: *const TyScope, t: *const Typ, p: Pos) {
+    if t.spells_void() || t.mentions_void_fnptr() { kept_void_site(sc, t, p); }
+}
+fn kept_void_site(sc: *const TyScope, t: *const Typ, p: Pos) {
+    if !sc.sc_prelude { sc.sc_tuples.push(TupleSite { ts_ty: t, ts_pos: p }); }
+}
+fn void_sited(sc: *const TyScope, t: *const Typ, p: Pos) -> *const Typ {
+    void_site(sc, t, p);
+    return t;
+}
+// A size's type, and the arguments of every instance it names: the reference
+// writes a C typedef for each fn pointer it meets in them, for an instance no
+// other place declares too (#401), and stops on one whose parameter or result
+// spells a `c_void`. Each such parameter or result is kept as a site.
+fn size_sited(a: Allocator, sc: *const TyScope, t: *const Typ, p: Pos) -> *const Typ {
+    void_site(sc, t, p);
+    sized_typedef_sites(a, sc, t, p);
+    return t;
+}
+fn sized_typedef_sites(a: Allocator, sc: *const TyScope, t: *const Typ, p: Pos) {
+    if t.is_void_fnptr() {
+        for k in 0..t.kid_count() { if t.kid(k).spells_void() { kept_void_site(sc, t.kid(k), p); } }
+    }
+    for k in 0..t.kid_count() { sized_typedef_sites(a, sc, t.kid(k), p); }
+    for x in named_inst_args(a, sc, t).iter() { sized_typedef_sites(a, sc, x, p); }
+}
+fn named_inst_args(a: Allocator, sc: *const TyScope, t: *const Typ) -> Vec<*const Typ> {
+    return match *t {
+        Typ::TStruct(ip) => inst_args_of(a, sc, &ip)
+        | Typ::TEnum(ip) => inst_args_of(a, sc, &ip)
+        | _o => Vec::with_capacity(a, 8 as u32)
+    };
+}
+fn naked_checked(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, p: Pos) {
+    forbid_naked(a, ar, sc, t, p);
+    void_site(sc, t, p);
 }
 fn let_expected(a: Allocator, ar: *Arena, sc: *const TyScope, ty_ann: Option<*const TypeAnn>, p: Pos) -> Option<*const Typ> {
     return match ty_ann {
@@ -10735,7 +10788,7 @@ fn let_expected(a: Allocator, ar: *Arena, sc: *const TyScope, ty_ann: Option<*co
     };
 }
 fn void_checked(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, p: Pos) -> *const Typ {
-    forbid_naked_void(a, ar, sc, t, p);
+    naked_checked(a, ar, sc, t, p);
     return t;
 }
 
@@ -13984,7 +14037,14 @@ fn elaborate_fn(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Name
                        sc_mono_structs: idx.pi_mono_structs, sc_mono_sargs: idx.pi_mono_sargs, sc_mono_enums: idx.pi_mono_enums, sc_mono_eargs: idx.pi_mono_eargs, sc_mono_fields: idx.pi_mono_fields, sc_mono_efields: idx.pi_mono_efields,
                        sc_tbinds: tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: self_ty , sc_gsigs: idx.pi_gsigs , sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: privacy_module(a, modpath, owner), sc_vis: idx.pi_vis, sc_is_main: str::eq(mangled, "main"), sc_prelude: str::eq(f.pos.file, "<prelude>"), };
     let param_tys = resolve_param_tys(a, ar, &sc, &f.params, f.pos);
+    // The reference's order: every parameter resolved, then each checked, then
+    // the return type resolved and checked - each at the fn's position.
+    for t in param_tys.iter() { naked_checked(a, ar, &sc, t, f.pos); }
     let ret_ty = resolve_sig_ret(a, ar, &sc, f.ret_ty, f.pos);
+    match ret_ty {
+        Option::Some(t) => { naked_checked(a, ar, &sc, t, f.pos); }
+        | Option::None => { }
+    }
     let mut env: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
     build_param_env(a, ar, &sc, &f.params, &env, f.pos);
     // A generic skeleton (type params, no bindings) carries an empty body —
@@ -14392,8 +14452,16 @@ fn collect_ffi_decls_one(a: Allocator, ar: *Arena, sc: *const TyScope, modpath: 
                          cincludes: *Vec<str>, econsts: *Vec<FieldTy>, evars: *Vec<FieldTy>) {
     match *it {
         Item::CInclude { path, pos } => { cincludes.push(path); }
-        | Item::ExternConst(ec) => { econsts.push(FieldTy { name: ec.ecname, ty: resolve_sig_ty(a, ar, &sc.sizes_from(modpath), ec.ecty, ec.ecpos) }); }
-        | Item::ExternVar(ev) => { evars.push(FieldTy { name: ev.evname, ty: extern_var_ty(a, ar, &sc.sizes_from(modpath), ev.evty, ev.evchip, ev.evpos) }); }
+        | Item::ExternConst(ec) => {
+            let t = resolve_sig_ty(a, ar, &sc.sizes_from(modpath), ec.ecty, ec.ecpos);
+            void_site(sc, t, ec.ecpos);
+            econsts.push(FieldTy { name: ec.ecname, ty: t });
+        }
+        | Item::ExternVar(ev) => {
+            let t = extern_var_ty(a, ar, &sc.sizes_from(modpath), ev.evty, ev.evchip, ev.evpos);
+            void_site(sc, t, ev.evpos);
+            evars.push(FieldTy { name: ev.evname, ty: t });
+        }
         | Item::Module(md) => { collect_ffi_decls_in(a, ar, sc, &path_push(a, modpath, md.mname), &md.mitems, cincludes, econsts, evars); }
         | _e => { }
     }
@@ -18686,6 +18754,7 @@ fn elaborate_view(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Na
                        sc_mono_structs: idx.pi_mono_structs, sc_mono_sargs: idx.pi_mono_sargs, sc_mono_enums: idx.pi_mono_enums, sc_mono_eargs: idx.pi_mono_eargs, sc_mono_fields: idx.pi_mono_fields, sc_mono_efields: idx.pi_mono_efields,
                        sc_tbinds: idx.pi_tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: none_ty(), sc_gsigs: idx.pi_gsigs, sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: owner, sc_vis: idx.pi_vis, sc_is_main: false, sc_prelude: false, };
     let param_tys = resolve_param_tys(a, ar, &sc, &lparams, vd.vpos);
+    for t in param_tys.iter() { naked_checked(a, ar, &sc, t, vd.vpos); }
     let ret = resolve_sig_ret(a, ar, &sc, ret_ann, vd.vpos);
     let mut env: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
     build_param_env(a, ar, &sc, &lparams, &env, vd.vpos);
@@ -18707,7 +18776,7 @@ fn elaborate_view(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Na
         name: name, c_name: name, tparams: tparams2, tbounds: tbounds,
         params: params, ret_ty: ret_ann, body: dummy_body, is_pub: vd.vis_pub,
         is_extern: false, is_variadic: false, amiga_lib: no_lib,
-        tier_hint: no_tier, must_use: false, escapes_hatch: false, pos: zero_pos(),
+        tier_hint: no_tier, must_use: false, escapes_hatch: false, pos: vd.vpos,
     };
     funcs.push(Tfunc {
         tf_path: path, tf_func: tf_func, tf_mangled: name, tf_param_tys: param_tys,
@@ -21910,15 +21979,18 @@ fn dbg_field_ok(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, t: *
 // The declaration's position.  An INSTANCE has no declaration of its own, so it
 // borrows its skeleton's - the reference does the same, and it is why a refusal
 // about `G<Plain>` lands on the line that wrote `enum G<T>`.
-fn dbg_decl_pos(a: Allocator, decls: *const Vec<DeclPos>, path: *const Vec<str>) -> Pos {
-    let exact = decl_pos_of(decls, path);
+// The reference's `struct_decl_pos` and `enum_decl_pos`: a struct is looked
+// for among the structs, an enum among the enums - its declaration, else the
+// first of its kind whose name and `_` begin the instance's.
+fn dbg_decl_pos(a: Allocator, decls: *const Vec<DeclPos>, path: *const Vec<str>, want_enum: bool) -> Pos {
+    let sl = decls.as_slice();
+    let exact = match decl_at(decls, path, want_enum) { Option::Some(i) => sl[i].dp_pos | Option::None => zero_pos() };
     if !pos_is_zero(exact) { return exact; }
     let last = path_last(path);
     let n = decls.length();
-    let sl = decls.as_slice();
     let mut i = 0 as u32;
     while i < n {
-        if path_eq(&path_init(a, path), &path_init(a, &sl[i].dp_path)) {
+        if sl[i].dp_is_enum == want_enum && path_eq(&path_init(a, path), &path_init(a, &sl[i].dp_path)) {
             if inst_of_base(last, path_last(&sl[i].dp_path)) { return sl[i].dp_pos; }
         }
         i = i + 1 as u32;
@@ -22018,6 +22090,101 @@ fn dbg_strip_suffix(a: Allocator, ar: *Arena, name: str, suffix: str) -> str {
     while k < off { out.push_byte(nb[k]); k = k + 1 as u32; }
     return str::from_slice(ar, out.as_slice());
 }
+// The reference's check of every field and every payload, made after the fns:
+// the structs of its index, then the instances in the order they were made,
+// then the enums alike - each at its declaration, an instance at its
+// template's, one of the prelude's at the prelude's position. The port's tables
+// hold a type once per place that registered it, the reference's index once:
+// each is checked at its first row.
+fn check_naked_fields(a: Allocator, ar: *Arena, sc: *const TyScope, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>,
+                      mono_s: *const Vec<Vec<str>>, mono_e: *const Vec<Vec<str>>, decls: *const Vec<DeclPos>) {
+    let ssl = structs.as_slice();
+    let mut sdone: Vec<u32> = Vec::with_capacity(a, 8 as u32);
+    for i in 0 as u32..structs.length() {
+        if !is_instance(&ssl[i].sinstance_args) && !struct_row_done(structs, &sdone, &ssl[i].sname_path) {
+            sdone.push(i);
+            naked_fields(a, ar, sc, &ssl[i].sfields_ty, naked_decl_pos(a, decls, &ssl[i].sname_path, false));
+        }
+    }
+    let msl = mono_s.as_slice();
+    let mut smade: Vec<u32> = Vec::with_capacity(a, 8 as u32);
+    for k in 0 as u32..mono_s.length() {
+        if !mono_row_done(mono_s, &smade, &msl[k]) {
+            smade.push(k);
+            let i = struct_instance_row(structs, &msl[k]);
+            if i < structs.length() { naked_fields(a, ar, sc, &ssl[i].sfields_ty, naked_decl_pos(a, decls, &ssl[i].sname_path, false)); }
+        }
+    }
+    let esl = enums.as_slice();
+    let mut edone: Vec<u32> = Vec::with_capacity(a, 8 as u32);
+    for i in 0 as u32..enums.length() {
+        if !is_instance(&esl[i].einstance_args) && !enum_row_done(enums, &edone, &esl[i].ename_path) {
+            edone.push(i);
+            naked_payloads(a, ar, sc, &esl[i].evariants, naked_decl_pos(a, decls, &esl[i].ename_path, true));
+        }
+    }
+    let mel = mono_e.as_slice();
+    let mut emade: Vec<u32> = Vec::with_capacity(a, 8 as u32);
+    for k in 0 as u32..mono_e.length() {
+        if !mono_row_done(mono_e, &emade, &mel[k]) {
+            emade.push(k);
+            let i = enum_instance_row(enums, &mel[k]);
+            if i < enums.length() { naked_payloads(a, ar, sc, &esl[i].evariants, naked_decl_pos(a, decls, &esl[i].ename_path, true)); }
+        }
+    }
+}
+fn is_instance(args: *const Option<Vec<*const Typ>>) -> bool {
+    return match *args { Option::Some(_av) => true | Option::None => false };
+}
+fn struct_row_done(structs: *const Vec<StructSig>, done: *const Vec<u32>, p: *const Vec<str>) -> bool {
+    let ssl = structs.as_slice();
+    let mut seen = false;
+    for d in done.iter() { seen = seen || path_eq(&ssl[d].sname_path, p); }
+    return seen;
+}
+fn enum_row_done(enums: *const Vec<EnumSig>, done: *const Vec<u32>, p: *const Vec<str>) -> bool {
+    let esl = enums.as_slice();
+    let mut seen = false;
+    for d in done.iter() { seen = seen || path_eq(&esl[d].ename_path, p); }
+    return seen;
+}
+fn mono_row_done(mono: *const Vec<Vec<str>>, done: *const Vec<u32>, p: *const Vec<str>) -> bool {
+    let msl = mono.as_slice();
+    let mut seen = false;
+    for d in done.iter() { seen = seen || path_eq(&msl[d], p); }
+    return seen;
+}
+// The first instance's row named `p`, or the table's length.
+fn struct_instance_row(structs: *const Vec<StructSig>, p: *const Vec<str>) -> u32 {
+    let ssl = structs.as_slice();
+    let mut row = structs.length();
+    for i in 0 as u32..structs.length() {
+        if row == structs.length() && is_instance(&ssl[i].sinstance_args) && path_eq(&ssl[i].sname_path, p) { row = i; }
+    }
+    return row;
+}
+fn enum_instance_row(enums: *const Vec<EnumSig>, p: *const Vec<str>) -> u32 {
+    let esl = enums.as_slice();
+    let mut row = enums.length();
+    for i in 0 as u32..enums.length() {
+        if row == enums.length() && is_instance(&esl[i].einstance_args) && path_eq(&esl[i].ename_path, p) { row = i; }
+    }
+    return row;
+}
+fn naked_fields(a: Allocator, ar: *Arena, sc: *const TyScope, fs: *const Vec<FieldTy>, p: Pos) {
+    for f in fs.iter() { naked_checked(a, ar, sc, f.ty, p); }
+}
+fn naked_payloads(a: Allocator, ar: *Arena, sc: *const TyScope, vs: *const Vec<VariantSig>, p: Pos) {
+    let vsl = vs.as_slice();
+    for v in 0 as u32..vs.length() { naked_fields(a, ar, sc, &vsl[v].vsfields, p); }
+}
+// The declaration, or the template an instance was made from, of its kind; a
+// type the program does not declare is the prelude's.
+fn naked_decl_pos(a: Allocator, decls: *const Vec<DeclPos>, path: *const Vec<str>, want_enum: bool) -> Pos {
+    let p = dbg_decl_pos(a, decls, path, want_enum);
+    if pos_is_zero(p) { return pos::Pos::prelude(); }
+    return p;
+}
 fn check_debug_able(a: Allocator, ar: *Arena, sc: *const TyScope, structs: *const Vec<StructSig>,
                     enums: *const Vec<EnumSig>, decls: *const Vec<DeclPos>) {
     let ssl = structs.as_slice();
@@ -22025,7 +22192,7 @@ fn check_debug_able(a: Allocator, ar: *Arena, sc: *const TyScope, structs: *cons
     while i < structs.length() {
         if ssl[i].sis_debug && all_concrete_fieldtys(&ssl[i].sfields_ty) {
             let dn = dbg_display(a, ar, structs, enums, ty_node(ar, Typ::TStruct(copy_strs(a, &ssl[i].sname_path))));
-            let pos = dbg_decl_pos(a, decls, &ssl[i].sname_path);
+            let pos = dbg_decl_pos(a, decls, &ssl[i].sname_path, false);
             let fsl = ssl[i].sfields_ty.as_slice();
             let mut j = 0 as u32;
             while j < ssl[i].sfields_ty.length() {
@@ -22040,7 +22207,7 @@ fn check_debug_able(a: Allocator, ar: *Arena, sc: *const TyScope, structs: *cons
     while m < enums.length() {
         if esl[m].eis_debug && all_concrete_variants(&esl[m].evariants) {
             let dne = dbg_display(a, ar, structs, enums, ty_node(ar, Typ::TEnum(copy_strs(a, &esl[m].ename_path))));
-            let pose = dbg_decl_pos(a, decls, &esl[m].ename_path);
+            let pose = dbg_decl_pos(a, decls, &esl[m].ename_path, true);
             let vsl = esl[m].evariants.as_slice();
             let mut v = 0 as u32;
             while v < esl[m].evariants.length() {
@@ -22558,7 +22725,7 @@ impl ConstEval {
                 EnumLitArgs::EATuple(xs) if xs.length() == 0 as u32 && tname.length() > 0 as u32 => self.named(a, ar, sc, scope, &tname, variant, pos)
                 | _o => cval_not_constant(ar, sc, pos)
             }
-            | Expr::SizeOf(ann, q) => CVal::CExpr(cc_node(ar, ConstC::CcSizeOf(resolve_sig_ty(a, ar, &scope_with_modpath(sc, scope), ann, q))))
+            | Expr::SizeOf(ann, q) => CVal::CExpr(cc_node(ar, ConstC::CcSizeOf(size_sited(a, sc, resolve_sig_ty(a, ar, &scope_with_modpath(sc, scope), ann, q), q))))
             | _o => cval_not_constant(ar, sc, expr_pos(e))
         };
     }
@@ -24036,6 +24203,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     for mi in 0 as u32..structs.length() { mark_struct_move(a, ar, &structs, mi, &move_snames); }
     let mut dbg_decls: Vec<DeclPos> = Vec::with_capacity(a, 8 as u32);
     collect_decl_pos(a, &dbg_root, items, &dbg_decls);
+    check_naked_fields(a, ar, &base_scope, &structs, &enums, &mono_structs, &mono_enums, &dbg_decls);
     check_debug_able(a, ar, &base_scope, &structs, &enums, &dbg_decls);
 
     // Seeded with the two prelude enums: the oracle marks Option / Result on

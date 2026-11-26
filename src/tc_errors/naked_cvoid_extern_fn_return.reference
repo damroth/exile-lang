@@ -1,0 +1,1 @@
+src/tc_errors/naked_cvoid_extern_fn_return.exl:2:44: error: 'c_void' has no values — only `*c_void` is usable as a type

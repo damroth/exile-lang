@@ -1,0 +1,3 @@
+// A Vec of `c_void` behind a pointer, measured: its instance holds the element behind a pointer only.
+fn n(v: *Vec<c_void>) -> int { return v.length() as int; }
+fn main() { let v: *Vec<c_void> = null; if false { println(n(v)); } println(1); }

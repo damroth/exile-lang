@@ -1,0 +1,1 @@
+tests/refdefect/refuse_c_void_let_inferred_from_a_deref.exl:2:40: error: 'c_void' has no values — only `*c_void` is usable as a type

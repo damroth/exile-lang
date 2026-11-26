@@ -1,0 +1,4 @@
+// A naked `c_void` as an Option's argument, an Option of another type made first: the instance holding it is refused, at the prelude's position.
+fn keep(_o: Option<i32>) {}
+fn take(_o: Option<c_void>) {}
+fn main() {}

@@ -1,0 +1,4 @@
+// An opaque `extern struct` by value as a struct variant's field is refused in the reference's line, at the enum's name.
+pub mod raw { extern struct Lib; extern fn mk() -> *raw::Lib; }
+enum E { A { v: raw::Lib } | B }
+fn main() {}

@@ -1,0 +1,4 @@
+// A prelude method's instance taking a `c_void`, and a later fn's type error: the type error first.
+fn f(v: *Vec<c_void>, p: *c_void) { v.push(*p); }
+fn g() -> int { return true; }
+fn main() {}

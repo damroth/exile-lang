@@ -1,0 +1,4 @@
+// A naked `c_void` as a method's return type is refused in the reference's line, at the method's name.
+struct S { n: int }
+impl S { pub fn give(*const self, p: *c_void) -> c_void { return *p; } }
+fn main() {}

@@ -1,0 +1,11 @@
+enum Opt<T> { None | Some(T) }
+fn main() {
+    let o: Opt<int> = Opt::None;
+    match o {
+        Opt::None => println(0)
+        | Opt::Some(x) => println(x)
+    }
+}
+
+// suite: Option::None: type-ann pins T when payload doesn't
+// twin: c_option_none_type_ann_pins_t_when_payload_doesn_t, its types renamed off the prelude's names - the original stands pinned at the port's refusal of those

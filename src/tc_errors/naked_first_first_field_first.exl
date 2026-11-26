@@ -1,0 +1,4 @@
+// Two naked fields of one struct: the first is refused.
+pub mod raw { extern struct Lib; }
+struct S { a: raw::Lib, b: c_void }
+fn main() {}

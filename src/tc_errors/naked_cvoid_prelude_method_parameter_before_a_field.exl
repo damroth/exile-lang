@@ -1,0 +1,4 @@
+// A prelude method's instance taking a `c_void`, then a field holding one: the fn's first, at the prelude's position.
+fn f(v: *Vec<c_void>, p: *c_void) { v.push(*p); }
+struct S { x: c_void }
+fn main() {}

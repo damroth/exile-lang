@@ -1,0 +1,6 @@
+// An opaque `extern struct` by value as a generic struct's argument, another instance of the struct made first: the instance holding it is refused, at the template's name.
+pub mod raw { extern struct Lib; extern fn mk() -> *raw::Lib; }
+struct W<U> { v: U }
+fn keep(_w: W<i32>) {}
+fn take(_w: W<raw::Lib>) {}
+fn main() {}

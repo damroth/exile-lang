@@ -1,0 +1,2 @@
+// A cast to a pointer to a fn pointer taking a `c_void`: refused at the cast.
+fn main() { let p: *c_void = null; let _q = p as *fn(c_void) -> int; println(0); }

@@ -1,0 +1,2 @@
+// A Vec of `c_void` by value as a lambda's parameter: refused at the lambda.
+fn main() { let _f = |_v: Vec<c_void>| -> int 1; }

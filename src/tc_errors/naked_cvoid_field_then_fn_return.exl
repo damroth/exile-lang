@@ -1,0 +1,4 @@
+// A naked `c_void` in a return type and in a later field is refused in the reference's line, at the fn.
+fn give(p: *c_void) -> c_void { return *p; }
+struct S { v: c_void }
+fn main() {}

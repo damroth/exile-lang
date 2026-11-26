@@ -1,0 +1,3 @@
+// The size of a pointer to an instance holding a pointer to a fn pointer taking a `c_void`: refused at the size.
+struct G<U> { v: U }
+fn main() { println(size_of(*G<*fn(c_void) -> int>) as int); }

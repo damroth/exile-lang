@@ -1,0 +1,1 @@
+src/tc_errors/naked_first_user_struct_and_range.exl:2:8: error: 'c_void' has no values — only `*c_void` is usable as a type

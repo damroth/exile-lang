@@ -1,0 +1,4 @@
+// A naked c_void parameter and an opaque return: every parameter is checked before the return type.
+pub mod raw { extern struct Lib; }
+fn f(p: *raw::Lib, _v: c_void) -> raw::Lib { return *p; }
+fn main() {}

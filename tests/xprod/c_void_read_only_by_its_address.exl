@@ -1,0 +1,2 @@
+// A `c_void` read through a pointer only to take its address again: no C type is written for it, and both compile it.
+fn main() { let p: *c_void = null; let q = &*p; println(q == p); }

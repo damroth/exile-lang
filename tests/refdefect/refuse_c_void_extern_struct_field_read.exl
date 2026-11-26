@@ -1,0 +1,4 @@
+// An extern struct's `c_void` field read into a let: refused at the let.
+pub mod raw { extern struct E { x: c_void } }
+pub fn f(e: *raw::E) { let _v = e.x; }
+fn main() {}

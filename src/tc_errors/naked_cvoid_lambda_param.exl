@@ -1,0 +1,2 @@
+// A naked `c_void` as a lambda's parameter is refused in the reference's line, at the lambda.
+fn main() { let _f = |v: c_void| -> int 1; }

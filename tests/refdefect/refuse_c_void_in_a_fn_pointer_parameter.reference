@@ -1,0 +1,2 @@
+exit 1
+internal compiler error: internal: naked c_void reached c_type_prefix — only *c_void is allowed; typecheck should have caught this

@@ -1,0 +1,5 @@
+// A generic fn's instance and a struct's field: the instance, a fn, is met first.
+fn id<U>(u: U) -> U { return u; }
+struct S { v: c_void }
+fn f(p: *c_void) { let _x = id(*p); }
+fn main() {}

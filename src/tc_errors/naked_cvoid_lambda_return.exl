@@ -1,0 +1,2 @@
+// A naked `c_void` as a lambda's return type is refused in the reference's line, at the lambda.
+fn main() { let _f = |p: *c_void| -> c_void *p; }

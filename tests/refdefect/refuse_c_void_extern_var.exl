@@ -1,0 +1,3 @@
+// An extern var of type `c_void`: refused at the var.
+pub mod raw { extern struct Lib; extern var g: c_void; }
+fn main() {}

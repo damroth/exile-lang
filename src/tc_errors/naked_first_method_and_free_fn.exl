@@ -1,0 +1,5 @@
+// A method's parameter and a later free fn's: the free fn is met first.
+struct S { n: int }
+impl S { pub fn m(*const self, _v: c_void) {} }
+fn f(_v: c_void) {}
+fn main() {}

@@ -835,6 +835,50 @@ impl Typ {
         for k in 0..self.kid_count() { agree = agree && self.kid(k).nulls_agree(other.kid(k)); }
         return agree;
     }
+    // A `c_void` the C spelling of this type needs a C type for: the type itself,
+    // a chip cell's, a tuple's member or an array's element - one behind a
+    // pointer too, as the C declares a tuple or an array it points at with its
+    // members. A pointer to `c_void`, or to a chip cell of it, is the C `void *`;
+    // a named type's members are spelled where it is declared.
+    pub fn spells_void(*const self) -> bool {
+        return match *self {
+            Typ::TCVoid => true
+            | Typ::TTuple(_ts) => self.kid_spells_void()
+            | Typ::TArray { elem, size } => self.kid_spells_void()
+            | Typ::TChip { inner, dir } => self.kid_spells_void()
+            | Typ::TPtr(i) => !i.is_void_pointee() && self.kid_spells_void()
+            | Typ::TOwnPtr(i) => !i.is_void_pointee() && self.kid_spells_void()
+            | Typ::TConstPtr(i) => !i.is_void_pointee() && self.kid_spells_void()
+            | _o => false
+        };
+    }
+    fn is_void_pointee(*const self) -> bool {
+        return match *self {
+            Typ::TCVoid => true
+            | Typ::TChip { inner, dir } => inner.is_void_pointee()
+            | _o => false
+        };
+    }
+    // A fn pointer's type taking or giving such a type: its C typedef has no
+    // spelling.
+    pub fn is_void_fnptr(*const self) -> bool {
+        return match *self {
+            Typ::TFnPtr { params, ret } => self.kid_spells_void()
+            | _o => false
+        };
+    }
+    // Such a fn pointer's type anywhere in this one - behind a pointer, in a
+    // generic's argument, in another fn pointer's.
+    pub fn mentions_void_fnptr(*const self) -> bool {
+        let mut seen = self.is_void_fnptr();
+        for k in 0..self.kid_count() { seen = seen || self.kid(k).mentions_void_fnptr(); }
+        return seen;
+    }
+    fn kid_spells_void(*const self) -> bool {
+        let mut held = false;
+        for k in 0..self.kid_count() { held = held || self.kid(k).spells_void(); }
+        return held;
+    }
 }
 fn nth_typ(ts: *const Vec<*const Typ>, k: int) -> *const Typ { return ts.as_slice()[k as u32]; }
 fn kids_from(a: Allocator, kids: *const Vec<*const Typ>, lo: u32, hi: u32) -> Vec<*const Typ> {

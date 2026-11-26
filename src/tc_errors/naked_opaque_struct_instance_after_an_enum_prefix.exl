@@ -1,0 +1,6 @@
+// An enum named like the prefix of a generic struct's instance holding an opaque struct: refused at the struct.
+pub mod raw { extern struct Lib; }
+enum W { A | B }
+struct W_x<U> { v: U }
+fn f(_w: *W_x<raw::Lib>) {}
+fn main() {}

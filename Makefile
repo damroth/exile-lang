@@ -837,6 +837,12 @@ selfhost-port-tc-errors: host-selfhost-tc $(EXILC_BIN)
 # Addresses are normalised before comparing - `0x...` becomes `0xADDR` - because
 # an address differs per run and pinning one would make the gate lie about what
 # it checks.
+#
+# A `refuse_compiled_` fixture is the other kind: the reference COMPILES it, its
+# capture the status 0 and its C's md5, and the user decided the port refuses it
+# all the same (an unread extern holding a `c_void` in a tuple or an array, the
+# return of B1). The gate pins that the reference still compiles it and that the
+# port refuses it in its `.expected` line, writing no C.
 .PHONY: selfhost-refdefect
 
 # ===== emissions the reference produces and its own artefact cannot use =====
@@ -998,7 +1004,7 @@ selfhost-refemit: $(EXILC_BIN)
 
 selfhost-refdefect: $(EXILC_BIN)
 	@$(CAPTURE) check refdefect || exit 1; \
-	fail=0; n=0; nr=0; nx=0; \
+	fail=0; n=0; nr=0; nx=0; nc=0; \
 	for f in tests/refdefect/*.exl; do \
 	  n=$$((n+1)); b=`basename $$f .exl`; exp=tests/refdefect/$$b.expected; \
 	  if [ ! -f $$exp ]; then echo "selfhost-refdefect: MISSING $$exp"; fail=1; continue; fi; \
@@ -1006,6 +1012,23 @@ selfhost-refdefect: $(EXILC_BIN)
 	  rm -f $(C_OUT)/rd.c $(HOST_OUT)/rd $(C_OUT)/rd.run; \
 	  rm -f $(C_OUT)/rd.err $(C_OUT)/rd.perr; \
 	  $(call captured_run,$${f%.exl}.reference,$(C_OUT)/rd.err); oe=$$?; \
+	  case "$$b" in \
+	    refuse_compiled_*) \
+	      nc=$$((nc+1)); \
+	      if [ $$oe -ne 0 ]; then \
+	        echo "selfhost-refdefect: the reference no longer compiles $$b"; \
+	        echo "  its first line: `cat $(C_OUT)/rd.err`"; \
+	        echo "  a refuse_compiled_ fixture is one the reference COMPILES and the port refuses - re-measure its decision"; \
+	        fail=1; continue; \
+	      fi; \
+	      if ! grep -qE '^c [0-9a-f]{32}$$' $(C_OUT)/rd.err; then echo "selfhost-refdefect: $$b - the reference's capture names no C"; fail=1; continue; fi; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/rd.c $$f >/dev/null 2>$(C_OUT)/rd.perr; \
+	      test ! -f $(C_OUT)/rd.c || { echo "selfhost-refdefect: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/rd.perr`; want=`cat $$exp`; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-refdefect: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      continue;; \
+	  esac; \
 	  if [ $$oe -eq 0 ]; then \
 	    echo "selfhost-refdefect: the REFERENCE now compiles $$b"; \
 	    echo "  this directory is only for defects the reference HAS - re-measure its register entry"; \
@@ -1044,8 +1067,9 @@ selfhost-refdefect: $(EXILC_BIN)
 	if [ $$n -lt 1 ]; then echo "selfhost-refdefect: no fixtures - the gate checks nothing"; exit 1; fi; \
 	if [ $$nx -lt 1 ]; then echo "selfhost-refdefect: no fixture the port runs - the class would go unwatched"; exit 1; fi; \
 	if [ $$nr -lt 1 ]; then echo "selfhost-refdefect: no refuse_ fixture - the port's refusal where the reference aborts would go unwatched"; exit 1; fi; \
+	if [ $$nc -lt 1 ]; then echo "selfhost-refdefect: no refuse_compiled_ fixture - the port's refusal where the reference compiles would go unwatched"; exit 1; fi; \
 	if [ $$fail -eq 0 ]; then \
-	  echo "selfhost-refdefect: clean ($$n fixture(s): the reference still ABORTS on each - marker checked, not status; the port builds, runs and prints its expected output for $$nx, and refuses $$nr refuse_ fixtures in its pinned line writing no C)"; \
+	  echo "selfhost-refdefect: clean ($$n fixture(s): the reference still ABORTS on $$((n-nc)) - marker checked, not status - and COMPILES $$nc refuse_compiled_ ones, its C named; the port builds, runs and prints its expected output for $$nx, and refuses $$nr refuse_ and $$nc refuse_compiled_ fixtures in its pinned line writing no C)"; \
 	else exit 1; fi
 
 # ===== Output directories: a write that fails is not a write =====
@@ -2327,7 +2351,8 @@ CHIPPTR_FIXTURES := refuse_address_of_a_deref_of_a_chip_scalar_pointer_into_a_pl
                     run_prelude_string_builder_behind_a_chip_pointer_in_an_unused_parameter \
                     run_generic_enum_behind_a_chip_pointer_in_a_field \
                     run_generic_enum_behind_a_chip_pointer_in_an_option_field \
-                    run_generic_enum_matched_through_a_chip_pointer_in_a_variant
+                    run_generic_enum_matched_through_a_chip_pointer_in_a_variant \
+                    run_chip_pointer_to_c_void
 selfhost-chipptr: $(EXILC_BIN)
 	@$(CAPTURE) check chipptr || exit 1; \
 	nr=0; nf=0; fail=0; \
@@ -7988,7 +8013,10 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                   enum_instance_behind_a_pointer_in_a_generic_named_first_by_a_variant \
                   enum_of_an_instance_in_an_argument_of_a_generic_named_first_by_a_generic_enums_payload \
                   payload_instance_behind_a_pointer_declared_before_a_signatures_instance_read \
-                  payload_instance_behind_a_pointer_declared_before_a_signatures_instance
+                  payload_instance_behind_a_pointer_declared_before_a_signatures_instance \
+                  c_void_read_only_by_its_address \
+                  c_void_generic_instance_behind_pointers \
+                  c_void_vec_behind_a_pointer_measured
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \

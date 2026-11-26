@@ -1,0 +1,1 @@
+tests/refdefect/refuse_size_of_c_void.exl:2:21: error: 'c_void' has no values — only `*c_void` is usable as a type

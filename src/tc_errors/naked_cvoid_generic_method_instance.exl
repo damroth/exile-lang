@@ -1,0 +1,5 @@
+// A naked `c_void` as the argument of a generic struct with a method is refused in the reference's line, at the template's name.
+struct W<U> { v: U }
+impl<U> W<U> { pub fn get(*const self) -> int { return 1; } }
+fn take(p: *W<c_void>) -> int { return p.get(); }
+fn main() {}

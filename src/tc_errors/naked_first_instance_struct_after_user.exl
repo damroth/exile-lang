@@ -1,0 +1,5 @@
+// A user struct's field and a generic's instance: the user struct comes first.
+struct W<U> { v: U }
+struct S { v: c_void }
+fn f(_w: *W<c_void>) {}
+fn main() {}

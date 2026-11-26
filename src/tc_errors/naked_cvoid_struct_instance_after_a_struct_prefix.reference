@@ -1,0 +1,1 @@
+src/tc_errors/naked_cvoid_struct_instance_after_a_struct_prefix.exl:2:8: error: 'c_void' has no values — only `*c_void` is usable as a type

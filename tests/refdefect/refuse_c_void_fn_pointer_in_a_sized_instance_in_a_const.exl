@@ -1,0 +1,4 @@
+// The size of such an instance in a constant: refused at the size.
+struct G<U> { v: U }
+const N: u32 = size_of(G<fn(c_void) -> int>);
+fn main() { println(N as int); }

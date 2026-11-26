@@ -1,0 +1,2 @@
+// A pointer to an array of `c_void`, whose C declares the array with its element: refused at the let naming it.
+fn main() { let p: *[c_void; 2] = null; let _v = *p; }

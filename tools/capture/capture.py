@@ -416,8 +416,11 @@ def answer(ref, s, fx, tmp):
     line = first_error(r.stderr)
     if kind == 'exitline':
         # The status and the first line of stderr, what a gate reading
-        # `ref --target c f 2>ERR; rc=$?` and `head -1 ERR` asks.
+        # `ref --target c f 2>ERR; rc=$?` and `head -1 ERR` asks. A compile
+        # that says nothing on stderr is said by its C's md5.
         first = (r.stderr.splitlines() or [''])[0]
+        if r.returncode == 0 and not first and wrote:
+            first = 'c ' + md5(c)
         return 'exit %d\n' % r.returncode + (first + '\n' if first else '')
     if kind in ('line', 'refuses'):
         if wrote:

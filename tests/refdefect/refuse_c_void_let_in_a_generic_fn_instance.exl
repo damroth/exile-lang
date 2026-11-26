@@ -1,0 +1,3 @@
+// A generic fn whose instance reads a `c_void` into a let: refused at the let.
+fn id<Q>(q: *Q) -> int { let _v = *q; return 1; }
+fn main() { let p: *c_void = null; println(id(p)); }

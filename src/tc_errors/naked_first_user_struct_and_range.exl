@@ -1,0 +1,4 @@
+// A user struct's field and a Range's instance: the user struct comes first.
+struct S { v: c_void }
+fn f(_r: *Range<c_void>) {}
+fn main() {}

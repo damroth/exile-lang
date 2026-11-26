@@ -1,0 +1,5 @@
+// An opaque extern struct by value through a type alias, refused at the fn.
+pub mod raw { extern struct Lib; extern struct Shown { x: int } }
+type L = raw::Lib;
+fn f(_v: L) {}
+fn main() {}

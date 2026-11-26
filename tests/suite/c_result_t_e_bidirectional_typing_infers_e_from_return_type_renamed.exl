@@ -1,0 +1,13 @@
+enum Res<T, E> { Ok(T) | Err(E) }
+enum IoErr { NotFound }
+fn make() -> Res<int, IoErr> { return Res::Ok(42); }
+fn main() {
+    let r = make();
+    match r {
+        Res::Ok(v) => println(v)
+        | Res::Err(_) => println(0)
+    }
+}
+
+// suite: Result<T, E>: bidirectional typing infers E from return type
+// twin: c_result_t_e_bidirectional_typing_infers_e_from_return_type, its types renamed off the prelude's names - the original stands pinned at the port's refusal of those

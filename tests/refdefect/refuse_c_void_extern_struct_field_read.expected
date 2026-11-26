@@ -1,0 +1,1 @@
+tests/refdefect/refuse_c_void_extern_struct_field_read.exl:3:28: error: 'c_void' has no values — only `*c_void` is usable as a type

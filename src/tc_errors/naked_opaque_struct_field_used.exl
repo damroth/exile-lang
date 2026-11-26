@@ -1,0 +1,5 @@
+// An opaque `extern struct` by value as a struct's field beside one a fn reads is refused in the reference's line, at the struct's name.
+pub mod raw { extern struct Lib; extern fn mk() -> *raw::Lib; }
+struct S { v: raw::Lib, n: int }
+fn f(s: *S) -> int { return s.n; }
+fn main() {}

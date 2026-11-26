@@ -1,0 +1,5 @@
+// A naked `c_void` as a view's parameter is refused in the reference's line, at the view's name.
+view Sz(n: c_void) -> Small | Big {
+    return Sz::Small;
+}
+fn main() {}

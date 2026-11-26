@@ -1,0 +1,5 @@
+// A Vec of `c_void` by value as a view's parameter: refused at the view.
+pub view Sz(_v: Vec<c_void>) -> Small | Big {
+    return Sz::Small;
+}
+fn main() {}

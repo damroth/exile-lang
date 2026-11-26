@@ -1,0 +1,1 @@
+tests/refdefect/refuse_c_void_extern_var.exl:2:45: error: 'c_void' has no values — only `*c_void` is usable as a type

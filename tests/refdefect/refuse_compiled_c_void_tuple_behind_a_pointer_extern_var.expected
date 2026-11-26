@@ -1,0 +1,1 @@
+tests/refdefect/refuse_compiled_c_void_tuple_behind_a_pointer_extern_var.exl:2:26: error: 'c_void' has no values — only `*c_void` is usable as a type

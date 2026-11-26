@@ -1,0 +1,4 @@
+// A Vec of `c_void` by value as a struct's field, the struct a parameter: refused where it is released.
+struct S { v: Vec<c_void> }
+pub fn take(_s: S) {}
+fn main() {}

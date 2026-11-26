@@ -1,0 +1,4 @@
+// Two naked payloads of one enum: the first variant's is refused.
+pub mod raw { extern struct Lib; }
+enum E { A(raw::Lib) | B(c_void) }
+fn main() {}

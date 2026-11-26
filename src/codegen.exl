@@ -184,8 +184,14 @@ fn strip_trailing_space(ar: *Arena, s: str) -> str {
 // before it, `volatile` would mark what the pointer points at and leave the cell
 // an ordinary load.
 fn chip_c_prefix(a: Allocator, ar: *Arena, inner: *const Typ) -> str {
+    // The pointee of a chip pointer to `c_void`: only a pointer reaches here
+    // with it, a chip cell of it being refused.
+    if is_cvoid(inner) { return "volatile void "; }
     if c_spells_a_pointer(inner) { return concat2(a, ar, c_type_prefix(a, ar, inner), "volatile "); }
     return concat2(a, ar, "volatile ", c_type_prefix(a, ar, inner));
+}
+fn is_cvoid(t: *const Typ) -> bool {
+    return match *t { Typ::TCVoid => true | _o => false };
 }
 // The types `c_type_prefix` spells ending in a pointer's star: the three
 // pointers (`c_ptr_prefix`), a rune (`c_rune_prefix`) and `str`.
@@ -2301,6 +2307,104 @@ fn fn_dead(tp: *const Tprogram, tf: *const Tfunc, idx: int) -> bool {
     return true;
 }
 
+// ===== The types written with a C type =====
+//
+// `c_type_prefix` has no spelling for a `c_void` (a pointer to one is the C
+// `void *`) and stops on one. What it is handed is this: each function written,
+// in the order of `emit_all_functions` - its parameters and result, the values
+// its statements bind, return or take apart, its casts, sizes and freed
+// pointees, then its hoisted locals; then the fn pointer typedefs, the
+// aggregates' members, the constants' sizes and casts, the externs. A `c_void`
+// a type would be written with is recorded at the statement or expression that
+// names it, else at the function, and in a declaration of the C's own at the
+// prelude's position; the driver refuses at the first (#379).
+pub fn void_spellings(tp: *const Tprogram, at: *Vec<Pos>) {
+    let pfl = tp.tp_pfree.as_slice();
+    for i in 0 as u32..tp.tp_pfree.length() { if fn_concrete(&pfl[i]) { void_in_fn(&pfl[i], at); } }
+    let fsl = tp.tp_funcs.as_slice();
+    for i in 0 as u32..tp.tp_free_end { if i < tp.tp_funcs.length() && fn_concrete(&fsl[i]) && !fn_dead(tp, &fsl[i], i as int) { void_in_fn(&fsl[i], at); } }
+    let pml = tp.tp_pmeth.as_slice();
+    for i in 0 as u32..tp.tp_pmeth.length() { if fn_concrete(&pml[i]) { void_in_fn(&pml[i], at); } }
+    for i in tp.tp_free_end..tp.tp_funcs.length() { if fn_concrete(&fsl[i]) && !fn_dead(tp, &fsl[i], i as int) { void_in_fn(&fsl[i], at); } }
+    for f in tp.tp_fnptr_types.iter() { void_in_typedef(f.ty, at); }
+    let ssl = tp.tp_struct_index.as_slice();
+    for i in 0 as u32..tp.tp_struct_index.length() { if fields_concrete(&ssl[i].sfields_ty) { void_in_fields(&ssl[i].sfields_ty, at); } }
+    let esl = tp.tp_enum_index.as_slice();
+    for i in 0 as u32..tp.tp_enum_index.length() { if enum_concrete(&esl[i]) { void_in_payloads(&esl[i].evariants, at); } }
+    void_in_fields(&tp.tp_tuple_types, at);
+    void_in_fields(&tp.tp_array_types, at);
+    for cd in tp.tp_consts.iter() { void_in_const(cd.cd_val, at); }
+    void_in_fields(&tp.tp_ext_consts, at);
+    void_in_fields(&tp.tp_ext_vars, at);
+}
+fn void_at(t: *const Typ, p: Pos, at: *Vec<Pos>) {
+    if t.spells_void() { at.push(p); }
+}
+fn void_in_fields(fs: *const Vec<FieldTy>, at: *Vec<Pos>) {
+    for f in fs.iter() { void_at(f.ty, pos::Pos::prelude(), at); }
+}
+fn void_in_payloads(vs: *const Vec<VariantSig>, at: *Vec<Pos>) {
+    let vsl = vs.as_slice();
+    for v in 0 as u32..vs.length() { void_in_fields(&vsl[v].vsfields, at); }
+}
+fn void_in_typedef(t: *const Typ, at: *Vec<Pos>) {
+    if t.is_void_fnptr() { at.push(pos::Pos::prelude()); }
+}
+fn void_in_const(c: *const ConstC, at: *Vec<Pos>) {
+    match *c {
+        ConstC::CcLit(_s) => { }
+        | ConstC::CcSizeOf(t) => { void_at(t, pos::Pos::prelude(), at); }
+        | ConstC::CcUnary(_op, x) => { void_in_const(x, at); }
+        | ConstC::CcCast(t, x) => { void_at(t, pos::Pos::prelude(), at); void_in_const(x, at); }
+        | ConstC::CcBin(l, _op, r) => { void_in_const(l, at); void_in_const(r, at); }
+        | ConstC::CcParen(x) => { void_in_const(x, at); }
+    }
+}
+fn void_in_fn(tf: *const Tfunc, at: *Vec<Pos>) {
+    for t in tf.tf_param_tys.iter() { void_at(t, tf.tf_func.pos, at); }
+    match tf.tf_ret_ty {
+        Option::Some(rt) => { void_at(rt, tf.tf_func.pos, at); }
+        | Option::None => { }
+    }
+    if !tf.tf_func.is_extern {
+        void_in_stmts(tf.tf_body.as_slice(), at);
+        for l in tf.tf_lets.iter() { void_at(l.ty, tf.tf_func.pos, at); }
+    }
+}
+fn void_in_stmts(stmts: Slice<Tstmt>, at: *Vec<Pos>) {
+    for i in 0 as u32..stmts.len { void_in_stmt(&stmts[i], at); }
+}
+fn void_in_stmt(s: *const Tstmt, at: *Vec<Pos>) {
+    let mut es: Vec<*const Texpr> = Vec::with_capacity(default_allocator(), 8);
+    stmt_exprs_into(s, &es);
+    for e in es.iter() { void_in_expr(e, at); }
+    match *s {
+        Tstmt::TLet { name, value, decl_ty, pos } => { void_at(decl_ty, pos, at); }
+        | Tstmt::TLetTuple { names, value, pos } => { void_at(value.ty, pos, at); }
+        | Tstmt::TReturn { value, pos } => match value {
+            Option::Some(v) => { void_at(v.ty, pos, at); }
+            | Option::None => { }
+        }
+        | _o => { }
+    }
+    for k in 0 as u32..nested_count(s) { void_in_stmts(nested(s, k).body, at); }
+}
+fn void_in_expr(e: *const Texpr, at: *Vec<Pos>) {
+    match e.e {
+        TexprNode::TCast(_s, _t) => { void_at(e.ty, e.pos, at); }
+        | TexprNode::TSizeOf(t) => { void_at(t, e.pos, at); }
+        | TexprNode::TBuiltinCall { name, args } => { void_in_builtin(name, &args, e.pos, at); }
+        | _o => { }
+    }
+    void_in_stmts(block_stmts(e), at);
+    let mut kids: Vec<*const Texpr> = Vec::with_capacity(default_allocator(), 8);
+    texpr_kids_into(e, &kids);
+    for k in kids.iter() { void_in_expr(k, at); }
+}
+fn void_in_builtin(name: str, args: *const Vec<*const Texpr>, p: Pos, at: *Vec<Pos>) {
+    if str::eq(name, "free") { void_at(freed_pointee(args), p, at); }
+}
+
 pub fn emit_all_functions(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: bool, fserr: *Vec<Pos>, out: *StringBuilder) {
     let mut fillctr: u32 = 0 as u32;
     let mut mlctr: u32 = 0 as u32;
@@ -2951,11 +3055,16 @@ fn emit_print_impl(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg,
     out.push_str(")");
 }
 
+// What `free(a, p)` releases, whose size it passes.
+fn freed_pointee(args: *const Vec<*const Texpr>) -> *const Typ {
+    let ptr = args.as_slice()[1 as u32];
+    return match *ptr.ty { Typ::TOwnPtr(inner) => inner | _o => ptr.ty };
+}
 fn emit_free_builtin(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, args: *const Vec<*const Texpr>) {
     let sl = args.as_slice();
     let alloc = sl[0 as u32];
     let ptr = sl[1 as u32];
-    let pointee = match *ptr.ty { Typ::TOwnPtr(inner) => inner | _o => ptr.ty };
+    let pointee = freed_pointee(args);
     out.push_str("(");
     gen_expr(a, ar, out, cg, alloc); out.push_str(".free_fn)(");
     gen_expr(a, ar, out, cg, alloc); out.push_str(".state, ((void *)");

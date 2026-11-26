@@ -1,0 +1,4 @@
+// A let in one fn's body before a later fn's signature: the body is met first.
+fn a() { let p: *c_void = null; let v: c_void = *p; }
+fn b(_v: c_void) {}
+fn main() {}

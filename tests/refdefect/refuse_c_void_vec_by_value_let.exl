@@ -1,0 +1,2 @@
+// A Vec of `c_void` by value in a let, released with its element's size: refused at the release.
+fn main() { let a = default_allocator(); let _v: Vec<c_void> = Vec::with_capacity(a, 8 as u32); }

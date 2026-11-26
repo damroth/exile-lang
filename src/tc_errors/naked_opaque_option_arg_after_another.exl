@@ -1,0 +1,5 @@
+// An opaque `extern struct` by value as an Option's argument, an Option of another type made first: the instance holding it is refused, at the prelude's position.
+pub mod raw { extern struct Lib; }
+fn keep(_o: Option<i32>) {}
+fn take(_o: Option<raw::Lib>) {}
+fn main() {}

@@ -1,0 +1,3 @@
+// A prelude method's instance taking a `c_void` by value: refused at the prelude's position.
+fn f(v: *Vec<c_void>, p: *c_void) { v.push(*p); }
+fn main() {}

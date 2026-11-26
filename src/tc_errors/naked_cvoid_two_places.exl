@@ -1,0 +1,4 @@
+// A naked `c_void` in a field and in a parameter is refused in the reference's line, at the fn: its signature is met before every field.
+struct S { v: c_void }
+fn take(_v: c_void) {}
+fn main() {}

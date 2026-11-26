@@ -1,0 +1,4 @@
+// A naked `c_void` as a struct's field beside one a fn reads is refused in the reference's line, at the struct's name.
+struct S { v: c_void, n: int }
+fn f(s: *S) -> int { return s.n; }
+fn main() {}

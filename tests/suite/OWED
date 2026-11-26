@@ -8,9 +8,7 @@ refuse_bare_new_struct_rejected_explicit_allocator_required  #389  another line:
 refuse_bound_assoc_mismatch_rejected_at_call_site_arg  #390  another line: bound assoc mismatch rejected at call site (Arg)
 refuse_bound_assoc_mismatch_rejected_at_call_site_output  #390  another line: bound assoc mismatch rejected at call site (Output)
 refuse_bound_rejects_type_that_does_not_implement_the_trait  #390  another line: bound rejects type that does not implement the trait
-refuse_c_void_cannot_be_used_as_a_value_type  #379  port stops rc=-6: c_void cannot be used as a value type
 refuse_duplicate_case_in_a_view_rejected_at_parse_time  #385  port compiles, reference refuses: duplicate case in a view rejected at parse time
-refuse_extern_struct_bare_non_pointer_use_rejected  #384  port compiles, reference refuses: extern struct: bare (non-pointer) use rejected
 refuse_extern_var_rejects_assignment_to_extern_const  #391  port compiles, reference refuses: extern var rejects assignment to extern const
 refuse_fn0_output_mismatch_rejected_at_call_site  #390  another line: Fn0 Output mismatch rejected at call site
 refuse_for_max_on_bounded_type_rejected_at_compile_time  #380  port compiles, reference refuses: `for ... ..=MAX` on bounded type rejected at compile time
@@ -19,8 +17,6 @@ refuse_free_used_as_value  #383  port compiles, reference refuses: free used as 
 refuse_functional_update_with_mismatched_base_type  #215  another line: functional update with mismatched base type
 refuse_null_init_owning_enum_binding_is_rejected  #388  port compiles, reference refuses: null-init owning enum binding is rejected
 refuse_null_init_owning_struct_binding_is_rejected  #388  port compiles, reference refuses: null-init owning struct binding is rejected
-refuse_opaque_extern_struct_as_a_generic_type_argument_by_value  #384  port compiles, reference refuses: opaque extern struct as a generic type argument by value rejected
-refuse_opaque_extern_struct_as_a_struct_field_by_value_rejected  #384  port compiles, reference refuses: opaque extern struct as a struct field by value rejected
 refuse_return_non_int_from_main_rejected  #119  port compiles, reference refuses: return non-int from main rejected
 refuse_return_value_from_non_main_void_fn_rejected  #387  port compiles, reference refuses: return value from non-main void fn rejected
 refuse_string_empty_rejects_extra_arguments  #292  port compiles, reference refuses: String::empty rejects extra arguments

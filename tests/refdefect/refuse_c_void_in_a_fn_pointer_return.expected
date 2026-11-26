@@ -1,0 +1,1 @@
+tests/refdefect/refuse_c_void_in_a_fn_pointer_return.exl:2:8: error: 'c_void' has no values — only `*c_void` is usable as a type

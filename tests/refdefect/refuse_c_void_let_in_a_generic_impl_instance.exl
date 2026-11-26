@@ -1,0 +1,4 @@
+// A generic impl whose instance's method reads a `c_void` into a let: refused at the let.
+struct J<Q> { q: *Q }
+impl<Q> J<Q> { pub fn f(*const self) -> int { let _v = *self.q; return 1; } }
+fn main() { let p: *c_void = null; let j = J { q: p }; println(j.f()); }

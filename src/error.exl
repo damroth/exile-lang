@@ -65,7 +65,9 @@ pub fn ice(msg: str) {
 pub fn prelude_ice(a: Allocator, e: *const CompileError) {
     let mut sb = StringBuilder::with_capacity(a, 160 as u32);
     sb.push_str("exilc internal error: the source prelude failed to parse: ");
-    e.fmt(&sb);
+    e.pos.fmt(&sb);
+    sb.push_str(": error: ");
+    sb.push_str(e.msg);
     sb.push_str("\n");
     let sl = sb.as_slice();
     sys::sys_write(2 as c_int, &sl[0] as *const c_uchar, sb.length() as c_ulong);
@@ -85,13 +87,12 @@ pub fn alloc(ar: *Arena, p: Pos, msg: str) -> *const CompileError {
 
 impl Display for CompileError {
     // `<file>:<line>:<col>: error: <msg>` — byte-for-byte the first line
-    // the OCaml `show_error` prints (bin/main.ml).
+    // the OCaml `show_error` prints (bin/main.ml). The reference's prelude is
+    // built with no source, every node of it at one position: a line of the
+    // port's prelude source is named as that position.
     fn fmt(*const self, out: *StringBuilder) {
-        out.push_str(self.pos.file);
-        out.push_str(":");
-        out.push_int(self.pos.line);
-        out.push_str(":");
-        out.push_int(self.pos.col);
+        if str::eq(self.pos.file, "<prelude>") { pos::Pos::prelude().fmt(out); }
+        else { self.pos.fmt(out); }
         out.push_str(": error: ");
         out.push_str(self.msg);
     }

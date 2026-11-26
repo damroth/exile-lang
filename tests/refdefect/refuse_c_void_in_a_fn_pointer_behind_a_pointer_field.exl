@@ -1,0 +1,3 @@
+// A fn pointer taking a `c_void` behind a pointer, as a field: refused at the struct.
+struct S { f: *fn(c_void) -> int }
+fn main() {}

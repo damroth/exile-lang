@@ -1,0 +1,6 @@
+// An enum named like the prefix of a `@debug` generic struct's instance: the field is refused at the struct.
+struct Plain { n: int }
+enum W { A | B }
+@debug struct W_x<U> { v: U }
+fn f(_w: *W_x<Plain>) {}
+fn main() {}

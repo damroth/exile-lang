@@ -1,0 +1,11 @@
+enum Opt<T> { Empty | Full(T) }
+fn main() {
+    let o = Opt::Full(7);
+    match o {
+        Opt::Full(x) => println(x)
+        | Opt::Empty => println(0)
+    }
+}
+
+// suite: prelude: user-declared Option<T> overrides built-in
+// twin: c_prelude_user_declared_option_t_overrides_built_in, its types renamed off the prelude's names - the original stands pinned at the port's refusal of those

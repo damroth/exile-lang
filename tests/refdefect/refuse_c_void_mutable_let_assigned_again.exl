@@ -1,0 +1,2 @@
+// A mutable let of a `c_void` value, assigned again: refused at the let.
+fn main() { let p: *c_void = null; let mut v = *p; v = *p; let _w = v; }

@@ -1,0 +1,2 @@
+// The size of a `c_void`: refused at the size.
+fn main() { println(size_of(c_void) as int); }

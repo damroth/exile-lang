@@ -1,0 +1,5 @@
+// An opaque `extern struct` by value through a type alias is refused in the reference's line, where the alias is used.
+pub mod raw { extern struct Lib; extern fn mk() -> *raw::Lib; }
+type A = raw::Lib;
+fn take(_v: A) {}
+fn main() {}

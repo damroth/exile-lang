@@ -1,0 +1,5 @@
+// An enum named like the prefix of a generic struct's instance: the instance is refused at its struct.
+enum W { A | B }
+struct W_x<U> { v: U }
+fn f(_w: *W_x<c_void>) {}
+fn main() {}

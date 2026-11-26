@@ -1,0 +1,3 @@
+// A Vec of `c_void` by value as a fn's result: refused where it is made or released.
+fn mk(a: Allocator) -> Vec<c_void> { return Vec::with_capacity(a, 8 as u32); }
+fn main() { let a = default_allocator(); let _v = mk(a); }

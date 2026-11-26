@@ -1,0 +1,4 @@
+// A module struct's field before a root struct's: the module's, declared first.
+mod m { pub struct S { v: c_void } }
+struct T { v: c_void }
+fn main() {}

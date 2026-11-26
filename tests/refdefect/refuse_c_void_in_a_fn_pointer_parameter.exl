@@ -1,0 +1,3 @@
+// A `c_void` a fn pointer's parameter takes, in a fn's parameter: refused at the fn.
+pub fn take(_f: fn(c_void) -> int) {}
+fn main() {}

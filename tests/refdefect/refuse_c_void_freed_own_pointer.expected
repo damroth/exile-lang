@@ -1,0 +1,1 @@
+tests/refdefect/refuse_c_void_freed_own_pointer.exl:2:42: error: 'c_void' has no values — only `*c_void` is usable as a type

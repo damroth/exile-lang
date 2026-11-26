@@ -1,0 +1,3 @@
+// A slice of `c_void` values, its element read into a let: refused at the let.
+pub fn f(s: Slice<c_void>) -> int { let _x = s[0 as u32]; return 1; }
+fn main() {}

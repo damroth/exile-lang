@@ -1,0 +1,5 @@
+// A naked `c_void` as a generic struct's argument, behind a pointer, another instance of the struct made first: the instance holding it is refused, at the template's name.
+struct W<U> { v: U }
+fn keep(_w: *W<i32>) {}
+fn take(_w: *W<c_void>) {}
+fn main() {}

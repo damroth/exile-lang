@@ -1,0 +1,2 @@
+// A let with no annotation whose value is an array literal of `c_void` values: refused at the let.
+fn main() { let p: *c_void = null; let _t = [*p, *p]; }

@@ -1,0 +1,3 @@
+// A generic fn instance over `c_void` that holds it only behind pointers: no C type is written for a `c_void`.
+fn same<Q>(a: *Q, b: *Q) -> bool { return a == b; }
+fn main() { let p: *c_void = null; println(same(p, p)); }

@@ -1,0 +1,3 @@
+// A prelude method's instance binding a `c_void` in its body: refused at the prelude's position.
+fn f(v: *Vec<c_void>) { for x in v.iter() { let _y = x; } }
+fn main() {}

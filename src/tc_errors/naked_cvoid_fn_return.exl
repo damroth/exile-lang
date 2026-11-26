@@ -1,0 +1,3 @@
+// A naked `c_void` as a return type is refused in the reference's line, at its fn's name.
+fn give(p: *c_void) -> c_void { return *p; }
+fn main() {}
