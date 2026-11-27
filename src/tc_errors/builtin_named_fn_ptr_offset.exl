@@ -1,0 +1,3 @@
+// A top-level fn named `ptr_offset`, a builtin.
+fn ptr_offset() {}
+fn main() {}

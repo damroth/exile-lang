@@ -1,0 +1,7 @@
+// A module's view named like a builtin is reached by its path: both compile it.
+mod m { pub view print(n: int) -> A | B {
+    if n > 0 { return print::A; }
+    return print::B;
+}
+}
+fn main() { println(1); }

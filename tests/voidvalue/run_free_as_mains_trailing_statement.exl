@@ -1,0 +1,4 @@
+// `free` as `main`'s trailing expression: a statement, not its status.
+struct P { x: int }
+fn mk(a: Allocator) -> own *P { return new(a) P { x: 1 }; }
+fn main() { let a = default_allocator(); let p = mk(a); println(p.x); free(a, p) }

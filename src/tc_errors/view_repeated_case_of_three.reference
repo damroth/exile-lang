@@ -1,0 +1,1 @@
+src/tc_errors/view_repeated_case_of_three.exl:2:6: error: duplicate case 'B' in view 'Sign'

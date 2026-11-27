@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_value_returned_from_a_void_fn_null.exl:2:19: error: cannot return a value from a function with no return type (declare `-> *<null>` if the value is intended)

@@ -1,0 +1,2 @@
+// `main` returning a tuple.
+fn main() { return (1, 2); }

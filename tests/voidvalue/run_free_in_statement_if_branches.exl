@@ -1,0 +1,4 @@
+// `free` in both branches of a statement `if`.
+struct P { x: int }
+fn mk(a: Allocator) -> own *P { return new(a) P { x: 1 }; }
+fn main() { let a = default_allocator(); let p = mk(a); let c = true; println(p.x); if c { free(a, p); } else { free(a, p); } }

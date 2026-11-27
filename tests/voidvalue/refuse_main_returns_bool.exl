@@ -1,0 +1,2 @@
+// `main` returning a bool: its body is checked against `int`.
+fn main() { return true; }

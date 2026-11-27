@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_view_named_main.exl:3:5: error: return: expected i32, got main

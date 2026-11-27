@@ -1,0 +1,3 @@
+// A module's fn named like a builtin is reached by its path: both compile it.
+mod m { pub fn print() { println(2); } }
+fn main() { m::print(); }

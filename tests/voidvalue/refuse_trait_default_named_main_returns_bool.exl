@@ -1,0 +1,5 @@
+// A trait default named `main`: checked against `int` by its name, as the reference does.
+trait T { fn main() { return true; } }
+struct S { n: int }
+impl T for S {}
+fn main() {}

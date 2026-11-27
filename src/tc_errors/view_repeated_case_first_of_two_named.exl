@@ -1,0 +1,5 @@
+// A view repeating two cases: the first whose name comes again is named.
+view Sign(_n: int) -> A | B | B | A {
+    return Sign::A;
+}
+fn main() {}

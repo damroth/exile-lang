@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_free_as_an_argument.exl:5:62: error: 'free' returns void, cannot use as a value

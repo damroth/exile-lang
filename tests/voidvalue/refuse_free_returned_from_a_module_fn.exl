@@ -1,0 +1,5 @@
+// `free` returned from a module's fn.
+struct P { x: int }
+fn mk(a: Allocator) -> own *P { return new(a) P { x: 1 }; }
+mod m { pub fn g(a: Allocator, p: own *P) -> int { return free(a, p); } }
+fn main() {}

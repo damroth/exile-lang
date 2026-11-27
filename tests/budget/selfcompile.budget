@@ -1,0 +1,8 @@
+# The port compiling its own source against the seed doing it in the same
+# run: the ratio of their times, which selfhost-compile-budget holds under the
+# limit. Measured against this seed; a new seed is measured again.
+# Measured on tiny, 2026-11-26: HEAD 392f5912 (the port bfcc5960) 327.9 s
+# against the seed's 303.6 s, 1.080; B2's tree 325.7 s against 304.5 s,
+# 1.070. The limit is a quarter above the higher.
+seed da44fb9ddd6682c30c0b736bea07427b
+limit 1.35

@@ -1,0 +1,5 @@
+// A view naming one case twice, apart: refused at the view's name, once its cases are read.
+view Sign(_n: int) -> A | B | A {
+    return Sign::A;
+}
+fn main() {}

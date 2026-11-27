@@ -1,0 +1,3 @@
+// A top-level fn named `cstr_len`, a builtin.
+fn cstr_len() {}
+fn main() {}

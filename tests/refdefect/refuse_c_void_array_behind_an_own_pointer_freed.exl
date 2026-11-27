@@ -1,0 +1,3 @@
+// An own pointer to an array of `c_void`, freed: refused at the fn, whose parameter names the array.
+pub fn f(a: Allocator, p: own *[c_void; 2]) { free(a, p); }
+fn main() {}

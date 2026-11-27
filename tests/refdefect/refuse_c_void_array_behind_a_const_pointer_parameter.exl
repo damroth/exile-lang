@@ -1,0 +1,3 @@
+// A parameter pointing read-only to an array of `c_void`, whose C declares the array with its element: refused at the fn.
+pub fn f(_p: *const [c_void; 2]) {}
+fn main() {}

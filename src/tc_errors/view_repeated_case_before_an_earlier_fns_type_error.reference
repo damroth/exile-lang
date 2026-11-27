@@ -1,0 +1,1 @@
+src/tc_errors/view_repeated_case_before_an_earlier_fns_type_error.exl:3:6: error: duplicate case 'A' in view 'Sign'

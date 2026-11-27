@@ -1,0 +1,3 @@
+// A top-level fn named `free`, a builtin.
+fn free() {}
+fn main() {}

@@ -1,0 +1,2 @@
+// `main` returning a comparison.
+fn main() { return 1 == 1; }

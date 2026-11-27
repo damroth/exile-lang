@@ -1,0 +1,3 @@
+// An int returned from a fn with no return type.
+fn helper() { println(1); return 5; }
+fn main() { helper(); }

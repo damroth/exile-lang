@@ -1,0 +1,4 @@
+// `free` assigned to a mutable let.
+struct P { x: int }
+fn mk(a: Allocator) -> own *P { return new(a) P { x: 1 }; }
+fn main() { let a = default_allocator(); let p = mk(a); let mut x = 0; x = free(a, p); println(x); }

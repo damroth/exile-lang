@@ -1,0 +1,3 @@
+// A top-level fn named `mem_zero`, a builtin.
+fn mem_zero() {}
+fn main() {}

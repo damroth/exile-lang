@@ -1,0 +1,6 @@
+// A top-level view named like a builtin, matched on.
+view free(n: int) -> A | B {
+    if n > 0 { return free::A; }
+    return free::B;
+}
+fn main() { match 3 { free::A => println(1) | free::B => println(2) } }

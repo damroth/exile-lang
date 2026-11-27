@@ -1,0 +1,5 @@
+// `free` as a call's argument.
+struct P { x: int }
+fn mk(a: Allocator) -> own *P { return new(a) P { x: 1 }; }
+fn take(_n: int) {}
+fn main() { let a = default_allocator(); let p = mk(a); take(free(a, p)); }

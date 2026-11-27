@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_main_returns_struct.exl:3:13: error: return: expected i32, got P

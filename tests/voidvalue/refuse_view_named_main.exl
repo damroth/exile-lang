@@ -1,0 +1,5 @@
+// A view named `main`: the reference lowers it to a fn of that name, checked against `int`.
+view main(n: int) -> A | B {
+    return main::A;
+}
+fn other() {}

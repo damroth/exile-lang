@@ -1,0 +1,5 @@
+// A trait default named `main` with a bare `return;`, taken by an impl: the refusal of the method (#234).
+trait T { fn main() { return; } }
+struct S { n: int }
+impl T for S {}
+fn main() { println(1); }

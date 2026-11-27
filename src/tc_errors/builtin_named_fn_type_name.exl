@@ -1,0 +1,3 @@
+// A top-level fn named `type_name`, a builtin.
+fn type_name() {}
+fn main() {}

@@ -1,0 +1,1 @@
+src/tc_errors/view_repeated_case_first_of_two_named.exl:2:6: error: duplicate case 'A' in view 'Sign'

@@ -1,0 +1,2 @@
+// `main` returning a cast to `int`.
+fn main() { println(1); return 3 as int; }

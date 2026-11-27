@@ -1,0 +1,2 @@
+// `main` returning a bool from a `match` arm.
+fn main() { match 1 { 1 => { return true; } | _ => {} } }

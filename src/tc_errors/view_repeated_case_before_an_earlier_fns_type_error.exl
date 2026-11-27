@@ -1,0 +1,6 @@
+// A repeated case after a fn with a type error: the parse first.
+fn f() -> int { return true; }
+view Sign(_n: int) -> A | A {
+    return Sign::A;
+}
+fn main() {}

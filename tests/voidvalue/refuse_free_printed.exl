@@ -1,0 +1,4 @@
+// `free` printed.
+struct P { x: int }
+fn mk(a: Allocator) -> own *P { return new(a) P { x: 1 }; }
+fn main() { let a = default_allocator(); let p = mk(a); println(free(a, p)); }

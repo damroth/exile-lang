@@ -24,4 +24,3 @@ refuse_f10_new_foo_single_segment_no_body_keeps_the_parser_error  after the tag:
 refuse_must_use_rejects_placement_on_non_decoratable_items  after the tag: both refuse, another first line - another line: @must_use rejects placement on non-decoratable items
 refuse_s4_derive_clone_on_a_generic_struct_rejected_mvp  #101 a decided divergence - port compiles, reference refuses: S4: `@derive(Clone)` on a generic struct rejected (MVP)
 refuse_tier_rejects_placement_on_non_decoratable_items  after the tag: both refuse, another first line - another line: @tier rejects placement on non-decoratable items
-refuse_try_inside_main_rejected_main_returns_an_int_exit_code  after the tag: both refuse, another first line - another line: try inside main rejected (main returns an int exit code)

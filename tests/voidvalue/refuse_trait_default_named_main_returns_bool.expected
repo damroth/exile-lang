@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_trait_default_named_main_returns_bool.exl:2:23: error: return: expected i32, got bool

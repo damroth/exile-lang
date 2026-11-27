@@ -1,0 +1,5 @@
+// Two top-level fns named like builtins: the first is named.
+fn a() {}
+fn print() {}
+fn free() {}
+fn main() {}

@@ -1,0 +1,2 @@
+// `main` returning a str.
+fn main() { return "lol"; }

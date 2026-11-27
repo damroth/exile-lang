@@ -1,0 +1,4 @@
+// `free` as a let's value: it returns void.
+struct P { x: int }
+fn mk(a: Allocator) -> own *P { return new(a) P { x: 1 }; }
+fn main() { let a = default_allocator(); let p = mk(a); let _x = free(a, p); }

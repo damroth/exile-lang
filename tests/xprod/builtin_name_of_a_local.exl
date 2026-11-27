@@ -1,0 +1,2 @@
+// A local named like a builtin.
+fn main() { let print = 3; println(print); }

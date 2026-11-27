@@ -1,0 +1,2 @@
+// `main` returning a value `if` of ints.
+fn main() { let c = true; println(1); return if c { 0 } else { 2 }; }

@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_free_in_a_tuple.exl:4:67: error: 'free' returns void, cannot use as a value

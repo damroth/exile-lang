@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_free_as_a_value_if_branch.exl:4:87: error: 'free' returns void, cannot use as a value

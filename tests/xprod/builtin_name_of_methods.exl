@@ -1,0 +1,4 @@
+// Methods named like builtins are reached by their receiver or type.
+struct S { n: int }
+impl S { pub fn print(*const self) { println(self.n); } pub fn free() { println(3); } }
+fn main() { let s = S { n: 1 }; s.print(); S::free(); }

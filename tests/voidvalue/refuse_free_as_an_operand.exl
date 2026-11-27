@@ -1,0 +1,4 @@
+// `free` as an operand.
+struct P { x: int }
+fn mk(a: Allocator) -> own *P { return new(a) P { x: 1 }; }
+fn main() { let a = default_allocator(); let p = mk(a); let _x = 1 + free(a, p); }

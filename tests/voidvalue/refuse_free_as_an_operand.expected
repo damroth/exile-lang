@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_free_as_an_operand.exl:4:70: error: 'free' returns void, cannot use as a value

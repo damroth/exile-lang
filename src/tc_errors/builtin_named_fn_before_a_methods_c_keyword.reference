@@ -1,0 +1,1 @@
+src/tc_errors/builtin_named_fn_before_a_methods_c_keyword.exl:2:4: error: 'print' is a compiler builtin and cannot be redefined as a top-level function — pick a different name

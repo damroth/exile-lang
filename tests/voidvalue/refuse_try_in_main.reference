@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_try_in_main.exl:3:22: error: 'try' on Option_i32 value but enclosing fn returns i32 — they must share the same Option/Result shape

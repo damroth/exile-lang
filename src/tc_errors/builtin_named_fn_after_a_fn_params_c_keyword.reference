@@ -1,0 +1,1 @@
+src/tc_errors/builtin_named_fn_after_a_fn_params_c_keyword.exl:3:4: error: parameter 'char' is a reserved C keyword

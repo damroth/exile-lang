@@ -1,0 +1,2 @@
+// `main`'s trailing call is a statement, not its status.
+fn main() { println(1) }

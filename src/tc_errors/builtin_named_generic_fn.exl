@@ -1,0 +1,3 @@
+// A generic top-level fn named like a builtin.
+fn print<T>(_x: T) {}
+fn main() {}

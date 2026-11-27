@@ -1,0 +1,3 @@
+// A top-level fn named `println`, a builtin.
+fn println() {}
+fn main() {}

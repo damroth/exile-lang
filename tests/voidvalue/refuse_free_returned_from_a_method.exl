@@ -1,0 +1,6 @@
+// `free` returned from a method.
+struct P { x: int }
+fn mk(a: Allocator) -> own *P { return new(a) P { x: 1 }; }
+struct S { n: int }
+impl S { pub fn g(*const self, a: Allocator, p: own *P) -> int { return free(a, p); } }
+fn main() {}

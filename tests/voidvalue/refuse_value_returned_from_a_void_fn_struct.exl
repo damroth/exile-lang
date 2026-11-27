@@ -1,0 +1,4 @@
+// A struct returned from a fn with no return type.
+struct P { x: int }
+pub fn helper() { return P { x: 1 }; }
+fn main() {}

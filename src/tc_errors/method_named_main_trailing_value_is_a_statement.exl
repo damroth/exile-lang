@@ -1,0 +1,4 @@
+// A method named `main` whose body ends in a value: `main`'s trailing expression is a statement, refused as one that does nothing.
+struct S { n: int }
+impl S { fn main() { 5 } }
+fn main() {}

@@ -4757,7 +4757,7 @@ fn elab_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
     }
     if str::eq(name, "free") {
         let fr_args = elab_args(a, ar, g, sc, env, args);
-        check_free(a, ar, sc, args, &fr_args, p);
+        check_free(a, ar, sc, args, &fr_args, p, allow_void);
         return te_node(ar, TexprNode::TBuiltinCall { name: name, args: fr_args }, t_i32(ar), p);
     }
     if env_is_fnptr(env, name) { return mk_fnptr_call(a, ar, g, sc, env, name, args, p, allow_void); }
@@ -9977,7 +9977,7 @@ fn is_u8_ty(t: *const Typ) -> bool {
     };
 }
 fn check_free(a: Allocator, ar: *Arena, sc: *const TyScope, raw: *const Vec<*const Expr>,
-              targs: *const Vec<*const Texpr>, p: Pos) {
+              targs: *const Vec<*const Texpr>, p: Pos, allow_void: bool) {
     if targs.length() == 1 as u32 {
         tc_fail(ar, sc, p, "'free' takes the allocator and the owned pointer: `free(alloc, p)` — the one-argument form is gone (it bypassed the allocator seam; with an arena or Amiga allocator that corrupts the heap)");
         return;
@@ -9999,7 +9999,12 @@ fn check_free(a: Allocator, ar: *Arena, sc: *const TyScope, raw: *const Vec<*con
         return;
     }
     let pt = sl[1 as u32].ty;
-    if is_own_ptr(pt) { return; }
+    // Freeing gives nothing back: only a statement, or a place that takes no
+    // value, may free.
+    if is_own_ptr(pt) {
+        if !allow_void { tc_fail(ar, sc, p, "'free' returns void, cannot use as a value"); }
+        return;
+    }
     if ty_has_tvar(pt) { return; }
     if ptr_or_constptr(pt) {
         let mut sb = StringBuilder::with_capacity(a, 176 as u32);
@@ -10950,7 +10955,7 @@ fn check_return_ty(a: Allocator, ar: *Arena, sc: *const TyScope,
                    ret: Option<*const Typ>, tv: *const Texpr, p: Pos) {
     match ret {
         Option::Some(exp) => { check_ret_against(a, ar, sc, exp, tv, p); }
-        | Option::None => { }
+        | Option::None => { tc_fail(ar, sc, p, msg2(a, ar, "cannot return a value from a function with no return type (declare `-> ", typ_name(a, ar, tv.ty), "` if the value is intended)")); }
     }
     return;
 }
@@ -11258,7 +11263,9 @@ fn elab_tail(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
     // control flow (its branches `return`), not an implicit-return value —
     // elaborate it as a statement, matching the oracle.
     if is_bare_if(e) { elab_stmt_pos(a, ar, g, sc, gensym, env, ret, e, out); return; }
-    if is_some_ty(ret) { elab_tail_ret(a, ar, g, sc, gensym, env, ret, e, out); }
+    // `main`'s status is set by a `return` alone: its trailing expression is a
+    // statement.
+    if is_some_ty(ret) && !sc.sc_is_main { elab_tail_ret(a, ar, g, sc, gensym, env, ret, e, out); }
     else { elab_stmt_pos(a, ar, g, sc, gensym, env, ret, e, out); }
 }
 
@@ -14035,7 +14042,7 @@ fn elaborate_fn(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Name
     let sc = TyScope { sc_runes: idx.pi_runes, sc_wards: idx.pi_wards, sc_wardinsts: idx.pi_wardinsts, sc_warduses: idx.pi_warduses, sc_wardsites: idx.pi_wardsites, sc_sigils: idx.pi_sigils, sc_claims: idx.pi_claims, sc_structs: idx.pi_snames, sc_fstructs: idx.pi_fstructs, sc_fenums: idx.pi_fenums, sc_dbg: idx.pi_dbg, sc_consts: idx.pi_consts, sc_xfields: idx.pi_xfields, sc_loops: idx.pi_loops, sc_enums: idx.pi_enames, sc_tparams: eff_tparams, sc_hidden: TyScope::none_hidden(),
                        sc_iconsts: idx.pi_iconsts, sc_sinfo: idx.pi_sinfo, sc_etags: idx.pi_etags, sc_efields: idx.pi_efields, sc_methods: idx.pi_methods, sc_impls: idx.pi_impls,
                        sc_mono_structs: idx.pi_mono_structs, sc_mono_sargs: idx.pi_mono_sargs, sc_mono_enums: idx.pi_mono_enums, sc_mono_eargs: idx.pi_mono_eargs, sc_mono_fields: idx.pi_mono_fields, sc_mono_efields: idx.pi_mono_efields,
-                       sc_tbinds: tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: self_ty , sc_gsigs: idx.pi_gsigs , sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: privacy_module(a, modpath, owner), sc_vis: idx.pi_vis, sc_is_main: str::eq(mangled, "main"), sc_prelude: str::eq(f.pos.file, "<prelude>"), };
+                       sc_tbinds: tbinds, sc_genfns: idx.pi_genfns, sc_genjobs: idx.pi_genjobs, sc_geninsts: idx.pi_geninsts, sc_etps: idx.pi_etps, sc_stps: idx.pi_stps, sc_assoc: idx.pi_assoc, sc_lifted: idx.pi_lifted, sc_gensym: gensym, sc_modpath: modpath, sc_sizemod: modpath, sc_ret: none_ty(), sc_self: self_ty , sc_gsigs: idx.pi_gsigs , sc_xstructs: idx.pi_xstructs, sc_xaliases: idx.pi_xaliases, sc_taliases: idx.pi_taliases, sc_tydefs: idx.pi_tydefs, sc_tyvisited: idx.pi_tyvisited, sc_tydepth: idx.pi_tydepth, sc_field_pos: idx.pi_field_pos, sc_err: idx.pi_err, sc_tuples: idx.pi_tuples, sc_srcnames: idx.pi_srcnames, sc_srcbase: idx.pi_srcbase, sc_binds: idx.pi_binds, sc_bindbase: idx.pi_bindbase, sc_owner: owner, sc_privmod: privacy_module(a, modpath, owner), sc_vis: idx.pi_vis, sc_is_main: str::eq(f.name, "main"), sc_prelude: str::eq(f.pos.file, "<prelude>"), };
     let param_tys = resolve_param_tys(a, ar, &sc, &f.params, f.pos);
     // The reference's order: every parameter resolved, then each checked, then
     // the return type resolved and checked - each at the fn's position.
@@ -14051,10 +14058,13 @@ fn elaborate_fn(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Name
     // only its monomorphic instances have real bodies.
     let is_skeleton = eff_tparams.length() > 0 as u32 && tbinds.length() == 0 as u32;
     // Body scope carries the resolved return type so `try` can build its
-    // early-return value on the enclosing fn's instance.
-    let scb = scope_with_ret(&sc, ret_ty);
+    // early-return value on the enclosing fn's instance. A fn named `main`
+    // returns the process's status: its body is checked against `int`, whatever
+    // it declares, as the reference does by name.
+    let body_ret = if str::eq(f.name, "main") { Option::Some(t_i32(ar)) } else { ret_ty };
+    let scb = scope_with_ret(&sc, body_ret);
     let mut srcnames: Vec<StrPair> = Vec::with_capacity(a, 8 as u32);
-    let raw_body = elab_skeleton_or_body(a, ar, g, &scb, gensym, &env, ret_ty, f, is_skeleton, &srcnames);
+    let raw_body = elab_skeleton_or_body(a, ar, g, &scb, gensym, &env, body_ret, f, is_skeleton, &srcnames);
     // On the PRE-lift body, where the reference runs it: its own walk names
     // `TFor` / `TForEach`, which only exist before the lift.  Extern fns have no
     // body, and a skeleton's body is its instances' problem — each is checked
@@ -18758,9 +18768,12 @@ fn elaborate_view(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Na
     let ret = resolve_sig_ret(a, ar, &sc, ret_ann, vd.vpos);
     let mut env: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
     build_param_env(a, ar, &sc, &lparams, &env, vd.vpos);
-    let scb = scope_with_ret(&sc, ret);
+    // The reference lowers a view to a fn of its name: one named `main` is
+    // checked against `int` as `main` is.
+    let body_ret = if str::eq(vd.vname, "main") { Option::Some(t_i32(ar)) } else { ret };
+    let scb = scope_with_ret(&sc, body_ret);
     let mut srcnames: Vec<StrPair> = Vec::with_capacity(a, 8 as u32);
-    let raw_body = elab_scoped_body(a, ar, g, &scb, gensym, &env, ret, &lparams, &vd.vbody, &srcnames);
+    let raw_body = elab_scoped_body(a, ar, g, &scb, gensym, &env, body_ret, &lparams, &vd.vbody, &srcnames);
     check_exhaustive_return(a, ar, &scb, vd.vname, ret, &raw_body, vd.vpos);
     let mut lift_ctr: u32 = 0 as u32;
     let body = lift_stmts(a, ar, &lift_ctr, &raw_body);
@@ -23526,6 +23539,30 @@ fn check_mod_c_idents(a: Allocator, ar: *Arena, items: *const Vec<Item>, names: 
 }
 // The third, over every impl's methods as the reference flattened them: the
 // impl's own, then the defaults of its trait that it does not override.
+// A top-level fn of the program named like a builtin: a call by that name
+// reaches the builtin, so the fn would never be called. Refused at the fn once
+// the impls are expanded, as the reference does - a view too, which the
+// reference lowers to a fn of its name; a method or a module's fn is reached by
+// its path and stays.
+fn check_builtin_shadows(a: Allocator, ar: *Arena, items: *const Vec<Item>, err: *Option<*const CompileError>) {
+    let sl = items.as_slice();
+    for i in 0 as u32..items.length() {
+        match sl[i] {
+            Item::Function(f) => { refuse_builtin_name(a, ar, f.name, f.pos, err); }
+            | Item::View(vd) => { refuse_builtin_name(a, ar, vd.vname, vd.vpos, err); }
+            | _o => { }
+        }
+    }
+}
+fn refuse_builtin_name(a: Allocator, ar: *Arena, name: str, p: Pos, err: *Option<*const CompileError>) {
+    if err_latched(err) || !is_builtin_fn(name) { return; }
+    *err = Option::Some(mk_err(ar, p, msg2(a, ar, "'", name, "' is a compiler builtin and cannot be redefined as a top-level function — pick a different name")));
+}
+// The reference's `builtins`: the names a single-segment call reaches first.
+fn is_builtin_fn(name: str) -> bool {
+    return str::eq(name, "print") || str::eq(name, "println") || str::eq(name, "free") || str::eq(name, "type_name")
+        || str::eq(name, "cstr_len") || str::eq(name, "mem_zero") || str::eq(name, "default_allocator") || str::eq(name, "ptr_offset");
+}
 fn check_method_c_idents(a: Allocator, ar: *Arena, root: *const Vec<Item>, items: *const Vec<Item>, err: *Option<*const CompileError>) {
     let sl = items.as_slice();
     for i in 0 as u32..items.length() {
@@ -23797,6 +23834,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     let skel_sig_scope = scope_with_skeleton(&base_scope, &sinfo, &etags, &efields);
     // The impls before any signature, as the reference expands them.
     impl_phase(a, ar, &skel_sig_scope, items, &prelude_items, &sinfo);
+    check_builtin_shadows(a, ar, items, skel_sig_scope.sc_err);
     check_closure_sigs(a, ar, &skel_sig_scope, &sites);
     check_method_c_idents(a, ar, items, items, skel_sig_scope.sc_err);
     check_lifted_param_names(a, ar, &sites, true, skel_sig_scope.sc_err);

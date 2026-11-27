@@ -1,0 +1,4 @@
+// A static method named `main` with a bare `return;`: `main` by its name, whose bare return is its status, so the port's refusal of the method (#234) is the line.
+struct S { n: int }
+impl S { fn main() { return; } }
+fn main() { println(1); }

@@ -1,0 +1,5 @@
+// `free` as a void fn's trailing expression.
+struct P { x: int }
+fn mk(a: Allocator) -> own *P { return new(a) P { x: 1 }; }
+fn g(a: Allocator, p: own *P) { free(a, p) }
+fn main() { let a = default_allocator(); let p = mk(a); println(p.x); g(a, p); }

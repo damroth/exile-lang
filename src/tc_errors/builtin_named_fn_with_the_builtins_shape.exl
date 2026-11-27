@@ -1,0 +1,3 @@
+// A top-level fn named and shaped like a builtin: refused at the fn, the builtin would answer every call.
+fn print(s: str) { println(7); }
+fn main() { print("x"); }

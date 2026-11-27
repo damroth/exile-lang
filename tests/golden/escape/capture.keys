@@ -1,6 +1,6 @@
 # capture.py: each capture, the md5 of a file it was made from, the file
 active_patterns 4b40e947146fda49a3a2e0b65d35235b examples/active_patterns.exl
-allocator_demo 2815e20b6ba765d3ea54b89a22fd5f34 examples/allocator_demo.exl
+allocator_demo 33a427ed7a7224d31934f97838e3c939 examples/allocator_demo.exl
 amiga_hello b4861db33e172e5bec723de01dd4eb30 examples/amiga_hello.exl
 arena f1930fb7308797634b3aee2714b61d58 examples/arena.exl
 arithmetic ebdaed0450ff8695cf35755bb6ebd6bb examples/arithmetic.exl

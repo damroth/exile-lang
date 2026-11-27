@@ -1,0 +1,2 @@
+// `main` returning an int: the process's status.
+fn main() { println(1); return 3; }

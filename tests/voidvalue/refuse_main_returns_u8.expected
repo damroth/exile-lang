@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_main_returns_u8.exl:2:13: error: return: expected i32, got u8

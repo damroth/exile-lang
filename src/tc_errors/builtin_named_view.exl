@@ -1,0 +1,6 @@
+// A top-level view named like a builtin: the reference lowers it to a fn of that name, refused at the view.
+view print(n: int) -> A | B {
+    if n > 0 { return print::A; }
+    return print::B;
+}
+fn main() {}

@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_main_returns_a_comparison.exl:2:13: error: return: expected i32, got bool

@@ -1,0 +1,1 @@
+src/tc_errors/method_named_main_trailing_value_is_a_statement.exl:3:22: error: expression statement has no effect — its result is discarded; remove it, or bind it with `let _x = ...`

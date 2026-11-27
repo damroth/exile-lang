@@ -1,0 +1,6 @@
+// A builtin's name and an impl missing a trait's method: the impl first.
+fn print() {}
+trait T { fn f(*const self); }
+struct S { n: int }
+impl T for S {}
+fn main() {}

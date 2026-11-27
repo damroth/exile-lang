@@ -4,7 +4,7 @@
 //
 // The built-in `Allocator` is a struct with a state pointer plus
 // two function pointers (alloc + free).  Generic methods
-// `alloc::<T>()` and `free(p)` use `size_of(T)` and a typed cast to
+// `alloc()` and `free(p)` use `size_of(T)` and a typed cast to
 // give the user a strongly-typed allocation surface.  Each concrete
 // T spawns one monomorphic instance (`Allocator__alloc_i32` etc) —
 // no runtime polymorphism, no vtable, the C compiler can inline.
@@ -22,7 +22,7 @@ pub mod raw {
 fn main() {
     let a = raw::make_c_allocator();
 
-    // Typed allocation: `alloc::<int>()` reduces to a sized
+    // Typed allocation: `alloc()` with `T = int` reduces to a sized
     // request + cast.  Bidirectional inference picks T from the
     // let annotation since the call has no constraining args.
     //

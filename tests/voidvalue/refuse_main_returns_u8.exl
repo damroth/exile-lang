@@ -1,0 +1,2 @@
+// `main` returning a u8: equality, not a widening.
+fn main() { return 3 as u8; }

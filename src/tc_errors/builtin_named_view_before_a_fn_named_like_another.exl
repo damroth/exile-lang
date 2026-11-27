@@ -1,0 +1,7 @@
+// A view named like a builtin before a fn named like another: the first in the source is named.
+view print(n: int) -> A | B {
+    if n > 0 { return print::A; }
+    return print::B;
+}
+fn free() {}
+fn main() {}

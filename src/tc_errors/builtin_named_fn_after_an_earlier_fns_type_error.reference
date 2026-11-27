@@ -1,0 +1,1 @@
+src/tc_errors/builtin_named_fn_after_an_earlier_fns_type_error.exl:3:4: error: 'print' is a compiler builtin and cannot be redefined as a top-level function — pick a different name

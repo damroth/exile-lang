@@ -1,0 +1,2 @@
+// `main` returning an Option.
+fn main() { return Option::Some(7); }

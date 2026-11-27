@@ -1,0 +1,3 @@
+// `try` in `main`: the enclosing fn returns `int`.
+fn f() -> Option<int> { return Option::Some(1); }
+fn main() { let _x = try f(); }

@@ -1,0 +1,4 @@
+// A value returned from a method with no return type.
+struct S { n: int }
+impl S { pub fn m(*const self) { return 1; } }
+fn main() {}

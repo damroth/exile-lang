@@ -1304,7 +1304,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1949,7 +1949,7 @@ fuzz: $(EXILC_BIN)
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 4
+FUZZ_WITNESS_SEED ?= 1
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -4232,7 +4232,64 @@ VOIDVALUE_FIXTURES := refuse_fnptr_field_of_a_module_type_by_its_arity \
                       run_void_qualified_generic_fn_as_a_statement \
                       run_void_generic_static_method_as_a_statement \
                       run_void_generic_method_as_a_statement \
-                      refuse_relative_generic_fn_argument_by_its_written_path
+                      refuse_relative_generic_fn_argument_by_its_written_path \
+                      refuse_free_as_a_lambdas_result \
+                      refuse_free_as_a_lets_value \
+                      refuse_free_as_a_value_before_a_later_error \
+                      refuse_free_as_a_value_fns_trailing_value \
+                      refuse_free_as_a_value_if_branch \
+                      refuse_free_as_a_value_match_arm \
+                      refuse_free_as_an_argument \
+                      refuse_free_as_an_operand \
+                      refuse_free_assigned \
+                      refuse_free_in_a_condition \
+                      refuse_free_in_a_tuple \
+                      refuse_free_printed \
+                      refuse_free_returned \
+                      refuse_free_returned_from_a_generic_instance \
+                      refuse_free_returned_from_a_method \
+                      refuse_free_returned_from_a_module_fn \
+                      refuse_main_returns_a_comparison \
+                      refuse_main_returns_an_i8_local \
+                      refuse_main_returns_bool \
+                      refuse_main_returns_from_a_match_arm \
+                      refuse_main_returns_from_a_while \
+                      refuse_main_returns_null \
+                      refuse_main_returns_option \
+                      refuse_main_returns_pointer \
+                      refuse_main_returns_str \
+                      refuse_main_returns_struct \
+                      refuse_main_returns_tuple \
+                      refuse_main_returns_u8 \
+                      refuse_trait_default_named_main_returns_bool \
+                      refuse_try_in_main \
+                      refuse_value_returned_from_a_void_fn_before_a_later_error \
+                      refuse_value_returned_from_a_void_fn_bool \
+                      refuse_value_returned_from_a_void_fn_in_an_if \
+                      refuse_value_returned_from_a_void_fn_int \
+                      refuse_value_returned_from_a_void_fn_null \
+                      refuse_value_returned_from_a_void_fn_option \
+                      refuse_value_returned_from_a_void_fn_pointer \
+                      refuse_value_returned_from_a_void_fn_str \
+                      refuse_value_returned_from_a_void_fn_struct \
+                      refuse_value_returned_from_a_void_generic_instance \
+                      refuse_value_returned_from_a_void_method \
+                      refuse_value_returned_from_a_void_static_method \
+                      refuse_value_returned_from_a_void_trait_default \
+                      refuse_view_named_main \
+                      run_bare_return_from_a_void_fn \
+                      run_free_as_a_statement \
+                      run_free_as_a_void_fns_trailing_statement \
+                      run_free_as_mains_trailing_statement \
+                      run_free_deferred \
+                      run_free_in_statement_if_branches \
+                      run_free_in_statement_match_arms \
+                      run_main_bare_return \
+                      run_main_returns_a_value_if \
+                      run_main_returns_an_int_cast \
+                      run_main_returns_its_status \
+                      run_main_trailing_call_is_a_statement \
+                      run_void_generic_never_instantiated_returning_its_parameter
 selfhost-voidvalue: $(EXILC_BIN)
 	@$(CAPTURE) check voidvalue || exit 1; \
 	nr=0; nf=0; fail=0; \
@@ -4902,7 +4959,9 @@ MAINMETHOD_FIXTURES := refuse_static_method refuse_static_method_in_a_module \
                       refuse_c_keyword_field_before_a_static_method \
                       refuse_owner_tuple_before_a_static_method \
                       refuse_prelude_name_struct_before_a_static_method \
-                      refuse_move_error_before_a_static_method refuse_escape_error_before_a_static_method
+                      refuse_move_error_before_a_static_method refuse_escape_error_before_a_static_method \
+                      refuse_static_method_with_a_bare_return \
+                      refuse_trait_default_with_a_bare_return_taken_by_an_impl
 selfhost-mainmethod: $(EXILC_BIN)
 	@$(CAPTURE) check mainmethod || exit 1; \
 	nf=0; rr=0; rc=0; rx=0; fail=0; \
@@ -6557,6 +6616,50 @@ selfhost-freestanding: $(EXILC_BIN)
 # reports zero warnings for a reason that has nothing to do with the source - it
 # redirects every compiler invocation to /dev/null - and a number read from a
 # muted pipe is not a measurement.
+# ===== the port's own compile time, against the seed's =====
+#
+# No other gate reads the port's time: B1's first candidate compiled itself
+# eleven times slower and every gate stayed green (#399). The seed is a frozen
+# build of the port. It and the port under test compile the same source one
+# after the other, so their ratio is the port's cost with the machine and its
+# load divided out, the yardstick measured in the same minute.
+# tests/budget/selfcompile.budget names the seed it was measured against and
+# the ratio allowed: a new seed (`make seed`) asks for the budget to be measured
+# again, and a round that needs more than the limit raises it there, where the
+# review reads it. Each compile of the compiler's source takes some 14 GB, so,
+# like selfhost-warning-free, the gate runs on tiny.
+BUDGET := tests/budget/selfcompile.budget
+BUDGET_SRC ?= src/exilc.exl
+.PHONY: selfhost-compile-budget
+selfhost-compile-budget: $(EXILC_BIN)
+	@test -s $(BUDGET) || { echo "selfhost-compile-budget: MISSING/EMPTY $(BUDGET)"; exit 1; }; \
+	test -s $(BUDGET_SRC) || { echo "selfhost-compile-budget: MISSING/EMPTY $(BUDGET_SRC)"; exit 1; }; \
+	seed=`sed -n 's/^seed //p' $(BUDGET)`; lim=`sed -n 's/^limit //p' $(BUDGET)`; \
+	if [ -z "$$seed" ] || [ -z "$$lim" ]; then echo "selfhost-compile-budget: $(BUDGET) names no seed or no limit"; exit 1; fi; \
+	now=`md5sum < $(SEED_C) | cut -c1-32`; \
+	if [ "$$now" != "$$seed" ]; then \
+	  echo "selfhost-compile-budget: the seed is $$now, the budget was measured against $$seed - measure it again"; exit 1; fi; \
+	mkdir -p $(C_OUT) $(HOST_OUT); \
+	rm -f $(HOST_OUT)/exilc_cb_seed $(C_OUT)/cb_seed.c $(C_OUT)/cb_port.c; \
+	cc -ansi -pedantic -Wall $(CC_QUIET) -o $(HOST_OUT)/exilc_cb_seed $(SEED_C) $(SYS_HOST) 2>/dev/null \
+	  || { echo "selfhost-compile-budget: cc could not build the seed"; exit 1; }; \
+	t0=`date +%s%N`; \
+	$(HOST_OUT)/exilc_cb_seed --target c --c-out $(C_OUT)/cb_seed.c $(BUDGET_SRC) >/dev/null 2>&1 \
+	  || { echo "selfhost-compile-budget: the seed cannot compile $(BUDGET_SRC) - refresh it (make seed) and measure the budget again"; exit 1; }; \
+	t1=`date +%s%N`; \
+	$(EXILC_BIN) --target c --c-out $(C_OUT)/cb_port.c $(BUDGET_SRC) >/dev/null 2>&1 \
+	  || { echo "selfhost-compile-budget: $(EXILC_BIN) cannot compile $(BUDGET_SRC)"; exit 1; }; \
+	t2=`date +%s%N`; \
+	if [ ! -s $(C_OUT)/cb_seed.c ] || [ ! -s $(C_OUT)/cb_port.c ]; then \
+	  echo "selfhost-compile-budget: an EMPTY emission - a compile that wrote nothing took no time worth reading"; exit 1; fi; \
+	rm -f $(HOST_OUT)/exilc_cb_seed $(C_OUT)/cb_seed.c $(C_OUT)/cb_port.c; \
+	awk -v a=$$t0 -v b=$$t1 -v c=$$t2 -v lim=$$lim -v src=$(BUDGET_SRC) 'BEGIN { \
+	  s = (b - a) / 1e9; p = (c - b) / 1e9; \
+	  if (s <= 0) { print "selfhost-compile-budget: the seed took no time - nothing to divide by"; exit 1 } \
+	  r = p / s; \
+	  if (r > lim + 0) { printf "selfhost-compile-budget: OVER BUDGET - the port compiled %s in %.1f s, the seed in %.1f s: %.3f against the limit %s\n", src, p, s, r, lim; exit 1 } \
+	  printf "selfhost-compile-budget: clean (the port compiled %s in %.1f s, the seed in %.1f s: %.3f, the limit %s)\n", src, p, s, r, lim }'
+
 .PHONY: selfhost-warning-free
 selfhost-warning-free: $(EXILC_BIN)
 	@test -f src/exilc.exl || { echo "selfhost-warning-free: MISSING src/exilc.exl"; exit 1; }; \
@@ -8016,7 +8119,12 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                   payload_instance_behind_a_pointer_declared_before_a_signatures_instance \
                   c_void_read_only_by_its_address \
                   c_void_generic_instance_behind_pointers \
-                  c_void_vec_behind_a_pointer_measured
+                  c_void_vec_behind_a_pointer_measured \
+                  builtin_name_of_a_local \
+                  builtin_name_of_a_module_fn \
+                  builtin_name_of_a_trait_method \
+                  builtin_name_of_methods \
+                  builtin_name_of_a_module_view
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \

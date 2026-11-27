@@ -1,0 +1,7 @@
+// A view named like a builtin, then a fn with a type error: the name first.
+view free(n: int) -> A | B {
+    if n > 0 { return free::A; }
+    return free::B;
+}
+fn f() -> int { return true; }
+fn main() {}

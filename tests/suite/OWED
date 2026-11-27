@@ -8,25 +8,18 @@ refuse_bare_new_struct_rejected_explicit_allocator_required  #389  another line:
 refuse_bound_assoc_mismatch_rejected_at_call_site_arg  #390  another line: bound assoc mismatch rejected at call site (Arg)
 refuse_bound_assoc_mismatch_rejected_at_call_site_output  #390  another line: bound assoc mismatch rejected at call site (Output)
 refuse_bound_rejects_type_that_does_not_implement_the_trait  #390  another line: bound rejects type that does not implement the trait
-refuse_duplicate_case_in_a_view_rejected_at_parse_time  #385  port compiles, reference refuses: duplicate case in a view rejected at parse time
 refuse_extern_var_rejects_assignment_to_extern_const  #391  port compiles, reference refuses: extern var rejects assignment to extern const
 refuse_fn0_output_mismatch_rejected_at_call_site  #390  another line: Fn0 Output mismatch rejected at call site
 refuse_for_max_on_bounded_type_rejected_at_compile_time  #380  port compiles, reference refuses: `for ... ..=MAX` on bounded type rejected at compile time
 refuse_for_v_in_non_range_value_rejected  #254  another line: `for v in <non-Range value>` rejected
-refuse_free_used_as_value  #383  port compiles, reference refuses: free used as value
 refuse_functional_update_with_mismatched_base_type  #215  another line: functional update with mismatched base type
 refuse_null_init_owning_enum_binding_is_rejected  #388  port compiles, reference refuses: null-init owning enum binding is rejected
 refuse_null_init_owning_struct_binding_is_rejected  #388  port compiles, reference refuses: null-init owning struct binding is rejected
-refuse_return_non_int_from_main_rejected  #119  port compiles, reference refuses: return non-int from main rejected
-refuse_return_value_from_non_main_void_fn_rejected  #387  port compiles, reference refuses: return value from non-main void fn rejected
 refuse_string_empty_rejects_extra_arguments  #292  port compiles, reference refuses: String::empty rejects extra arguments
 refuse_string_with_str_rejects_a_non_str_second_argument  #292  port compiles, reference refuses: String::with_str rejects a non-str second argument
 refuse_stringbuilder_push_byte_rejects_a_non_u8_byte  #292  port compiles, reference refuses: StringBuilder::push_byte rejects a non-u8 byte
 refuse_stringbuilder_push_int_rejects_a_str_argument  #292  port compiles, reference refuses: StringBuilder::push_int rejects a str argument
 refuse_stringbuilder_push_str_rejects_a_non_str_argument  #292  port compiles, reference refuses: StringBuilder::push_str rejects a non-str argument
 refuse_stringbuilder_with_capacity_rejects_non_allocator_first_arg  #292  port compiles, reference refuses: StringBuilder::with_capacity rejects non-Allocator first arg
-refuse_top_level_fn_shadowing_builtin_free_rejected  #382  port compiles, reference refuses: top-level fn shadowing builtin 'free' rejected
-refuse_top_level_fn_shadowing_builtin_print_rejected  #382  port compiles, reference refuses: top-level fn shadowing builtin 'print' rejected
-refuse_top_level_fn_shadowing_builtin_println_rejected  #382  port compiles, reference refuses: top-level fn shadowing builtin 'println' rejected
 refuse_w3_cross_arm_or_pattern_with_overlap_rejected_as_unreachable  #381  port compiles, reference refuses: W3: cross-arm or-pattern with overlap rejected as unreachable
 refuse_with_over_a_fn_call_result_rejected_rvalue  #386  port compiles, reference refuses: `with` over a fn-call result rejected (rvalue)

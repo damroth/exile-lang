@@ -1,0 +1,1 @@
+src/tc_errors/builtin_named_view_before_a_later_type_error.exl:2:6: error: 'free' is a compiler builtin and cannot be redefined as a top-level function — pick a different name

@@ -1,0 +1,1 @@
+src/tc_errors/builtin_named_fn_after_a_value_cycle.exl:3:8: error: recursive value type 'S' (cycle: S -> S) — a field embeds the type by value, making it infinitely sized; break the cycle with a pointer (`*T`)

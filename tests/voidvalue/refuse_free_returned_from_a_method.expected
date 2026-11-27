@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_free_returned_from_a_method.exl:5:73: error: 'free' returns void, cannot use as a value

@@ -1,0 +1,5 @@
+// `free` returned from a generic fn's instance.
+struct P { x: int }
+fn mk(a: Allocator) -> own *P { return new(a) P { x: 1 }; }
+fn g<T>(a: Allocator, p: own *T) -> int { return free(a, p); }
+fn main() { let a = default_allocator(); println(g(a, mk(a))); }

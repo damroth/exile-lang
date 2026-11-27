@@ -1,0 +1,4 @@
+// A builtin's name, then a fn with a type error: the name first.
+fn print() {}
+fn f(x: int) -> bool { return x; }
+fn main() {}

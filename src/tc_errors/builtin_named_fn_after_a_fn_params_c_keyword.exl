@@ -1,0 +1,4 @@
+// A builtin's name and a fn's parameter named like a C keyword: the keyword first.
+fn print() {}
+fn g(char: int) {}
+fn main() {}

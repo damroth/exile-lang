@@ -1,0 +1,5 @@
+// A trait's method named like a builtin.
+trait T { fn print(*const self); }
+struct S { n: int }
+impl T for S { fn print(*const self) { println(self.n); } }
+fn main() { let s = S { n: 4 }; s.print(); }

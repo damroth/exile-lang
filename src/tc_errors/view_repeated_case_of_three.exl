@@ -1,0 +1,5 @@
+// A view of three cases naming the middle one again.
+view Sign(_n: int) -> A | B | C | B {
+    return Sign::A;
+}
+fn main() {}

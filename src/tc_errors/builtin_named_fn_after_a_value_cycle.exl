@@ -1,0 +1,4 @@
+// A builtin's name and a recursive value type: the cycle first.
+fn print() {}
+struct S { a: S }
+fn main() {}

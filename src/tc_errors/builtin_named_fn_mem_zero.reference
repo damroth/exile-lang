@@ -1,0 +1,1 @@
+src/tc_errors/builtin_named_fn_mem_zero.exl:2:4: error: 'mem_zero' is a compiler builtin and cannot be redefined as a top-level function — pick a different name

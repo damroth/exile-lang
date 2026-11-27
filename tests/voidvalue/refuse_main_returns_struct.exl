@@ -1,0 +1,3 @@
+// `main` returning a struct.
+struct P { x: int }
+fn main() { return P { x: 1 }; }

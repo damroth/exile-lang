@@ -1,0 +1,4 @@
+// A value returned from a static method with no return type.
+struct S { n: int }
+impl S { pub fn st() { return 1; } }
+fn main() {}

@@ -1,0 +1,5 @@
+// A repeated case, then a syntax error in the view's body: the case first.
+view Sign(_n: int) -> A | B | A {
+    return Sign::A
+}
+fn main() {}

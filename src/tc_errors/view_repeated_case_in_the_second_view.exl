@@ -1,0 +1,8 @@
+// The second of two views naming one case twice.
+view Sign(_n: int) -> A | B {
+    return Sign::A;
+}
+view Two(_n: int) -> X | X {
+    return Two::X;
+}
+fn main() {}

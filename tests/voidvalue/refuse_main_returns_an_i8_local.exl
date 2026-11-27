@@ -1,0 +1,2 @@
+// `main` returning an i8 local.
+fn main() { let x: i8 = 3; return x; }

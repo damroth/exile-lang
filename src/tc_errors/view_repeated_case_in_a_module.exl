@@ -1,0 +1,5 @@
+// A module's view naming one case twice.
+mod m { pub view Sign(_n: int) -> A | B | A {
+    return Sign::A;
+} }
+fn main() {}

@@ -1,0 +1,5 @@
+// A builtin's name, and a method's parameter named like a C keyword: the name first.
+fn print() {}
+struct S { n: int }
+impl S { pub fn g(*const self, int: int) {} }
+fn main() {}

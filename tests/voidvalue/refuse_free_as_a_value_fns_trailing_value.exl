@@ -1,0 +1,5 @@
+// `free` as the trailing value of a fn returning `int`.
+struct P { x: int }
+fn mk(a: Allocator) -> own *P { return new(a) P { x: 1 }; }
+pub fn g(a: Allocator, p: own *P) -> int { free(a, p) }
+fn main() {}

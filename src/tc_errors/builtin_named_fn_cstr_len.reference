@@ -1,0 +1,1 @@
+src/tc_errors/builtin_named_fn_cstr_len.exl:2:4: error: 'cstr_len' is a compiler builtin and cannot be redefined as a top-level function — pick a different name

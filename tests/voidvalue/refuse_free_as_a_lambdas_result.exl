@@ -1,0 +1,4 @@
+// `free` as a lambda's result.
+struct P { x: int }
+fn mk(a: Allocator) -> own *P { return new(a) P { x: 1 }; }
+fn main() { let _f = |a: Allocator, p: own *P| -> int free(a, p); }

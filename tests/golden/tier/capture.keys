@@ -1,7 +1,7 @@
 # capture.py: each capture, the md5 of a file it was made from, the file
 active_patterns 4b40e947146fda49a3a2e0b65d35235b examples/active_patterns.exl
 active_patterns dae6a10493d39162a09e123eb2eb276f tests/lint/tier_exceptions.txt
-allocator_demo 2815e20b6ba765d3ea54b89a22fd5f34 examples/allocator_demo.exl
+allocator_demo 33a427ed7a7224d31934f97838e3c939 examples/allocator_demo.exl
 allocator_demo dae6a10493d39162a09e123eb2eb276f tests/lint/tier_exceptions.txt
 amiga_hello b4861db33e172e5bec723de01dd4eb30 examples/amiga_hello.exl
 amiga_hello dae6a10493d39162a09e123eb2eb276f tests/lint/tier_exceptions.txt

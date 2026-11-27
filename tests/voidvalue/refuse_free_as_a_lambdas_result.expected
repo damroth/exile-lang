@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_free_as_a_lambdas_result.exl:4:55: error: 'free' returns void, cannot use as a value

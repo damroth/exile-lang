@@ -1,0 +1,5 @@
+// A value returned from a trait default with no return type, the default taken.
+trait T { fn d(*const self) { return 1; } }
+struct S { n: int }
+impl T for S {}
+fn main() {}

@@ -1717,10 +1717,13 @@ didn't declare.
 
 ### Generic bounds — `<T: Trait>`
 
-A type parameter can require a trait; inside the function the bound's
-methods are callable on that type. Each instantiation monomorphizes to a
-direct call of the concrete type's method, and a type that doesn't `impl`
-the bound is rejected at the call site.
+A type parameter can require a trait: a type that doesn't `impl` the bound
+is rejected at the call site, in a line that names the bound. The bound is
+the caller's requirement, not the body's contract - generics are
+templates, so a generic's body is checked once per instantiation with the
+concrete type in place of `T`, and whatever that type offers is usable
+there, named by the bound or not. Each instantiation monomorphizes to a
+direct call of the concrete type's method.
 
 ```rust
 fn total_area<T: Shape>(a: T, b: T) -> int {
@@ -2057,10 +2060,11 @@ running under vamos m68k.
 ## 18. Allocator — pluggable memory
 
 The prelude ships an `Allocator` type (a struct with state plus two
-function pointers). Generic methods `.alloc::<T>()` and `.free(p)` give
-you a strongly-typed allocation surface; every concrete `T` is a
-separate monomorphic instance — zero runtime polymorphism, the C
-compiler can inline.
+function pointers). Generic methods `.alloc()` and `.free(p)` give
+you a strongly-typed allocation surface: `alloc`'s `T` is taken from the
+type its result is bound to (`let p: own *int = a.alloc();`) - there is
+no `::<T>` call syntax. Every concrete `T` is a separate monomorphic
+instance - zero runtime polymorphism, the C compiler can inline.
 
 ```rust
 pub mod raw {

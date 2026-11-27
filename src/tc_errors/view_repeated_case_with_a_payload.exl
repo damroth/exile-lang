@@ -1,0 +1,5 @@
+// A view naming a case with a payload twice.
+view Sign(_n: int) -> A(int) | B | A(int) {
+    return Sign::B;
+}
+fn main() {}

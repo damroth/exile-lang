@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_value_returned_from_a_void_trait_default.exl:2:31: error: cannot return a value from a function with no return type (declare `-> i32` if the value is intended)

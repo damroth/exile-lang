@@ -1,0 +1,5 @@
+// A view naming one case twice, adjacent.
+view Sign(_n: int) -> A | A | B {
+    return Sign::A;
+}
+fn main() {}

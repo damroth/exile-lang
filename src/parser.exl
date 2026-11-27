@@ -3004,6 +3004,7 @@ fn parse_view_decl(s: *Parser, is_pub: bool) -> ViewDecl {
     expect(s, Token::Arrow);
     let mut cases: Vec<ViewCase> = Vec::with_capacity(s.a, 8 as u32);
     parse_view_cases(s, &cases);
+    refuse_repeated_case(s, &cases, np.name, np.pos);
     expect(s, Token::LBrace);
     let body = parse_stmts(s);
     expect(s, Token::RBrace);
@@ -3021,6 +3022,23 @@ fn parse_view_cases(s: *Parser, cases: *Vec<ViewCase>) {
         else if peek_is(s, Token::LBrace) { done = true; }
         else { fail(s, peek_pos(s), "expected '|' (next case) or '{' (view body) after view case"); done = true; }
     }
+}
+
+// The first case named again by a later one, at the view's name, once every
+// case is read and before the body is.
+fn refuse_repeated_case(s: *Parser, cases: *const Vec<ViewCase>, vname: str, p: Pos) {
+    let csl = cases.as_slice();
+    let mut rep = cases.length();
+    for i in 0 as u32..cases.length() {
+        for j in i + 1 as u32..cases.length() {
+            if rep == cases.length() && str::eq(csl[i].vcname, csl[j].vcname) { rep = i; }
+        }
+    }
+    if rep == cases.length() { return; }
+    let mut sb = StringBuilder::with_capacity(s.a, 64 as u32);
+    sb.push_str("duplicate case '"); sb.push_str(csl[rep].vcname);
+    sb.push_str("' in view '"); sb.push_str(vname); sb.push_str("'");
+    fail(s, p, str::from_slice(s.ar, sb.as_slice()));
 }
 
 fn parse_one_view_case(s: *Parser) -> ViewCase {

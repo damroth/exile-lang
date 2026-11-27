@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_main_returns_an_i8_local.exl:2:28: error: return: expected i32, got i8

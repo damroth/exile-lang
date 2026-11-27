@@ -1,0 +1,3 @@
+// A value returned from a generic fn's instance with no return type.
+fn g<T>(x: T) { return x; }
+fn main() { g(1); }
