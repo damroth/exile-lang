@@ -1,0 +1,1 @@
+src/tc_errors/assign_to_an_extern_var_by_its_path_a_call_of_another_int.exl:4:13: error: cannot assign i32 to 'raw::K' (declared as c_int)

@@ -1,0 +1,6 @@
+// #274, #408: a `use` alias of a constant stands nearer than a root rune of its
+// name, so the name is the alias, refused as the port refuses one.
+rune K: u16 at 0xDFF180 write;
+mod a { pub const K: int = 2; }
+mod m { pub use a::K; pub fn f() -> int { K = 5; return 1; } }
+fn main() { println(m::f()); }

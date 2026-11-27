@@ -1,0 +1,3 @@
+// #215: a plain literal: every field elaborated before any field's type is checked, in the reference's order.
+struct G { t: int, u: int }
+fn main() { let g = G { t: "s", u: zz }; println(1); }

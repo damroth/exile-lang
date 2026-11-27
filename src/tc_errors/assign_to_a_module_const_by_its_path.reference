@@ -1,0 +1,1 @@
+src/tc_errors/assign_to_a_module_const_by_its_path.exl:3:13: error: cannot assign to 'm::K' — it's a `const` (compile-time constant)

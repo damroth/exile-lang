@@ -1,0 +1,1 @@
+src/tc_errors/lit_generic_base_a_plain_struct.exl:9:47: error: '..base' in struct literal 'GG' expects a value of type 'GG', got G

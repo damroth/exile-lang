@@ -1,0 +1,6 @@
+// #386: `with` over an array literal, which is no place: refused at the `with`.
+struct P { x: int }
+enum E { A | B(int) }
+fn mk() -> P { return P { x: 1 }; }
+impl P { pub fn make() -> P { return P { x: 4 }; } }
+fn main() { with r in [1, 2] { println(1); } }

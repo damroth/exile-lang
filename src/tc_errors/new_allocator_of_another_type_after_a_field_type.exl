@@ -1,0 +1,7 @@
+// #389: `new` given an allocator of another type, after a field's type, which is checked first: refused at the `new`.
+struct P { x: int }
+struct G<T> { v: T }
+enum E { Z | V(int) }
+enum F<T> { N | S(T) }
+mod m { pub struct M { y: int } pub enum K { A | B(int) } }
+fn main() { let a = default_allocator(); let p = new(5) P { x: "s" }; free(a, p); println(1); }

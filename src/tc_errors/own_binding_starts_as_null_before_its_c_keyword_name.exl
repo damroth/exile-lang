@@ -1,0 +1,4 @@
+// #388: a let named like a C keyword: the `null` first that starts as `null` owns nothing: refused at the let.
+struct P { x: int }
+enum E { A(int) | B }
+fn main() { let int: own *P = null; println(1); }

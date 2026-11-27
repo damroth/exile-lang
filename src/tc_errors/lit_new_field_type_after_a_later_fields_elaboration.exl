@@ -1,0 +1,3 @@
+// #215: a `new`: every field elaborated before any field's type is checked, in the reference's order.
+struct G { t: int, u: int }
+fn main() { let a = default_allocator(); let g = new(a) G { t: "s", u: zz }; free(a, g); println(1); }

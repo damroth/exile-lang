@@ -1,0 +1,4 @@
+// #391, #271: an assignment to an extern var its path's last segment is the C name an extern const array has too: the var answers (a guard) - its value is held to its type.
+mod raw { extern var K: c_int; }
+mod other { pub mod raw { extern const K: [c_int; 4]; } }
+fn main() { raw::K[0] = 1; }

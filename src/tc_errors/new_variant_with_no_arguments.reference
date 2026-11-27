@@ -1,0 +1,1 @@
+src/tc_errors/new_variant_with_no_arguments.exl:7:50: error: variant 'E::V' takes 1 argument(s), got 0

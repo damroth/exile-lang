@@ -1,0 +1,1 @@
+src/tc_errors/lit_generic_base_an_int.exl:9:21: error: '..base' in struct literal 'GG' expects a value of type 'GG', got i32

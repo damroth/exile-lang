@@ -1,0 +1,1 @@
+src/tc_errors/builtin_mem_zero_a_str_and_a_u32_count.exl:3:13: error: 'mem_zero' expects an integer byte count, got u32

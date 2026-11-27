@@ -1,0 +1,3 @@
+// #271: an assignment to a module's constant by its name, in a child module: refused at the assignment.
+mod a { pub const K: int = 3; pub mod b { pub fn go() { K = 5; } } }
+fn main() { a::b::go(); println(1); }

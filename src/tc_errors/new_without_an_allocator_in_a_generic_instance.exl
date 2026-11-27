@@ -1,0 +1,8 @@
+// #389: `new` with no allocator, a generic fn's body, at its instance: refused at the `new`.
+struct P { x: int }
+struct G<T> { v: T }
+enum E { Z | V(int) }
+enum F<T> { N | S(T) }
+mod m { pub struct M { y: int } pub enum K { A | B(int) } }
+fn mk<T>(v: T) -> int { let p = new G { v: v }; return 1; }
+fn main() { println(mk(1)); }

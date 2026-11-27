@@ -1,0 +1,5 @@
+// A `..base` of a root struct named like a generic's instance: the reference takes
+// it for `GG`'s by the name and runs it, the port asks the record (#215, #206).
+struct GG<T> { t: T, u: T }
+struct GG_i32 { t: int, u: int }
+fn main() { let b = GG_i32 { t: 1, u: 2 }; let g = GG { t: 5, ..b }; println(g.t + g.u); }

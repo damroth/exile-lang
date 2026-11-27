@@ -1,0 +1,8 @@
+// #389: `new` with no allocator, an argument: refused at the `new`.
+struct P { x: int }
+struct G<T> { v: T }
+enum E { Z | V(int) }
+enum F<T> { N | S(T) }
+mod m { pub struct M { y: int } pub enum K { A | B(int) } }
+fn take(a: Allocator, p: own *P) -> int { let x = p.x; free(a, p); return x; }
+fn main() { let a = default_allocator(); println(take(a, new P { x: 1 })); }

@@ -1,0 +1,9 @@
+// #215: a struct literal's `..base` of another struct, before a later statement's error: refused at the literal.
+struct G { t: int, u: int }
+struct H { t: int, u: int }
+struct I { t: int }
+struct GG<T> { t: T, u: T }
+struct HH<T> { t: T, u: T }
+enum E { A | B }
+mod m { pub struct G { t: int, u: int } }
+fn main() { let b = H { t: 1, u: 2 }; let g = G { t: 5, ..b }; let x: int = "s"; println(1); }

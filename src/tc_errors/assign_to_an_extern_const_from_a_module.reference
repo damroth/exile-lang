@@ -1,0 +1,1 @@
+src/tc_errors/assign_to_an_extern_const_from_a_module.exl:3:23: error: cannot assign to 'FOO' — it's an `extern const` (use `extern var` for mutable globals)

@@ -1,0 +1,1 @@
+src/tc_errors/assign_to_a_module_const_in_a_child_module.exl:2:57: error: cannot assign to 'K' — it's a `const` (compile-time constant)

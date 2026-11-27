@@ -1,0 +1,3 @@
+// #271: an assignment to a module's extern const by its C name: refused at the assignment.
+pub mod raw { extern const FOO: c_int; }
+fn main() { FOO = 5; }

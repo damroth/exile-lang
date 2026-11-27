@@ -1,0 +1,4 @@
+// #388: a let in a `with` body that starts as `null` owns nothing: refused at the let.
+struct P { x: int }
+enum E { A(int) | B }
+fn main() { let mut n = 1; with r in n { let h: own *P = null; *r = 2; } println(n); }

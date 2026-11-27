@@ -1,0 +1,1 @@
+src/tc_errors/new_without_an_allocator_returned.exl:7:28: error: bare `new P { ... }` requires an explicit allocator: write `new(alloc) P { ... }` (obtain one via `default_allocator()`).  Heap allocation is always explicit-allocator in exile.

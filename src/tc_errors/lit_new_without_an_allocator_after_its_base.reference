@@ -1,0 +1,1 @@
+src/tc_errors/lit_new_without_an_allocator_after_its_base.exl:9:76: error: '..base' in struct literal 'G' expects a value of type G, got H

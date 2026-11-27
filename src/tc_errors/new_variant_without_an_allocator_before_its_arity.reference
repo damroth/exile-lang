@@ -1,0 +1,1 @@
+src/tc_errors/new_variant_without_an_allocator_before_its_arity.exl:7:50: error: bare `new E::V(...)` requires an explicit allocator: write `new(alloc) E::V(...)` (obtain one via `default_allocator()`).  Heap allocation is always explicit-allocator in exile.

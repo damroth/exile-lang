@@ -1,9 +1,10 @@
 # The port compiling its own source against the seed doing it in the same
 # run: the ratio of their times, which selfhost-compile-budget holds under the
 # limit. Measured against this seed; a new seed is measured again.
-# Measured on tiny, 2026-11-27, one compile at a time: the port with the struct
-# index holding a path once (3b7c4f8c) 79.0 s against the seed's 306.4 s,
-# 0.258; with lint, codegen and escape reading each body once (e7219e2a) 32.6 s
-# against 305.7 s, 0.107. The limit is a quarter above the lower.
+# Measured on tiny, 2026-11-27, one compile at a time, by this gate: the port
+# with lint, codegen and escape reading each body once (e7219e2a) 0.106 and
+# 0.107; with one of those steps taken back, lint 0.195, codegen 0.132, escape
+# 0.145. The limit stands under the lowest of the three and a tenth above the
+# port's higher measure, so each step is held on its own.
 seed da44fb9ddd6682c30c0b736bea07427b
-limit 0.134
+limit 0.12

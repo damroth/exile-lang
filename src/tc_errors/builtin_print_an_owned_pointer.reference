@@ -1,0 +1,1 @@
+src/tc_errors/builtin_print_an_owned_pointer.exl:3:77: error: cannot print a value of type own *P; convert it to a printable type first (int / bool / str, or `@debug`-mark the type)

@@ -1,0 +1,1 @@
+src/tc_errors/assign_to_an_extern_array_by_its_path_an_int.exl:3:13: error: cannot assign i32 to 'raw::K' (declared as [c_int; 4])

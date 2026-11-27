@@ -1,0 +1,4 @@
+// #271: in a module whose own constant shares an extern var's C name, the extern var is the target, as the reference asks its table first.
+mod raw { extern var K: int; }
+mod a { pub const K: int = 3; pub fn go() { K = 5; } }
+fn main() { a::go(); println(K); }

@@ -1,0 +1,3 @@
+// #404: `mem_zero` of `null`: the reference names the count, refused in the reference's line.
+struct P { x: int }
+fn main() { mem_zero(null, 1); }

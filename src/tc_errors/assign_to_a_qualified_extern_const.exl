@@ -1,0 +1,3 @@
+// #391: an assignment to an extern const by its path (the suite's): refused at the assignment.
+pub mod raw { extern const FOO: c_int; }
+fn main() { raw::FOO = 5; }

@@ -1,0 +1,3 @@
+// #391, #271: an assignment to an extern var by its C name, a str - its value is held to its type.
+pub mod raw { extern var K: c_int; }
+fn main() { K = "s"; }

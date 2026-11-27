@@ -1,0 +1,4 @@
+// #215: a plain literal: a field's type before a later field's loan (a guard), in the reference's order.
+struct P { x: int }
+struct H { n: int, p: *P }
+fn main() { let a = default_allocator(); let h = H { n: "s", p: new(a) P { x: 1 } }; println(1); }

@@ -1,0 +1,3 @@
+// #391: an assignment to a variant: refused at the assignment.
+enum E { A | B }
+fn main() { E::A = 5; println(1); }

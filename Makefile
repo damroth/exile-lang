@@ -1714,6 +1714,32 @@ selfhost-rune: $(EXILC_BIN)
 	  echo "selfhost-rune: R6 — port ACCEPTED free(rune)"; exit 1; fi; \
 	grep -q 'got write rune<u32>' $(C_OUT)/rjB.err \
 	  || { echo "selfhost-rune: R6 wrong message: `head -1 $(C_OUT)/rjB.err`"; exit 1; }; \
+	for rx in reject_assign_rune_by_its_path_beside_an_extern_var:"cannot assign to 'raw::K' - it's a rune (write it with \`.write()\`)" \
+	          reject_assign_rune_in_its_module_beside_an_extern_var:"cannot assign to 'K' - it's a rune (write it with \`.write()\`)" \
+	          reject_assign_rune_at_the_root:"cannot assign to 'K' - it's a rune (write it with \`.write()\`)" \
+	          reject_assign_rune_at_the_root_read_only:"cannot assign to 'K' - it's a rune (write it with \`.write()\`)" \
+	          reject_assign_root_rune_from_a_module:"cannot assign to 'K' - it's a rune (write it with \`.write()\`)" \
+	          reject_assign_local_rune:"cannot assign to 'cell' - it's a rune (write it with \`.write()\`)" \
+	          reject_assign_rune_in_its_module:"cannot assign to 'K' - it's a rune (write it with \`.write()\`)" \
+	          reject_assign_rune_by_its_path:"cannot assign to 'm::K' - it's a rune (write it with \`.write()\`)" \
+	          reject_assign_alias_of_a_constant_beside_a_root_rune:"cannot assign to immutable 'K'" \
+	          accept_assign_local_named_like_a_module_rune:"ACCEPT" \
+	          accept_write_rune_beside_an_assignment_refusal:"ACCEPT"; do \
+	  rf=tests/rune/$${rx%%:*}.exl; rw=$${rx#*:}; \
+	  test -f $$rf || { echo "selfhost-rune: MISSING $$rf"; exit 1; }; \
+	  rm -f $(C_OUT)/rjR.c $(C_OUT)/rjR.err; \
+	  if [ "$$rw" = ACCEPT ]; then \
+	    $(EXILC_BIN) --target c --c-out $(C_OUT)/rjR.c $$rf >/dev/null 2>$(C_OUT)/rjR.err \
+	      || { echo "selfhost-rune: port REFUSED $$rf: `grep -m1 'error:' $(C_OUT)/rjR.err`"; exit 1; }; \
+	    cc -ansi -pedantic -Wall -Werror -I src -c $(C_OUT)/rjR.c -o $(C_OUT)/rjR.o \
+	      || { echo "selfhost-rune: $$rf - the emission is not clean C89"; exit 1; }; \
+	    continue; fi; \
+	  if $(EXILC_BIN) --target c --c-out $(C_OUT)/rjR.c $$rf >/dev/null 2>$(C_OUT)/rjR.err; then \
+	    echo "selfhost-rune: port ACCEPTED an assignment to a rune ($$rf)"; exit 1; fi; \
+	  test ! -f $(C_OUT)/rjR.c || { echo "selfhost-rune: port wrote C for $$rf"; exit 1; }; \
+	  grep -qF "$$rw" $(C_OUT)/rjR.err \
+	    || { echo "selfhost-rune: $$rf wrong message: `head -1 $(C_OUT)/rjR.err`"; exit 1; }; \
+	done; \
 	rm -f $(C_OUT)/rjC.c $(C_OUT)/rjC.err; \
 	if $(EXILC_BIN) --target c --c-out $(C_OUT)/rjC.c tests/rune/reject_write_overflow.exl >/dev/null 2>$(C_OUT)/rjC.err; then \
 	  echo "selfhost-rune: R7 — port ACCEPTED a too-wide rune write"; exit 1; fi; \
@@ -2161,7 +2187,8 @@ selfhost-viewscope: $(EXILC_BIN)
 # prelude's (or dispatches `G`'s method).  The port asks the record, as the user
 # decided for #206: an instance carries the arguments it was made with, and a
 # declared type carries none, so it is the user's own type - no `try`, `orelse`,
-# range loop, indexing, container drop or skeleton method by its name.  Parity
+# range loop, indexing, container drop, skeleton method or literal's `..base` by
+# its name.  Parity
 # cannot hold, so both halves of every fixture are pinned:
 #   .reference  the reference's verdict: `refuses` and its first error line,
 #               `cc-fails` and its C's first cc error (in the C locale, whose
@@ -2179,7 +2206,7 @@ DECLAREDTYPE_FIXTURES := run_vec_q_dropped_by_its_fields run_hashmap_q_dropped_b
                          refuse_for_over_range_q refuse_for_over_range_inclusive_q refuse_for_over_range_q_shaped_like_range \
                          refuse_index_into_vec_q refuse_index_into_slice_q refuse_skeleton_method_on_hand_written_generic \
                          refuse_trait_bound_met_by_a_name refuse_iterator_bound_met_by_a_name \
-                         refuse_skeleton_pattern_on_hand_written_enum
+                         refuse_skeleton_pattern_on_hand_written_enum refuse_base_of_a_hand_written_instance_name
 selfhost-declaredtype: $(EXILC_BIN)
 	@$(CAPTURE) check declaredtype || exit 1; \
 	nr=0; nf=0; rr=0; rc=0; rx=0; fail=0; \
@@ -5278,7 +5305,7 @@ PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum refuse_extern_
                      refuse_module_alias_of_an_enum_beside_a_root_struct refuse_enum_alias_is_no_struct_literal \
                      div_const_module_alias_before_its_target div_const_module_alias_before_its_target_sizes_an_array \
                      split_const_module_alias_assigned_in_its_module \
-                     run_free_fn_self_parameter_reads_its_modules_alias split_module_own_constant_assigned_in_its_module \
+                     run_free_fn_self_parameter_reads_its_modules_alias refuse_module_own_constant_assigned_in_its_module \
                      divline_pub_use_of_a_nested_modules_fn_beside_a_root_module_of_its_name \
                      divline_pub_use_of_a_nested_modules_fn_with_no_root_module_of_its_name \
                      divline_pub_use_of_a_nested_modules_struct_beside_a_root_module_of_its_name \
@@ -8128,7 +8155,12 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                   builtin_name_of_a_module_fn \
                   builtin_name_of_a_trait_method \
                   builtin_name_of_methods \
-                  builtin_name_of_a_module_view
+                  builtin_name_of_a_module_view \
+                  extern_var_assigned_by_its_bare_name \
+                  extern_var_assigned_by_its_bare_name_from_a_module \
+                  extern_var_assigned_beside_a_modules_constant_of_its_name \
+                  extern_var_assigned_by_its_path \
+                  own_binding_from_a_value_if_of_nulls
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \

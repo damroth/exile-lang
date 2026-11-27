@@ -1,0 +1,1 @@
+src/tc_errors/index_into_an_extern_const_named_like_another_modules_extern_var_array.exl:4:14: error: indexed assignment `a[i] = ...` requires an array or '*T' pointer, got c_int

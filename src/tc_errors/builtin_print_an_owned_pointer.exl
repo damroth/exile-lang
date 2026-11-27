@@ -1,0 +1,3 @@
+// #404: `print` of an `own *T`, refused in the reference's line.
+struct P { x: int }
+fn main() { let a = default_allocator(); let o: own *P = new(a) P { x: 1 }; print(o); free(a, o); }

@@ -1,0 +1,3 @@
+// #391: an assignment to a module's fn by its path: refused at the assignment.
+mod m { pub fn g() -> int { return 1; } }
+fn main() { m::g = 5; println(1); }

@@ -1,0 +1,1 @@
+src/tc_errors/new_variant_without_an_allocator_before_an_unknown_variant.exl:7:50: error: bare `new E::Nope(...)` requires an explicit allocator: write `new(alloc) E::Nope(...)` (obtain one via `default_allocator()`).  Heap allocation is always explicit-allocator in exile.

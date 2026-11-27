@@ -416,3 +416,179 @@ stands in - the reference's defect, mirrored until it is decided (#362):
   associated_type_annotating_a_let_through_swapped_impl_parameters,
   associated_type_projected_through_renamed_impl_parameters,
   associated_type_projected_through_swapped_impl_parameters
+
+
+Family - `with` over a value that is no place: the projection takes its
+target's address, so the target is a binding, a field, an index or a deref, as
+the reference's `is_lvalue` asks of the elaborated target (#386):
+
+  with_target_a_bit_not,
+  with_target_a_bool_literal,
+  with_target_a_cast,
+  with_target_a_float_literal,
+  with_target_a_fn_calls_result,
+  with_target_a_fn_name,
+  with_target_a_method_calls_result,
+  with_target_a_negation,
+  with_target_a_new,
+  with_target_a_new_variant,
+  with_target_a_not,
+  with_target_a_size_of,
+  with_target_a_static_method_calls_result,
+  with_target_a_str_literal,
+  with_target_a_struct_literal,
+  with_target_a_tuple,
+  with_target_a_tuple_variant,
+  with_target_a_unit_variant,
+  with_target_a_value_if,
+  with_target_a_value_match,
+  with_target_a_vec_length,
+  with_target_an_address,
+  with_target_an_array_literal,
+  with_target_an_array_repeat,
+  with_target_an_indirect_calls_result,
+  with_target_an_int_literal,
+  with_target_an_operators_result,
+  with_target_before_a_later_error,
+  with_target_in_a_generic_instance,
+  with_target_in_a_method,
+  with_target_null
+
+
+Family - an owning binding that starts as `null` owns nothing, and drop never
+tracks it: refused at the `let`, after its annotation and before its name, for
+the literal itself only, as the reference asks (#388):
+
+  own_binding_starts_as_null,
+  own_binding_starts_as_null_before_a_later_fns_error,
+  own_binding_starts_as_null_before_its_c_keyword_name,
+  own_binding_starts_as_null_in_a_generic_instance,
+  own_binding_starts_as_null_in_a_loop,
+  own_binding_starts_as_null_in_a_method,
+  own_binding_starts_as_null_in_a_with_body,
+  own_binding_starts_as_null_mut,
+  own_binding_starts_as_null_of_an_enum,
+  own_binding_starts_as_null_parenthesised,
+  own_binding_starts_as_null_read
+
+
+Family - a `new` names the prelude's `Allocator` it takes the memory from, and
+is checked as the literal or the constructor it heap-allocates: a struct's
+fields first and its allocator after, a variant's allocator first and its
+arguments after, as the reference checks them (#389, #406):
+
+  new_allocator_a_modules_struct_named_allocator,
+  new_allocator_a_pointer_to_an_allocator,
+  new_allocator_a_str,
+  new_allocator_an_int_for_a_struct,
+  new_allocator_an_int_for_a_tuple_variant,
+  new_allocator_an_int_for_a_unit_variant,
+  new_allocator_of_another_type_after_a_field_type,
+  new_allocator_of_another_type_before_a_payload_type,
+  new_allocator_of_another_type_before_an_unknown_variant,
+  new_allocator_undefined_after_a_field_type,
+  new_generic_struct_missing_a_field,
+  new_generic_struct_without_an_allocator,
+  new_generic_variant_without_an_allocator,
+  new_module_struct_without_an_allocator,
+  new_module_variant_without_an_allocator,
+  new_struct_missing_a_field,
+  new_struct_with_a_field_twice,
+  new_struct_with_an_unknown_field,
+  new_struct_without_an_allocator,
+  new_struct_without_an_allocator_after_a_missing_field,
+  new_struct_without_an_allocator_after_an_unknown_field,
+  new_tuple_variant_without_an_allocator,
+  new_unit_variant_with_an_argument,
+  new_unit_variant_without_an_allocator,
+  new_variant_payload_of_another_type,
+  new_variant_with_no_arguments,
+  new_variant_with_too_many_arguments,
+  new_variant_without_an_allocator_before_an_undefined_payload,
+  new_variant_without_an_allocator_before_an_unknown_enum,
+  new_variant_without_an_allocator_before_an_unknown_variant,
+  new_variant_without_an_allocator_before_its_arity,
+  new_variant_without_an_allocator_before_its_payload_type,
+  new_without_an_allocator_as_a_field,
+  new_without_an_allocator_as_an_argument,
+  new_without_an_allocator_before_a_later_error,
+  new_without_an_allocator_in_a_generic_instance,
+  new_without_an_allocator_returned
+
+
+Family - an assignment's target in the reference's order: a binding, which is
+`mut`; an extern var, by its C name - a path's last segment; then the refusal
+by what the name is - an extern const, a constant the scope walk finds,
+nothing - and an extern var's value held to its type (#391, #271):
+
+  assign_to_a_child_module_const_by_a_relative_path,
+  assign_to_a_module_const_by_its_path,
+  assign_to_a_module_const_by_its_path_before_a_later_error,
+  assign_to_a_module_const_by_its_path_before_its_value,
+  assign_to_a_module_const_by_its_path_in_its_module,
+  assign_to_a_module_const_in_a_child_module,
+  assign_to_a_module_fn_by_its_path,
+  assign_to_a_name_in_an_undefined_module,
+  assign_to_a_nested_module_const_by_its_path,
+  assign_to_a_private_module_const_by_its_path,
+  assign_to_a_qualified_extern_const,
+  assign_to_a_qualified_extern_const_named_like_a_module_const,
+  assign_to_an_enum_variant_by_its_path,
+  assign_to_an_extern_array_by_its_path_an_int,
+  assign_to_an_extern_const_by_its_bare_name,
+  assign_to_an_extern_const_from_a_module,
+  assign_to_an_extern_const_named_like_a_modules_const_in_that_module,
+  assign_to_an_extern_var_by_its_bare_name_a_str,
+  assign_to_an_extern_var_by_its_path_a_bool,
+  assign_to_an_extern_var_by_its_path_a_call_of_another_int,
+  assign_to_an_extern_var_in_its_module_a_pointer,
+  assign_to_an_undefined_name_by_a_path,
+  index_into_an_extern_const_named_like_another_modules_extern_var_array,
+  index_into_an_extern_var_declared_after_an_extern_const_array_of_its_name,
+  index_into_an_extern_var_named_like_another_modules_extern_const_array
+
+
+Family - a struct literal's `..base` is a value of the literal's own type, a
+generic literal's an instance made from it by its record (#206); a plain
+literal checks its base, then its fields' types, then lends them, after every
+field and the base are elaborated, as the reference does (#215):
+
+  lit_base_a_pointer_to_its_struct,
+  lit_base_a_str,
+  lit_base_a_struct_without_the_missing_field,
+  lit_base_an_enum,
+  lit_base_an_int,
+  lit_base_of_a_modules_struct_named_alike,
+  lit_base_of_another_struct,
+  lit_base_of_another_struct_before_a_fields_type,
+  lit_base_of_another_struct_before_a_later_error,
+  lit_base_of_another_struct_in_a_generic_instance,
+  lit_base_of_the_root_struct_in_a_module_literal,
+  lit_field_type_after_a_later_fields_elaboration,
+  lit_field_type_before_a_later_fields_loan,
+  lit_field_type_before_an_earlier_fields_loan,
+  lit_generic_base_a_plain_struct,
+  lit_generic_base_an_int,
+  lit_generic_base_of_another_generic,
+  lit_generic_base_of_another_generic_before_a_fields_type,
+  lit_new_base_of_another_struct,
+  lit_new_base_of_another_struct_before_a_fields_type,
+  lit_new_field_type_after_a_later_fields_elaboration,
+  lit_new_field_type_before_an_earlier_fields_loan,
+  lit_new_generic_base_of_another_generic,
+  lit_new_without_an_allocator_after_its_base
+
+
+Family - a builtin's own argument lines, as the reference's `bcheck` arms give
+them: `mem_zero`'s pointer, `ptr_offset`'s base and count of arguments, an
+owner `println` cannot print (#404):
+
+  builtin_mem_zero_a_str_and_a_count,
+  builtin_mem_zero_a_str_and_a_u32_count,
+  builtin_mem_zero_null_and_a_count,
+  builtin_print_an_owned_pointer,
+  builtin_println_an_owned_pointer,
+  builtin_ptr_offset_no_argument,
+  builtin_ptr_offset_null_and_a_count,
+  builtin_ptr_offset_one_argument,
+  builtin_ptr_offset_three_arguments

@@ -1,0 +1,5 @@
+// #388: a let in a method that starts as `null` owns nothing: refused at the let.
+struct P { x: int }
+enum E { A(int) | B }
+impl P { pub fn m(*const self) -> int { let h: own *P = null; return self.x; } }
+fn main() { let p = P { x: 1 }; println(p.m()); }

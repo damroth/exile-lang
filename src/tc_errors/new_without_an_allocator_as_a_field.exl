@@ -1,0 +1,8 @@
+// #389: `new` with no allocator, a field's value: refused at the `new`.
+struct P { x: int }
+struct G<T> { v: T }
+enum E { Z | V(int) }
+enum F<T> { N | S(T) }
+mod m { pub struct M { y: int } pub enum K { A | B(int) } }
+struct H { alloc: Allocator, p: own *P }
+fn main() { let a = default_allocator(); let h = H { alloc: a, p: new P { x: 1 } }; println(h.p.x); }

@@ -1,0 +1,1 @@
+src/tc_errors/assign_to_a_module_fn_by_its_path.exl:3:13: error: assignment to undefined variable 'm::g'

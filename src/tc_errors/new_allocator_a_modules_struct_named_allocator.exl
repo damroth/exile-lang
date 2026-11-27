@@ -1,0 +1,4 @@
+// #389: `new` given an allocator of another type, a module's struct named `Allocator`: refused at the `new`.
+struct P { x: int }
+mod m { pub struct Allocator { k: int } pub fn mk() -> Allocator { return Allocator { k: 1 }; } }
+fn main() { let a = default_allocator(); let b = m::mk(); let p = new(b) P { x: 1 }; free(a, p); println(1); }

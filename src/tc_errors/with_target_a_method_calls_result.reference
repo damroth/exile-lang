@@ -1,0 +1,1 @@
+src/tc_errors/with_target_a_method_calls_result.exl:6:108: error: `with` target must be an lvalue — a local binding, a field, an index, or a deref.  Got an expression that produces a fresh value (e.g. a fn call returning by value); bind it to a `let mut` first and `with` over that.

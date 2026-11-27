@@ -1,0 +1,4 @@
+// A module's own constant assigned in its module is no alias's: refused as the
+// constant it is, as the reference names it (#271).
+mod a { pub const N: int = 2; pub fn go() -> int { N = 3; return N; } }
+fn main() { println(a::go()); }

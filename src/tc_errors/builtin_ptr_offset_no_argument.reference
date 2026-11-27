@@ -1,0 +1,1 @@
+src/tc_errors/builtin_ptr_offset_no_argument.exl:3:22: error: ptr_offset(p, n) takes exactly two arguments, got 0

@@ -1,0 +1,1 @@
+src/tc_errors/lit_base_a_pointer_to_its_struct.exl:9:70: error: '..base' in struct literal 'G' expects a value of type G, got *const G

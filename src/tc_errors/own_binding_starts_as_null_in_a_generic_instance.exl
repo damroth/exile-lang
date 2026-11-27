@@ -1,0 +1,5 @@
+// #388: a let of `own *T` in a generic fn, checked at its instance that starts as `null` owns nothing: refused at the let.
+struct P { x: int }
+enum E { A(int) | B }
+fn g<T>(x: T) -> int { let h: own *T = null; return 1; }
+fn main() { println(g(1)); }

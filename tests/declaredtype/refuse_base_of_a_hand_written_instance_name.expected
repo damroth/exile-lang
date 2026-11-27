@@ -1,0 +1,1 @@
+tests/declaredtype/refuse_base_of_a_hand_written_instance_name.exl:5:52: error: '..base' in struct literal 'GG' expects a value of type 'GG', got GG_i32

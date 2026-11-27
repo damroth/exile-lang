@@ -1,0 +1,5 @@
+// #391: a path's value is the extern var of its last segment's C name, as the
+// reference's flat table answers, though an extern const array of the name is declared first.
+mod other { pub mod raw { extern const K: [c_int; 4]; } }
+mod raw { extern var K: c_int; }
+fn main() { raw::K[0] = 1; }

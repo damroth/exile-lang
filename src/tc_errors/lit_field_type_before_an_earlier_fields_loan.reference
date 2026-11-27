@@ -1,0 +1,1 @@
+src/tc_errors/lit_field_type_before_an_earlier_fields_loan.exl:4:50: error: field 'n' of struct 'H': expected i32, got str

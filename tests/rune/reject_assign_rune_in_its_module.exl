@@ -1,0 +1,5 @@
+// #408: an assignment to a rune is refused in its own line, which says how a rune
+// is written; a name that reaches a rune is asked before the reference's flat
+// extern table.
+mod m { pub rune K: u16 at 0xDFF180 readwrite; pub fn f() -> int { K = 5; return 1; } }
+fn main() { println(m::f()); }

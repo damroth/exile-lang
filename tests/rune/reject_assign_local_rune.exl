@@ -1,0 +1,5 @@
+// #408: an assignment to a rune is refused in its own line, which says how a rune
+// is written; a name that reaches a rune is asked before the reference's flat
+// extern table.
+fn f() -> int { rune cell: u32 at 0xDFF080 write; cell = 5; return 1; }
+fn main() { println(f()); }

@@ -1,0 +1,1 @@
+src/tc_errors/assign_to_a_child_module_const_by_a_relative_path.exl:2:65: error: cannot assign to 'n::K' — it's a `const` (compile-time constant)

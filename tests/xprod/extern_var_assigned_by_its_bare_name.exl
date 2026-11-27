@@ -1,0 +1,3 @@
+// #271: an extern var assigned by its C name from the root - the reference writes it, the port refused it as immutable.
+pub mod raw { extern var BAR: c_int; }
+fn main() { BAR = 5; println(BAR as int); }

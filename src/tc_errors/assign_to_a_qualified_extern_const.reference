@@ -1,0 +1,1 @@
+src/tc_errors/assign_to_a_qualified_extern_const.exl:3:13: error: cannot assign to 'raw::FOO' — it's an `extern const` (use `extern var` for mutable globals)

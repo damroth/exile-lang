@@ -1,0 +1,3 @@
+// #404: `println` of an `own *T`: the reference's line for a type it cannot print, refused in the reference's line.
+struct P { x: int }
+fn main() { let a = default_allocator(); let o: own *P = new(a) P { x: 1 }; println(o); free(a, o); }

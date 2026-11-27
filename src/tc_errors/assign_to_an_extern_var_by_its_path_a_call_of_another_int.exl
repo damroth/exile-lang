@@ -1,0 +1,4 @@
+// #391, #271: an assignment to an extern var by its path, an `int` call's result into a `c_int` - its value is held to its type.
+pub mod raw { extern var K: c_int; }
+fn one() -> int { return 1; }
+fn main() { raw::K = one(); }

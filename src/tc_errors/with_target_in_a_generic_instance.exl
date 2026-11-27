@@ -1,0 +1,7 @@
+// #386: `with` over a call's result in a generic fn, checked at its instance.
+struct P { x: int }
+enum E { A | B(int) }
+fn mk() -> P { return P { x: 1 }; }
+impl P { pub fn make() -> P { return P { x: 4 }; } }
+fn g<T>(x: T) -> int { with r in mk() { println(r.x); } return 1; }
+fn main() { println(g(1)); }

@@ -1,0 +1,5 @@
+// #386: `with` over a call's result in a method body.
+struct P { x: int }
+fn mk() -> P { return P { x: 1 }; }
+impl P { pub fn m(*const self) -> int { with r in mk() { println(r.x); } return self.x; } }
+fn main() { let p = P { x: 1 }; println(p.m()); }

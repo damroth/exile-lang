@@ -1,0 +1,3 @@
+// #404: `ptr_offset` with one argument, refused in the reference's line.
+struct P { x: int }
+fn main() { let _x = ptr_offset(1); }

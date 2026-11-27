@@ -1,0 +1,1 @@
+src/tc_errors/lit_new_generic_base_of_another_generic.exl:9:77: error: '..base' in struct literal 'GG' expects a value of type 'GG', got HH_i32

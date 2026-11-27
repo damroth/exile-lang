@@ -1,0 +1,1 @@
+src/tc_errors/builtin_ptr_offset_null_and_a_count.exl:3:22: error: 'ptr_offset' expects a u8 pointer base, got *<null>

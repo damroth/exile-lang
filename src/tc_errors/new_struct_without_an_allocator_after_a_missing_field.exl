@@ -1,0 +1,7 @@
+// #389, #406: `new` with no allocator: the literal's checks come first, a missing field first.
+struct P { x: int }
+struct G<T> { v: T }
+enum E { Z | V(int) }
+enum F<T> { N | S(T) }
+mod m { pub struct M { y: int } pub enum K { A | B(int) } }
+fn main() { let a = default_allocator(); let p = new P { }; free(a, p); println(1); }

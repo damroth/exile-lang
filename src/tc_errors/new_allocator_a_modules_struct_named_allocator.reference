@@ -1,0 +1,1 @@
+src/tc_errors/new_allocator_a_modules_struct_named_allocator.exl:4:67: error: `new(...)` allocator expression must have type Allocator, got m::Allocator

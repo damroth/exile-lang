@@ -2324,20 +2324,6 @@ struct FnSig {
     fs_params: Vec<*const Typ>,
 }
 
-// A bare name resolves only against top-level symbols (a module-internal
-// symbol is reachable solely through its `mod::name` path → by mangled).
-fn global_lookup(g: *const Vec<GlobalFn>, name: str) -> Option<GlobalFn> {
-    let sl = g.as_slice();
-    for i in 0 as u32..g.length() {
-        if sl[i].is_top && str::eq(sl[i].name, name) {
-            return Option::Some(GlobalFn { name: sl[i].name, mangled: sl[i].mangled, gf_emit: sl[i].gf_emit,
-                ret: sl[i].ret, is_const: sl[i].is_const, is_top: sl[i].is_top, gf_variadic: sl[i].gf_variadic, gf_pub: sl[i].gf_pub, gf_view: sl[i].gf_view, gf_reach: sl[i].gf_reach, gf_alias: sl[i].gf_alias });
-        }
-    }
-    let none: Option<GlobalFn> = Option::None;
-    return none;
-}
-
 fn global_lookup_by_mangled(g: *const Vec<GlobalFn>, mangled: str) -> Option<GlobalFn> {
     let sl = g.as_slice();
     for i in 0 as u32..g.length() {
@@ -2426,8 +2412,10 @@ fn elab_var_global(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const
     };
 }
 fn global_value(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, name: str) -> Option<GlobalFn> {
+    // The reference asks its flat extern consts first, by the C name.
+    let xc = extern_gf(g, name, false);
+    if is_some_gf(xc) { return xc; }
     let ext = extern_named(g, name);
-    if is_xconst_gf(ext) { return ext; }
     let k = const_bare(a, ar, g, sc, name);
     if is_some_gf(k) { return k; }
     if is_some_gf(ext) { return ext; }
@@ -2558,12 +2546,6 @@ fn top_fn(g: *const Vec<GlobalFn>, name: str) -> Option<GlobalFn> {
 }
 fn is_const_gf(o: Option<GlobalFn>) -> bool {
     return match o { Option::Some(gf) => gf.is_const | Option::None => false };
-}
-fn is_xconst_gf(o: Option<GlobalFn>) -> bool {
-    return match o {
-        Option::Some(gf) => match gf.gf_reach { Reach::ExternConst => true | _r => false }
-        | Option::None => false
-    };
 }
 // An extern var or const is reached by its C symbol, the path's last segment, as
 // the reference's flat extern tables answer it; nothing else keeps a bare symbol.
@@ -4551,7 +4533,6 @@ fn check_printable_ty(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Ty
         | Typ::TEnum(path) => { print_enum_reject(a, ar, sc, &path, p); }
         | Typ::TPtr(_i) => { print_reject(a, ar, sc, "cannot print a pointer value (", t, "); deref or print a field", p); }
         | Typ::TConstPtr(_i) => { print_reject(a, ar, sc, "cannot print a const-pointer value (", t, "); deref or print a field", p); }
-        | Typ::TOwnPtr(_i) => { print_reject(a, ar, sc, "cannot print a pointer value (", t, "); deref or print a field", p); }
         | Typ::TFnPtr { params, ret } => { print_reject(a, ar, sc, "cannot print a function-pointer value (", t, "); call it or cast to an int first", p); }
         | Typ::TArray { elem, size } => { print_reject(a, ar, sc, "cannot print an array value (", t, "); iterate and print each element", p); }
         | Typ::TExtAlias(_n) => { print_reject(a, ar, sc, "cannot print an 'extern type' value (", t, "); cast to a known type first (e.g. `as int`)", p); }
@@ -7707,23 +7688,31 @@ fn no_such_field(a: Allocator, ar: *Arena, sc: *const TyScope, target_ty: *const
 
 // Each initialiser value elaborates against its declared field type.
 fn elab_struct_fields(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
-                      env: *const Vec<FieldTy>, tname: *const Vec<str>, fields: *const Vec<Field>, check: bool, lp: Pos) -> Vec<TexprField> {
+                      env: *const Vec<FieldTy>, tname: *const Vec<str>, fields: *const Vec<Field>, lend: bool) -> Vec<TexprField> {
     let mut out: Vec<TexprField> = Vec::with_capacity(a, 8 as u32);
-    let n = fields.length();
     let sl = fields.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
+    for i in 0 as u32..fields.length() {
         // Field values elaborate without a field-type expectation (matching
         // the oracle): an `int` literal keeps its i32 default and coerces into
         // a narrower / unsigned slot at the store, rather than adopting the
         // field width here.
         let tv = elab_expr(a, ar, g, sc, env, none_ty(), sl[i].value);
-        if check { check_field_init(a, ar, sc, tname, sl[i].name, sl[i].value, tv.ty, lp); }
         // A struct-literal field is a borrow slot like any other: an `own *T` lent
         // into a `*T` field restamps, and a fresh owned RVALUE there is rejected.
-        out.push(TexprField { name: sl[i].name, value: field_loan(a, ar, sc, tname, sl[i].name, tv) });
-        i = i + 1 as u32;
+        let v = if lend { field_loan(a, ar, sc, tname, sl[i].name, tv) } else { tv };
+        out.push(TexprField { name: sl[i].name, value: v });
     }
+    return out;
+}
+// A plain struct's fields are checked once its base is, and lent after, as the
+// reference checks a literal.
+fn check_and_lend_fields(a: Allocator, ar: *Arena, sc: *const TyScope, tname: *const Vec<str>,
+                         fields: *const Vec<Field>, tfields: *const Vec<TexprField>, lp: Pos) -> Vec<TexprField> {
+    let fl = fields.as_slice();
+    let tl = tfields.as_slice();
+    for i in 0 as u32..tfields.length() { check_field_init(a, ar, sc, tname, tl[i].name, fl[i].value, tl[i].value.ty, lp); }
+    let mut out: Vec<TexprField> = Vec::with_capacity(a, 8 as u32);
+    for i in 0 as u32..tfields.length() { out.push(TexprField { name: tl[i].name, value: field_loan(a, ar, sc, tname, tl[i].name, tl[i].value) }); }
     return out;
 }
 // The slot type may be unknown (a deferred lookup); with no slot there is nothing
@@ -8613,29 +8602,60 @@ fn elab_struct_lit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const
     check_struct_lit_vis(a, ar, sc, &qtname, tname, p);
     check_lit_fields(a, ar, sc, &qtname, fields, is_some_expr(base), p);
     let generic = decl_tparams(a, sc, mu_joined(a, ar, &qtname)).length() > 0;
-    let tfields = elab_struct_fields(a, ar, g, sc, env, &qtname, fields, !generic, p);
+    let tfields = elab_struct_fields(a, ar, g, sc, env, &qtname, fields, generic);
     let tbase = elab_opt_base(a, ar, g, sc, env, base);
+    check_lit_base(a, ar, sc, &qtname, tname, tbase, generic, p);
     let ipath = struct_lit_path(a, ar, sc, &qtname, &tfields, tbase, p);
     if generic { check_inst_fields(a, ar, sc, &qtname, &ipath, fields, &tfields, p); }
+    let lent = if generic { copy_texprfields(a, &tfields) } else { check_and_lend_fields(a, ar, sc, &qtname, fields, &tfields, p) };
     let sty = ty_node(ar, Typ::TStruct(copy_strs(a, &ipath)));
-    return te_node(ar, TexprNode::TStructLit { sname_path: ipath, fields: tfields, base: tbase }, sty, p);
+    return te_node(ar, TexprNode::TStructLit { sname_path: ipath, fields: lent, base: tbase }, sty, p);
 }
 
-// `new(alloc) ...` heap-allocates and yields `own *T`.  The
-// allocator expression elaborates like any value (its type is Allocator).
-
-fn elab_alloc_opt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
-                  env: *const Vec<FieldTy>, alloc: Option<*const Expr>) -> Option<*const Texpr> {
+// `..base` fills the rest of a literal from a value of its own type; a generic
+// literal's base is an instance made from it, by its record (#206).
+fn check_lit_base(a: Allocator, ar: *Arena, sc: *const TyScope, qtname: *const Vec<str>, tname: *const Vec<str>,
+                  tbase: Option<*const Texpr>, generic: bool, p: Pos) {
+    let Option::Some(b) = tbase else { return; };
+    let fits = match *b.ty {
+        Typ::TStruct(pp) => if generic { made_from(a, ar, sc, &pp, qtname) } else { path_eq(&pp, qtname) }
+        | _o => false
+    };
+    if fits { return; }
+    let shown = path_display(a, ar, tname);
+    let want = if generic { msg2(a, ar, "'", shown, "'") } else { shown };
+    tc_fail(ar, sc, p, msg3(a, ar, "'..base' in struct literal '", shown, "' expects a value of type ", want, msg2(a, ar, ", got ", typ_name(a, ar, b.ty), "")));
+}
+// `new(alloc) ...` heap-allocates and yields `own *T`. It names the allocator
+// it takes the memory from, and that is the prelude's `Allocator`; `form` is
+// the `new` as the reader wrote it.
+fn elab_new_alloc(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
+                  env: *const Vec<FieldTy>, alloc: Option<*const Expr>, form: str, p: Pos) -> Option<*const Texpr> {
     return match alloc {
-        Option::Some(ae) => Option::Some(elab_expr(a, ar, g, sc, env, none_ty(), ae))
-        | Option::None => none_texpr()
+        Option::Some(ae) => {
+            let te = elab_expr(a, ar, g, sc, env, none_ty(), ae);
+            if !is_prelude_allocator(te.ty) {
+                tc_fail(ar, sc, p, msg2(a, ar, "`new(...)` allocator expression must have type Allocator, got ", typ_name(a, ar, te.ty), ""));
+            }
+            Option::Some(te)
+        }
+        | Option::None => {
+            tc_fail(ar, sc, p, msg3(a, ar, "bare `new ", form, "` requires an explicit allocator: write `new(alloc) ", form, "` (obtain one via `default_allocator()`).  Heap allocation is always explicit-allocator in exile."));
+            none_texpr()
+        }
+    };
+}
+fn is_prelude_allocator(t: *const Typ) -> bool {
+    return match *t {
+        Typ::TStruct(path) => path.length() == 1 && str::eq(path_last(&path), "Allocator")
+        | _o => false
     };
 }
 
-// `new(a) S { .. }` → a heap struct of type `own *S`.
+// `new(a) S { .. }` → a heap struct of type `own *S`: a struct literal's
+// checks, then the allocator's.
 fn elab_new_struct(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
                    tname: *const Vec<str>, fields: *const Vec<Field>, base: Option<*const Expr>, alloc: Option<*const Expr>, p: Pos) -> *const Texpr {
-    let talloc = elab_alloc_opt(a, ar, g, sc, env, alloc);
     let qtname = qualify_in_scope(a, ar, sc, sc.sc_fstructs, tname);
     if !struct_known(sc, path_last(&qtname)) {
         let mut sb = StringBuilder::with_capacity(a, 48 as u32);
@@ -8643,19 +8663,25 @@ fn elab_new_struct(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const
         tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
     }
     check_struct_lit_vis(a, ar, sc, &qtname, tname, p);
+    check_lit_fields(a, ar, sc, &qtname, fields, is_some_expr(base), p);
     let generic = decl_tparams(a, sc, mu_joined(a, ar, &qtname)).length() > 0;
-    let tfields = elab_struct_fields(a, ar, g, sc, env, &qtname, fields, !generic, p);
+    let tfields = elab_struct_fields(a, ar, g, sc, env, &qtname, fields, generic);
     let tbase = elab_opt_base(a, ar, g, sc, env, base);
+    check_lit_base(a, ar, sc, &qtname, tname, tbase, generic, p);
     let ipath = struct_lit_path(a, ar, sc, &qtname, &tfields, tbase, p);
     if generic { check_inst_fields(a, ar, sc, &qtname, &ipath, fields, &tfields, p); }
+    let lent = if generic { copy_texprfields(a, &tfields) } else { check_and_lend_fields(a, ar, sc, &qtname, fields, &tfields, p) };
+    let talloc = elab_new_alloc(a, ar, g, sc, env, alloc, msg2(a, ar, "", path_display(a, ar, tname), " { ... }"), p);
     let sty = ty_node(ar, Typ::TStruct(copy_strs(a, &ipath)));
     let oty = ty_node(ar, Typ::TOwnPtr(sty));
-    return te_node(ar, TexprNode::TNew { sname_path: ipath, fields: tfields, base: tbase, alloc: talloc }, oty, p);
+    return te_node(ar, TexprNode::TNew { sname_path: ipath, fields: lent, base: tbase, alloc: talloc }, oty, p);
 }
 
-// `new(a) E::V(args)` → a heap-boxed enum tuple-variant of type `own *E`.
+// `new(a) E::V(args)` → a heap-boxed enum tuple-variant of type `own *E`: the
+// allocator's checks, then a constructor's.
 fn elab_new_enum(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
                  tname: *const Vec<str>, args: *const Vec<*const Expr>, alloc: Option<*const Expr>, p: Pos) -> *const Texpr {
+    let talloc = elab_new_alloc(a, ar, g, sc, env, alloc, msg2(a, ar, "", path_display(a, ar, tname), "(...)"), p);
     let last = path_last(tname);
     let init = qualify_in_scope(a, ar, sc, sc.sc_fenums, &path_init(a, tname));
     let tag = variant_tag(sc.sc_etags, &init, last);
@@ -8663,9 +8689,9 @@ fn elab_new_enum(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const T
         if is_known_enum(a, ar, sc, &init) { return no_such_variant(a, ar, sc, &init, last, p); }
         return unknown_enum(a, ar, sc, &init, p);
     }
-    let talloc = elab_alloc_opt(a, ar, g, sc, env, alloc);
     let tflds = enum_tuple_args(a, ar, g, sc, env, &init, last, args);
     let inst = enum_instance_path(a, ar, sc, none_ty(), &init, last, &tflds, p);
+    check_variant_tuple_args(a, ar, sc, &init, last, args, &tflds, p);
     let ety = ty_node(ar, Typ::TEnum(copy_strs(a, &inst)));
     let oty = ty_node(ar, Typ::TOwnPtr(ety));
     return te_node(ar, TexprNode::TNewEnum { ename_path: inst, variant: last, tag: tag, args: tflds, alloc: talloc }, oty, p);
@@ -8750,10 +8776,18 @@ fn elab_deref(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySc
 // The type of a plain assignment's target (a local binding), so an `own *T`
 // value assigned to a `*T` / `*const T` slot coerces (the owner is moved /
 // borrowed into the slot, not kept as an owner).
-fn assign_target_ty(env: *const Vec<FieldTy>, path: *const Vec<str>) -> Option<*const Typ> {
+// The type an assignment's value is held to, as the reference finds its target:
+// a binding's, else an extern var's by its C name, a path's last segment.
+fn assign_target_ty(g: *const Vec<GlobalFn>, env: *const Vec<FieldTy>, path: *const Vec<str>) -> Option<*const Typ> {
     if path.length() == 0 as u32 { return none_ty(); }
-    let psl = path.as_slice();
-    return env_lookup(env, psl[0 as u32]);
+    if path.length() == 1 as u32 {
+        let bound = env_lookup(env, path.as_slice()[0 as u32]);
+        if is_some_ty(bound) { return bound; }
+    }
+    return match extern_gf(g, path_last(path), true) {
+        Option::Some(gf) => gf.ret
+        | Option::None => none_ty()
+    };
 }
 // A bare `x = 5` with no `x` in scope is not a declaration — exile has no
 // implicit binding.  Qualified paths and extern vars are mutable globals.
@@ -8855,37 +8889,89 @@ fn assign_non_ptr(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, p
 }
 fn check_assign_target(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
                        env: *const Vec<FieldTy>, path: *const Vec<str>, p: Pos) {
-    if path.length() != 1 as u32 { return; }
+    if path.length() != 1 as u32 { check_assign_qualified(a, ar, g, sc, path, p); return; }
     let name = path.as_slice()[0 as u32];
-    if is_some_ty(env_lookup(env, name)) { return; }
-    if name_in(sc.sc_consts, name) {
-        let mut cb = StringBuilder::with_capacity(a, 72 as u32);
-        cb.push_str("cannot assign to '"); cb.push_str(name);
-        cb.push_str("' — it's a `const` (compile-time constant)");
-        tc_fail(ar, sc, p, str::from_slice(ar, cb.as_slice()));
+    // The reference's order: a binding, which is `mut`; an extern var, by its C
+    // name; then the refusal by what the name is. A rune is the port's, and the
+    // reference's extern tables do not know it, so it is asked first, a local
+    // one with the bindings, and refused in its own line (#408); a `use` alias
+    // of a constant keeps the port's line (#274). A plain FUNCTION name is not an
+    // assignable place, and the reference calls it undefined.
+    let bound = env_lookup(env, name);
+    if is_some_ty(bound) {
+        let local_rune = match bound { Option::Some(t) => is_rune_ty(t) | Option::None => false };
+        if local_rune { assign_to_rune(a, ar, sc, sc_src_name(sc, name), p); } else { require_mut(a, ar, sc, name, "assign to", p); }
         return;
     }
-    // An extern const / var passes (a mutable global is not gated); a plain
-    // FUNCTION name is not an assignable place — the reference calls that an
-    // undefined variable, because in the value namespace it is one.
-    if global_is_const(g, name) || const_alias_answers(a, ar, g, sc, name) { return; }
-    let mut sb = StringBuilder::with_capacity(a, 56 as u32);
-    sb.push_str("assignment to undefined variable '");
-    sb.push_str(sc_src_name(sc, name)); sb.push_str("'");
-    tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
-    return;
+    if gf_is_rune(const_bare(a, ar, g, sc, name)) { assign_to_rune(a, ar, sc, sc_src_name(sc, name), p); return; }
+    if extern_by_c_name(g, name, true) { return; }
+    if extern_by_c_name(g, name, false) {
+        tc_fail(ar, sc, p, msg2(a, ar, "cannot assign to '", name, "' — it's an `extern const` (use `extern var` for mutable globals)"));
+        return;
+    }
+    let here: Vec<str> = Vec::with_capacity(a, 8);
+    if names_a_const(a, ar, g, sc, &here, name) {
+        tc_fail(ar, sc, p, msg2(a, ar, "cannot assign to '", name, "' — it's a `const` (compile-time constant)"));
+        return;
+    }
+    if const_alias_answers(a, ar, g, sc, name) { require_mut(a, ar, sc, name, "assign to", p); return; }
+    assign_undefined(a, ar, sc, sc_src_name(sc, name), p);
+}
+fn assign_undefined(a: Allocator, ar: *Arena, sc: *const TyScope, shown: str, p: Pos) {
+    tc_fail(ar, sc, p, msg2(a, ar, "assignment to undefined variable '", shown, "'"));
+}
+fn assign_to_rune(a: Allocator, ar: *Arena, sc: *const TyScope, shown: str, p: Pos) {
+    tc_fail(ar, sc, p, msg2(a, ar, "cannot assign to '", shown, "' - it's a rune (write it with `.write()`)"));
+}
+// A qualified target is an extern var, asked by its last segment as the
+// reference's flat extern tables are; anything else is refused by what it
+// names, a rune first, as a bare name's is.
+fn check_assign_qualified(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, path: *const Vec<str>, p: Pos) {
+    let last = path_last(path);
+    let init = path_init(a, path);
+    let shown = path_display(a, ar, path);
+    if gf_is_rune(const_by_path(a, ar, g, sc, &init, last)) { assign_to_rune(a, ar, sc, shown, p); return; }
+    if extern_by_c_name(g, last, true) { return; }
+    if extern_by_c_name(g, last, false) {
+        tc_fail(ar, sc, p, msg2(a, ar, "cannot assign to '", shown, "' — it's an `extern const` (use `extern var` for mutable globals)"));
+    } else if names_a_const(a, ar, g, sc, &init, last) {
+        tc_fail(ar, sc, p, msg2(a, ar, "cannot assign to '", shown, "' — it's a `const` (compile-time constant)"));
+    } else {
+        assign_undefined(a, ar, sc, shown, p);
+    }
+}
+fn gf_is_rune(o: Option<GlobalFn>) -> bool {
+    return match const_ty(o) { Option::Some(t) => is_rune_ty(t) | Option::None => false };
+}
+// The extern var, or const, of C name `name` that the reference's flat table
+// holds first.
+fn extern_gf(g: *const Vec<GlobalFn>, name: str, mutable: bool) -> Option<GlobalFn> {
+    let gl = g.as_slice();
+    for i in 0 as u32..g.length() {
+        let kind = match gl[i].gf_reach { Reach::ExternVar => mutable | Reach::ExternConst => !mutable | Reach::ByPath => false };
+        if kind && str::eq(gl[i].mangled, name) { return Option::Some(gl[i]); }
+    }
+    return none_gf();
+}
+fn extern_by_c_name(g: *const Vec<GlobalFn>, name: str, mutable: bool) -> bool {
+    return is_some_gf(extern_gf(g, name, mutable));
+}
+// A constant the path names from this scope outward, as the reference's
+// `lookup_const` walks. A rune is registered like a constant, and is none.
+fn names_a_const(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, init: *const Vec<str>, last: str) -> bool {
+    return match const_module(a, ar, g, sc, init, last) {
+        Option::Some(mp) => match global_lookup_by_mangled(g, mangle_path(a, ar, &mp, last)) {
+            Option::Some(gf) => !is_rune_ty(ret_or_void(ar, gf.ret))
+            | Option::None => false
+        }
+        | Option::None => false
+    };
 }
 // A bare name the walk answers with a `use` alias of a constant: assigned to, it
 // is refused as the root's alias is, wherever the alias stands.
 fn const_alias_answers(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, name: str) -> bool {
     return match const_bare(a, ar, g, sc, name) {
         Option::Some(gf) => !is_item_gf(gf.gf_alias)
-        | Option::None => false
-    };
-}
-fn global_is_const(g: *const Vec<GlobalFn>, name: str) -> bool {
-    return match global_lookup(g, name) {
-        Option::Some(gf) => gf.is_const
         | Option::None => false
     };
 }
@@ -8935,7 +9021,7 @@ fn assign_coerced_value(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *
     // to seed inference: `p = a.alloc()` asked for an annotation on a statement
     // that has no room for one, while `let p: own *int = a.alloc()` was fine.
     // The sibling arms (`AssignField`, `AssignDeref`) already pass theirs down.
-    let exp = assign_target_ty(env, path);
+    let exp = assign_target_ty(g, env, path);
     let av = elab_expr(a, ar, g, sc, env, exp, value);
     // The reference seeds AND checks in the same block, and the port had only
     // the seed's absence to show for it: assignment never type-checked its RHS
@@ -9915,6 +10001,9 @@ fn check_mem_zero(a: Allocator, ar: *Arena, sc: *const TyScope, targs: *const Ve
     let pt = sl[0 as u32].ty;
     let nt = sl[1 as u32].ty;
     if ty_has_tvar(pt) || ty_has_tvar(nt) { return; }
+    // A pointer the C can write through, and a count; `null` and a `str` are
+    // pointers that are no place, refused by the count's line as the reference does.
+    if is_some_ty(deref_pointee(pt)) && is_int_like_ty(nt) { return; }
     if !is_c_ptr(pt) {
         let mut sb = StringBuilder::with_capacity(a, 64 as u32);
         sb.push_str("'mem_zero' expects a pointer first argument, got ");
@@ -9922,7 +10011,6 @@ fn check_mem_zero(a: Allocator, ar: *Arena, sc: *const TyScope, targs: *const Ve
         tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
         return;
     }
-    if is_int_like_ty(nt) { return; }
     let mut sb = StringBuilder::with_capacity(a, 64 as u32);
     sb.push_str("'mem_zero' expects an integer byte count, got ");
     sb.push_str(typ_name(a, ar, nt));
@@ -9941,18 +10029,15 @@ fn check_mem_zero(a: Allocator, ar: *Arena, sc: *const TyScope, targs: *const Ve
 // (or a non-int offset — same arm) names the base type.
 fn check_ptr_offset(a: Allocator, ar: *Arena, sc: *const TyScope, targs: *const Vec<*const Texpr>, p: Pos) {
     if targs.length() != 2 as u32 {
-        builtin_arity(a, ar, sc, "ptr_offset(p, n)", "exactly two arguments", targs.length(), p);
+        tc_fail(ar, sc, p, msg2(a, ar, "ptr_offset(p, n) takes exactly two arguments, got ", int_to_str_c(a, ar, targs.length() as int), ""));
         return;
     }
     let sl = targs.as_slice();
     let bt = sl[0 as u32].ty;
     let nt = sl[1 as u32].ty;
     if ty_has_tvar(bt) || ty_has_tvar(nt) { return; }
-    if is_ptr_ty(bt) && is_int_like_ty(nt) {
-        match deref_pointee(bt) {
-            Option::Some(inner) => { ptr_offset_pointee(a, ar, sc, inner, p); }
-            | Option::None => { }
-        }
+    if is_some_ty(deref_pointee(bt)) && is_int_like_ty(nt) {
+        ptr_offset_pointee(a, ar, sc, deref_pointee(bt) orelse bt, p);
         return;
     }
     let mut sb = StringBuilder::with_capacity(a, 64 as u32);
@@ -10673,7 +10758,9 @@ fn elab_enumlit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const Ty
 }
 fn enumlit_extern(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, expected: Option<*const Typ>,
                   tname: *const Vec<str>, variant: str, p: Pos) -> *const Texpr {
-    return match extern_named(g, variant) {
+    let xvar = extern_gf(g, variant, true);
+    let found = if is_some_gf(xvar) { xvar } else { extern_named(g, variant) };
+    return match found {
         Option::Some(gf) => te_node(ar, TexprNode::TVar(gf.mangled), ret_or_void(ar, gf.ret), p)
         | Option::None => enumlit_variant(a, ar, sc, expected, tname, variant, p)
     };
@@ -10862,6 +10949,14 @@ fn check_infer_null(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, vty
     tc_fail(ar, sc, pos, str::from_slice(ar, sb.as_slice()));
     return;
 }
+// An owner bound to `null` owns nothing, and drop never tracks it. Only the
+// literal itself is asked, as the reference asks.
+fn check_own_starts_null(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, ety: *const Typ, vl: *const Texpr, pos: Pos) {
+    let null_lit = match vl.e { TexprNode::TNullLit => true | _e => false };
+    if is_own_ptr(ety) && null_lit {
+        tc_fail(ar, sc, pos, msg2(a, ar, "owning binding '", name, "' cannot start as `null` — an `own *T` must own an allocation; initialize it from `new(a) ...` (use a `Nil` enum variant, or a sentinel node, for an empty list)"));
+    }
+}
 fn check_let_ann(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, value: *const Expr,
                  tann: *const Typ, vty: *const Typ, pos: Pos) {
     match expr_int_lit(value) {
@@ -11046,6 +11141,10 @@ fn with_name(a: Allocator, ar: *Arena, name: str, k: u32) -> str {
 fn elab_with(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, gensym: *NameCounters, env: *Vec<FieldTy>,
              ret: Option<*const Typ>, target: *const Expr, name: str, body: *const Vec<Stmt>, pos: Pos, out: *Vec<Tstmt>) {
     let t_target = elab_expr(a, ar, g, sc, env, none_ty(), target);
+    // The projection takes the target's address, so the target is a place.
+    if !is_place_expr(t_target) {
+        tc_fail(ar, sc, pos, "`with` target must be an lvalue — a local binding, a field, an index, or a deref.  Got an expression that produces a fresh value (e.g. a fn call returning by value); bind it to a `let mut` first and `with` over that.");
+    }
     let pty = with_ptr_ty(a, ar, sc, t_target);
     let ref_e = te_node(ar, TexprNode::TRef(t_target), pty, pos);
     let k = gensym.nc_with;
@@ -11955,6 +12054,7 @@ fn elab_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
             // The diagnostic points at the `let`, not at the value: that is where
             // the annotation the user wrote lives.
             check_let_ty(a, ar, sc, name, value, ty_ann, vl.ty, pos);
+            check_own_starts_null(a, ar, sc, name, ety, vl, pos);
             check_c_ident(a, ar, sc.sc_err, "variable", name, pos);
             let lent = coerce_own_to(a, ar, sc, vl, ety);
             if is_mut { note_let_mut(sc, name); }
@@ -11990,7 +12090,6 @@ fn elab_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
         }
         | Stmt::Assign { path, value, pos } => {
             check_assign_target(a, ar, g, sc, env, &path, pos);
-            if path.length() == 1 as u32 { require_mut(a, ar, sc, path.as_slice()[0 as u32], "assign to", pos); }
             let av = assign_coerced_value(a, ar, g, sc, env, &path, value, pos);
             let apath = copy_strs(a, &path);
             out.push(Tstmt::TAssign { path: apath, value: av, pos: pos });

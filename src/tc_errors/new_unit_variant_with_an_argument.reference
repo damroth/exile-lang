@@ -1,0 +1,1 @@
+src/tc_errors/new_unit_variant_with_an_argument.exl:7:50: error: variant 'E::Z' takes 0 argument(s), got 1

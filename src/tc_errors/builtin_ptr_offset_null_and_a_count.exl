@@ -1,0 +1,3 @@
+// #404: `ptr_offset` of `null`: no u8 pointer base, refused in the reference's line.
+struct P { x: int }
+fn main() { let _x = ptr_offset(null, 1); }

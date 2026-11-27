@@ -1,0 +1,6 @@
+// #388: a let refused before a later fn's error that starts as `null` owns nothing: refused at the let.
+struct P { x: int }
+enum E { A(int) | B }
+fn f() -> int { let h: own *P = null; return 1; }
+fn g() -> int { let x: int = "s"; return 1; }
+fn main() { println(f() + g()); }

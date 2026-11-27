@@ -1,0 +1,1 @@
+src/tc_errors/new_allocator_undefined_after_a_field_type.exl:7:50: error: field 'x' of struct 'P': expected i32, got str

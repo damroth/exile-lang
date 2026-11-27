@@ -1,4 +1,0 @@
-// A module's own constant assigned in its module is no alias's: the port keeps its
-// line of register #271, the reference names the constant.
-mod a { pub const N: int = 2; pub fn go() -> int { N = 3; return N; } }
-fn main() { println(a::go()); }

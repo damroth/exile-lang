@@ -1,0 +1,4 @@
+// #388: an `own *E` let that starts as `null` owns nothing: refused at the let.
+struct P { x: int }
+enum E { A(int) | B }
+fn main() { let h: own *E = null; println(1); }

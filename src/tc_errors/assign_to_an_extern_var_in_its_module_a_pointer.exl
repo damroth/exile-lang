@@ -1,0 +1,3 @@
+// #391, #271: an assignment to an extern var in its module, a pointer - its value is held to its type.
+pub mod raw { extern var K: c_int; pub fn go() { let mut v = 1; K = &v; println(v); } }
+fn main() { raw::go(); }

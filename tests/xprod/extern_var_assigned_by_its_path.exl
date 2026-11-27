@@ -1,0 +1,3 @@
+// #391: an extern var assigned by its path - a guard beside the refusals of the other targets.
+pub mod raw { extern var BAR: c_int; }
+fn main() { raw::BAR = 7; println(raw::BAR as int); }

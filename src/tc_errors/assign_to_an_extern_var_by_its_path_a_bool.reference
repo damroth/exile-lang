@@ -1,0 +1,1 @@
+src/tc_errors/assign_to_an_extern_var_by_its_path_a_bool.exl:3:13: error: cannot assign bool to 'raw::K' (declared as c_int)

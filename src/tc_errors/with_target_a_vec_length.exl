@@ -1,0 +1,6 @@
+// #386: `with` over a method call's int, which is no place: refused at the `with`.
+struct P { x: int }
+enum E { A | B(int) }
+fn mk() -> P { return P { x: 1 }; }
+impl P { pub fn make() -> P { return P { x: 4 }; } }
+fn main() { let a = default_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32); v.push(7); with r in v.length() { println(1); } }

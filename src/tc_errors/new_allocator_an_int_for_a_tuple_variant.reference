@@ -1,0 +1,1 @@
+src/tc_errors/new_allocator_an_int_for_a_tuple_variant.exl:7:50: error: `new(...)` allocator expression must have type Allocator, got i32

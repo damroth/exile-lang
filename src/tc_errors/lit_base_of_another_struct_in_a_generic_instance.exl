@@ -1,0 +1,10 @@
+// #215: a `..base` of another struct in a generic fn, checked at its instance.
+struct G { t: int, u: int }
+struct H { t: int, u: int }
+struct I { t: int }
+struct GG<T> { t: T, u: T }
+struct HH<T> { t: T, u: T }
+enum E { A | B }
+mod m { pub struct G { t: int, u: int } }
+fn f<T>(b: T) -> int { let g = G { t: 5, ..b }; return g.t; }
+fn main() { let h = H { t: 1, u: 2 }; println(f(h)); }

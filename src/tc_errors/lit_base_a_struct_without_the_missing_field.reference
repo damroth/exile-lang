@@ -1,0 +1,1 @@
+src/tc_errors/lit_base_a_struct_without_the_missing_field.exl:9:41: error: '..base' in struct literal 'G' expects a value of type G, got I

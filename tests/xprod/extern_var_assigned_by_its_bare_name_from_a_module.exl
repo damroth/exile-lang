@@ -1,0 +1,4 @@
+// #271: an extern var assigned by its C name from another module.
+pub mod raw { extern var BAR: c_int; }
+mod a { pub fn go() { BAR = 6; } }
+fn main() { a::go(); println(BAR as int); }

@@ -1,0 +1,4 @@
+// #391: an assignment to a path that names a module's constant, an extern const of its C name declared: refused at the assignment.
+pub mod raw { extern const K: c_int; }
+mod m { pub const K: int = 1; }
+fn main() { m::K = 5; println(1); }

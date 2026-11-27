@@ -1,0 +1,1 @@
+src/tc_errors/assign_to_a_qualified_extern_const_named_like_a_module_const.exl:4:13: error: cannot assign to 'm::K' — it's an `extern const` (use `extern var` for mutable globals)

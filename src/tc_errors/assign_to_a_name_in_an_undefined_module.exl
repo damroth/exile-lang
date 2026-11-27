@@ -1,0 +1,2 @@
+// #391: an assignment to a path into no module: refused at the assignment.
+fn main() { nope::Z = 5; println(1); }

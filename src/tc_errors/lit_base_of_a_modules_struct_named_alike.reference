@@ -1,0 +1,1 @@
+src/tc_errors/lit_base_of_a_modules_struct_named_alike.exl:9:50: error: '..base' in struct literal 'G' expects a value of type G, got m::G

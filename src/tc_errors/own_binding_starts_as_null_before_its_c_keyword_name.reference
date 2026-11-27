@@ -1,0 +1,1 @@
+src/tc_errors/own_binding_starts_as_null_before_its_c_keyword_name.exl:4:17: error: owning binding 'int' cannot start as `null` — an `own *T` must own an allocation; initialize it from `new(a) ...` (use a `Nil` enum variant, or a sentinel node, for an empty list)

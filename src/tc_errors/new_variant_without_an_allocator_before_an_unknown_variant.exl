@@ -1,0 +1,7 @@
+// #389: `new` with no allocator, a variant: before the variant is looked up: refused at the `new`.
+struct P { x: int }
+struct G<T> { v: T }
+enum E { Z | V(int) }
+enum F<T> { N | S(T) }
+mod m { pub struct M { y: int } pub enum K { A | B(int) } }
+fn main() { let a = default_allocator(); let p = new E::Nope(1); free(a, p); println(1); }

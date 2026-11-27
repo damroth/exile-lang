@@ -1,0 +1,1 @@
+src/tc_errors/new_allocator_of_another_type_before_an_unknown_variant.exl:7:50: error: `new(...)` allocator expression must have type Allocator, got i32

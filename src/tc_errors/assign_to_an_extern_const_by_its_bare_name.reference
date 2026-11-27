@@ -1,0 +1,1 @@
+src/tc_errors/assign_to_an_extern_const_by_its_bare_name.exl:3:13: error: cannot assign to 'FOO' — it's an `extern const` (use `extern var` for mutable globals)
