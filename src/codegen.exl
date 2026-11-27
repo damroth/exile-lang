@@ -2210,101 +2210,130 @@ fn fn_concrete(tf: *const Tfunc) -> bool {
 // DEFAULTS: `@derive(Eq)` writes `Foo__ne` for every deriving type, but the
 // oracle only emits the ones something calls.  Self-references do not count —
 // a fn that only calls itself is still unreachable.
-fn args_call_m_cg(args: *const Vec<*const Texpr>, m: str) -> bool {
-    let sl = args.as_slice();
-    let mut i = 0 as u32;
-    while i < args.length() { if expr_calls_m_cg(sl[i], m) { return true; } i = i + 1 as u32; }
-    return false;
+//
+// The C names the calls of a body name, at every call the elision counts.
+fn args_calls_cg(args: *const Vec<*const Texpr>, out: *Vec<str>) {
+    for e in args.iter() { expr_calls_cg(e, out); }
 }
-fn arms_call_m_cg(arms: *const Vec<TmatchArm>, m: str) -> bool {
+fn arms_calls_cg(arms: *const Vec<TmatchArm>, out: *Vec<str>) {
     let sl = arms.as_slice();
-    let mut i = 0 as u32;
-    while i < arms.length() {
-        if expr_calls_m_cg(sl[i].tbody, m) { return true; }
-        let gh = match sl[i].tguard { Option::Some(gg) => expr_calls_m_cg(gg, m) | Option::None => false };
-        if gh { return true; }
-        i = i + 1 as u32;
+    for i in 0 as u32..arms.length() {
+        expr_calls_cg(sl[i].tbody, out);
+        opt_calls_cg(sl[i].tguard, out);
     }
-    return false;
 }
-fn fields_call_m_cg(fields: *const Vec<TexprField>, m: str) -> bool {
+fn fields_calls_cg(fields: *const Vec<TexprField>, out: *Vec<str>) {
     let sl = fields.as_slice();
-    let mut i = 0 as u32;
-    while i < fields.length() { if expr_calls_m_cg(sl[i].value, m) { return true; } i = i + 1 as u32; }
-    return false;
+    for i in 0 as u32..fields.length() { expr_calls_cg(sl[i].value, out); }
 }
-fn opt_call_m_cg(o: Option<*const Texpr>, m: str) -> bool {
-    return match o { Option::Some(e) => expr_calls_m_cg(e, m) | Option::None => false };
+fn opt_calls_cg(o: Option<*const Texpr>, out: *Vec<str>) {
+    match o { Option::Some(e) => { expr_calls_cg(e, out); } | Option::None => { } }
 }
-fn stmts_call_m_cg(stmts: Slice<Tstmt>, m: str) -> bool {
-    for i in 0 as u32..stmts.len { if stmt_calls_m_cg(&stmts[i], m) { return true; } }
-    return false;
+fn stmts_calls_cg(stmts: Slice<Tstmt>, out: *Vec<str>) {
+    for i in 0 as u32..stmts.len { stmt_calls_cg(&stmts[i], out); }
 }
-fn stmt_calls_m_cg(s: *const Tstmt, m: str) -> bool {
-    let direct = match *s {
-        Tstmt::TLet { name, value, decl_ty, pos } => expr_calls_m_cg(value, m)
-        | Tstmt::TLetTuple { names, value, pos } => expr_calls_m_cg(value, m)
-        | Tstmt::TAssign { path, value, pos } => expr_calls_m_cg(value, m)
-        | Tstmt::TAssignField { target, field, value, pos } => expr_calls_m_cg(target, m) || expr_calls_m_cg(value, m)
-        | Tstmt::TAssignDeref { target, value, pos } => expr_calls_m_cg(target, m) || expr_calls_m_cg(value, m)
-        | Tstmt::TAssignIndex { base, index, value, pos } => expr_calls_m_cg(base, m) || expr_calls_m_cg(index, m) || expr_calls_m_cg(value, m)
-        | Tstmt::TReturn { value, pos } => match value { Option::Some(e) => expr_calls_m_cg(e, m) | Option::None => false }
-        | Tstmt::TExprStmt(e) => expr_calls_m_cg(e, m)
-        | Tstmt::TIf { cond, then_body, else_body } => expr_calls_m_cg(cond, m)
-        | Tstmt::TWhile { cond, body, post } => expr_calls_m_cg(cond, m)
-        | _leaf => false
-    };
-    if direct { return true; }
-    for k in 0 as u32..nested_count(s) {
-        if stmts_call_m_cg(nested(s, k).body, m) { return true; }
+fn stmt_calls_cg(s: *const Tstmt, out: *Vec<str>) {
+    match *s {
+        Tstmt::TLet { name, value, decl_ty, pos } => { expr_calls_cg(value, out); }
+        | Tstmt::TLetTuple { names, value, pos } => { expr_calls_cg(value, out); }
+        | Tstmt::TAssign { path, value, pos } => { expr_calls_cg(value, out); }
+        | Tstmt::TAssignField { target, field, value, pos } => { expr_calls_cg(target, out); expr_calls_cg(value, out); }
+        | Tstmt::TAssignDeref { target, value, pos } => { expr_calls_cg(target, out); expr_calls_cg(value, out); }
+        | Tstmt::TAssignIndex { base, index, value, pos } => { expr_calls_cg(base, out); expr_calls_cg(index, out); expr_calls_cg(value, out); }
+        | Tstmt::TReturn { value, pos } => { opt_calls_cg(value, out); }
+        | Tstmt::TExprStmt(e) => { expr_calls_cg(e, out); }
+        | Tstmt::TIf { cond, then_body, else_body } => { expr_calls_cg(cond, out); }
+        | Tstmt::TWhile { cond, body, post } => { expr_calls_cg(cond, out); }
+        | _leaf => { }
     }
-    return false;
+    for k in 0 as u32..nested_count(s) { stmts_calls_cg(nested(s, k).body, out); }
 }
-fn expr_calls_m_cg(te: *const Texpr, m: str) -> bool {
-    return match te.e {
-        TexprNode::TCall { mangled, args } => str::eq(mangled, m) || args_call_m_cg(&args, m)
-        | TexprNode::TBuiltinCall { name, args } => args_call_m_cg(&args, m)
-        | TexprNode::TIndirectCall { fn_expr, args } => expr_calls_m_cg(fn_expr, m) || args_call_m_cg(&args, m)
-        | TexprNode::TNeg(s) => expr_calls_m_cg(s, m)
-        | TexprNode::TBitNot(s) => expr_calls_m_cg(s, m)
-        | TexprNode::TNot(s) => expr_calls_m_cg(s, m)
-        | TexprNode::TRef(s) => expr_calls_m_cg(s, m)
-        | TexprNode::TDeref(s) => expr_calls_m_cg(s, m)
-        | TexprNode::TCast(s, ann) => expr_calls_m_cg(s, m)
-        | TexprNode::TBinOp(op, l, r) => expr_calls_m_cg(l, m) || expr_calls_m_cg(r, m)
-        | TexprNode::TFieldAccess { target, field } => expr_calls_m_cg(target, m)
-        | TexprNode::TIndex { base, index } => expr_calls_m_cg(base, m) || expr_calls_m_cg(index, m)
-        | TexprNode::TTupleLit(es) => args_call_m_cg(&es, m)
-        | TexprNode::TArrayLit(es) => args_call_m_cg(&es, m)
-        | TexprNode::TArrayRepeat { value, count } => expr_calls_m_cg(value, m)
-        | TexprNode::TIfExpr { cond, then_val, else_val } => expr_calls_m_cg(cond, m) || expr_calls_m_cg(then_val, m) || expr_calls_m_cg(else_val, m)
-        | TexprNode::TMatch { scrutinee, ename_path, arms } => expr_calls_m_cg(scrutinee, m) || arms_call_m_cg(&arms, m)
-        | TexprNode::TBlock { stmts, trailing } => stmts_call_m_cg(stmts.as_slice(), m) || opt_call_m_cg(trailing, m)
-        | TexprNode::TNew { sname_path, fields, base, alloc } => fields_call_m_cg(&fields, m) || opt_call_m_cg(base, m) || opt_call_m_cg(alloc, m)
-        | TexprNode::TNewEnum { ename_path, variant, tag, args, alloc } => fields_call_m_cg(&args, m) || opt_call_m_cg(alloc, m)
-        | TexprNode::TStructLit { sname_path, fields, base } => fields_call_m_cg(&fields, m) || opt_call_m_cg(base, m)
-        | TexprNode::TEnumLit { ename_path, variant, tag, args } => fields_call_m_cg(&args, m)
-        | _leaf => false
-    };
+fn expr_calls_cg(te: *const Texpr, out: *Vec<str>) {
+    match te.e {
+        TexprNode::TCall { mangled, args } => { out.push(mangled); args_calls_cg(&args, out); }
+        | TexprNode::TBuiltinCall { name, args } => { args_calls_cg(&args, out); }
+        | TexprNode::TIndirectCall { fn_expr, args } => { expr_calls_cg(fn_expr, out); args_calls_cg(&args, out); }
+        | TexprNode::TNeg(s) => { expr_calls_cg(s, out); }
+        | TexprNode::TBitNot(s) => { expr_calls_cg(s, out); }
+        | TexprNode::TNot(s) => { expr_calls_cg(s, out); }
+        | TexprNode::TRef(s) => { expr_calls_cg(s, out); }
+        | TexprNode::TDeref(s) => { expr_calls_cg(s, out); }
+        | TexprNode::TCast(s, ann) => { expr_calls_cg(s, out); }
+        | TexprNode::TBinOp(op, l, r) => { expr_calls_cg(l, out); expr_calls_cg(r, out); }
+        | TexprNode::TFieldAccess { target, field } => { expr_calls_cg(target, out); }
+        | TexprNode::TIndex { base, index } => { expr_calls_cg(base, out); expr_calls_cg(index, out); }
+        | TexprNode::TTupleLit(es) => { args_calls_cg(&es, out); }
+        | TexprNode::TArrayLit(es) => { args_calls_cg(&es, out); }
+        | TexprNode::TArrayRepeat { value, count } => { expr_calls_cg(value, out); }
+        | TexprNode::TIfExpr { cond, then_val, else_val } => { expr_calls_cg(cond, out); expr_calls_cg(then_val, out); expr_calls_cg(else_val, out); }
+        | TexprNode::TMatch { scrutinee, ename_path, arms } => { expr_calls_cg(scrutinee, out); arms_calls_cg(&arms, out); }
+        | TexprNode::TBlock { stmts, trailing } => { stmts_calls_cg(stmts.as_slice(), out); opt_calls_cg(trailing, out); }
+        | TexprNode::TNew { sname_path, fields, base, alloc } => { fields_calls_cg(&fields, out); opt_calls_cg(base, out); opt_calls_cg(alloc, out); }
+        | TexprNode::TNewEnum { ename_path, variant, tag, args, alloc } => { fields_calls_cg(&args, out); opt_calls_cg(alloc, out); }
+        | TexprNode::TStructLit { sname_path, fields, base } => { fields_calls_cg(&fields, out); opt_calls_cg(base, out); }
+        | TexprNode::TEnumLit { ename_path, variant, tag, args } => { fields_calls_cg(&args, out); }
+        | _leaf => { }
+    }
 }
-fn referenced_by(funcs: *const Vec<Tfunc>, m: str, skip: int) -> bool {
-    let sl = funcs.as_slice();
-    let mut i = 0 as u32;
-    while i < funcs.length() {
-        if i as int != skip {
-            if stmts_call_m_cg(sl[i].tf_body.as_slice(), m) { return true; }
+// The prelude fns of `tp_funcs`, each with the first fn of `tp_funcs` that calls
+// it and whether another fn calls it too or a free fn or a method of the prelude
+// does: each body is walked once, where asking about each fn walked every other
+// body again.
+struct DeadPrelude {
+    names: SortedNames,
+    first: Vec<int>,
+    more: Vec<bool>,
+}
+impl DeadPrelude {
+    pub fn of(a: Allocator, tp: *const Tprogram) -> DeadPrelude {
+        let mut given: Vec<str> = Vec::with_capacity(a, 64);
+        let fl = tp.tp_funcs.as_slice();
+        for i in 0 as u32..tp.tp_funcs.length() {
+            if str::eq(fl[i].tf_func.pos.file, "<prelude>") { given.push(fl[i].tf_mangled); }
         }
-        i = i + 1 as u32;
+        let names = ir::SortedNames::of(a, &given);
+        let mut first: Vec<int> = Vec::with_capacity(a, names.length());
+        let mut more: Vec<bool> = Vec::with_capacity(a, names.length());
+        for _k in 0 as u32..names.length() { first.push(-1); more.push(false); }
+        let mut dp = DeadPrelude { names: names, first: first, more: more };
+        for i in 0 as u32..tp.tp_funcs.length() {
+            let mut calls: Vec<str> = Vec::with_capacity(a, 32);
+            stmts_calls_cg(fl[i].tf_body.as_slice(), &calls);
+            for c in calls.iter() { dp.called_by(c, i as int); }
+        }
+        dp.called_from_all(a, &tp.tp_pfree);
+        dp.called_from_all(a, &tp.tp_pmeth);
+        return dp;
     }
-    return false;
-}
-fn fn_dead(tp: *const Tprogram, tf: *const Tfunc, idx: int) -> bool {
-    if !str::eq(tf.tf_func.pos.file, "<prelude>") { return false; }
-    if referenced_by(&tp.tp_funcs, tf.tf_mangled, idx) { return false; }
-    let no_skip = 0 as int - 1 as int;
-    if referenced_by(&tp.tp_pfree, tf.tf_mangled, no_skip) { return false; }
-    if referenced_by(&tp.tp_pmeth, tf.tf_mangled, no_skip) { return false; }
-    return true;
+    fn called_from_all(*self, a: Allocator, fs: *const Vec<Tfunc>) {
+        let sl = fs.as_slice();
+        for i in 0 as u32..fs.length() {
+            let mut calls: Vec<str> = Vec::with_capacity(a, 32);
+            stmts_calls_cg(sl[i].tf_body.as_slice(), &calls);
+            for c in calls.iter() { self.called_wide(c); }
+        }
+    }
+    // A call from the fn at `caller` of `tp_funcs`.
+    fn called_by(*self, name: str, caller: int) {
+        let k = self.names.at(name);
+        if k < 0 { return; }
+        let f = self.first.as_slice()[k as u32];
+        if f < 0 { with x in self.first[k as u32] { *x = caller; } return; }
+        if f != caller { with y in self.more[k as u32] { *y = true; } }
+    }
+    // A call from a fn no index of `tp_funcs` names.
+    fn called_wide(*self, name: str) {
+        let k = self.names.at(name);
+        if k >= 0 { with y in self.more[k as u32] { *y = true; } }
+    }
+    // The fn at `idx` of `tp_funcs` is a prelude fn no other fn calls.
+    pub fn is_dead(*const self, tf: *const Tfunc, idx: int) -> bool {
+        if !str::eq(tf.tf_func.pos.file, "<prelude>") { return false; }
+        let k = self.names.at(tf.tf_mangled);
+        if k < 0 { return true; }
+        let f = self.first.as_slice()[k as u32];
+        return !self.more.as_slice()[k as u32] && (f < 0 || f == idx);
+    }
 }
 
 // ===== The types written with a C type =====
@@ -2318,14 +2347,15 @@ fn fn_dead(tp: *const Tprogram, tf: *const Tfunc, idx: int) -> bool {
 // a type would be written with is recorded at the statement or expression that
 // names it, else at the function, and in a declaration of the C's own at the
 // prelude's position; the driver refuses at the first (#379).
-pub fn void_spellings(tp: *const Tprogram, at: *Vec<Pos>) {
+pub fn void_spellings(a: Allocator, tp: *const Tprogram, at: *Vec<Pos>) {
+    let dead = DeadPrelude::of(a, tp);
     let pfl = tp.tp_pfree.as_slice();
     for i in 0 as u32..tp.tp_pfree.length() { if fn_concrete(&pfl[i]) { void_in_fn(&pfl[i], at); } }
     let fsl = tp.tp_funcs.as_slice();
-    for i in 0 as u32..tp.tp_free_end { if i < tp.tp_funcs.length() && fn_concrete(&fsl[i]) && !fn_dead(tp, &fsl[i], i as int) { void_in_fn(&fsl[i], at); } }
+    for i in 0 as u32..tp.tp_free_end { if i < tp.tp_funcs.length() && fn_concrete(&fsl[i]) && !dead.is_dead(&fsl[i], i as int) { void_in_fn(&fsl[i], at); } }
     let pml = tp.tp_pmeth.as_slice();
     for i in 0 as u32..tp.tp_pmeth.length() { if fn_concrete(&pml[i]) { void_in_fn(&pml[i], at); } }
-    for i in tp.tp_free_end..tp.tp_funcs.length() { if fn_concrete(&fsl[i]) && !fn_dead(tp, &fsl[i], i as int) { void_in_fn(&fsl[i], at); } }
+    for i in tp.tp_free_end..tp.tp_funcs.length() { if fn_concrete(&fsl[i]) && !dead.is_dead(&fsl[i], i as int) { void_in_fn(&fsl[i], at); } }
     for f in tp.tp_fnptr_types.iter() { void_in_typedef(f.ty, at); }
     let ssl = tp.tp_struct_index.as_slice();
     for i in 0 as u32..tp.tp_struct_index.length() { if fields_concrete(&ssl[i].sfields_ty) { void_in_fields(&ssl[i].sfields_ty, at); } }
@@ -2406,6 +2436,7 @@ fn void_in_builtin(name: str, args: *const Vec<*const Texpr>, p: Pos, at: *Vec<P
 }
 
 pub fn emit_all_functions(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: bool, fserr: *Vec<Pos>, out: *StringBuilder) {
+    let dead = DeadPrelude::of(a, tp);
     let mut fillctr: u32 = 0 as u32;
     let mut mlctr: u32 = 0 as u32;
     let mut dchain: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
@@ -2429,7 +2460,7 @@ pub fn emit_all_functions(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: b
     let fsl = tp.tp_funcs.as_slice();
     let mut i = 0 as u32;
     while i < tp.tp_free_end && i < tp.tp_funcs.length() {
-        if fn_concrete(&fsl[i]) && !fsl[i].tf_func.is_extern && !fn_dead(tp, &fsl[i], i as int) {
+        if fn_concrete(&fsl[i]) && !fsl[i].tf_func.is_extern && !dead.is_dead(&fsl[i], i as int) {
             out.push_str("\n");
             gen_function(a, ar, out, &cg, &fsl[i]);
         }
@@ -2446,7 +2477,7 @@ pub fn emit_all_functions(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: b
     }
     let mut j = tp.tp_free_end;
     while j < tp.tp_funcs.length() {
-        if fn_concrete(&fsl[j]) && !fsl[j].tf_func.is_extern && !fn_dead(tp, &fsl[j], j as int) {
+        if fn_concrete(&fsl[j]) && !fsl[j].tf_func.is_extern && !dead.is_dead(&fsl[j], j as int) {
             out.push_str("\n");
             gen_function(a, ar, out, &cg, &fsl[j]);
         }
@@ -2805,6 +2836,7 @@ pub fn emit_debug_printers(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: 
 }
 
 pub fn gen_program(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: bool, fserr: *Vec<Pos>, out: *StringBuilder) {
+    let dead = DeadPrelude::of(a, tp);
     // The libc includes are gated on the mode. In freestanding the IO / strlen /
     // memzero front is the __ex_* helpers, defined in runtime/freestanding.c over
     // sys_write, and their prototypes go out INLINE rather than through an
@@ -2891,7 +2923,7 @@ pub fn gen_program(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: bool, fs
     }
     let mut k = 0 as u32;
     while k < tp.tp_funcs.length() {
-        if fn_concrete(&fsl[k]) && !str::eq(fsl[k].tf_func.name, "main") && !fn_dead(tp, &fsl[k], k as int) { nnm = nnm + 1 as u32; }
+        if fn_concrete(&fsl[k]) && !str::eq(fsl[k].tf_func.name, "main") && !dead.is_dead(&fsl[k], k as int) { nnm = nnm + 1 as u32; }
         k = k + 1 as u32;
     }
     if nnm > 0 as u32 || tp.tp_uses_default_allocator {
@@ -2908,7 +2940,7 @@ pub fn gen_program(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: bool, fs
         }
         let mut j = 0 as u32;
         while j < tp.tp_free_end && j < tp.tp_funcs.length() {
-            if fn_concrete(&fsl[j]) && !str::eq(fsl[j].tf_func.name, "main") && !fn_dead(tp, &fsl[j], j as int) {
+            if fn_concrete(&fsl[j]) && !str::eq(fsl[j].tf_func.name, "main") && !dead.is_dead(&fsl[j], j as int) {
                 emit_fn_sig(a, ar, out, &fsl[j]);
                 out.push_str(";\n");
             }
@@ -2924,7 +2956,7 @@ pub fn gen_program(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: bool, fs
         }
         let mut jj = tp.tp_free_end;
         while jj < tp.tp_funcs.length() {
-            if fn_concrete(&fsl[jj]) && !str::eq(fsl[jj].tf_func.name, "main") && !fn_dead(tp, &fsl[jj], jj as int) {
+            if fn_concrete(&fsl[jj]) && !str::eq(fsl[jj].tf_func.name, "main") && !dead.is_dead(&fsl[jj], jj as int) {
                 emit_fn_sig(a, ar, out, &fsl[jj]);
                 out.push_str(";\n");
             }

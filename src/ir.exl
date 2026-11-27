@@ -589,6 +589,47 @@ impl JoinedPath {
     }
 }
 
+// Names sorted once and searched by halving.
+pub struct SortedNames {
+    names: Vec<str>,
+}
+impl SortedNames {
+    pub fn of(a: Allocator, given: *const Vec<str>) -> SortedNames {
+        let mut names: Vec<str> = Vec::with_capacity(a, given.length());
+        let gl = given.as_slice();
+        // Insertion: each name moves down past the greater ones before it. An
+        // index loop: `src/main.exl` reaches `ir` without calling this, and the
+        // reference drops the iterator a for-each calls there (#177).
+        for j in 0 as u32..given.length() {
+            names.push(gl[j]);
+            let mut k = j;
+            while k > 0 && str::cmp(names.as_slice()[k - 1], names.as_slice()[k]) > 0 {
+                let lower = names.as_slice()[k];
+                let upper = names.as_slice()[k - 1];
+                with x in names[k - 1] { *x = lower; }
+                with y in names[k] { *y = upper; }
+                k = k - 1;
+            }
+        }
+        return SortedNames { names: names };
+    }
+    pub fn length(*const self) -> u32 {
+        return self.names.length();
+    }
+    // The first place of `n`, or -1.
+    pub fn at(*const self, n: str) -> int {
+        let sl = self.names.as_slice();
+        let mut lo: u32 = 0;
+        let mut hi = self.names.length();
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            if str::cmp(sl[mid], n) < 0 { lo = mid + 1; } else { hi = mid; }
+        }
+        if lo < self.names.length() && str::eq(sl[lo], n) { return lo as int; }
+        return -1;
+    }
+}
+
 // A path is stored both split (["ir", "VariantSig"]) and colon-joined
 // (["ir::VariantSig"]): two of different lengths are equal when their joined
 // bytes are.

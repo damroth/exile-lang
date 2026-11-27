@@ -472,8 +472,9 @@ fn void_line() -> str { return "'c_void' has no values — only `*c_void` is usa
 // where codegen would write it, after every other check, as the user decided
 // for B1.
 fn void_spelling_error(ar: *Arena, tp: *const Tprogram) -> Option<*const CompileError> {
-    let mut at: Vec<pos::Pos> = Vec::with_capacity(default_allocator(), 8);
-    void_spellings(tp, &at);
+    let al = default_allocator();
+    let mut at: Vec<pos::Pos> = Vec::with_capacity(al, 8);
+    void_spellings(al, tp, &at);
     return match at.get(0 as u32) {
         Option::Some(p) => Option::Some(alloc(ar, p, void_line()))
         | Option::None => Option::None

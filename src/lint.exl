@@ -656,18 +656,17 @@ pub fn collect(a: Allocator, ar: *Arena, profile: Tier, tp: *const Tprogram) -> 
 // A mono user fn whose mangled name no OTHER fn body mentions.  Self-reference
 // does not count, matching gcc's -Wunused-function.
 fn unused_fn_warnings(a: Allocator, ar: *Arena, tp: *const Tprogram, out: *Vec<LWarn>) {
+    let mut cands = UnusedCandidates::of(a, tp);
+    cands.mark_reads(a, tp);
     let fl = tp.tp_funcs.as_slice();
-    let mut i = 0 as u32;
-    while i < tp.tp_funcs.length() {
-        if fn_warn_candidate(&fl[i]) && !referenced_outside(a, tp, &fl[i]) {
+    for i in 0 as u32..tp.tp_funcs.length() {
+        if fn_warn_candidate(&fl[i]) && !cands.is_read(fl[i].tf_mangled) {
             let mut sb = StringBuilder::with_capacity(a, 96 as u32);
             sb.push_str("unused function '"); sb.push_str(fl[i].tf_func.name);
             sb.push_str("' (mark `pub` if intended for external use)");
             out.push(LWarn { lw_pos: fl[i].tf_func.pos, lw_msg: str::from_slice(ar, sb.as_slice()) });
         }
-        i = i + 1 as u32;
     }
-    return;
 }
 fn fn_warn_candidate(tf: *const Tfunc) -> bool {
     if str::eq(tf.tf_func.name, "main") { return false; }
@@ -676,18 +675,43 @@ fn fn_warn_candidate(tf: *const Tfunc) -> bool {
     if is_prelude_fn(tf) { return false; }
     return !is_generic(tf);
 }
-fn referenced_outside(a: Allocator, tp: *const Tprogram, tf: *const Tfunc) -> bool {
-    let fl = tp.tp_funcs.as_slice();
-    let mut i = 0 as u32;
-    while i < tp.tp_funcs.length() {
-        if !str::eq(fl[i].tf_mangled, tf.tf_mangled) {
-            let mut reads: Vec<str> = Vec::with_capacity(a, 32 as u32);
-            reads_in_stmts(a, &fl[i].tf_body, &reads);
-            if name_in(&reads, tf.tf_mangled) { return true; }
+// The C names of the fns the warning may name, each marked when a body other
+// than its own reads it: every body is walked once, where asking about each fn
+// walked every other body again.
+struct UnusedCandidates {
+    names: SortedNames,
+    read: Vec<bool>,
+}
+impl UnusedCandidates {
+    pub fn of(a: Allocator, tp: *const Tprogram) -> UnusedCandidates {
+        let mut given: Vec<str> = Vec::with_capacity(a, 64);
+        let fl = tp.tp_funcs.as_slice();
+        for i in 0 as u32..tp.tp_funcs.length() {
+            if fn_warn_candidate(&fl[i]) { given.push(fl[i].tf_mangled); }
         }
-        i = i + 1 as u32;
+        let names = ir::SortedNames::of(a, &given);
+        let mut read: Vec<bool> = Vec::with_capacity(a, names.length());
+        for _k in 0 as u32..names.length() { read.push(false); }
+        return UnusedCandidates { names: names, read: read };
     }
-    return false;
+    pub fn mark_reads(*self, a: Allocator, tp: *const Tprogram) {
+        let fl = tp.tp_funcs.as_slice();
+        for i in 0 as u32..tp.tp_funcs.length() {
+            let mut reads: Vec<str> = Vec::with_capacity(a, 32);
+            reads_in_stmts(a, &fl[i].tf_body, &reads);
+            for r in reads.iter() { self.mark(r, fl[i].tf_mangled); }
+        }
+    }
+    // Self-reference does not count.
+    fn mark(*self, name: str, reader: str) {
+        if str::eq(name, reader) { return; }
+        let k = self.names.at(name);
+        if k >= 0 { with b in self.read[k as u32] { *b = true; } }
+    }
+    pub fn is_read(*const self, n: str) -> bool {
+        let k = self.names.at(n);
+        return k >= 0 && self.read.as_slice()[k as u32];
+    }
 }
 
 // ===== emission =====
