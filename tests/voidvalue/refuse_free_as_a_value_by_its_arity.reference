@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_free_as_a_value_by_its_arity.exl:4:66: error: 'free' takes the allocator and the owned pointer: `free(alloc, p)` — the one-argument form is gone (it bypassed the allocator seam; with an arena or Amiga allocator that corrupts the heap)

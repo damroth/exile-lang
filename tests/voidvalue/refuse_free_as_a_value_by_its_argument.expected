@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_free_as_a_value_by_its_argument.exl:4:81: error: 'free' expects an owned pointer `own *T`, got *P — a borrow cannot be freed (the owner releases it).  Owned pointers come from `new(alloc) T { ... }` or `Allocator.alloc`.

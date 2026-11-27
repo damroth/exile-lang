@@ -105,37 +105,10 @@ fn find_struct_idx(structs: *const Vec<StructSig>, path: *const Vec<str>) -> int
     let sl = structs.as_slice();
     let mut i = 0 as u32;
     while i < structs.length() {
-        if mpath_eq2(&sl[i].sname_path, path) { return i as int; }
+        if path_eq(&sl[i].sname_path, path) { return i as int; }
         i = i + 1 as u32;
     }
     return 0 - 1;
-}
-
-fn dp_join(a: Allocator, p: *const Vec<str>) -> StringBuilder {
-    let mut sb = StringBuilder::with_capacity(a, 32 as u32);
-    let sl = p.as_slice();
-    let mut i = 0 as u32;
-    while i < p.length() { if i > 0 as u32 { sb.push_str("::"); } sb.push_str(sl[i]); i = i + 1 as u32; }
-    return sb;
-}
-
-fn mpath_eq2(a: *const Vec<str>, b: *const Vec<str>) -> bool {
-    if a.length() == b.length() {
-        let sa = a.as_slice();
-        let sb = b.as_slice();
-        let mut i = 0 as u32;
-        while i < a.length() { if !str::eq(sa[i], sb[i]) { return false; } i = i + 1 as u32; }
-        return true;
-    }
-    let al = default_allocator();
-    let ja = dp_join(al, a);
-    let jb = dp_join(al, b);
-    if ja.length() != jb.length() { return false; }
-    let ba = ja.as_slice();
-    let bb = jb.as_slice();
-    let mut k = 0 as u32;
-    while k < ja.length() { if ba[k] != bb[k] { return false; } k = k + 1 as u32; }
-    return true;
 }
 
 // Does dropping a VALUE of this type require real work? (drop.ml:259).
@@ -156,7 +129,7 @@ fn enum_owns(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, path: *
     let el = enums.as_slice();
     let mut i = 0 as u32;
     while i < enums.length() {
-        if mpath_eq2(&el[i].ename_path, path) {
+        if path_eq(&el[i].ename_path, path) {
             let vl = el[i].evariants.as_slice();
             let mut j = 0 as u32;
             while j < el[i].evariants.length() {
@@ -412,8 +385,8 @@ fn build_vec_glue(a: Allocator, ar: *Arena, structs: *const Vec<StructSig>, enum
 fn is_self_ptr(ft: *const Typ, path: *const Vec<str>, want_enum: bool) -> bool {
     return match *ft {
         Typ::TOwnPtr(inner) => match *inner {
-            Typ::TStruct(p2) => !want_enum && mpath_eq2(&p2, path)
-            | Typ::TEnum(p2) => want_enum && mpath_eq2(&p2, path)
+            Typ::TStruct(p2) => !want_enum && path_eq(&p2, path)
+            | Typ::TEnum(p2) => want_enum && path_eq(&p2, path)
             | _i => false
         }
         | _o => false
@@ -436,7 +409,7 @@ fn find_enum_idx(enums: *const Vec<EnumSig>, path: *const Vec<str>) -> int {
     let el = enums.as_slice();
     let mut i = 0 as u32;
     while i < enums.length() {
-        if mpath_eq2(&el[i].ename_path, path) { return i as int; }
+        if path_eq(&el[i].ename_path, path) { return i as int; }
         i = i + 1 as u32;
     }
     return 0 as int - 1 as int;

@@ -561,27 +561,53 @@ pub fn tc_join_sb(a: Allocator, p: *const Vec<str>) -> StringBuilder {
     return sb;
 }
 
+// A path read as the bytes of its segments joined by `::`, in place.
+struct JoinedPath {
+    segs: *const Vec<str>,
+    seg: u32,
+    at: u32,
+}
+impl JoinedPath {
+    pub fn of(p: *const Vec<str>) -> JoinedPath {
+        return JoinedPath { segs: p, seg: 0, at: 0 };
+    }
+    pub fn at_end(*const self) -> bool {
+        let n = self.segs.length();
+        return self.seg >= n || (self.seg + 1 == n && self.at >= str::length(self.segs.as_slice()[self.seg]));
+    }
+    // The next byte; a segment is followed by `::` unless it is the last.
+    pub fn take(*self) -> u8 {
+        let s = self.segs.as_slice()[self.seg];
+        let n = str::length(s);
+        let b: u8 = if self.at < n { str::as_bytes(s)[self.at] } else { ':' };
+        self.at = self.at + 1;
+        if self.seg + 1 < self.segs.length() && self.at == n + 2 {
+            self.seg = self.seg + 1;
+            self.at = 0;
+        }
+        return b;
+    }
+}
+
+// A path is stored both split (["ir", "VariantSig"]) and colon-joined
+// (["ir::VariantSig"]): two of different lengths are equal when their joined
+// bytes are.
 pub fn path_eq(a: *const Vec<str>, b: *const Vec<str>) -> bool {
     let n = a.length();
     if n == b.length() {
         let sa = a.as_slice();
         let sb = b.as_slice();
-        let mut i = 0 as u32;
-        while i < n {
+        for i in 0 as u32..n {
             if !str::eq(sa[i], sb[i]) { return false; }
-            i = i + 1 as u32;
         }
         return true;
     }
-    let al = default_allocator();
-    let ja = tc_join_sb(al, a);
-    let jb = tc_join_sb(al, b);
-    if ja.length() != jb.length() { return false; }
-    let ba = ja.as_slice();
-    let bb = jb.as_slice();
-    let mut k = 0 as u32;
-    while k < ja.length() { if ba[k] != bb[k] { return false; } k = k + 1 as u32; }
-    return true;
+    let mut x = JoinedPath::of(a);
+    let mut y = JoinedPath::of(b);
+    while !x.at_end() && !y.at_end() {
+        if x.take() != y.take() { return false; }
+    }
+    return x.at_end() && y.at_end();
 }
 
 pub fn opt_typ_eq(x: Option<*const Typ>, y: Option<*const Typ>) -> bool {

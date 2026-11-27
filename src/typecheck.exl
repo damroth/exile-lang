@@ -773,7 +773,7 @@ fn mono_args_of(a: Allocator, paths: *const Vec<Vec<str>>, args: *const Vec<Vec<
     for i in 0 as u32..paths.length() {
         let el = path_last(&ps[i]);
         let near = ends_with(el, last) || ends_with(last, el);
-        if near && xs[i].length() > 0 as u32 && path_eq_norm(a, &ps[i], path) { return copy_typs(a, &xs[i]); }
+        if near && xs[i].length() > 0 as u32 && path_eq(&ps[i], path) { return copy_typs(a, &xs[i]); }
     }
     return Vec::with_capacity(a, 8 as u32);
 }
@@ -6229,7 +6229,7 @@ fn etags_path_for(a: Allocator, ar: *Arena, sc: *const TyScope, ipath: *const Ve
     let args = inst_args_of(a, sc, ipath);
     let skel = inst_skeleton_path(a, ar, ipath, &args);
     if path_eq(&skel, ipath) { return copy_strs(a, ipath); }
-    for j in 0 as u32..n { if path_eq_norm(a, &sl[j].et_path, &skel) { return copy_strs(a, &sl[j].et_path); } }
+    for j in 0 as u32..n { if path_eq(&sl[j].et_path, &skel) { return copy_strs(a, &sl[j].et_path); } }
     return copy_strs(a, ipath);
 }
 // The enum's constructors, in tag order, each with its payload types.
@@ -7020,10 +7020,10 @@ fn match_view(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySc
     let none: Option<GlobalFn> = Option::None;
     return none;
 }
-fn is_view_value(a: Allocator, t: *const Typ, vret: Option<*const Typ>) -> bool {
+fn is_view_value(t: *const Typ, vret: Option<*const Typ>) -> bool {
     let Option::Some(r) = vret else { return false; };
     return match *t {
-        Typ::TEnum(path) => match *r { Typ::TEnum(vp) => path_eq_norm(a, &path, &vp) | _r => false }
+        Typ::TEnum(path) => match *r { Typ::TEnum(vp) => path_eq(&path, &vp) | _r => false }
         | _t => false
     };
 }
@@ -7039,7 +7039,7 @@ fn elab_match(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySc
               allow_void: bool) -> *const Texpr {
     let tscrut0 = elab_expr(a, ar, g, sc, env, none_ty(), scrutinee);
     let tscrut = match match_view(a, ar, g, sc, arms) {
-        Option::Some(gf) => if is_view_value(a, tscrut0.ty, gf.ret) { tscrut0 } else { wrap_view_call(a, ar, g, sc, env, gf, scrutinee, p) }
+        Option::Some(gf) => if is_view_value(tscrut0.ty, gf.ret) { tscrut0 } else { wrap_view_call(a, ar, g, sc, env, gf, scrutinee, p) }
         | Option::None => tscrut0
     };
     if is_enum_ty(tscrut.ty) {
@@ -19513,28 +19513,13 @@ fn fill_struct_fields(a: Allocator, ar: *Arena, structs: *Vec<StructSig>, ci: u3
 
 // Enum variant backfill — the mirror of the struct field backfill, so the
 // drop pass can tell whether an enum owns anything (a variant payload of
-// `own *T` / droppable type).
-// A module path is stored both split (["ast","Stmt"]) and colon-joined
-// (["ast::Stmt"]) depending on source (type resolution vs name collection),
-// so the enum backfill compares the "::"-joined byte streams — otherwise a
-// module enum's variants never match its ename_path and stay empty.
-fn path_eq_norm(a: Allocator, x: *const Vec<str>, y: *const Vec<str>) -> bool {
-    if x.length() == y.length() { return path_eq(x, y); }
-    let jx = tc_join_sb(a, x);
-    let jy = tc_join_sb(a, y);
-    if jx.length() != jy.length() { return false; }
-    let bx = jx.as_slice();
-    let by = jy.as_slice();
-    let mut k = 0 as u32;
-    while k < jx.length() { if bx[k] != by[k] { return false; } k = k + 1 as u32; }
-    return true;
-}
-
-fn collect_efields_from(a: Allocator, src: *const Vec<EnumFieldE>, path: *const Vec<str>, variant: str, out: *Vec<FieldTy>) {
+// `own *T` / droppable type). A module enum's path is matched split or
+// colon-joined by `path_eq`.
+fn collect_efields_from(src: *const Vec<EnumFieldE>, path: *const Vec<str>, variant: str, out: *Vec<FieldTy>) {
     let sl = src.as_slice();
     let mut i = 0 as u32;
     while i < src.length() {
-        if path_eq_norm(a, &sl[i].ef_path, path) && str::eq(sl[i].ef_variant, variant) && !fieldty_has(out, sl[i].ef_name) {
+        if path_eq(&sl[i].ef_path, path) && str::eq(sl[i].ef_variant, variant) && !fieldty_has(out, sl[i].ef_name) {
             out.push(FieldTy { name: sl[i].ef_name, ty: sl[i].ef_ty });
         }
         i = i + 1 as u32;
@@ -19545,8 +19530,8 @@ fn collect_efields_from(a: Allocator, src: *const Vec<EnumFieldE>, path: *const 
 fn collect_variant_fields(a: Allocator, path: *const Vec<str>, variant: str,
                           efields: *const Vec<EnumFieldE>, mono_efields: *const Vec<EnumFieldE>) -> Vec<FieldTy> {
     let mut out: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
-    collect_efields_from(a, efields, path, variant, &out);
-    collect_efields_from(a, mono_efields, path, variant, &out);
+    collect_efields_from(efields, path, variant, &out);
+    collect_efields_from(mono_efields, path, variant, &out);
     return out;
 }
 
@@ -19570,7 +19555,7 @@ fn collect_variants(a: Allocator, ar: *Arena, path: *const Vec<str>, args: *cons
     let skel = inst_skeleton_path(a, ar, path, args);
     let tl = etags.as_slice();
     for i in 0 as u32..etags.length() {
-        let hit = path_eq_norm(a, &tl[i].et_path, path) || path_eq_norm(a, &tl[i].et_path, &skel);
+        let hit = path_eq(&tl[i].et_path, path) || path_eq(&tl[i].et_path, &skel);
         if hit && !variant_seen(&out, tl[i].et_name) {
             push_variant(a, &out, path, tl[i].et_name, efields, mono_efields, tl[i].et_is_struct);
         }
@@ -19888,8 +19873,20 @@ fn is_closure_env(lifted: *const Vec<LiftedLambda>, name: str) -> bool {
     }
     return false;
 }
+// The struct index holds a path once, at the first place that pushes it: the
+// tables of registrations carry an instance once per place that registered it,
+// and a consumer of the index reads a path's first entry.
+fn struct_indexed(sigs: *const Vec<StructSig>, path: *const Vec<str>) -> bool {
+    let sl = sigs.as_slice();
+    for i in 0 as u32..sigs.length() {
+        if path_eq(&sl[i].sname_path, path) { return true; }
+    }
+    return false;
+}
+
 fn push_struct_path(a: Allocator, sigs: *Vec<StructSig>, srcpath: *const Vec<str>,
                     mono_fields: *const Vec<StructField>, args: *const Vec<*const Typ>) {
+    if struct_indexed(sigs, srcpath) { return; }
     // Fill the mono instance's resolved fields (from the flat mono-field
     // table, keyed by instance path) so downstream passes that walk a
     // struct's field tree — the drop pass in particular, hunting `own *T`
@@ -19914,6 +19911,8 @@ fn push_struct_path(a: Allocator, sigs: *Vec<StructSig>, srcpath: *const Vec<str
         sinstance_args: iargs, sis_debug: false, ss_is_move: false,
     });
 }
+// Unlike the struct index, the enum index keeps an instance once per place that
+// registered it; a consumer reads a path's first entry.
 fn push_enum_path(a: Allocator, sigs: *Vec<EnumSig>, srcpath: *const Vec<str>, args: *const Vec<*const Typ>) {
     let variants: Vec<VariantSig> = Vec::with_capacity(a, 8 as u32);
     let tparams: Vec<str> = Vec::with_capacity(a, 8 as u32);

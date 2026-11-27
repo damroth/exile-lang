@@ -1,0 +1,4 @@
+// `free` of a borrow used as a value: its argument is refused first, before its void.
+struct P { x: int }
+fn mk(a: Allocator) -> own *P { return new(a) P { x: 1 }; }
+fn main() { let a = default_allocator(); let p = mk(a); let q: *P = p; let _x = free(a, q); }

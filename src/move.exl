@@ -102,43 +102,6 @@ pub fn set_consumed(a: Allocator, live: *const Vec<MoveBinding>, name: str, pos:
     return out;
 }
 
-// ---------- signature lookup ----------
-
-fn mp_join(al: Allocator, p: *const Vec<str>) -> StringBuilder {
-    let mut sb = StringBuilder::with_capacity(al, 32 as u32);
-    let sl = p.as_slice();
-    let mut i = 0 as u32;
-    while i < p.length() { if i > 0 as u32 { sb.push_str("::"); } sb.push_str(sl[i]); i = i + 1 as u32; }
-    return sb;
-}
-// Join-normalised path equality (mirrors drop.ml `mpath_eq2`): a module type
-// path is stored both split (["ir","VariantSig"]) and colon-joined
-// (["ir::VariantSig"]) depending on source, so compare the "::"-joined byte
-// streams when segment counts differ — otherwise is_affine_typ disagrees with
-// the drop pass's droppability lookup on a module struct (drop tracks it,
-// move never consumes it => spurious drop).
-fn mpath_eq(a: *const Vec<str>, b: *const Vec<str>) -> bool {
-    if a.length() == b.length() {
-        let sa = a.as_slice();
-        let sb = b.as_slice();
-        let mut i = 0 as u32;
-        while i < a.length() {
-            if !str::eq(sa[i], sb[i]) { return false; }
-            i = i + 1 as u32;
-        }
-        return true;
-    }
-    let al = default_allocator();
-    let ja = mp_join(al, a);
-    let jb = mp_join(al, b);
-    if ja.length() != jb.length() { return false; }
-    let ba = ja.as_slice();
-    let bb = jb.as_slice();
-    let mut k = 0 as u32;
-    while k < ja.length() { if ba[k] != bb[k] { return false; } k = k + 1 as u32; }
-    return true;
-}
-
 // ---------- affine-type predicates (move.ml:38-71) ----------
 
 // True iff [t] should be tracked by the move-pass.  Borrowed pointers
@@ -155,7 +118,7 @@ pub fn is_affine_typ(structs: *const Vec<StructSig>, t: *const Typ) -> bool {
             let mut found = false;
             let mut result = false;
             while i < structs.length() {
-                if !found && mpath_eq(&sl[i].sname_path, &path) {
+                if !found && path_eq(&sl[i].sname_path, &path) {
                     found = true;
                     if sl[i].ss_is_move {
                         result = true;
@@ -437,7 +400,7 @@ fn check_reads(a: Allocator, ar: *Arena, mv: *const Mv, live: *const Vec<MoveBin
 fn path_in_list(v: *const Vec<Vec<str>>, p: *const Vec<str>) -> bool {
     let sl = v.as_slice();
     let mut i = 0 as u32;
-    while i < v.length() { if mpath_eq(&sl[i], p) { return true; } i = i + 1 as u32; }
+    while i < v.length() { if path_eq(&sl[i], p) { return true; } i = i + 1 as u32; }
     return false;
 }
 
@@ -447,7 +410,7 @@ fn enum_owns(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
     let el = enums.as_slice();
     let mut i = 0 as u32;
     while i < enums.length() {
-        if mpath_eq(&el[i].ename_path, p) {
+        if path_eq(&el[i].ename_path, p) {
             let mut v2: Vec<Vec<str>> = Vec::with_capacity(a, 8 as u32);
             let vs = visited.as_slice();
             let mut k = 0 as u32;
@@ -577,7 +540,7 @@ fn slot_for_bind(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
     let el = enums.as_slice();
     let mut i = 0 as u32;
     while i < enums.length() {
-        if mpath_eq(&el[i].ename_path, path) {
+        if path_eq(&el[i].ename_path, path) {
             let vs = el[i].evariants.as_slice();
             let mut j = 0 as u32;
             while j < el[i].evariants.length() {
@@ -637,7 +600,7 @@ fn bind_for_field(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a:
     let el = enums.as_slice();
     let mut i = 0 as u32;
     while i < enums.length() {
-        if mpath_eq(&el[i].ename_path, path) {
+        if path_eq(&el[i].ename_path, path) {
             let vs = el[i].evariants.as_slice();
             let mut j = 0 as u32;
             while j < el[i].evariants.length() {
@@ -883,7 +846,7 @@ pub fn has_drop_deep(structs: *const Vec<StructSig>, t: *const Typ) -> bool {
 fn struct_owns_by_path(structs: *const Vec<StructSig>, path: *const Vec<str>) -> bool {
     let sl = structs.as_slice();
     for i in 0 as u32..structs.length() {
-        if mpath_eq(&sl[i].sname_path, path) { return fields_own(structs, &sl[i].sfields_ty); }
+        if path_eq(&sl[i].sname_path, path) { return fields_own(structs, &sl[i].sfields_ty); }
     }
     return false;
 }

@@ -4236,6 +4236,8 @@ VOIDVALUE_FIXTURES := refuse_fnptr_field_of_a_module_type_by_its_arity \
                       refuse_free_as_a_lambdas_result \
                       refuse_free_as_a_lets_value \
                       refuse_free_as_a_value_before_a_later_error \
+                      refuse_free_as_a_value_by_its_argument \
+                      refuse_free_as_a_value_by_its_arity \
                       refuse_free_as_a_value_fns_trailing_value \
                       refuse_free_as_a_value_if_branch \
                       refuse_free_as_a_value_match_arm \
@@ -6636,6 +6638,8 @@ selfhost-compile-budget: $(EXILC_BIN)
 	test -s $(BUDGET_SRC) || { echo "selfhost-compile-budget: MISSING/EMPTY $(BUDGET_SRC)"; exit 1; }; \
 	seed=`sed -n 's/^seed //p' $(BUDGET)`; lim=`sed -n 's/^limit //p' $(BUDGET)`; \
 	if [ -z "$$seed" ] || [ -z "$$lim" ]; then echo "selfhost-compile-budget: $(BUDGET) names no seed or no limit"; exit 1; fi; \
+	case "$$lim" in *[!0-9.]*|.*|*.|*.*.*) \
+	  echo "selfhost-compile-budget: the limit '$$lim' in $(BUDGET) is not a number like 1.35 - the ratio would be held against nothing"; exit 1;; esac; \
 	now=`md5sum < $(SEED_C) | cut -c1-32`; \
 	if [ "$$now" != "$$seed" ]; then \
 	  echo "selfhost-compile-budget: the seed is $$now, the budget was measured against $$seed - measure it again"; exit 1; fi; \
