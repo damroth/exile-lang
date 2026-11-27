@@ -1,0 +1,1 @@
+tests/pathwalk/refuse_fn_alias_assigned_in_its_module.exl:4:40: error: assignment to undefined variable 'K'

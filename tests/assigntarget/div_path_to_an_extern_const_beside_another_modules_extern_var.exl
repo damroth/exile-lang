@@ -1,0 +1,4 @@
+// #409: a path naming an extern const, an extern var of the C name in another module: the reference writes C both declarations make cc refuse.
+mod raw { extern const K: c_int; }
+mod other { pub mod raw { extern var K: c_int; } }
+fn main() { raw::K = 5; println(1); }

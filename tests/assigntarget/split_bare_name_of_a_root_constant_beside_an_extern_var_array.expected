@@ -1,0 +1,1 @@
+tests/assigntarget/split_bare_name_of_a_root_constant_beside_an_extern_var_array.exl:4:13: error: cannot assign to 'K' — it's a `const` (compile-time constant)

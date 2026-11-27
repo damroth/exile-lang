@@ -1,0 +1,4 @@
+// #409: a bare name in a module whose own fn shares the root's constant's name: the constant, as a read of the name finds it before a fn.
+const K: int = 1;
+mod m { pub fn K() -> int { return 1; } pub fn go() { K = 5; } }
+fn main() { m::go(); println(1); }

@@ -1,0 +1,1 @@
+tests/assigntarget/split_bare_name_of_a_root_fn_beside_an_extern_const.exl:4:13: error: assignment to undefined variable 'K'

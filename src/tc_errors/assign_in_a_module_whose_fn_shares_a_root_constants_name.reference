@@ -1,0 +1,1 @@
+src/tc_errors/assign_in_a_module_whose_fn_shares_a_root_constants_name.exl:3:55: error: cannot assign to 'K' — it's a `const` (compile-time constant)

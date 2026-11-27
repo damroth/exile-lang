@@ -1,0 +1,1 @@
+src/tc_errors/assign_to_an_extern_const_in_its_module_beside_a_root_fn.exl:3:48: error: cannot assign to 'K' — it's an `extern const` (use `extern var` for mutable globals)

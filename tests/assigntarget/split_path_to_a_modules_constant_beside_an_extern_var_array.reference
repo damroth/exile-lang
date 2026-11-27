@@ -1,0 +1,2 @@
+refuses
+tests/assigntarget/split_path_to_a_modules_constant_beside_an_extern_var_array.exl:4:13: error: cannot assign i32 to 'm::K' (declared as [c_int; 4])

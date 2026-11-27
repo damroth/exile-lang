@@ -1,0 +1,1 @@
+tests/assigntarget/div_path_to_a_modules_constant_beside_an_extern_var.exl:4:13: error: cannot assign to 'm::K' — it's a `const` (compile-time constant)

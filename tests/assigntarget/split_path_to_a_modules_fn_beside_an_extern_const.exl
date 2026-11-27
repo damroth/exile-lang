@@ -1,0 +1,4 @@
+// #409: a path naming a module's fn, an extern const elsewhere.
+mod m { pub fn K() -> int { return 1; } }
+mod other { pub mod raw { extern const K: c_int; } }
+fn main() { m::K = 5; println(1); }

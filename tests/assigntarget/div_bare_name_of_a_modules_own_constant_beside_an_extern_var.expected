@@ -1,0 +1,1 @@
+tests/assigntarget/div_bare_name_of_a_modules_own_constant_beside_an_extern_var.exl:3:45: error: cannot assign to 'K' — it's a `const` (compile-time constant)

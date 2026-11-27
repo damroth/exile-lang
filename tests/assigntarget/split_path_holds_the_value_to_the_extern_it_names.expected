@@ -1,0 +1,1 @@
+tests/assigntarget/split_path_holds_the_value_to_the_extern_it_names.exl:4:13: error: cannot assign str to 'other::raw::K' (declared as c_ulong)

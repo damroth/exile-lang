@@ -1,0 +1,1 @@
+tests/assigntarget/div_bare_name_of_a_modules_own_fn_beside_an_extern_var.exl:3:55: error: assignment to undefined variable 'K'

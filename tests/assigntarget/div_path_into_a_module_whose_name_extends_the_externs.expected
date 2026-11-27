@@ -1,0 +1,1 @@
+tests/assigntarget/div_path_into_a_module_whose_name_extends_the_externs.exl:4:13: error: assignment to undefined variable 'raw2::K'

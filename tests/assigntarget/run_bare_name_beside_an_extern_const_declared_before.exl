@@ -1,0 +1,4 @@
+// #409: the same, the extern const declared first.
+mod other { pub mod raw { extern const K: c_int; } }
+mod raw { extern var K: c_int; }
+fn main() { K = 5; println(1); }

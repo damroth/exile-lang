@@ -1,0 +1,2 @@
+refuses
+tests/assigntarget/split_bare_name_in_the_module_of_its_extern_var_beside_another_declared_first.exl:3:46: error: cannot assign str to 'K' (declared as c_ulong)

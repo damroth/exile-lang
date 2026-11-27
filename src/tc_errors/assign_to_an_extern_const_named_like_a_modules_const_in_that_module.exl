@@ -1,4 +1,0 @@
-// #271: an assignment to a name a module's constant and an extern const share, in the module: refused at the assignment.
-mod raw { extern const K: int; }
-mod a { pub const K: int = 3; pub fn go() { K = 5; } }
-fn main() { a::go(); println(1); }

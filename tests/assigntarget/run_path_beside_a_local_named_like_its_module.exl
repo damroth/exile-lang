@@ -1,0 +1,3 @@
+// #409: a path whose first segment a local shares: the path is the module's.
+pub mod raw { extern var K: c_int; }
+fn main() { let mut raw = "s"; raw::K = 5; println(raw); println(raw::K as int); }

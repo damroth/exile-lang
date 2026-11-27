@@ -1,0 +1,1 @@
+tests/assigntarget/split_path_naming_nothing_beside_an_extern_const.exl:4:13: error: assignment to undefined variable 'm::K'

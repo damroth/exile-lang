@@ -1304,7 +1304,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -2252,6 +2252,115 @@ selfhost-declaredtype: $(EXILC_BIN)
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-declaredtype: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	if [ $$rr -lt 1 ] || [ $$rc -lt 1 ] || [ $$rx -lt 1 ]; then echo "selfhost-declaredtype: the reference refuses $$rr, fails cc on $$rc and runs $$rx - each verdict needs one"; exit 1; fi; \
 	echo "selfhost-declaredtype: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rc and runs $$rx as the name's, each pinned)"
+
+# ===== register #409 - an assignment's target is what the name names in the scope =====
+#
+# The reference resolves an assignment's target by its flat extern tables: a
+# path's last segment, or a bare name, is an extern var of that C name wherever
+# it is declared, before any constant or fn is asked. The port resolves it as
+# its scope does, as the user decided for #409: a path names the item of the
+# module the deepest prefix of the scope finds - an extern var only when that
+# module declares it - and a bare name is its scope's constant, rune, alias or
+# fn first and an extern by its C name last. Parity cannot hold, so both halves
+# of every fixture are pinned:
+#   .reference  the reference's verdict: `refuses` and its first line, or the md5
+#               of its C and `runs` and its output, or `cc-fails` and cc's first
+#               error, linked with the fixture's stub
+#   run_*       the target names the extern var itself: the port writes the
+#               reference's C byte for byte, and where it runs, its output
+#   div_*       the reference writes C to the extern of the C name; the port
+#               refuses with the line in .expected and writes no C
+#   split_*     both refuse, the port with the line in .expected, the reference
+#               with its own
+.PHONY: selfhost-assigntarget
+ASSIGNTARGET_FIXTURES := div_bare_name_in_a_child_of_the_module_with_the_constant \
+                         div_bare_name_in_the_module_of_its_extern_const_beside_another_modules_extern_var \
+                         div_bare_name_of_a_modules_own_constant_beside_an_extern_var \
+                         div_bare_name_of_a_modules_own_fn_beside_an_extern_var \
+                         div_nested_path_to_an_extern_const_beside_another_modules_extern_var \
+                         div_path_into_a_module_whose_name_extends_the_externs \
+                         div_path_into_no_module_beside_an_extern_var \
+                         div_path_into_raw_beside_a_raw_nested_in_raw2 \
+                         div_path_into_the_parent_of_the_externs_module \
+                         div_path_naming_nothing_beside_an_extern_var \
+                         div_path_to_a_modules_constant_beside_an_extern_var \
+                         div_path_to_a_modules_fn_beside_an_extern_var \
+                         div_path_to_a_modules_private_constant_beside_an_extern_var \
+                         div_path_to_an_extern_const_beside_another_modules_extern_var \
+                         div_path_to_another_modules_constant_beside_an_extern_var \
+                         run_bare_name_beside_an_extern_const_declared_after \
+                         run_bare_name_beside_an_extern_const_declared_before \
+                         run_bare_name_in_the_module_of_its_extern_beside_a_root_constant \
+                         run_bare_name_in_the_module_of_its_extern_beside_a_root_fn \
+                         run_bare_name_naming_nothing_in_scope \
+                         run_nested_path_naming_the_extern_var_itself \
+                         run_path_beside_a_local_named_like_its_module \
+                         run_path_from_a_child_to_a_root_module \
+                         run_path_naming_the_extern_var_itself \
+                         run_path_to_one_of_two_extern_vars_of_the_c_name \
+                         run_relative_path_from_its_parent_module \
+                         split_bare_name_in_the_module_of_its_extern_var_beside_another_declared_first \
+                         split_bare_name_of_a_modules_own_constant_beside_an_extern_const \
+                         split_bare_name_of_a_root_constant_beside_an_extern_const \
+                         split_bare_name_of_a_root_constant_beside_an_extern_var_array \
+                         split_bare_name_of_a_root_fn_beside_an_extern_const \
+                         split_path_holds_the_value_to_the_extern_it_names \
+                         split_path_naming_nothing_beside_an_extern_const \
+                         split_path_to_a_modules_constant_beside_an_extern_const \
+                         split_path_to_a_modules_constant_beside_an_extern_var_array \
+                         split_path_to_a_modules_fn_beside_an_extern_const
+selfhost-assigntarget: $(EXILC_BIN)
+	@$(CAPTURE) check assigntarget || exit 1; \
+	nr=0; nd=0; ns=0; fail=0; \
+	for b in $(ASSIGNTARGET_FIXTURES); do \
+	  test -f tests/assigntarget/$$b.exl || { echo "selfhost-assigntarget: MISSING tests/assigntarget/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/assigntarget/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(ASSIGNTARGET_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-assigntarget: $$b is not in ASSIGNTARGET_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(ASSIGNTARGET_FIXTURES); do \
+	  f=tests/assigntarget/$$b.exl; exp=tests/assigntarget/$$b.expected; ref=tests/assigntarget/$$b.reference; stub=tests/assigntarget/$${b}_stub.c; \
+	  test -s $$exp || { echo "selfhost-assigntarget: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-assigntarget: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  rm -f \
+	        $(C_OUT)/at_p.c $(C_OUT)/at_p.err $(C_OUT)/at_run.txt $(HOST_OUT)/at_p; \
+	  rv=`head -1 $$ref`; \
+	  case "$$b" in \
+	    run_*) \
+	      nr=$$((nr+1)); \
+	      test "$$rv" = runs || test "$$rv" = cc-fails || { echo "selfhost-assigntarget: $$b - a run_ row the reference writes no C for: $$rv"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/at_p.c $$f >/dev/null 2>$(C_OUT)/at_p.err \
+	        || { echo "selfhost-assigntarget: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/at_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/at_p.c || { echo "selfhost-assigntarget: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      test "c `md5sum < $(C_OUT)/at_p.c | cut -c1-32`" = "`sed -n 2p $$ref`" || { echo "selfhost-assigntarget: $$b - the port's C is not the reference's"; fail=1; continue; }; \
+	      tail -n +3 $$ref | cmp -s - $$exp || { echo "selfhost-assigntarget: $$b - .expected is not the reference's run"; fail=1; continue; }; \
+	      if [ "$$rv" = runs ]; then \
+	        sl=""; test -f $$stub && sl=$$stub; \
+	        cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/at_p $(C_OUT)/at_p.c $(SYS_HOST) $$sl \
+	          || { echo "selfhost-assigntarget: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	        $(HOST_OUT)/at_p > $(C_OUT)/at_run.txt 2>&1; \
+	        cmp -s $(C_OUT)/at_run.txt $$exp || { echo "selfhost-assigntarget: $$b - OUTPUT"; diff $$exp $(C_OUT)/at_run.txt | head -4; fail=1; }; \
+	      fi; \
+	      ;; \
+	    div_*|split_*) \
+	      case "$$b" in div_*) nd=$$((nd+1)); test "$$rv" = runs || test "$$rv" = cc-fails || { echo "selfhost-assigntarget: $$b - a div_ row the reference writes no C for: $$rv"; fail=1; continue; };; \
+	                    *) ns=$$((ns+1)); test "$$rv" = refuses || { echo "selfhost-assigntarget: $$b - a split_ row the reference does not refuse: $$rv"; fail=1; continue; };; esac; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/at_p.c $$f >/dev/null 2>$(C_OUT)/at_p.err; \
+	      test ! -f $(C_OUT)/at_p.c || { echo "selfhost-assigntarget: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/at_p.err`; want=`cat $$exp`; \
+	      test "$$want" != "`sed -n 2p $$ref`" || { echo "selfhost-assigntarget: $$b - .expected is the reference's line: no divergence"; fail=1; continue; }; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-assigntarget: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    *) echo "selfhost-assigntarget: $$b has no class prefix (run_, div_ or split_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f \
+	      $(C_OUT)/at_p.c $(C_OUT)/at_p.err $(C_OUT)/at_run.txt $(HOST_OUT)/at_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nr -lt 1 ] || [ $$nd -lt 1 ] || [ $$ns -lt 1 ]; then echo "selfhost-assigntarget: $$nr run_, $$nd div_ and $$ns split_ fixtures - each class needs one"; exit 1; fi; \
+	echo "selfhost-assigntarget: clean ($$nr run_ fixtures whose target names the extern var itself, the port's C the reference's byte for byte and its run the reference's; $$nd div_ fixtures the reference writes to the extern of the C name and the port refuses by what its scope names - a constant, a fn, an extern const, nothing; $$ns split_ fixtures both refuse, each in its own line)"
 
 # ===== registers #124 / #266 - a pointer into memory a device touches =====
 #
@@ -5305,7 +5414,7 @@ PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum refuse_extern_
                      refuse_module_alias_of_an_enum_beside_a_root_struct refuse_enum_alias_is_no_struct_literal \
                      div_const_module_alias_before_its_target div_const_module_alias_before_its_target_sizes_an_array \
                      split_const_module_alias_assigned_in_its_module \
-                     run_free_fn_self_parameter_reads_its_modules_alias refuse_module_own_constant_assigned_in_its_module \
+                     run_free_fn_self_parameter_reads_its_modules_alias refuse_module_own_constant_assigned_in_its_module refuse_fn_alias_assigned_in_its_module \
                      divline_pub_use_of_a_nested_modules_fn_beside_a_root_module_of_its_name \
                      divline_pub_use_of_a_nested_modules_fn_with_no_root_module_of_its_name \
                      divline_pub_use_of_a_nested_modules_struct_beside_a_root_module_of_its_name \
@@ -8158,7 +8267,6 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                   builtin_name_of_a_module_view \
                   extern_var_assigned_by_its_bare_name \
                   extern_var_assigned_by_its_bare_name_from_a_module \
-                  extern_var_assigned_beside_a_modules_constant_of_its_name \
                   extern_var_assigned_by_its_path \
                   own_binding_from_a_value_if_of_nulls
 

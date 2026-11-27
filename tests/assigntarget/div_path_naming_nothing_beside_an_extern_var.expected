@@ -1,0 +1,1 @@
+tests/assigntarget/div_path_naming_nothing_beside_an_extern_var.exl:4:13: error: assignment to undefined variable 'm::K'

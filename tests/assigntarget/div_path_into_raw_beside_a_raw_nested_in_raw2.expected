@@ -1,0 +1,1 @@
+tests/assigntarget/div_path_into_raw_beside_a_raw_nested_in_raw2.exl:4:13: error: assignment to undefined variable 'raw::K'

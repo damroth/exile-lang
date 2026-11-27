@@ -1,0 +1,4 @@
+// #409: a bare name the root's constant answers, an extern var array of the C name.
+const K: int = 1;
+mod raw { extern var K: [c_int; 4]; }
+fn main() { K = 5; println(1); }

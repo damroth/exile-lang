@@ -1,0 +1,3 @@
+// #409: a path from the parent of the module that declares it.
+mod m { pub mod raw { extern var K: c_int; } pub fn go() { raw::K = 5; } }
+fn main() { m::go(); println(m::raw::K as int); }

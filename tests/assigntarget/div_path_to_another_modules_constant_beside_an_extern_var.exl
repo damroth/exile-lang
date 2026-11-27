@@ -1,0 +1,4 @@
+// #409: a path naming another module's constant of the name.
+mod other { pub const K: int = 1; }
+mod raw { extern var K: c_int; }
+fn main() { other::K = 5; println(raw::K as int); }

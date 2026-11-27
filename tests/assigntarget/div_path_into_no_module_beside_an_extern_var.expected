@@ -1,0 +1,1 @@
+tests/assigntarget/div_path_into_no_module_beside_an_extern_var.exl:3:13: error: assignment to undefined variable 'nope::K'

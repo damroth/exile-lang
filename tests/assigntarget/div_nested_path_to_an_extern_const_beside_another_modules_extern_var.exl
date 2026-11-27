@@ -1,0 +1,4 @@
+// #409: a nested path naming an extern const, an extern var in `raw`: the reference writes C cc refuses.
+mod raw { extern var K: c_int; }
+mod other { pub mod raw { extern const K: c_int; } }
+fn main() { other::raw::K = 5; println(1); }

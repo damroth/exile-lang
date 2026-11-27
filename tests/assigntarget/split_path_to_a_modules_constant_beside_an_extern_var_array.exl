@@ -1,0 +1,4 @@
+// #409: a path naming a module's constant, an extern var array elsewhere: the reference holds the value to the array.
+mod m { pub const K: int = 1; }
+mod raw { extern var K: [c_int; 4]; }
+fn main() { m::K = 5; println(1); }

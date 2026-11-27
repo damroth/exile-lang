@@ -1,0 +1,4 @@
+// #409: a path to one of two extern vars of the C name: the value is held to the type of the one the path names.
+mod raw { extern var K: c_int; }
+mod other { pub mod raw { extern var K: c_ulong; } }
+fn main() { other::raw::K = "s"; println(1); }

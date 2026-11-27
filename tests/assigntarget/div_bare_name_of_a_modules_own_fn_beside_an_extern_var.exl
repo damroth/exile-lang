@@ -1,0 +1,4 @@
+// #409: a bare name in a module whose own fn shares the C name.
+mod raw { extern var K: int; }
+mod a { pub fn K() -> int { return 1; } pub fn go() { K = 5; } }
+fn main() { a::go(); println(K); }

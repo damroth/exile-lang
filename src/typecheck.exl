@@ -2311,6 +2311,9 @@ struct GlobalFn {
     // A `use` alias: the module it stands in, as `mu_joined` names it; an item
     // has none.
     gf_alias: Option<str>,
+    // The module an extern is declared in, as `mu_joined` names it; empty for
+    // any other item.
+    gf_home: str,
 }
 // How a value is reached: by its path, or, an extern's, by its bare C symbol -
 // a bare name asks an extern const before any constant, an extern var after.
@@ -2329,7 +2332,7 @@ fn global_lookup_by_mangled(g: *const Vec<GlobalFn>, mangled: str) -> Option<Glo
     for i in 0 as u32..g.length() {
         if str::eq(sl[i].mangled, mangled) {
             return Option::Some(GlobalFn { name: sl[i].name, mangled: sl[i].mangled, gf_emit: sl[i].gf_emit,
-                ret: sl[i].ret, is_const: sl[i].is_const, is_top: sl[i].is_top, gf_variadic: sl[i].gf_variadic, gf_pub: sl[i].gf_pub, gf_view: sl[i].gf_view, gf_reach: sl[i].gf_reach, gf_alias: sl[i].gf_alias });
+                ret: sl[i].ret, is_const: sl[i].is_const, is_top: sl[i].is_top, gf_variadic: sl[i].gf_variadic, gf_pub: sl[i].gf_pub, gf_view: sl[i].gf_view, gf_reach: sl[i].gf_reach, gf_alias: sl[i].gf_alias, gf_home: sl[i].gf_home });
         }
     }
     let none: Option<GlobalFn> = Option::None;
@@ -8607,6 +8610,8 @@ fn elab_struct_lit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const
     check_lit_base(a, ar, sc, &qtname, tname, tbase, generic, p);
     let ipath = struct_lit_path(a, ar, sc, &qtname, &tfields, tbase, p);
     if generic { check_inst_fields(a, ar, sc, &qtname, &ipath, fields, &tfields, p); }
+    // Both branches borrow `tfields`: moved in one branch of a value `if`, it is
+    // released after the `if` all the same (#411).
     let lent = if generic { copy_texprfields(a, &tfields) } else { check_and_lend_fields(a, ar, sc, &qtname, fields, &tfields, p) };
     let sty = ty_node(ar, Typ::TStruct(copy_strs(a, &ipath)));
     return te_node(ar, TexprNode::TStructLit { sname_path: ipath, fields: lent, base: tbase }, sty, p);
@@ -8670,6 +8675,8 @@ fn elab_new_struct(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const
     check_lit_base(a, ar, sc, &qtname, tname, tbase, generic, p);
     let ipath = struct_lit_path(a, ar, sc, &qtname, &tfields, tbase, p);
     if generic { check_inst_fields(a, ar, sc, &qtname, &ipath, fields, &tfields, p); }
+    // Both branches borrow `tfields`: moved in one branch of a value `if`, it is
+    // released after the `if` all the same (#411).
     let lent = if generic { copy_texprfields(a, &tfields) } else { check_and_lend_fields(a, ar, sc, &qtname, fields, &tfields, p) };
     let talloc = elab_new_alloc(a, ar, g, sc, env, alloc, msg2(a, ar, "", path_display(a, ar, tname), " { ... }"), p);
     let sty = ty_node(ar, Typ::TStruct(copy_strs(a, &ipath)));
@@ -8776,18 +8783,18 @@ fn elab_deref(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySc
 // The type of a plain assignment's target (a local binding), so an `own *T`
 // value assigned to a `*T` / `*const T` slot coerces (the owner is moved /
 // borrowed into the slot, not kept as an owner).
-// The type an assignment's value is held to, as the reference finds its target:
-// a binding's, else an extern var's by its C name, a path's last segment.
-fn assign_target_ty(g: *const Vec<GlobalFn>, env: *const Vec<FieldTy>, path: *const Vec<str>) -> Option<*const Typ> {
-    if path.length() == 0 as u32 { return none_ty(); }
-    if path.length() == 1 as u32 {
+// The type an assignment's value is held to: its target's, a binding's or the
+// extern var's the target resolves to.
+fn assign_target_ty(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
+                    env: *const Vec<FieldTy>, path: *const Vec<str>) -> Option<*const Typ> {
+    if path.length() == 0 { return none_ty(); }
+    if path.length() == 1 {
         let bound = env_lookup(env, path.as_slice()[0 as u32]);
         if is_some_ty(bound) { return bound; }
     }
-    return match extern_gf(g, path_last(path), true) {
-        Option::Some(gf) => gf.ret
-        | Option::None => none_ty()
-    };
+    let item = assign_target_item(a, ar, g, sc, path);
+    if !gf_extern_kind(item, true) { return none_ty(); }
+    return match item { Option::Some(gf) => gf.ret | Option::None => none_ty() };
 }
 // A bare `x = 5` with no `x` in scope is not a declaration — exile has no
 // implicit binding.  Qualified paths and extern vars are mutable globals.
@@ -8887,35 +8894,35 @@ fn assign_non_ptr(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, p
     tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
     return;
 }
+// An assignment's target as the port's scope resolves it (#409): a binding,
+// which is `mut`, or a local rune; then the item the name names - a path's under
+// the deepest prefix whose module declares it, a bare name's in its scope first
+// and among the externs by its C name last - refused by what it is unless it is
+// an extern var. A rune and a `use` alias of a constant keep the port's lines
+// (#408, #274); a function, or nothing, is undefined.
 fn check_assign_target(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
                        env: *const Vec<FieldTy>, path: *const Vec<str>, p: Pos) {
-    if path.length() != 1 as u32 { check_assign_qualified(a, ar, g, sc, path, p); return; }
-    let name = path.as_slice()[0 as u32];
-    // The reference's order: a binding, which is `mut`; an extern var, by its C
-    // name; then the refusal by what the name is. A rune is the port's, and the
-    // reference's extern tables do not know it, so it is asked first, a local
-    // one with the bindings, and refused in its own line (#408); a `use` alias
-    // of a constant keeps the port's line (#274). A plain FUNCTION name is not an
-    // assignable place, and the reference calls it undefined.
-    let bound = env_lookup(env, name);
+    let bare = path.length() == 1;
+    let shown = if bare { sc_src_name(sc, path_last(path)) } else { path_display(a, ar, path) };
+    let bound = if bare { env_lookup(env, path_last(path)) } else { none_ty() };
     if is_some_ty(bound) {
         let local_rune = match bound { Option::Some(t) => is_rune_ty(t) | Option::None => false };
-        if local_rune { assign_to_rune(a, ar, sc, sc_src_name(sc, name), p); } else { require_mut(a, ar, sc, name, "assign to", p); }
+        if local_rune { assign_to_rune(a, ar, sc, shown, p); } else { require_mut(a, ar, sc, path_last(path), "assign to", p); }
         return;
     }
-    if gf_is_rune(const_bare(a, ar, g, sc, name)) { assign_to_rune(a, ar, sc, sc_src_name(sc, name), p); return; }
-    if extern_by_c_name(g, name, true) { return; }
-    if extern_by_c_name(g, name, false) {
-        tc_fail(ar, sc, p, msg2(a, ar, "cannot assign to '", name, "' — it's an `extern const` (use `extern var` for mutable globals)"));
+    let item = assign_target_item(a, ar, g, sc, path);
+    if gf_extern_kind(item, true) { return; }
+    if gf_is_rune(item) { assign_to_rune(a, ar, sc, shown, p); return; }
+    if gf_extern_kind(item, false) {
+        tc_fail(ar, sc, p, msg2(a, ar, "cannot assign to '", shown, "' — it's an `extern const` (use `extern var` for mutable globals)"));
         return;
     }
-    let here: Vec<str> = Vec::with_capacity(a, 8);
-    if names_a_const(a, ar, g, sc, &here, name) {
-        tc_fail(ar, sc, p, msg2(a, ar, "cannot assign to '", name, "' — it's a `const` (compile-time constant)"));
+    if bare && gf_is_alias(item) && is_const_gf(item) { require_mut(a, ar, sc, path_last(path), "assign to", p); return; }
+    if is_const_gf(item) {
+        tc_fail(ar, sc, p, msg2(a, ar, "cannot assign to '", shown, "' — it's a `const` (compile-time constant)"));
         return;
     }
-    if const_alias_answers(a, ar, g, sc, name) { require_mut(a, ar, sc, name, "assign to", p); return; }
-    assign_undefined(a, ar, sc, sc_src_name(sc, name), p);
+    assign_undefined(a, ar, sc, shown, p);
 }
 fn assign_undefined(a: Allocator, ar: *Arena, sc: *const TyScope, shown: str, p: Pos) {
     tc_fail(ar, sc, p, msg2(a, ar, "assignment to undefined variable '", shown, "'"));
@@ -8923,57 +8930,84 @@ fn assign_undefined(a: Allocator, ar: *Arena, sc: *const TyScope, shown: str, p:
 fn assign_to_rune(a: Allocator, ar: *Arena, sc: *const TyScope, shown: str, p: Pos) {
     tc_fail(ar, sc, p, msg2(a, ar, "cannot assign to '", shown, "' - it's a rune (write it with `.write()`)"));
 }
-// A qualified target is an extern var, asked by its last segment as the
-// reference's flat extern tables are; anything else is refused by what it
-// names, a rune first, as a bare name's is.
-fn check_assign_qualified(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, path: *const Vec<str>, p: Pos) {
+fn assign_target_item(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, path: *const Vec<str>) -> Option<GlobalFn> {
     let last = path_last(path);
+    if path.length() == 1 { return bare_target_item(a, ar, g, sc, last); }
     let init = path_init(a, path);
-    let shown = path_display(a, ar, path);
-    if gf_is_rune(const_by_path(a, ar, g, sc, &init, last)) { assign_to_rune(a, ar, sc, shown, p); return; }
-    if extern_by_c_name(g, last, true) { return; }
-    if extern_by_c_name(g, last, false) {
-        tc_fail(ar, sc, p, msg2(a, ar, "cannot assign to '", shown, "' — it's an `extern const` (use `extern var` for mutable globals)"));
-    } else if names_a_const(a, ar, g, sc, &init, last) {
-        tc_fail(ar, sc, p, msg2(a, ar, "cannot assign to '", shown, "' — it's a `const` (compile-time constant)"));
-    } else {
-        assign_undefined(a, ar, sc, shown, p);
+    let n = sc.sc_modpath.length();
+    for up in 0 as u32..=n {
+        let mp = path_concat(a, &path_prefix(a, sc.sc_modpath, n - up), &init);
+        let item = global_lookup_by_mangled(g, mangle_path(a, ar, &mp, last));
+        if is_some_gf(item) { return item; }
+        let ext = extern_declared_in(g, mu_joined(a, ar, &mp), last);
+        if is_some_gf(ext) { return ext; }
     }
+    return none_gf();
+}
+// A bare name walks out from its module: at each level a constant or rune of
+// that module, a `use` alias of a constant it declares, or an extern it declares
+// - the constants before the functions, as a read of the name finds them - and
+// the externs by the C name last.
+fn bare_target_item(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, name: str) -> Option<GlobalFn> {
+    let n = sc.sc_modpath.length();
+    for up in 0 as u32..=n {
+        let pre = path_prefix(a, sc.sc_modpath, n - up);
+        let key = mu_joined(a, ar, &pre);
+        let item = const_item(g, mangle_path(a, ar, &pre, name));
+        if is_some_gf(item) { return item; }
+        let al = alias_at(g, key, name, true);
+        if is_some_gf(al) { return al; }
+        let ext = extern_declared_in(g, key, name);
+        if is_some_gf(ext) { return ext; }
+    }
+    let f = match fn_at(a, ar, g, sc, name) {
+        Option::Some(FnAt::Declared(mp)) => fn_in(a, ar, g, &mp, name)
+        | Option::Some(FnAt::Aliased(gf)) => Option::Some(gf)
+        | Option::None => none_gf()
+    };
+    if is_some_gf(f) { return f; }
+    let xv = extern_gf(g, name, true);
+    if is_some_gf(xv) { return xv; }
+    return extern_gf(g, name, false);
 }
 fn gf_is_rune(o: Option<GlobalFn>) -> bool {
     return match const_ty(o) { Option::Some(t) => is_rune_ty(t) | Option::None => false };
+}
+fn gf_is_alias(o: Option<GlobalFn>) -> bool {
+    return match o { Option::Some(gf) => !is_item_gf(gf.gf_alias) | Option::None => false };
+}
+fn extern_kind(r: Reach, mutable: bool) -> bool {
+    return match r { Reach::ExternVar => mutable | Reach::ExternConst => !mutable | Reach::ByPath => false };
+}
+fn gf_extern_kind(o: Option<GlobalFn>, mutable: bool) -> bool {
+    return match o { Option::Some(gf) => extern_kind(gf.gf_reach, mutable) | Option::None => false };
 }
 // The extern var, or const, of C name `name` that the reference's flat table
 // holds first.
 fn extern_gf(g: *const Vec<GlobalFn>, name: str, mutable: bool) -> Option<GlobalFn> {
     let gl = g.as_slice();
     for i in 0 as u32..g.length() {
-        let kind = match gl[i].gf_reach { Reach::ExternVar => mutable | Reach::ExternConst => !mutable | Reach::ByPath => false };
-        if kind && str::eq(gl[i].mangled, name) { return Option::Some(gl[i]); }
+        if extern_kind(gl[i].gf_reach, mutable) && str::eq(gl[i].mangled, name) { return Option::Some(gl[i]); }
     }
     return none_gf();
 }
-fn extern_by_c_name(g: *const Vec<GlobalFn>, name: str, mutable: bool) -> bool {
-    return is_some_gf(extern_gf(g, name, mutable));
+// The constant or rune of a mangled name, an item and not a `use` alias. An
+// extern's C name is never a mangled path's, so no extern answers here.
+fn const_item(g: *const Vec<GlobalFn>, mangled: str) -> Option<GlobalFn> {
+    let gl = g.as_slice();
+    for i in 0 as u32..g.length() {
+        if gl[i].is_const && is_item_gf(gl[i].gf_alias) && str::eq(gl[i].mangled, mangled) { return Option::Some(gl[i]); }
+    }
+    return none_gf();
 }
-// A constant the path names from this scope outward, as the reference's
-// `lookup_const` walks. A rune is registered like a constant, and is none.
-fn names_a_const(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, init: *const Vec<str>, last: str) -> bool {
-    return match const_module(a, ar, g, sc, init, last) {
-        Option::Some(mp) => match global_lookup_by_mangled(g, mangle_path(a, ar, &mp, last)) {
-            Option::Some(gf) => !is_rune_ty(ret_or_void(ar, gf.ret))
-            | Option::None => false
-        }
-        | Option::None => false
-    };
-}
-// A bare name the walk answers with a `use` alias of a constant: assigned to, it
-// is refused as the root's alias is, wherever the alias stands.
-fn const_alias_answers(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, name: str) -> bool {
-    return match const_bare(a, ar, g, sc, name) {
-        Option::Some(gf) => !is_item_gf(gf.gf_alias)
-        | Option::None => false
-    };
+// The extern of C name `name` that module `home` declares.
+fn extern_declared_in(g: *const Vec<GlobalFn>, home: str, name: str) -> Option<GlobalFn> {
+    let gl = g.as_slice();
+    for i in 0 as u32..g.length() {
+        let ext = extern_kind(gl[i].gf_reach, true) || extern_kind(gl[i].gf_reach, false);
+        if ext && str::eq(gl[i].gf_home, home) && str::eq(gl[i].mangled, name) { return Option::Some(gl[i]); }
+    }
+    return none_gf();
 }
 // An int literal whose value does NOT fit the slot it is being assigned into.
 fn lit_overflows_slot(raw: *const Expr, t: *const Typ) -> bool {
@@ -9021,7 +9055,7 @@ fn assign_coerced_value(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *
     // to seed inference: `p = a.alloc()` asked for an annotation on a statement
     // that has no room for one, while `let p: own *int = a.alloc()` was fine.
     // The sibling arms (`AssignField`, `AssignDeref`) already pass theirs down.
-    let exp = assign_target_ty(g, env, path);
+    let exp = assign_target_ty(a, ar, g, sc, env, path);
     let av = elab_expr(a, ar, g, sc, env, exp, value);
     // The reference seeds AND checks in the same block, and the port had only
     // the seed's absence to show for it: assignment never type-checked its RHS
@@ -19117,7 +19151,7 @@ fn collect_one(a: Allocator, ar: *Arena, sc: *const TyScope, it: *const Item, pa
             // is silent, it does not change the ones it gives.
             seal_seam_decl_guard(ar, &fsc, em, f.pos);
             g.push(GlobalFn { name: f.name, mangled: lk, gf_emit: em, ret: resolve_sig_ret(a, ar, &fsc, f.ret_ty, f.pos),
-                              is_const: false, is_top: is_top, gf_variadic: f.is_variadic, gf_pub: f.is_pub, gf_view: false, gf_reach: Reach::ByPath, gf_alias: no_alias() });
+                              is_const: false, is_top: is_top, gf_variadic: f.is_variadic, gf_pub: f.is_pub, gf_view: false, gf_reach: Reach::ByPath, gf_alias: no_alias(), gf_home: "" });
         }
         | Item::View(vd) => {
             // The view fn `Name(p) -> Name`; the choice enum shares its name.
@@ -19125,13 +19159,13 @@ fn collect_one(a: Allocator, ar: *Arena, sc: *const TyScope, it: *const Item, pa
             let vsc = scope_with_modpath(sc, path);
             g.push(GlobalFn { name: vd.vname, mangled: vm, gf_emit: vm,
                               ret: resolve_sig_ret(a, ar, &vsc, Option::Some(closure_struct_ann(a, ar, vd.vname)), vd.vpos),
-                              is_const: false, is_top: is_top, gf_variadic: false, gf_pub: vd.vis_pub, gf_view: true, gf_reach: Reach::ByPath, gf_alias: no_alias() });
+                              is_const: false, is_top: is_top, gf_variadic: false, gf_pub: vd.vis_pub, gf_view: true, gf_reach: Reach::ByPath, gf_alias: no_alias(), gf_home: "" });
         }
         | Item::Const(c) => {
             let cm = mangle_path(a, ar, path, c.kname);
             g.push(GlobalFn { name: c.kname, mangled: cm, gf_emit: cm,
                               ret: Option::Some(resolve_sig_ty(a, ar, sc, c.kty, c.kpos)),
-                              is_const: true, is_top: is_top, gf_variadic: false, gf_pub: true, gf_view: false, gf_reach: Reach::ByPath, gf_alias: no_alias() });
+                              is_const: true, is_top: is_top, gf_variadic: false, gf_pub: true, gf_view: false, gf_reach: Reach::ByPath, gf_alias: no_alias(), gf_home: "" });
         }
         | Item::RuneDecl { name, elem, addr, dir, pos, is_pub } => {
             // Named and scoped like a const: its own module and the root reach it
@@ -19142,19 +19176,19 @@ fn collect_one(a: Allocator, ar: *Arena, sc: *const TyScope, it: *const Item, pa
             check_rune_elem(a, ar, sc, et, pos);
             let rt = ty_node(ar, Typ::TRune { elem: et, dir: dir });
             g.push(GlobalFn { name: name, mangled: rm, gf_emit: rm, ret: Option::Some(rt),
-                              is_const: true, is_top: is_top, gf_variadic: false, gf_pub: is_pub, gf_view: false, gf_reach: Reach::ByPath, gf_alias: no_alias() });
+                              is_const: true, is_top: is_top, gf_variadic: false, gf_pub: is_pub, gf_view: false, gf_reach: Reach::ByPath, gf_alias: no_alias(), gf_home: "" });
         }
         | Item::ExternConst(ec) => {
             // A linker-resolved global value; its C symbol is visible
             // unqualified everywhere (no module mangling).
             g.push(GlobalFn { name: ec.ecname, mangled: ec.ecname, gf_emit: ec.ecname,
                               ret: Option::Some(resolve_sig_ty(a, ar, &sc.sizes_from(path), ec.ecty, ec.ecpos)),
-                              is_const: true, is_top: true , gf_variadic: false, gf_pub: true, gf_view: false, gf_reach: Reach::ExternConst, gf_alias: no_alias() });
+                              is_const: true, is_top: true , gf_variadic: false, gf_pub: true, gf_view: false, gf_reach: Reach::ExternConst, gf_alias: no_alias(), gf_home: mu_joined(a, ar, path) });
         }
         | Item::ExternVar(ev) => {
             g.push(GlobalFn { name: ev.evname, mangled: ev.evname, gf_emit: ev.evname,
                               ret: Option::Some(extern_var_ty(a, ar, &sc.sizes_from(path), ev.evty, ev.evchip, ev.evpos)),
-                              is_const: true, is_top: true , gf_variadic: false, gf_pub: true, gf_view: false, gf_reach: Reach::ExternVar, gf_alias: no_alias() });
+                              is_const: true, is_top: true , gf_variadic: false, gf_pub: true, gf_view: false, gf_reach: Reach::ExternVar, gf_alias: no_alias(), gf_home: mu_joined(a, ar, path) });
         }
         | Item::Module(md) => {
             let mut p2: Vec<str> = copy_strs(a, path);
@@ -19173,7 +19207,7 @@ fn push_use_alias(g: *Vec<GlobalFn>, target_mangled: str, alias: str, scope: str
     match global_lookup_by_mangled(g, target_mangled) {
         Option::Some(gf) => { g.push(GlobalFn { name: alias, mangled: gf.mangled, gf_emit: gf.gf_emit, ret: gf.ret,
                                                 is_const: gf.is_const, is_top: at_root, gf_variadic: false, gf_pub: gf.gf_pub, gf_view: gf.gf_view, gf_reach: gf.gf_reach,
-                                                gf_alias: Option::Some(scope) }); }
+                                                gf_alias: Option::Some(scope), gf_home: gf.gf_home }); }
         | Option::None => { }
     }
 }
@@ -19261,7 +19295,7 @@ fn collect_uses_one(a: Allocator, ar: *Arena, it: *const Item, path: *const Vec<
 // `sys::name` -> mangled `sys__name`), emitted by its raw C name.
 fn push_sys_fn(a: Allocator, ar: *Arena, name: str, ret: Option<*const Typ>, g: *Vec<GlobalFn>) {
     g.push(GlobalFn { name: name, mangled: str2(a, ar, "sys__", name), gf_emit: name,
-                      ret: ret, is_const: false, is_top: false , gf_variadic: false, gf_pub: true, gf_view: false, gf_reach: Reach::ByPath, gf_alias: no_alias() });
+                      ret: ret, is_const: false, is_top: false , gf_variadic: false, gf_pub: true, gf_view: false, gf_reach: Reach::ByPath, gf_alias: no_alias(), gf_home: "" });
 }
 
 // The synthesised `sys` module — extern syscalls over the host/amiga seam.

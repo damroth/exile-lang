@@ -1,0 +1,4 @@
+// #409: a bare name in the module that declares an extern var: the value is held to its own extern's type, not to the first of the C name.
+mod other { pub mod raw { extern var K: c_ulong; } }
+mod raw { extern var K: c_int; pub fn go() { K = "s"; } }
+fn main() { raw::go(); println(1); }

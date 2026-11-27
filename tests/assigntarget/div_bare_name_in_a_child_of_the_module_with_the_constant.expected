@@ -1,0 +1,1 @@
+tests/assigntarget/div_bare_name_in_a_child_of_the_module_with_the_constant.exl:3:57: error: cannot assign to 'K' — it's a `const` (compile-time constant)

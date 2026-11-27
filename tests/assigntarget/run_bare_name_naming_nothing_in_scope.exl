@@ -1,0 +1,3 @@
+// #409: a bare name nothing in the scope answers: the extern by its C name.
+mod other { pub mod raw { extern var K: c_int; } }
+fn main() { K = 5; println(other::raw::K as int); }

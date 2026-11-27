@@ -1,0 +1,4 @@
+// #409: a path naming nothing, an extern const elsewhere.
+mod m { pub const J: int = 1; }
+mod other { pub mod raw { extern const K: c_int; } }
+fn main() { m::K = 5; println(1); }

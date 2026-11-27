@@ -1,0 +1,1 @@
+tests/assigntarget/div_path_into_the_parent_of_the_externs_module.exl:3:13: error: assignment to undefined variable 'x::K'

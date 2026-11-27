@@ -1,0 +1,4 @@
+// #409: a bare name in a module whose own constant shares the C name (B3's xprod row).
+mod raw { extern var K: int; }
+mod a { pub const K: int = 3; pub fn go() { K = 5; } }
+fn main() { a::go(); println(K); }

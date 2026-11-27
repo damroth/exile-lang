@@ -1,0 +1,4 @@
+// #409: a bare name in a child module, its parent's constant sharing the C name.
+mod raw { extern var K: int; }
+mod a { pub const K: int = 3; pub mod b { pub fn go() { K = 5; } } }
+fn main() { a::b::go(); println(K); }

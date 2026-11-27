@@ -1,0 +1,4 @@
+// #409: a bare name the extern var answers before the extern const of the C name (both compilers declare one C symbol twice).
+mod raw { extern var K: c_int; }
+mod other { pub mod raw { extern const K: c_int; } }
+fn main() { K = 5; println(1); }

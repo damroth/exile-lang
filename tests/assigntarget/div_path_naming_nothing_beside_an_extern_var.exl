@@ -1,0 +1,4 @@
+// #409: a path its module declares nothing under.
+mod m { pub const J: int = 1; }
+mod other { pub mod raw { extern var K: c_int; } }
+fn main() { m::K = 5; println(other::raw::K as int); }

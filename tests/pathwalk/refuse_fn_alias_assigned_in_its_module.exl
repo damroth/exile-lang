@@ -1,0 +1,5 @@
+// #409: a `use` alias of a fn assigned in its module is a fn, so the target is
+// undefined; only an alias of a constant is refused as immutable (#274).
+pub mod raw { pub fn K() -> int { return 1; } }
+mod al { pub use raw::K; pub fn go() { K = 5; } }
+fn main() { al::go(); println(1); }

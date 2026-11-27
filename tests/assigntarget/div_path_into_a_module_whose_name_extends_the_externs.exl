@@ -1,0 +1,4 @@
+// #409: a path into `raw2`, whose name extends the extern's module `raw`.
+mod raw { extern var K: c_int; }
+mod raw2 { pub const J: int = 1; }
+fn main() { raw2::K = 5; println(raw::K as int); }

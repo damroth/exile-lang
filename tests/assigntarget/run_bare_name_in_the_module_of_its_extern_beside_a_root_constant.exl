@@ -1,0 +1,4 @@
+// #409: a bare name in the module that declares the extern var: its own extern, nearer than the root's constant.
+const K: int = 1;
+mod raw { extern var K: c_int; pub fn go() { K = 5; } }
+fn main() { raw::go(); println(raw::K as int); }

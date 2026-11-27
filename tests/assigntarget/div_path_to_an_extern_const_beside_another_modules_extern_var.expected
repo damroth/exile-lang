@@ -1,0 +1,1 @@
+tests/assigntarget/div_path_to_an_extern_const_beside_another_modules_extern_var.exl:4:13: error: cannot assign to 'raw::K' — it's an `extern const` (use `extern var` for mutable globals)
