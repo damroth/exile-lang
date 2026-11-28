@@ -1,0 +1,1 @@
+src/tc_errors/bound_impl_trait_of_a_nested_instance.exl:7:76: error: type 'Bare' does not implement trait 'Show' (required by bound 'T: Show' on 'show')

@@ -1614,7 +1614,7 @@ fn match_arms_agree(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, 
         let first = arm_status(&ssl[0 as u32], nsl[k]);
         let mut j = 1 as u32;
         while j < seen.length() {
-            if arm_status(&ssl[j], nsl[k]) != first { arm_split_fail(a, ar, gs, nsl[k], pos); return; }
+            if arm_status(&ssl[j], nsl[k]) != first { arm_split_fail(a, ar, gs, nsl[k], is_orelse_match(arms), pos); return; }
             j = j + 1 as u32;
         }
         k = k + 1 as u32;
@@ -1626,13 +1626,29 @@ fn arm_status(res: *const ConsumeResult, n: str) -> u32 {
     if name_in(&res.cr_partial, n) { return 2 as u32; }
     return 0 as u32;
 }
-fn arm_split_fail(a: Allocator, ar: *Arena, gs: *GlueState, n: str, pos: Pos) {
+// The `orelse` the user wrote is a match of two arms to the passes, its default
+// moved in one: it is refused by the same rule, in the words of the `orelse`
+// (#414). A match written as one keeps the words of its arms.
+fn arm_split_fail(a: Allocator, ar: *Arena, gs: *GlueState, n: str, from_orelse: bool, pos: Pos) {
     let d = dp_disp(gs, n);
-    let mut sb = StringBuilder::with_capacity(a, 200 as u32);
+    let mut sb = StringBuilder::with_capacity(a, 200);
     sb.push_str("'"); sb.push_str(d);
-    sb.push_str("' is moved out in one arm of this match but stays owned in another - auto-drop is static (no runtime drop flags); consume it in every arm or in none");
+    if from_orelse {
+        sb.push_str("' is moved out only when `orelse` falls back to it but stays owned otherwise - auto-drop is static (no runtime drop flags); build the default in place");
+    } else {
+        sb.push_str("' is moved out in one arm of this match but stays owned in another - auto-drop is static (no runtime drop flags); consume it in every arm or in none");
+    }
     raise_dp(ar, gs, pos, str::from_slice(ar, sb.as_slice()));
-    return;
+}
+// Only the lowering of `orelse` binds `__orelse_v`: a name holding `__` is the
+// compiler's, so no match the user writes has an arm that ends in it.
+fn is_orelse_match(arms: *const Vec<TmatchArm>) -> bool {
+    let al = arms.as_slice();
+    for i in 0 as u32..arms.length() {
+        let hit = match al[i].tbody.e { TexprNode::TVar(n) => str::eq(n, "__orelse_v") | _o => false };
+        if hit { return true; }
+    }
+    return false;
 }
 
 // ---------- every path out of a loop, and back to its head ----------

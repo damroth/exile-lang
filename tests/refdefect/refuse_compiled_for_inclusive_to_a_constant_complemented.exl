@@ -1,0 +1,3 @@
+// #415: ~Z of a zero u8.
+const Z: u8 = 0 as u8;
+fn main() { let mut s = 0; for i in 0 as u8..=~Z { s = s + 1; if s > 3 { println(s); return; } } println(s); }

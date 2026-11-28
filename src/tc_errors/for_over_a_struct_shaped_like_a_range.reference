@@ -1,0 +1,1 @@
+src/tc_errors/for_over_a_struct_shaped_like_a_range.exl:3:60: error: `for v in ...` needs a `..` / `..=` range, a `Range<T>` / `RangeInclusive<T>` value, or a type that `impl Iterator`, got Q

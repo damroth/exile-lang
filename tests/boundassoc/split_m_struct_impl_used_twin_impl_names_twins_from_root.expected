@@ -1,0 +1,1 @@
+tests/boundassoc/split_m_struct_impl_used_twin_impl_names_twins_from_root.exl:6:40: error: bound 'F: Fn1' on 'go' requires 'F::Arg = m::P' but type 'S' has 'Fn1::Arg = P'

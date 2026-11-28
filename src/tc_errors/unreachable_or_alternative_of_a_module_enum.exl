@@ -1,0 +1,3 @@
+// #381: the enum declared in a module.
+mod m { pub enum E { A | B | C | D } }
+fn main() { let e = m::E::B; match e { m::E::A | m::E::B => { println(1); } | m::E::B | m::E::C => { println(2); } | m::E::D => { println(3); } } }

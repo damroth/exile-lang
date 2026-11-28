@@ -1304,7 +1304,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1725,7 +1725,8 @@ selfhost-rune: $(EXILC_BIN)
 	          reject_assign_alias_of_a_constant_beside_a_root_rune:"cannot assign to immutable 'K'" \
 	          accept_assign_local_named_like_a_module_rune:"ACCEPT" \
 	          accept_write_rune_beside_an_assignment_refusal:"ACCEPT" \
-	          accept_write_rune_by_its_path:"ACCEPT"; do \
+	          accept_write_rune_by_its_path:"ACCEPT" \
+	          accept_write_rune_by_a_path_past_a_nearer_fn:"ACCEPT"; do \
 	  rf=tests/rune/$${rx%%:*}.exl; rw=$${rx#*:}; \
 	  test -f $$rf || { echo "selfhost-rune: MISSING $$rf"; exit 1; }; \
 	  rm -f $(C_OUT)/rjR.c $(C_OUT)/rjR.err; \
@@ -4468,7 +4469,20 @@ VOIDVALUE_FIXTURES := refuse_fnptr_field_of_a_module_type_by_its_arity \
                       run_main_returns_an_int_cast \
                       run_main_returns_its_status \
                       run_main_trailing_call_is_a_statement \
-                      run_void_generic_never_instantiated_returning_its_parameter
+                      run_void_generic_never_instantiated_returning_its_parameter \
+                      refuse_prelude_vec_length_given_one \
+                      refuse_prelude_vec_with_capacity_given_one \
+                      refuse_prelude_vec_with_capacity_given_three \
+                      refuse_prelude_vec_as_slice_given_one \
+                      refuse_prelude_slice_length_given_one \
+                      refuse_prelude_vec_iter_given_one \
+                      refuse_prelude_stringbuilder_push_int_given_none \
+                      refuse_prelude_stringbuilder_length_given_one \
+                      refuse_prelude_stringbuilder_push_int_of_a_bool \
+                      refuse_prelude_stringbuilder_with_capacity_given_one \
+                      refuse_prelude_str_length_given_two \
+                      refuse_prelude_str_eq_given_one \
+                      refuse_prelude_stringbuilder_push_int_given_two_as_value
 selfhost-voidvalue: $(EXILC_BIN)
 	@$(CAPTURE) check voidvalue || exit 1; \
 	nr=0; nf=0; fail=0; \
@@ -5480,7 +5494,8 @@ PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum div_unit_varia
                      run_pub_use_in_a_child_reads_the_root_not_its_parents_module \
                      div_glob_names_its_file_beside_an_inline_module_of_its_name \
                      split_generic_call_of_a_modules_fn_before_an_extern_fn_pointer \
-                     run_bare_call_of_a_fn_returning_a_fn_pointer
+                     run_bare_call_of_a_fn_returning_a_fn_pointer \
+                     run_const_expression_reads_by_the_constant_walk_past_a_nearer_extern
 selfhost-pathwalk: $(EXILC_BIN)
 	@$(CAPTURE) check pathwalk || exit 1; \
 	nr=0; nf=0; nd=0; nl=0; ns=0; nc=0; fail=0; \
@@ -5576,7 +5591,234 @@ selfhost-pathwalk: $(EXILC_BIN)
 	      $(C_OUT)/pw_p.c $(C_OUT)/pw_p.err $(C_OUT)/pw_cc.err $(C_OUT)/pw_run.txt $(HOST_OUT)/pw_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ] || [ $$nd -lt 1 ] || [ $$nl -lt 1 ] || [ $$nc -lt 1 ] || [ $$ns -lt 1 ]; then echo "selfhost-pathwalk: $$nr run_, $$nf refuse_, $$nd div_, $$nl divline_, $$nc divcc_ and $$ns split_ fixtures - each class needs one"; exit 1; fi; \
-	echo "selfhost-pathwalk: clean ($$nr run_ fixtures whose C is the reference's byte for byte and runs to its output - a constant and a function, generic or not, bare or by a path, found in the module, a child, a parent's child or two levels up, the nearest of several winning and an item of the other kind passed, a bare value's constant before a fn, a bare call of a fn whose result is a fn pointer, a static method's head walked with the module fns, a prefix's own item before the use alias it declares, a pub use target by its absolute path; $$nf refuse_ fixtures the port refuses with the reference's line - a constant asked before an enum, no root constant for a missing module, an extern's fn pointer called where nothing else answers, a fn private to the module the walk found, a module's alias unseen from the root; $$nd div_ fixtures the port runs to its output where the reference refuses or prints another - a static method through a type a pub use brought in, where no prefix answers, a constant a pub use or a use m::* brought in, before a fn or an extern var of its name and in its module before the root's, a glob's name its file's beside an inline module of the file's name, a module's or the root's constant read before an extern const of its name, an enum's unit variant before another module's extern var of its name; $$nl divline_ fixtures the port refuses in its own line where the reference runs to its output - a pub use target its module answers relative to itself, of each kind it may name; $$nc divcc_ fixtures the reference refuses where the port writes the C its md5 pins, calling the scope's fn before an extern's fn pointer of its name, which cc refuses for a shared defect (#272); $$ns split_ fixtures each side refuses in its own words - a generic call of the scope's fn before an extern's fn pointer, a module's alias of a constant unseen from the root, a relative pub use target of a kind the reference refuses, one only a parent answers)"
+	echo "selfhost-pathwalk: clean ($$nr run_ fixtures whose C is the reference's byte for byte and runs to its output - a constant and a function, generic or not, bare or by a path, found in the module, a child, a parent's child or two levels up, the nearest of several winning and an item of the other kind passed, a bare value's constant before a fn, a bare call of a fn whose result is a fn pointer, a constant's initializer read by the constant walk past a nearer module's extern, a static method's head walked with the module fns, a prefix's own item before the use alias it declares, a pub use target by its absolute path; $$nf refuse_ fixtures the port refuses with the reference's line - a constant asked before an enum, no root constant for a missing module, an extern's fn pointer called where nothing else answers, a fn private to the module the walk found, a module's alias unseen from the root; $$nd div_ fixtures the port runs to its output where the reference refuses or prints another - a static method through a type a pub use brought in, where no prefix answers, a constant a pub use or a use m::* brought in, before a fn or an extern var of its name and in its module before the root's, a glob's name its file's beside an inline module of the file's name, a module's or the root's constant read before an extern const of its name, an enum's unit variant before another module's extern var of its name; $$nl divline_ fixtures the port refuses in its own line where the reference runs to its output - a pub use target its module answers relative to itself, of each kind it may name; $$nc divcc_ fixtures the reference refuses where the port writes the C its md5 pins, calling the scope's fn before an extern's fn pointer of its name, which cc refuses for a shared defect (#272); $$ns split_ fixtures each side refuses in its own words - a generic call of the scope's fn before an extern's fn pointer, a module's alias of a constant unseen from the root, a relative pub use target of a kind the reference refuses, one only a parent answers)"
+
+# ===== associated types under a bound, read where they are written =====
+#
+# A bound that pins associated types (`<F: |int|->int>`, `F: Fn1` with `Arg` and
+# `Output`) holds the impl a call finds to them (#390). Where the reference reads
+# them it is wrong twice, and the port reads them as they are written: a generic
+# impl's `type Arg = T` with `T` the instance's argument (#417), and the bound's
+# own types in the module that writes the bound, never at the call (#418). The
+# rows pin both readings against the reference's in five classes; a captureless
+# lambda the prelude's adapters refuse as a fn pointer (#135) and a module's
+# trait `Iterator` (#421) stand beside them.
+.PHONY: selfhost-boundassoc
+BOUNDASSOC_FIXTURES := div_g_arg_met_fn_unused \
+                       div_g_arg_met_fn_used \
+                       div_g_arg_met_impl_unused \
+                       div_g_arg_met_impl_used \
+                       split_g_arg_unmet1_fn_unused \
+                       split_g_arg_unmet1_fn_used \
+                       split_g_arg_unmet1_impl_unused \
+                       split_g_arg_unmet1_impl_used \
+                       div_g_both_met_fn_unused \
+                       div_g_both_met_fn_used \
+                       div_g_both_met_impl_unused \
+                       div_g_both_met_impl_used \
+                       split_g_both_unmet1_fn_unused \
+                       split_g_both_unmet1_fn_used \
+                       split_g_both_unmet1_impl_unused \
+                       split_g_both_unmet1_impl_used \
+                       div_g_fn2_arg1_met_fn_unused \
+                       div_g_fn2_arg1_met_fn_used \
+                       div_g_fn2_arg1_met_impl_unused \
+                       div_g_fn2_arg1_met_impl_used \
+                       split_g_fn2_arg1_unmet1_fn_unused \
+                       split_g_fn2_arg1_unmet1_fn_used \
+                       split_g_fn2_arg1_unmet1_impl_unused \
+                       split_g_fn2_arg1_unmet1_impl_used \
+                       div_g_option_met_fn_unused \
+                       div_g_option_met_fn_used \
+                       div_g_option_met_impl_unused \
+                       div_g_option_met_impl_used \
+                       split_g_option_unmet1_fn_unused \
+                       split_g_option_unmet1_fn_used \
+                       split_g_option_unmet1_impl_unused \
+                       split_g_option_unmet1_impl_used \
+                       div_g_output_met_fn_unused \
+                       div_g_output_met_fn_used \
+                       div_g_output_met_impl_unused \
+                       div_g_output_met_impl_used \
+                       split_g_output_unmet1_fn_unused \
+                       split_g_output_unmet1_fn_used \
+                       split_g_output_unmet1_impl_unused \
+                       split_g_output_unmet1_impl_used \
+                       run_g_plain_control_met_fn_unused \
+                       run_g_plain_control_met_fn_used \
+                       run_g_plain_control_met_impl_unused \
+                       run_g_plain_control_met_impl_used \
+                       div_g_pointer_met_fn_unused \
+                       div_g_pointer_met_fn_used \
+                       div_g_pointer_met_impl_unused \
+                       div_g_pointer_met_impl_used \
+                       split_g_pointer_unmet1_fn_unused \
+                       split_g_pointer_unmet1_fn_used \
+                       split_g_pointer_unmet1_impl_unused \
+                       split_g_pointer_unmet1_impl_used \
+                       div_g_two_params_met_fn_unused \
+                       div_g_two_params_met_fn_used \
+                       div_g_two_params_met_impl_unused \
+                       div_g_two_params_met_impl_used \
+                       split_g_two_params_unmet1_fn_unused \
+                       split_g_two_params_unmet1_fn_used \
+                       split_g_two_params_unmet1_impl_unused \
+                       split_g_two_params_unmet1_impl_used \
+                       split_g_two_params_unmet2_fn_unused \
+                       split_g_two_params_unmet2_fn_used \
+                       split_g_two_params_unmet2_impl_unused \
+                       split_g_two_params_unmet2_impl_used \
+                       div_m_enum_fn_unused_no_twin_impl_names_modules_from_root \
+                       div_m_enum_fn_unused_no_twin_impl_names_modules_from_sibling \
+                       div_m_enum_fn_unused_twin_impl_names_modules_from_root \
+                       div_m_enum_fn_unused_twin_impl_names_modules_from_sibling \
+                       divline_m_enum_fn_unused_twin_impl_names_twins_from_root \
+                       divline_m_enum_fn_unused_twin_impl_names_twins_from_sibling \
+                       div_m_enum_fn_used_no_twin_impl_names_modules_from_root \
+                       div_m_enum_fn_used_no_twin_impl_names_modules_from_sibling \
+                       div_m_enum_fn_used_twin_impl_names_modules_from_root \
+                       div_m_enum_fn_used_twin_impl_names_modules_from_sibling \
+                       split_m_enum_fn_used_twin_impl_names_twins_from_root \
+                       split_m_enum_fn_used_twin_impl_names_twins_from_sibling \
+                       div_m_enum_impl_unused_no_twin_impl_names_modules_from_root \
+                       div_m_enum_impl_unused_no_twin_impl_names_modules_from_sibling \
+                       div_m_enum_impl_unused_twin_impl_names_modules_from_root \
+                       div_m_enum_impl_unused_twin_impl_names_modules_from_sibling \
+                       divline_m_enum_impl_unused_twin_impl_names_twins_from_root \
+                       divline_m_enum_impl_unused_twin_impl_names_twins_from_sibling \
+                       div_m_enum_impl_used_no_twin_impl_names_modules_from_root \
+                       div_m_enum_impl_used_no_twin_impl_names_modules_from_sibling \
+                       div_m_enum_impl_used_twin_impl_names_modules_from_root \
+                       div_m_enum_impl_used_twin_impl_names_modules_from_sibling \
+                       split_m_enum_impl_used_twin_impl_names_twins_from_root \
+                       split_m_enum_impl_used_twin_impl_names_twins_from_sibling \
+                       div_m_struct_fn_unused_no_twin_impl_names_modules_from_root \
+                       div_m_struct_fn_unused_no_twin_impl_names_modules_from_sibling \
+                       div_m_struct_fn_unused_twin_impl_names_modules_from_root \
+                       div_m_struct_fn_unused_twin_impl_names_modules_from_sibling \
+                       divline_m_struct_fn_unused_twin_impl_names_twins_from_root \
+                       divline_m_struct_fn_unused_twin_impl_names_twins_from_sibling \
+                       div_m_struct_fn_used_no_twin_impl_names_modules_from_root \
+                       div_m_struct_fn_used_no_twin_impl_names_modules_from_sibling \
+                       div_m_struct_fn_used_twin_impl_names_modules_from_root \
+                       div_m_struct_fn_used_twin_impl_names_modules_from_sibling \
+                       split_m_struct_fn_used_twin_impl_names_twins_from_root \
+                       split_m_struct_fn_used_twin_impl_names_twins_from_sibling \
+                       div_m_struct_impl_unused_no_twin_impl_names_modules_from_root \
+                       div_m_struct_impl_unused_no_twin_impl_names_modules_from_sibling \
+                       div_m_struct_impl_unused_twin_impl_names_modules_from_root \
+                       div_m_struct_impl_unused_twin_impl_names_modules_from_sibling \
+                       divline_m_struct_impl_unused_twin_impl_names_twins_from_root \
+                       divline_m_struct_impl_unused_twin_impl_names_twins_from_sibling \
+                       div_m_struct_impl_used_no_twin_impl_names_modules_from_root \
+                       div_m_struct_impl_used_no_twin_impl_names_modules_from_sibling \
+                       div_m_struct_impl_used_twin_impl_names_modules_from_root \
+                       div_m_struct_impl_used_twin_impl_names_modules_from_sibling \
+                       split_m_struct_impl_used_twin_impl_names_twins_from_root \
+                       split_m_struct_impl_used_twin_impl_names_twins_from_sibling \
+                       div_generic_impl_arg \
+                       split_generic_impl_arg_unmet \
+                       div_bound_type_in_module \
+                       div_bound_type_in_module_root_twin \
+                       divline_root_twin_given_the_wrong_p \
+                       divline_map_lambda_under_bound \
+                       divline_filter_lambda_under_bound \
+                       divline_map_lambda_in_for \
+                       divline_map_built_not_iterated \
+                       divline_filter_built_not_iterated \
+                       divline_fold_lambda \
+                       div_module_trait_iterator_users_type_meets_it \
+                       split_users_trait_eq_string_under_bound \
+                       refuse_out_only \
+                       refuse_impl_in_module_root_twin \
+                       div_g_vec_param_met \
+                       split_g_vec_param_unmet \
+                       div_m_nested_module_type \
+                       run_m_called_from_a_child \
+                       div_method_own_bound_in_a_module \
+                       div_static_method_own_bound_in_a_module
+selfhost-boundassoc: $(EXILC_BIN)
+	@$(CAPTURE) check boundassoc || exit 1; \
+	nr=0; nf=0; nd=0; nl=0; ns=0; fail=0; \
+	for b in $(BOUNDASSOC_FIXTURES); do \
+	  test -f tests/boundassoc/$$b.exl || { echo "selfhost-boundassoc: MISSING tests/boundassoc/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/boundassoc/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(BOUNDASSOC_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-boundassoc: $$b is not in BOUNDASSOC_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(BOUNDASSOC_FIXTURES); do \
+	  f=tests/boundassoc/$$b.exl; exp=tests/boundassoc/$$b.expected; ref=tests/boundassoc/$$b.reference; \
+	  test -s $$exp || { echo "selfhost-boundassoc: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-boundassoc: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  rm -f \
+	        $(C_OUT)/ba_p.c $(C_OUT)/ba_p.err $(C_OUT)/ba_cc.err $(C_OUT)/ba_run.txt $(HOST_OUT)/ba_p; \
+	  case "$$b" in \
+	    run_*) \
+	      nr=$$((nr+1)); \
+	      test "`head -1 $$ref`" = runs || { echo "selfhost-boundassoc: $$b - a run_ row the reference does not run"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ba_p.c $$f >/dev/null 2>$(C_OUT)/ba_p.err \
+	        || { echo "selfhost-boundassoc: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/ba_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/ba_p.c || { echo "selfhost-boundassoc: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      test "c `md5sum < $(C_OUT)/ba_p.c | cut -c1-32`" = "`sed -n 2p $$ref`" || { echo "selfhost-boundassoc: $$b - the port's C is not the reference's"; fail=1; continue; }; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/ba_p $(C_OUT)/ba_p.c $(SYS_HOST) \
+	        || { echo "selfhost-boundassoc: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/ba_p > $(C_OUT)/ba_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/ba_run.txt $$exp || { echo "selfhost-boundassoc: $$b - OUTPUT"; diff $$exp $(C_OUT)/ba_run.txt | head -4; fail=1; continue; }; \
+	      tail -n +3 $$ref | cmp -s - $$exp || { echo "selfhost-boundassoc: $$b - .expected is not the reference's output"; fail=1; }; \
+	      ;; \
+	    refuse_*) \
+	      nf=$$((nf+1)); \
+	      test "`head -1 $$ref`" = refuses || { echo "selfhost-boundassoc: $$b - a refuse_ row the reference does not refuse"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ba_p.c $$f >/dev/null 2>$(C_OUT)/ba_p.err; \
+	      test ! -f $(C_OUT)/ba_p.c || { echo "selfhost-boundassoc: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/ba_p.err`; want=`cat $$exp`; rline=`sed -n 2p $$ref`; \
+	      test "$$want" = "$$rline" || { echo "selfhost-boundassoc: $$b - .expected is not the reference's line"; fail=1; continue; }; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-boundassoc: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    div_*) \
+	      nd=$$((nd+1)); rv=`head -1 $$ref`; \
+	      test "$$rv" = refuses || test "$$rv" = runs || { echo "selfhost-boundassoc: $$b - a div_ row whose reference neither refuses nor runs: $$rv"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ba_p.c $$f >/dev/null 2>$(C_OUT)/ba_p.err \
+	        || { echo "selfhost-boundassoc: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/ba_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/ba_p.c || { echo "selfhost-boundassoc: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/ba_p $(C_OUT)/ba_p.c $(SYS_HOST) \
+	        || { echo "selfhost-boundassoc: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/ba_p > $(C_OUT)/ba_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/ba_run.txt $$exp || { echo "selfhost-boundassoc: $$b - OUTPUT"; diff $$exp $(C_OUT)/ba_run.txt | head -4; fail=1; continue; }; \
+	      if [ "$$rv" = runs ] && tail -n +3 $$ref | cmp -s - $$exp; then \
+	        echo "selfhost-boundassoc: $$b - the reference runs to the same output: no divergence, a run_ row"; fail=1; fi; \
+	      ;; \
+	    divline_*) \
+	      nl=$$((nl+1)); \
+	      test "`head -1 $$ref`" = runs || { echo "selfhost-boundassoc: $$b - a divline_ row the reference does not run"; fail=1; continue; }; \
+	      test -n "`tail -n +3 $$ref`" || { echo "selfhost-boundassoc: $$b - a divline_ row whose reference prints nothing: its run would go unheld"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ba_p.c $$f >/dev/null 2>$(C_OUT)/ba_p.err; \
+	      test ! -f $(C_OUT)/ba_p.c || { echo "selfhost-boundassoc: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/ba_p.err`; want=`cat $$exp`; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-boundassoc: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    split_*) \
+	      ns=$$((ns+1)); \
+	      test "`head -1 $$ref`" = refuses || { echo "selfhost-boundassoc: $$b - a split_ row the reference does not refuse"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/ba_p.c $$f >/dev/null 2>$(C_OUT)/ba_p.err; \
+	      test ! -f $(C_OUT)/ba_p.c || { echo "selfhost-boundassoc: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
+	      got=`grep -m1 'error:' $(C_OUT)/ba_p.err`; want=`cat $$exp`; rline=`sed -n 2p $$ref`; \
+	      test "$$want" != "$$rline" || { echo "selfhost-boundassoc: $$b - .expected is the reference's line, so the row is a refuse_ one"; fail=1; continue; }; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-boundassoc: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    *) echo "selfhost-boundassoc: $$b has no class prefix (run_, refuse_, div_, divline_ or split_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f \
+	      $(C_OUT)/ba_p.c $(C_OUT)/ba_p.err $(C_OUT)/ba_cc.err $(C_OUT)/ba_run.txt $(HOST_OUT)/ba_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ] || [ $$nd -lt 1 ] || [ $$nl -lt 1 ] || [ $$ns -lt 1 ]; then echo "selfhost-boundassoc: $$nr run_, $$nf refuse_, $$nd div_, $$nl divline_ and $$ns split_ fixtures - each class needs one"; exit 1; fi; \
+	echo "selfhost-boundassoc: clean ($$nr run_ fixtures whose C is the reference's byte for byte and runs to its output - a bound its impl meets; $$nf refuse_ fixtures the port refuses with the reference's line; $$nd div_ fixtures the port runs to its output where the reference refuses - a generic impl's associated types read with its parameters bound to the instance (#417), a bound's types read in the module that writes it (#418), a module's type implementing a module's trait Iterator (#421); $$nl divline_ fixtures the port refuses in its own line where the reference runs to its output - a bound naming a type the impl does not bind once both are read where they are written (#418), a captureless lambda given to a prelude adapter, a fn pointer the adapter's Fn bound refuses (#135); $$ns split_ fixtures each side refuses in its own words - an unmet bound named by the instance's type, where the reference names the impl's parameter (#417), a user's trait named like the prelude's)"
+
 
 # ===== register #249 - the reference's bound on a generic fn instance =====
 #
@@ -8358,7 +8600,55 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                   value_match_of_an_own_pointer_or_its_free \
                   assigned_value_if_of_a_tail_or_a_call \
                   deref_store_of_a_value_if_of_a_tail_or_a_call \
-                  field_store_of_a_value_if_of_a_tail_or_a_call
+                  field_store_of_a_value_if_of_a_tail_or_a_call \
+                  impl_bound_iterator_on_a_prelude_iterator \
+                  fn_bound_iterator_met_by_a_prelude_vec_iter \
+                  fn_bound_iterator_walked_over_a_prelude_vec_iter \
+                  fn_bound_iterator_met_by_a_prelude_take \
+                  fn_bound_iterator_met_by_a_prelude_enumerate \
+                  fn_bound_iterator_met_by_a_prelude_hashmap_iter \
+                  fn_bound_iterator_met_by_a_prelude_map_of_a_closure \
+                  fn_bound_eq_met_by_a_prelude_string \
+                  fn_bound_hash_met_by_a_prelude_string \
+                  fn_bound_clone_met_by_a_prelude_string \
+                  string_eqeq_lowers_through_the_preludes_eq \
+                  for_over_a_vec_iter_value \
+                  for_over_a_vec_iter_through_a_parameter \
+                  for_over_a_range_value \
+                  for_over_a_users_iterator_value \
+                  for_over_a_generic_iterator_instance \
+                  for_in_a_generic_fn_after_a_users_iterator \
+                  two_fors_in_a_generic_fn_after_a_users_iterator \
+                  range_for_then_iterator_for_in_a_generic_fn \
+                  main_for_then_a_generic_instance \
+                  generic_fn_with_a_range_for_after_a_users_iterator \
+                  generic_fn_declared_after_main \
+                  two_users_iterators_before_a_generic_fn \
+                  impl_method_for_after_a_users_iterator \
+                  impl_method_for_before_a_users_iterator \
+                  users_iterator_in_a_module_before_a_generic_fn \
+                  nested_for_in_a_generic_instance_after_a_users_iterator \
+                  generic_fn_nested_for_after_a_users_iterator \
+                  bound_closure_met_by_its_impl \
+                  bound_impl_closure_met_by_its_impl \
+                  for_inclusive_to_a_literal_wrapping_below_the_maximum \
+                  for_inclusive_to_a_constant_below_the_maximum \
+                  orelse_default_built_in_place \
+                  map_of_a_capturing_lambda_under_a_bound \
+                  module_trait_named_iterator_under_a_bound_in_its_module \
+                  or_patterns_of_a_views_disjoint_cases \
+                  orelse_default_not_an_owner \
+                  for_inclusive_to_a_constant_of_a_wider_counter \
+                  for_exclusive_to_a_constant_at_the_maximum \
+                  hashmap_iter_take_adapter \
+                  hashmap_iter_enumerate_adapter \
+                  hashmap_iter_filter_adapter_of_a_closure \
+                  hashmap_iter_fold_adapter_of_a_closure \
+                  hashmap_iter_collect_adapter \
+                  hashmap_iter_take_adapter_under_a_bound \
+                  for_inclusive_to_a_local_shadowing_a_constant_at_the_maximum \
+                  for_inclusive_to_a_parameter_shadowing_a_constant_at_the_maximum \
+                  int_or_pattern_of_a_wildcard_then_a_literal
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \

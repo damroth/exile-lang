@@ -1,0 +1,10 @@
+// #390: a two-argument closure bound pins Output beside Arg1 and Arg2.
+struct S { t: int }
+impl Fn2 for S {
+    type Arg1 = int;
+    type Arg2 = int;
+    type Output = bool;
+    fn call(*const self, a: int, b: int) -> bool { return true; }
+}
+fn apply<F: |int, int|->int>(f: F) -> int { return 1; }
+fn main() { let s = S { t: 0 }; println(apply(s)); }

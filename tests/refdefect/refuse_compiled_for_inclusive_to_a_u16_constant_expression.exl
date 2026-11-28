@@ -1,0 +1,4 @@
+// #415: the u16 maximum through a constant expression.
+const M: u16 = 65535;
+const M2: u16 = 65534;
+fn main() { let mut c = 0; for i in 65534 as u16 ..= M2 + 1 as u16 { c = c + 1; } println(c); }

@@ -1,0 +1,6 @@
+// #414: the orelse returned.
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(9); return o; }
+fn opt(a: Allocator, c: bool) -> Option<Vec<int>> { if c { return Option::Some(mk(a)); } return Option::None; }
+fn go(a: Allocator, c: bool) -> Vec<int> { let v = mk(a); let o = opt(a, c); return o orelse v; }
+fn main() { let a = default_allocator(); println(take(go(a, false))); }

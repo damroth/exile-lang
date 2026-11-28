@@ -1,0 +1,15 @@
+// #254: a pointer to a Range.
+struct Plain { n: int }
+enum En { A | B }
+struct It { n: int }
+impl Iterator for It { type Item = int; fn next(*self) -> Option<int> { if self.n == 0 { return Option::None; } self.n = self.n - 1; return Option::Some(self.n); } }
+enum EIt { Run(int) | Done }
+impl Iterator for EIt { type Item = int; fn next(*self) -> Option<int> { return Option::None; } }
+struct GIt<T> { v: T, n: int }
+impl<T> Iterator for GIt<T> { type Item = int; fn next(*self) -> Option<int> { if self.n == 0 { return Option::None; } self.n = self.n - 1; return Option::Some(self.n); } }
+struct NoTrait { n: int }
+impl NoTrait { pub fn next(*self) -> Option<int> { return Option::None; } }
+mod m { pub struct MIt { n: int } impl Iterator for MIt { type Item = int; fn next(*self) -> Option<int> { return Option::None; } } }
+struct Hold { it: It, r: Range<int>, p: Plain }
+fn one() -> int { return 1; }
+fn main() { let mut e = 0..3; let p: *Range<int> = &e; let mut s = 0; for x in p { s = s + 1; } println(s); }

@@ -1,0 +1,1 @@
+src/tc_errors/bound_closure_arg_a_pointer_of_another_kind.exl:9:21: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = *i32' but type 'S' has 'Fn1::Arg = *const i32'

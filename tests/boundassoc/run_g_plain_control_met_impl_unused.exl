@@ -1,0 +1,6 @@
+// #417: the review's class d_, g plain control, met, impl, unused.
+struct G { v: int }
+impl Fn1 for G { type Arg = int; type Output = int; fn call(*const self, x: int) -> int { return 7; } }
+struct W<F> { f: F }
+impl<F: |int|->int> W<F> { pub fn go(*const self) -> int { return 1; } }
+fn main() { let w = W { f: G { v: 1 } }; println(w.go()); }

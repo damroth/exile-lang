@@ -1,0 +1,5 @@
+// #414: the default a struct that owns a Vec.
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(9); return o; }
+struct H { v: Vec<int> }
+fn go(a: Allocator) -> int { let h = H { v: mk(a) }; let o: Option<H> = Option::None; let w = o orelse h; return 1; }
+fn main() { let a = default_allocator(); println(go(a)); }

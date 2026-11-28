@@ -1,0 +1,2 @@
+// #415: 511 as u8 truncates to 255 - the folded value, however it is written.
+fn main() { let mut s = 0; for i in 0 as u8..=511 as u8 { s = s + 1; if s > 3 { println(s); return; } } println(s); }

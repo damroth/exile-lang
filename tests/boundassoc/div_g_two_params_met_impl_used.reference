@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/div_g_two_params_met_impl_used.exl:6:57: error: bound 'F: Fn1' on 'go' requires 'F::Arg = i32' but type 'G_i32_i32' has 'Fn1::Arg = A'

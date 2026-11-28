@@ -1,0 +1,1 @@
+src/tc_errors/unreachable_or_alternative_of_a_struct_variant_in_three_arms.exl:3:133: error: unreachable match arm: earlier arms already cover this case

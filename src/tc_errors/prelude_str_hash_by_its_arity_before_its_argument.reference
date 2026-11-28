@@ -1,0 +1,1 @@
+src/tc_errors/prelude_str_hash_by_its_arity_before_its_argument.exl:5:5: error: function 'str::hash' expects 1 argument(s), got 2

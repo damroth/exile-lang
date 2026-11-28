@@ -1,0 +1,1 @@
+src/tc_errors/for_inclusive_to_the_u8_maximum_written_as_a_literal.exl:4:51: error: inclusive `for ... ..=255` reaches the maximum of u8 — `i + 1` wraps and the loop never ends; widen the counter type

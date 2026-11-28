@@ -1,0 +1,5 @@
+// #417: type Arg = Vec<T> with T the instance's i32 meets |Vec<int>|->int.
+struct G<T> { t: int, v: T }
+impl<T> Fn1 for G<T> { type Arg = Vec<T>; type Output = int; fn call(*const self, a: Vec<T>) -> int { return a.length() as int; } }
+fn apply<F: |Vec<int>|->int>(f: F) -> int { return 1; }
+fn main() { let g = G { t: 0, v: 1 }; println(apply(g)); }

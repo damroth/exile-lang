@@ -1,0 +1,1 @@
+tests/boundassoc/split_generic_impl_arg_unmet.exl:5:44: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = i32' but type 'G_bool' has 'Fn1::Arg = bool'

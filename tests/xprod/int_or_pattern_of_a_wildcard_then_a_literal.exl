@@ -1,0 +1,2 @@
+// #381: over an int only an earlier arm's catch-all makes an arm unreachable - a literal after a wildcard of its own arm builds.
+fn main() { let k = 3; let n = match k { 1 => 1 | _ | 2 => 2 }; println(n); }

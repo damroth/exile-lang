@@ -1,0 +1,6 @@
+// #418: the review's class d_, m enum, impl, unused, twin, impl names modules, from root.
+enum P { X | Y }
+mod m { pub enum P { A | B } pub fn mk() -> P { return P::A; } pub struct W<F> { f: F } impl<F: |P|->int> W<F> { pub fn go(*const self) -> int { return 1; } } pub fn wrap<F>(f: F) -> W<F> { return W { f: f }; } }
+struct S { t: int }
+impl Fn1 for S { type Arg = m::P; type Output = int; fn call(*const self, p: m::P) -> int { return 3; } }
+fn main() { println(m::wrap(S { t: 0 }).go()); }

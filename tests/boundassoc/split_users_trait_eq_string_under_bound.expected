@@ -1,0 +1,1 @@
+tests/boundassoc/split_users_trait_eq_string_under_bound.exl:4:84: error: type 'String' does not implement trait 'Eq' (required by bound 'T: Eq' on 'f')

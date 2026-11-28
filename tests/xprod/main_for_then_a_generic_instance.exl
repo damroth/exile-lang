@@ -1,0 +1,5 @@
+// #416: main's for takes its number first, then collect's, then the instance's.
+struct It { n: int }
+impl Iterator for It { type Item = int; fn next(*self) -> Option<int> { if self.n == 0 { return Option::None; } self.n = self.n - 1; return Option::Some(self.n); } }
+fn f<I: Iterator>(mut x: I) -> int { let mut c = 0; for q in x { c = c + 1; } return c; }
+fn main() { let mut t = 0; let e = It { n: 2 }; for q in e { t = t + 1; } println(f(It { n: 3 }) + t); }

@@ -1,0 +1,6 @@
+// #418: the review's class d_, m struct, fn, unused, no twin, impl names modules, from sibling.
+mod m { pub struct P { n: int } pub fn mk() -> P { return P { n: 3 }; } pub fn apply<F: |P|->int>(f: F) -> int { return 1; } }
+struct S { t: int }
+impl Fn1 for S { type Arg = m::P; type Output = int; fn call(*const self, p: m::P) -> int { return 3; } }
+mod k { pub fn run() -> int { return m::apply(S { t: 0 }); } }
+fn main() { println(k::run()); }

@@ -1,0 +1,8 @@
+// #390: the bound on a generic trait impl, at its method's call.
+trait Show { fn show(*const self) -> int; }
+struct Bare { x: int }
+struct Good { x: int }
+impl Show for Good { fn show(*const self) -> int { return self.x; } }
+struct Box<T> { v: T }
+impl<T: Show> Show for Box<T> { fn show(*const self) -> int { return 1; } }
+fn main() { let b = Box { v: Bare { x: 7 } }; println(b.show()); }

@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/div_static_method_own_bound_in_a_module.exl:5:21: error: unknown type 'P'

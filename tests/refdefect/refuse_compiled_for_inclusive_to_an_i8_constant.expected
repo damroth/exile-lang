@@ -1,0 +1,1 @@
+tests/refdefect/refuse_compiled_for_inclusive_to_an_i8_constant.exl:4:28: error: inclusive `for ... ..=127` reaches the maximum of i8 — `i + 1` wraps and the loop never ends; widen the counter type

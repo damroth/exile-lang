@@ -3,7 +3,6 @@
 # NAME  [#entry] why. tools/suite_gate.py reads it.
 c_generic_decls_without_instantiation_emit_nothing  #217 a decided divergence - port refuses, reference compiles: generic decls without instantiation emit nothing
 c_generic_enum_tuple_ctor_infers_payload_match_destructures  #217 a decided divergence - port refuses, reference compiles: generic enum: tuple ctor infers payload + match destructures
-c_i_iterator_bound_accepts_mono_vec_iterator  #393 after the tag, the user's decision - port refuses, reference compiles: <I: Iterator> bound accepts mono Vec iterator
 c_map_i_iterator_f_fn1_lazy_adapter  #217 a decided divergence - port refuses, reference compiles: Map<I: Iterator, F: Fn1> lazy adapter
 c_option_none_in_match_arm_picks_up_tenumapp_expected  #217 a decided divergence - port refuses, reference compiles: Option::None in match arm picks up TEnumApp expected
 c_option_none_type_ann_pins_t_when_payload_doesn_t  #217 a decided divergence - port refuses, reference compiles: Option::None: type-ann pins T when payload doesn't
@@ -14,7 +13,6 @@ expect_actually_called_default_method_retained  #208 after the tag, the user's d
 expect_derive_hash_on_a_str_field_folds_through_str_hash  #395 the reference's defect - other C: @derive(Hash) on a str field folds through `str::hash`
 expect_methodcall_rhs_on_typed_receiver_infers  #394 after the tag, the user's decision - port refuses, reference compiles: MethodCall RHS on typed receiver infers
 expect_the_sibling_rename_skips_a_name_the_user_already_took  #171 a decided divergence - port refuses, reference compiles: the sibling rename skips a name the user already took
-expect_w2_s1_s2_on_string_lowers_to_string_eq_s1_s2  #392 after the tag, the user's decision - port refuses, reference compiles: W2: `s1 == s2` on String lowers to `String__eq(&s1, &s2)`
 refuse_ambiguous_associated_type_projection_rejected  #112 after the tag: both refuse, another first line - another line: ambiguous associated-type projection rejected
 refuse_b11_stealing_an_own_child_through_a_const_borrow_rejected  after the tag: both refuse, another first line - another line: B11: stealing an own child through a *const borrow rejected
 refuse_capability_words_are_reserved_rune  #9 a decided divergence - another line: capability words are reserved (rune)

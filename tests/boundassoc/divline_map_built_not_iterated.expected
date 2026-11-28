@@ -1,0 +1,1 @@
+tests/boundassoc/divline_map_built_not_iterated.exl:2:124: error: type 'fn(i32) -> i32' does not implement trait 'Fn1' (required by bound 'F: Fn1' on 'map')

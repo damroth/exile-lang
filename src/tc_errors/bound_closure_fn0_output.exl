@@ -1,0 +1,8 @@
+// #390: a zero-argument closure bound pins Output.
+struct S { t: int }
+impl Fn0 for S {
+    type Output = bool;
+    fn call(*const self) -> bool { return true; }
+}
+fn apply<F: ||->int>(f: F) -> int { return 1; }
+fn main() { let s = S { t: 0 }; println(apply(s)); }

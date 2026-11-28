@@ -1,0 +1,9 @@
+// #390: a non-generic impl's Output against the bound's, both read at the root - the reference's line.
+struct S { t: int }
+impl Fn1 for S {
+    type Arg = int;
+    type Output = Option<int>;
+    fn call(*const self, a: int) -> Option<int> { return Option::None; }
+}
+fn apply<F: |int|->Option<u8>>(f: F) -> int { return 1; }
+fn main() { println(apply(S { t: 0 })); }

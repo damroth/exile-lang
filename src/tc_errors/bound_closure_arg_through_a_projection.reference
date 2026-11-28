@@ -1,0 +1,1 @@
+src/tc_errors/bound_closure_arg_through_a_projection.exl:12:21: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = bool' but type 'S' has 'Fn1::Arg = i32'

@@ -1,0 +1,3 @@
+// #381: a generic enum's instance.
+enum G<T> { P(T) | A | B | C | D }
+fn main() { let e = G::P(1); match e { G::P(_) => { println(0); } | G::A | G::B => { println(1); } | G::C | G::B => { println(2); } | G::D => { println(3); } } }

@@ -1,0 +1,4 @@
+// #415: the i16 maximum through a constant, nested.
+const M: i16 = 32767;
+const M2: i16 = 32766;
+fn main() { let mut c = 0; for j in 0..1 { for i in 32766 as i16 ..= M { c = c + 1; } } println(c); }

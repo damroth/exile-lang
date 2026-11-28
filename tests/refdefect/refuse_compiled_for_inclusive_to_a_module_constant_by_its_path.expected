@@ -1,0 +1,1 @@
+tests/refdefect/refuse_compiled_for_inclusive_to_a_module_constant_by_its_path.exl:3:28: error: inclusive `for ... ..=255` reaches the maximum of u8 — `i + 1` wraps and the loop never ends; widen the counter type

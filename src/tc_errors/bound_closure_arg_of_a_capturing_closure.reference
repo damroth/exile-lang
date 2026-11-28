@@ -1,0 +1,1 @@
+src/tc_errors/bound_closure_arg_of_a_capturing_closure.exl:3:71: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = i32' but type '__closure_0' has 'Fn1::Arg = u8'

@@ -1,0 +1,4 @@
+// #393: a program's trait Eq - the bound names it, which String does not implement; the reference loses the prelude's Eq.
+trait Eq { fn same(*const self) -> int; }
+fn f<T: Eq>(x: T) -> int { return 1; }
+fn main() { let a = default_allocator(); let s = String::with_str(a, "x"); println(f(s)); }

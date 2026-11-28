@@ -1,0 +1,9 @@
+// #390: a *T against the impl's *const T.
+struct S { t: int }
+impl Fn1 for S {
+    type Arg = *const int;
+    type Output = int;
+    fn call(*const self, a: *const int) -> int { return 1; }
+}
+fn apply<F: |*int|->int>(f: F) -> int { return 1; }
+fn main() { println(apply(S { t: 0 })); }

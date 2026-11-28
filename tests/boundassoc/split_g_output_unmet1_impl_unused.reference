@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/split_g_output_unmet1_impl_unused.exl:6:54: error: bound 'F: Fn1' on 'go' requires 'F::Output = i32' but type 'G_bool' has 'Fn1::Output = T'

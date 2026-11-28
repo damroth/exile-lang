@@ -1,0 +1,6 @@
+// #292: StringBuilder's grow is private.
+fn main() {
+    let a = default_allocator();
+    let mut sb = StringBuilder::with_capacity(a, 16 as u32);
+    sb.grow(a);
+}

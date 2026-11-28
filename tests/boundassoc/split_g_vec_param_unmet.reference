@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/split_g_vec_param_unmet.exl:5:50: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = Vec_i32' but type 'G_bool' has 'Fn1::Arg = Vec<T>'

@@ -1,0 +1,4 @@
+// #380: an int counter to the i32 maximum.
+const M: int = 2147483647;
+const M2: int = 2147483646;
+fn main() { let m: int = 2147483647 as int; let mut c = 0; for i in 2147483646 as int ..= 2147483647 as int { c = c + 1; } println(c); }

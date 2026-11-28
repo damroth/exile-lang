@@ -1,0 +1,1 @@
+src/tc_errors/for_over_a_struct_with_next_and_no_impl.exl:15:59: error: `for v in ...` needs a `..` / `..=` range, a `Range<T>` / `RangeInclusive<T>` value, or a type that `impl Iterator`, got NoTrait

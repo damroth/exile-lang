@@ -1,0 +1,1 @@
+src/tc_errors/bound_closure_arg_against_an_impls_bool.exl:9:41: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = i32' but type 'S' has 'Fn1::Arg = bool'

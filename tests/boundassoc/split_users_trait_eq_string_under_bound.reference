@@ -1,0 +1,2 @@
+refuses
+<prelude>:1:1: error: 'Hash' requires supertrait 'Eq', but 'String' does not implement it (add `impl Eq for String`)

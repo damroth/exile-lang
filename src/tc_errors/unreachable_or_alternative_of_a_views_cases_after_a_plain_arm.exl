@@ -1,0 +1,8 @@
+// #381: a view's case repeated after a plain arm took it.
+view Sign(n: int) -> Negative | Zero | Positive {
+    if n < 0 { return Sign::Negative; }
+    if n == 0 { return Sign::Zero; }
+    return Sign::Positive;
+}
+fn f(x: int) -> int { return match x { Sign::Negative => 0 | Sign::Zero | Sign::Negative => 1 | Sign::Positive => 2 }; }
+fn main() { println(f(3)); }

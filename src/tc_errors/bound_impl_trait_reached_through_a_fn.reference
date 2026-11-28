@@ -1,0 +1,1 @@
+src/tc_errors/bound_impl_trait_reached_through_a_fn.exl:8:38: error: type 'Bare' does not implement trait 'Show' (required by bound 'T: Show' on 'show')

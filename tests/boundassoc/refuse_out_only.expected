@@ -1,0 +1,1 @@
+tests/boundassoc/refuse_out_only.exl:9:21: error: bound 'F: Fn1' on 'apply' requires 'F::Output = Option_u8' but type 'S' has 'Fn1::Output = Option_i32'

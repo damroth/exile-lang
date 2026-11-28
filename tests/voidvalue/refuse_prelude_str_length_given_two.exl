@@ -1,0 +1,2 @@
+// #292: str::length takes one.
+fn main() { let n = str::length("ab", 1); println(1); }

@@ -1,0 +1,5 @@
+// #417: the review's class d_, g fn2 arg1, met, fn, unused.
+struct G<T> { v: T }
+impl<T> Fn2 for G<T> { type Arg1 = T; type Arg2 = int; type Output = int; fn call(*const self, x: T, y: int) -> int { return y; } }
+fn apply<F: |int, int|->int>(f: F) -> int { return 1; }
+fn main() { println(apply(G { v: 1 })); }

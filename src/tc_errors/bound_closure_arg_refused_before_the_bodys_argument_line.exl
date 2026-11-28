@@ -1,0 +1,9 @@
+// #390: the bound's line speaks at the call, before the body's own argument line.
+struct S { t: int }
+impl Fn1 for S {
+    type Arg = bool;
+    type Output = bool;
+    fn call(*const self, a: bool) -> bool { return true; }
+}
+fn apply<F: |int|->int>(f: F, x: int) -> int { let r = f(x); return 1; }
+fn main() { let s = S { t: 0 }; println(apply(s, 1)); }

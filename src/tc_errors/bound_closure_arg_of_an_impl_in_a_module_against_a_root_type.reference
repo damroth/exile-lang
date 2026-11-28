@@ -1,0 +1,1 @@
+src/tc_errors/bound_closure_arg_of_an_impl_in_a_module_against_a_root_type.exl:13:21: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = P' but type 'm::S' has 'Fn1::Arg = m::P'

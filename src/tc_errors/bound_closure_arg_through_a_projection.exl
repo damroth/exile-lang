@@ -1,0 +1,12 @@
+// #390: the bound's Arg is another parameter's projection, resolved under the call's bindings.
+trait Src { type Out; fn get(*const self) -> Self::Out; }
+struct A { t: int }
+impl Src for A { type Out = bool; fn get(*const self) -> bool { return true; } }
+struct S { t: int }
+impl Fn1 for S {
+    type Arg = int;
+    type Output = int;
+    fn call(*const self, a: int) -> int { return 1; }
+}
+fn apply<I: Src, F: |I::Out|->int>(i: I, f: F) -> int { return 1; }
+fn main() { println(apply(A { t: 0 }, S { t: 0 })); }

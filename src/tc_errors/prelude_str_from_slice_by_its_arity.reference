@@ -1,0 +1,1 @@
+src/tc_errors/prelude_str_from_slice_by_its_arity.exl:5:5: error: function 'str::from_slice' expects 2 argument(s), got 1

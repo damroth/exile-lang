@@ -1,0 +1,4 @@
+// #380: an inclusive for whose end is the u8 maximum written as a literal never ends - refused at the for.
+const M: u8 = 255;
+const M2: u8 = 254;
+fn main() { let m: u8 = 255 as u8; let mut c = 0; for i in 254 as u8 ..= 255 { c = c + 1; } println(c); }

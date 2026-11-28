@@ -1,0 +1,3 @@
+// #414: the default an own pointer.
+fn go(a: Allocator) -> int { let v: own *int = a.alloc(); *v = 1; let o: Option<own *int> = Option::None; let w = o orelse v; let r = *w; a.free(w); return r; }
+fn main() { let a = default_allocator(); println(go(a)); }

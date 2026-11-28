@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/div_m_struct_fn_used_twin_impl_names_modules_from_sibling.exl:6:38: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = P' but type 'S' has 'Fn1::Arg = m::P'

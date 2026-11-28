@@ -1,0 +1,4 @@
+// #415: an int counter to its maximum through a constant expression.
+const M: int = 2147483647;
+const M2: int = 2147483646;
+fn main() { let mut c = 0; for i in 2147483646 as int ..= M2 + 1 as int { c = c + 1; } println(c); }

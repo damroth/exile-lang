@@ -1,0 +1,2 @@
+// #135: fold's G: Fn2.
+fn main() { let a = default_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32); v.push(3); println(v.iter().fold(0, |acc: int, x: int| -> int acc + x)); }

@@ -1,0 +1,8 @@
+// #390: the impl's bound before the body's 'no method' line.
+trait Show { fn show(*const self) -> int; }
+struct Bare { x: int }
+struct Good { x: int }
+impl Show for Good { fn show(*const self) -> int { return self.x; } }
+struct Box<T> { v: T }
+impl<T: Show> Box<T> { pub fn get(*const self) -> int { return self.v.show(); } }
+fn main() { let b = Box { v: Bare { x: 7 } }; println(b.get()); }

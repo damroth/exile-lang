@@ -1,0 +1,1 @@
+src/tc_errors/for_inclusive_to_the_u32_maximum_parenthesised_cast_nested.exl:4:76: error: inclusive `for ... ..=4294967295` reaches the maximum of u32 — `i + 1` wraps and the loop never ends; widen the counter type

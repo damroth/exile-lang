@@ -1,0 +1,5 @@
+// #393, #390: the program's trait Iterator named by an impl's bound.
+trait Iterator { fn nx(*const self) -> int; }
+struct W<I> { it: I }
+impl<I: Iterator> W<I> { pub fn n(*const self) -> int { return 1; } }
+fn main() { let a = default_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32); v.push(1); let w = W { it: v.iter() }; println(w.n()); }

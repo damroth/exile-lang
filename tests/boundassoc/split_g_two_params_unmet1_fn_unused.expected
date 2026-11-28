@@ -1,0 +1,1 @@
+tests/boundassoc/split_g_two_params_unmet1_fn_unused.exl:5:21: error: bound 'F: Fn1' on 'apply' requires 'F::Output = i32' but type 'G_i32_bool' has 'Fn1::Output = bool'

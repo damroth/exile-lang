@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_prelude_vec_as_slice_given_one.exl:3:121: error: 'Vec__as_slice' expects 1 argument(s), got 2

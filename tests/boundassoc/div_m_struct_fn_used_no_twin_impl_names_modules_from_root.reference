@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/div_m_struct_fn_used_no_twin_impl_names_modules_from_root.exl:5:21: error: unknown type 'P'

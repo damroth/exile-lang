@@ -1,0 +1,1 @@
+src/tc_errors/for_inclusive_to_the_i16_maximum_written_as_a_literal.exl:4:55: error: inclusive `for ... ..=32767` reaches the maximum of i16 — `i + 1` wraps and the loop never ends; widen the counter type

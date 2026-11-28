@@ -1,0 +1,6 @@
+// A constant's initializer reads a path by the constant walk: `raw::K` inside
+// `mod other` is the outer `raw::K`, 2, past the nearer module's extern var of the
+// path - as the reference reads a constant expression (#409 keeps it).
+mod raw { pub const K: int = 2; }
+mod other { pub mod raw { extern var K: int; } const J: int = raw::K + 100; pub fn go() -> int { return J; } }
+fn main() { println(other::go()); }

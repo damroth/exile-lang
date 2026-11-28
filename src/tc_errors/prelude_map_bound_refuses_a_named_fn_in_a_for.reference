@@ -1,0 +1,1 @@
+src/tc_errors/prelude_map_bound_refuses_a_named_fn_in_a_for.exl:4:162: error: type 'fn(i32) -> i32' does not implement trait 'Fn1' (required by bound 'F: Fn1' on 'map')

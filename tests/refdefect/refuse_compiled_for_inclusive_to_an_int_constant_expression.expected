@@ -1,0 +1,1 @@
+tests/refdefect/refuse_compiled_for_inclusive_to_an_int_constant_expression.exl:4:28: error: inclusive `for ... ..=2147483647` reaches the maximum of i32 — `i + 1` wraps and the loop never ends; widen the counter type

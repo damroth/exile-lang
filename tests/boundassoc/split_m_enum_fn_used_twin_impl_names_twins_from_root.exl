@@ -1,0 +1,6 @@
+// #418: the review's class d_, m enum, fn, used, twin, impl names twins, from root.
+enum P { X | Y }
+mod m { pub enum P { A | B } pub fn mk() -> P { return P::A; } pub fn apply<F: |P|->int>(f: F) -> int { return f(mk()); } }
+struct S { t: int }
+impl Fn1 for S { type Arg = P; type Output = int; fn call(*const self, p: P) -> int { return 3; } }
+fn main() { println(m::apply(S { t: 0 })); }

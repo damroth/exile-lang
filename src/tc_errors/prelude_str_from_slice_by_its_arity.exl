@@ -1,0 +1,6 @@
+// #292: str::from_slice declares two.
+fn main() {
+    let a = default_allocator();
+
+    str::from_slice(a);
+}

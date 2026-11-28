@@ -1,0 +1,3 @@
+// #421: a module's type implementing the module's trait Iterator under a bound.
+mod m { pub trait Iterator { fn nx(*const self) -> int; } pub struct T { n: int } impl Iterator for T { fn nx(*const self) -> int { return self.n; } } pub fn f<I: Iterator>(x: I) -> int { return x.nx(); } pub fn mk() -> T { return T { n: 4 }; } }
+fn main() { println(m::f(m::mk())); }

@@ -1,0 +1,4 @@
+// #415: an inclusive for to a constant that is the u8 maximum never ends: the reference builds it, the port refuses it at the for, the value folded where #380's literal stands.
+const M: u8 = 255;
+const M2: u8 = 254;
+fn main() { let mut c = 0; for i in 254 as u8 ..= M { c = c + 1; } println(c); }

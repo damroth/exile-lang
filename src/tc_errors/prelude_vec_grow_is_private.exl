@@ -1,0 +1,6 @@
+// #292: Vec's grow is private to Vec, refused before its arity.
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32); v.push(1);
+    v.grow(a);
+}

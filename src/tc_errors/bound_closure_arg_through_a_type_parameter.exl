@@ -1,0 +1,9 @@
+// #390: the bound's Arg is a type parameter the call infers.
+struct S { t: int }
+impl Fn1 for S {
+    type Arg = bool;
+    type Output = int;
+    fn call(*const self, a: bool) -> int { return 1; }
+}
+fn apply<A, F: |A|->int>(f: F, x: A) -> int { return 1; }
+fn main() { let s = S { t: 0 }; println(apply(s, 1)); }

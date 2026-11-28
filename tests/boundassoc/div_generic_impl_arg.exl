@@ -1,0 +1,5 @@
+// #417: impl<T> Fn1 for G<T> with G<int> meets <F: |int|->int> - the impl's T is the instance's argument.
+struct G<T> { v: T }
+impl<T> Fn1 for G<T> { type Arg = T; type Output = int; fn call(*const self, x: T) -> int { return 7; } }
+fn apply<F: |int|->int>(f: F, x: int) -> int { return f(x); }
+fn main() { let g = G { v: 1 }; println(apply(g, 2)); }

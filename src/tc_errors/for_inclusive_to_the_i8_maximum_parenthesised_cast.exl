@@ -1,0 +1,4 @@
+// #380: the i8 maximum as a parenthesised cast.
+const M: i8 = 127;
+const M2: i8 = 126;
+fn main() { let m: i8 = 127 as i8; let mut c = 0; for i in 126 as i8 ..= (127 as i8) { c = c + 1; } println(c); }

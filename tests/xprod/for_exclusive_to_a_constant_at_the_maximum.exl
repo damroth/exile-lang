@@ -1,0 +1,3 @@
+// #415: an exclusive range ends below the constant.
+const E: u8 = 255 as u8;
+fn main() { let mut s = 0; for i in 0 as u8..E { s = s + 1; } println(s); }

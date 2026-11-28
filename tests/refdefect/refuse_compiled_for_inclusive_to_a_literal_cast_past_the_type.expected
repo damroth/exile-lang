@@ -1,0 +1,1 @@
+tests/refdefect/refuse_compiled_for_inclusive_to_a_literal_cast_past_the_type.exl:2:28: error: inclusive `for ... ..=255` reaches the maximum of u8 — `i + 1` wraps and the loop never ends; widen the counter type

@@ -1,0 +1,1 @@
+src/tc_errors/bound_closure_fn2_output.exl:10:41: error: bound 'F: Fn2' on 'apply' requires 'F::Output = i32' but type 'S' has 'Fn2::Output = bool'

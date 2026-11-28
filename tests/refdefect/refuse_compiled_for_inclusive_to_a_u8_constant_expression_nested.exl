@@ -1,0 +1,4 @@
+// #415: a constant expression folding to the maximum, in a nested for.
+const M: u8 = 255;
+const M2: u8 = 254;
+fn main() { let mut c = 0; for j in 0..1 { for i in 254 as u8 ..= M2 + 1 as u8 { c = c + 1; } } println(c); }

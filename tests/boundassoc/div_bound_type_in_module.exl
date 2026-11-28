@@ -1,0 +1,5 @@
+// #418: a bound in a module names that module's P.
+mod m { pub struct P { n: int } pub fn mk() -> P { return P { n: 3 }; } pub fn apply<F: |P|->int>(f: F) -> int { return f(mk()); } pub fn get(p: P) -> int { return p.n; } }
+struct S { t: int }
+impl Fn1 for S { type Arg = m::P; type Output = int; fn call(*const self, p: m::P) -> int { return m::get(p); } }
+fn main() { println(m::apply(S { t: 0 })); }

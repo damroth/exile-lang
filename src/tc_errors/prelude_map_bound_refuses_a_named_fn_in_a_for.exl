@@ -1,0 +1,4 @@
+// #292: the same, iterated.
+fn total<I: Iterator>(mut it: I) -> int { let mut c = 0; for x in it { c = c + 1; } return c; }
+fn inc(x: int) -> int { return x + 1; }
+fn main() { let a = default_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32); v.push(1); v.push(2); v.push(3); let mut s = 0; for x in v.iter().map(inc) { s = s + x; } println(s); }

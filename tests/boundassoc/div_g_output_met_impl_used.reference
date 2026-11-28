@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/div_g_output_met_impl_used.exl:6:51: error: bound 'F: Fn1' on 'go' requires 'F::Output = i32' but type 'G_i32' has 'Fn1::Output = T'

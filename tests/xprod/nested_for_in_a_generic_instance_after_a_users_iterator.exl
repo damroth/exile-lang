@@ -1,0 +1,5 @@
+// #416: nested fors, two instances' calls.
+struct It { n: int }
+impl Iterator for It { type Item = int; fn next(*self) -> Option<int> { if self.n == 0 { return Option::None; } self.n = self.n - 1; return Option::Some(self.n); } }
+fn f<I: Iterator>(mut x: I) -> int { let mut c = 0; for q in x { for k in 0..2 { c = c + k; } } return c; }
+fn main() { let e = It { n: 2 }; let mut t = 0; for q in e { t = t + 1; } println(f(It { n: 3 }) + t); println(f(It { n: 1 })); }

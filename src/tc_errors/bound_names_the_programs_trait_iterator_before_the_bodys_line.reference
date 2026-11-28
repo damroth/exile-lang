@@ -1,0 +1,1 @@
+src/tc_errors/bound_names_the_programs_trait_iterator_before_the_bodys_line.exl:4:116: error: type 'VecIter_i32' does not implement trait 'Iterator' (required by bound 'I: Iterator' on 'f')

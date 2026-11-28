@@ -1,0 +1,4 @@
+// #381: an or-pattern repeating a variant a plain earlier arm took, in a returned match.
+enum E { A | B | C | D }
+fn go() -> int { let e = E::B; return match e { E::B => 1 | E::A | E::B => 2 | E::C => 3 | E::D => 4 }; }
+fn main() { println(go()); }

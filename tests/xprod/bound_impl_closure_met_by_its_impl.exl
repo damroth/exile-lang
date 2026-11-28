@@ -1,0 +1,10 @@
+// #390: an impl's closure bound met at the method call.
+struct S { t: int }
+impl Fn1 for S {
+    type Arg = int;
+    type Output = int;
+    fn call(*const self, a: int) -> int { return 0; }
+}
+struct W<F> { f: F }
+impl<F: |int|->int> W<F> { pub fn go(*const self, x: int) -> int { let r = self.f.call(x); return 1; } }
+fn main() { let w = W { f: S { t: 0 } }; println(w.go(1)); }

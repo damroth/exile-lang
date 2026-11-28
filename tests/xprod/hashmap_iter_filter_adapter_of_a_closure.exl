@@ -1,0 +1,2 @@
+// #292: HashMapIter's filter, a capturing closure over its (K, V) items.
+fn main() { let a = default_allocator(); let z = 1; let mut h: HashMap<int, int> = HashMap::with_capacity(a, 8 as u32); h.insert(1, 2); h.insert(3, 4); let mut n = 0; for p in h.iter().filter(|kv: (int, int)| -> bool z > 0) { n = n + 1; } println(n); }

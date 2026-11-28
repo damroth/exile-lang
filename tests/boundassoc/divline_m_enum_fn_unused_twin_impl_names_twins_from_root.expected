@@ -1,0 +1,1 @@
+tests/boundassoc/divline_m_enum_fn_unused_twin_impl_names_twins_from_root.exl:6:21: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = m::P' but type 'S' has 'Fn1::Arg = P'

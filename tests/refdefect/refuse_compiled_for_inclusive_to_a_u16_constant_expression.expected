@@ -1,0 +1,1 @@
+tests/refdefect/refuse_compiled_for_inclusive_to_a_u16_constant_expression.exl:4:28: error: inclusive `for ... ..=65535` reaches the maximum of u16 — `i + 1` wraps and the loop never ends; widen the counter type

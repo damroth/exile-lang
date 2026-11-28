@@ -1,0 +1,6 @@
+// #292: Arena::alloc_borrowed takes none but its receiver.
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 64 as u32);
+    ar.alloc_borrowed(a);
+}

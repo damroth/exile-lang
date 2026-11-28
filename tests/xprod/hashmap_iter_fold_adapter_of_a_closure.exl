@@ -1,0 +1,2 @@
+// #292: HashMapIter's fold.
+fn main() { let a = default_allocator(); let z = 0; let mut h: HashMap<int, int> = HashMap::with_capacity(a, 8 as u32); h.insert(1, 2); h.insert(5, 6); println(h.iter().fold(z, |acc: int, kv: (int, int)| -> int acc + 1 + z)); }

@@ -1,0 +1,1 @@
+src/tc_errors/prelude_string_clone_by_its_arity.exl:5:7: error: method 'String::clone' expects 0 argument(s), got 1

@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_prelude_stringbuilder_push_int_given_two_as_value.exl:3:113: error: method 'StringBuilder::push_int' expects 1 argument(s), got 2

@@ -1,0 +1,3 @@
+// #381: an alternative after a wildcard of its own arm adds nothing - the arm is refused.
+enum E { A | B | C }
+fn main() { let e = E::B; let n = match e { E::B => 1 | _ | E::A => 2 }; println(n); }

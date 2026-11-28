@@ -1,0 +1,7 @@
+// #390: the impl and its trait in a module.
+trait Show { fn show(*const self) -> int; }
+struct Bare { x: int }
+struct Good { x: int }
+impl Show for Good { fn show(*const self) -> int { return self.x; } }
+mod m { pub trait Show2 { fn show2(*const self) -> int; } pub struct Box<T> { v: T } impl<T: Show2> Box<T> { pub fn get(*const self) -> int { return 1; } } }
+fn main() { let b = m::Box { v: Good { x: 7 } }; println(b.get()); }

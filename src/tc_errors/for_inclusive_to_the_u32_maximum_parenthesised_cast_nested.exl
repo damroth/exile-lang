@@ -1,0 +1,4 @@
+// #380: the u32 maximum, parenthesised, nested.
+const M: u32 = 4294967295;
+const M2: u32 = 4294967294;
+fn main() { let m: u32 = 4294967295 as u32; let mut c = 0; for j in 0..1 { for i in 4294967294 as u32 ..= (4294967295 as u32) { c = c + 1; } } println(c); }

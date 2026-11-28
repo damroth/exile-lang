@@ -1,0 +1,1 @@
+tests/boundassoc/divline_root_twin_given_the_wrong_p.exl:6:21: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = m::P' but type 'S' has 'Fn1::Arg = P'

@@ -1,0 +1,2 @@
+// #292: the Iterator defaults are spliced into HashMapIter's impl as into every prelude iterator's: take.
+fn main() { let a = default_allocator(); let mut h: HashMap<int, int> = HashMap::with_capacity(a, 8 as u32); h.insert(1, 2); let mut n = 0; for p in h.iter().take(1 as u32) { n = n + 1; } println(n); }

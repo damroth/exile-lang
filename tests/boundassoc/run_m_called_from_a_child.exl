@@ -1,0 +1,6 @@
+// #418: the bound's module called from its child, the impl naming m::P.
+mod m { pub struct P { v: int } pub fn apply<F: |P|->int>(f: F) -> int { return 1; }
+  pub mod c { pub struct S { t: int }
+    impl Fn1 for S { type Arg = m::P; type Output = int; fn call(*const self, a: m::P) -> int { return 1; } }
+    pub fn go() -> int { return m::apply(S { t: 0 }); } } }
+fn main() { println(m::c::go()); }

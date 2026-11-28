@@ -1,0 +1,1 @@
+tests/refdefect/refuse_compiled_for_inclusive_to_a_u8_constant_expression_nested.exl:4:44: error: inclusive `for ... ..=255` reaches the maximum of u8 — `i + 1` wraps and the loop never ends; widen the counter type

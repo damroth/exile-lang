@@ -1,0 +1,4 @@
+// #380: the u16 maximum, nested.
+const M: u16 = 65535;
+const M2: u16 = 65534;
+fn main() { let m: u16 = 65535 as u16; let mut c = 0; for j in 0..1 { for i in 65534 as u16 ..= 65535 { c = c + 1; } } println(c); }

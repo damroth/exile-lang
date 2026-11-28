@@ -1,0 +1,5 @@
+// #416: two fors in the instance.
+struct It { n: int }
+impl Iterator for It { type Item = int; fn next(*self) -> Option<int> { if self.n == 0 { return Option::None; } self.n = self.n - 1; return Option::Some(self.n); } }
+fn f<I: Iterator>(mut x: I, mut y: I) -> int { let mut c = 0; for q in x { c = c + 1; } for r in y { c = c + 1; } return c; }
+fn main() { println(f(It { n: 3 }, It { n: 2 })); }

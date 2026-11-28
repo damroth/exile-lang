@@ -1,0 +1,6 @@
+// #292: String::clone takes none.
+fn main() {
+    let a = default_allocator();
+    let st = String::with_str(a, "x");
+    st.clone(a);
+}

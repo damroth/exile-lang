@@ -72,6 +72,7 @@ SETS = {
     'constsite':         tests('constsite', 'pc'),
     'fieldwrite':        tests('fieldwrite', 'pc', stub='{b}_stub.c', incl=['tests/fieldwrite']),
     'pathwalk':          tests('pathwalk', 'pcv', cc='fixed'),
+    'boundassoc':        tests('boundassoc', 'pcv', cc='fixed'),
     'assigntarget':      tests('assigntarget', 'pcv', cc='line', stub='{b}_stub.c'),
     'monolimit':         tests('monolimit', 'pcv', cc='fixed', secs=60),
     'declscope':         tests('declscope', 'pcv', cc='line'),

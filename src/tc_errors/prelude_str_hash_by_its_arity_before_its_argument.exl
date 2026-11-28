@@ -1,0 +1,6 @@
+// #292: str::hash counts its arguments before it reads one.
+fn main() {
+    let a = default_allocator();
+
+    str::hash(a, a);
+}

@@ -1,0 +1,5 @@
+// #417: the review's class d_, g pointer, unmet1, fn, used.
+struct G<T> { v: T }
+impl<T> Fn1 for G<T> { type Arg = *const T; type Output = int; fn call(*const self, x: *const T) -> int { return 7; } }
+fn apply<F: |*const int|->int>(f: F) -> int { let k = 5; f(&k); return k; }
+fn main() { println(apply(G { v: true })); }

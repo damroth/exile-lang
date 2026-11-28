@@ -1,0 +1,6 @@
+// #417: the review's class d_, g two params, met, impl, used.
+struct G<A, B> { a: A, b: B }
+impl<A, B> Fn1 for G<A, B> { type Arg = A; type Output = B; fn call(*const self, x: A) -> B { return self.b; } }
+struct W<F> { f: F }
+impl<F: |int|->int> W<F> { pub fn go(*const self) -> int { self.f.call(2); return 1; } }
+fn main() { let w = W { f: G { a: 1, b: 2 } }; println(w.go()); }

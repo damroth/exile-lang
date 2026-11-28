@@ -1,0 +1,4 @@
+// #415: a local of the constant's name ends the range at its 3, below the maximum.
+const M: u8 = 255;
+fn go() -> int { let M: u8 = 3; let mut c = 0; for i in 0 as u8 ..= M { c = c + 1; } return c; }
+fn main() { println(go()); }

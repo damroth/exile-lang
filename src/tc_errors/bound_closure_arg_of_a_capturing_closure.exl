@@ -1,0 +1,3 @@
+// #390: a capturing closure's synthesised impl answers the bound.
+fn apply<F: |int|->int>(f: F, x: int) -> int { return 1; }
+fn main() { let k: u8 = 3 as u8; let c = |y: u8| -> u8 y + k; println(apply(c, 1)); }

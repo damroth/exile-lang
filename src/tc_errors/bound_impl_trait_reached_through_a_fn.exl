@@ -1,0 +1,9 @@
+// #390: the impl's method reached through a generic fn.
+trait Show { fn show(*const self) -> int; }
+struct Bare { x: int }
+struct Good { x: int }
+impl Show for Good { fn show(*const self) -> int { return self.x; } }
+struct Box<T> { v: T }
+impl<T: Show> Show for Box<T> { fn show(*const self) -> int { return 1; } }
+fn f<T: Show>(x: T) -> int { return x.show(); }
+fn main() { println(f(Box { v: Bare { x: 7 } })); }

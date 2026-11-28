@@ -1,0 +1,1 @@
+src/tc_errors/bound_closure_the_first_bound_speaks_first.exl:10:21: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = i32' but type 'S' has 'Fn1::Arg = bool'

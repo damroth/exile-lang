@@ -1,0 +1,4 @@
+// #409's call: the same with the extern const declared first.
+mod raw { extern const f: fn() -> u8; }
+mod other { pub mod raw { extern var f: fn() -> int; } }
+fn main() { let z: f64 = f(); }

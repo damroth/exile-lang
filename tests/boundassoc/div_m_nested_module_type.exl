@@ -1,0 +1,5 @@
+// #418: a bound in m names n::P of its nested module.
+mod m { pub mod n { pub struct P { v: int } } pub fn apply<F: |n::P|->int>(f: F) -> int { return 1; } }
+struct S { t: int }
+impl Fn1 for S { type Arg = m::n::P; type Output = int; fn call(*const self, a: m::n::P) -> int { return 1; } }
+fn main() { println(m::apply(S { t: 0 })); }

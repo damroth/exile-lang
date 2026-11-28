@@ -1,0 +1,4 @@
+// #415: the u32 maximum through a constant expression.
+const M: u32 = 4294967295;
+const M2: u32 = 4294967294;
+fn main() { let mut c = 0; for i in 4294967294 as u32 ..= M2 + 1 as u32 { c = c + 1; } println(c); }

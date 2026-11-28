@@ -1,0 +1,1 @@
+src/tc_errors/prelude_arena_alloc_borrowed_by_its_arity.exl:5:7: error: 'Arena__alloc_borrowed' expects 1 argument(s), got 2

@@ -1,5 +1,5 @@
 // `f()` inside `mod a` calls the module's fn `a::f`, read before the fn pointer
-// the extern const `raw::f` holds (#409, the user's 072); the reference calls
+// the extern const `raw::f` holds (#409); the reference calls
 // through the extern and refuses the arity. The C does not build for #272.
 mod raw { extern const f: fn(int) -> int; }
 mod a { pub fn f() -> int { return 2; } pub fn go() -> int { return f(); } }

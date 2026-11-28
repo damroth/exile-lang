@@ -1,0 +1,2 @@
+// #135: the adapter built and never iterated.
+fn main() { let a = default_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32); v.push(3); let m = v.iter().map(|x: int| -> int x + 1); println(1); }

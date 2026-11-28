@@ -1,0 +1,1 @@
+tests/boundassoc/divline_filter_built_not_iterated.exl:2:124: error: type 'fn(i32) -> bool' does not implement trait 'Fn1' (required by bound 'P: Fn1' on 'filter')

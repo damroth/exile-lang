@@ -1,0 +1,6 @@
+// #415: 510 as u8 is 254 - built.
+fn main() {
+    let mut c = 0;
+    for i in 0 as u8 ..= 510 as u8 { c = c + 1; if c > 1000 { println(c); return; } }
+    println(c);
+}

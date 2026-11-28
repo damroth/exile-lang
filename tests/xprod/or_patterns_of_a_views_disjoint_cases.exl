@@ -1,0 +1,8 @@
+// #381: a view's cases in disjoint or-patterns are reachable.
+view Sign(n: int) -> Negative | Zero | Positive {
+    if n < 0 { return Sign::Negative; }
+    if n == 0 { return Sign::Zero; }
+    return Sign::Positive;
+}
+fn f(x: int) -> int { return match x { Sign::Negative | Sign::Zero => 1 | Sign::Positive => 2 }; }
+fn main() { println(f(3)); }

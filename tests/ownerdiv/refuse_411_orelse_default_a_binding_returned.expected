@@ -1,0 +1,1 @@
+tests/ownerdiv/refuse_411_orelse_default_a_binding_returned.exl:5:87: error: 'v' is moved out only when `orelse` falls back to it but stays owned otherwise - auto-drop is static (no runtime drop flags); build the default in place

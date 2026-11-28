@@ -1,0 +1,4 @@
+// #135: a captureless lambda given to map is a fn pointer to the port, which the adapter's F: Fn1 refuses.
+fn total<I: Iterator>(mut it: I) -> int { let mut c = 0; for x in it { c = c + 1; } return c; }
+fn inc(x: int) -> int { return x + 1; }
+fn main() { let a = default_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32); v.push(1); v.push(2); v.push(3); println(total(v.iter().map(|x: int| -> int x + 10))); }

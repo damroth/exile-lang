@@ -1,0 +1,6 @@
+// #417: the review's class d_, g fn2 arg1, met, impl, unused.
+struct G<T> { v: T }
+impl<T> Fn2 for G<T> { type Arg1 = T; type Arg2 = int; type Output = int; fn call(*const self, x: T, y: int) -> int { return y; } }
+struct W<F> { f: F }
+impl<F: |int, int|->int> W<F> { pub fn go(*const self) -> int { return 1; } }
+fn main() { let w = W { f: G { v: 1 } }; println(w.go()); }

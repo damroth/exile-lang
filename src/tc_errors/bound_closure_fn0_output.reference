@@ -1,0 +1,1 @@
+src/tc_errors/bound_closure_fn0_output.exl:8:41: error: bound 'F: Fn0' on 'apply' requires 'F::Output = i32' but type 'S' has 'Fn0::Output = bool'

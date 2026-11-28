@@ -1,0 +1,4 @@
+// #409's call: a bare call nothing in scope holds calls through the externs by its C name last, the extern const before the extern var, as the reference does.
+mod other { pub mod raw { extern var f: fn() -> int; } }
+mod raw { extern const f: fn() -> u8; }
+fn main() { let z: f64 = f(); }

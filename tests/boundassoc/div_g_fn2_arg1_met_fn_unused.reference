@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/div_g_fn2_arg1_met_fn_unused.exl:5:21: error: bound 'F: Fn2' on 'apply' requires 'F::Arg1 = i32' but type 'G_i32' has 'Fn2::Arg1 = T'

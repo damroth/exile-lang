@@ -1,0 +1,3 @@
+// #415: a constant at 255 with a u16 counter is below its maximum.
+const E: u16 = 255 as u16;
+fn main() { let mut s = 0; for i in 0 as u16..=E { s = s + 1; } println(s); }

@@ -1,0 +1,1 @@
+src/tc_errors/for_over_a_pointer_to_a_generic_iterator.exl:15:87: error: `for v in ...` needs a `..` / `..=` range, a `Range<T>` / `RangeInclusive<T>` value, or a type that `impl Iterator`, got *GIt_bool

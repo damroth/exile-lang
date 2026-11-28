@@ -1,0 +1,16 @@
+// #254, #393: the VecIter passed by value.
+struct Plain { n: int }
+enum En { A | B }
+struct It { n: int }
+impl Iterator for It { type Item = int; fn next(*self) -> Option<int> { if self.n == 0 { return Option::None; } self.n = self.n - 1; return Option::Some(self.n); } }
+enum EIt { Run(int) | Done }
+impl Iterator for EIt { type Item = int; fn next(*self) -> Option<int> { return Option::None; } }
+struct GIt<T> { v: T, n: int }
+impl<T> Iterator for GIt<T> { type Item = int; fn next(*self) -> Option<int> { if self.n == 0 { return Option::None; } self.n = self.n - 1; return Option::Some(self.n); } }
+struct NoTrait { n: int }
+impl NoTrait { pub fn next(*self) -> Option<int> { return Option::None; } }
+mod m { pub struct MIt { n: int } impl Iterator for MIt { type Item = int; fn next(*self) -> Option<int> { return Option::None; } } }
+struct Hold { it: It, r: Range<int>, p: Plain }
+fn one() -> int { return 1; }
+fn walk(q: VecIter<int>) -> int { let mut s = 0; for x in q { s = s + 1; } return s; }
+fn main() { let a = default_allocator(); let mut v0: Vec<int> = Vec::with_capacity(a, 4 as u32); v0.push(1); let mut e = v0.iter(); println(walk(e)); }

@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/split_g_option_unmet1_fn_unused.exl:5:21: error: bound 'F: Fn1' on 'apply' requires 'F::Output = Option_i32' but type 'G_bool' has 'Fn1::Output = Option<T>'

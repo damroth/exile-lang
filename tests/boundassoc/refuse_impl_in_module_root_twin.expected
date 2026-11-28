@@ -1,0 +1,1 @@
+tests/boundassoc/refuse_impl_in_module_root_twin.exl:13:21: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = P' but type 'm::S' has 'Fn1::Arg = m::P'

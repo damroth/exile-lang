@@ -30,3 +30,10 @@ Its capture is the reference's status 0 and its C's md5, and the gate pins that
 the reference still compiles it - a reference that stops on it or refuses it
 moves it back to the kind above or out of this directory - and that the port
 refuses it in its `.expected` line, writing no C.
+
+The kind holds a second family since B4: an inclusive `for` whose end is a
+compile-time constant equal to its counter type's maximum - a constant by name
+or path, a constant expression, a cast of one, a literal its cast wraps (#415).
+The reference refuses only the literal written in the `for` (#380) and builds
+the rest, a loop that never ends; the port refuses every end that folds to the
+maximum, in #380's line with the folded value.

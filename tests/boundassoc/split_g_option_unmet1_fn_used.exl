@@ -1,0 +1,5 @@
+// #417: the review's class d_, g option, unmet1, fn, used.
+struct G<T> { v: T }
+impl<T> Fn1 for G<T> { type Arg = int; type Output = Option<T>; fn call(*const self, x: int) -> Option<T> { return Option::None; } }
+fn apply<F: |int|->Option<int>>(f: F) -> int { f(2); return 1; }
+fn main() { println(apply(G { v: true })); }

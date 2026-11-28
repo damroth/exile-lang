@@ -1,0 +1,6 @@
+// #418: an impl binding the root's P meets no bound that names the module's.
+struct P { z: bool }
+mod m { pub struct P { n: int } pub fn apply<F: |P|->int>(f: F) -> int { return 1; } }
+struct S { t: int }
+impl Fn1 for S { type Arg = P; type Output = int; fn call(*const self, p: P) -> int { return 1; } }
+fn main() { println(m::apply(S { t: 0 })); }

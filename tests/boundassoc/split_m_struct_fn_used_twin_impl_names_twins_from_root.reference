@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/split_m_struct_fn_used_twin_impl_names_twins_from_root.exl:3:121: error: argument 1 of 'S::call': expected P, got m::P

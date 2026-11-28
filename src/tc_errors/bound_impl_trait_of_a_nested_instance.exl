@@ -1,0 +1,8 @@
+// #390: Box<Box<Bare>> - the outer bound is met, the inner instance's is not.
+trait Show { fn show(*const self) -> int; }
+struct Bare { x: int }
+struct Good { x: int }
+impl Show for Good { fn show(*const self) -> int { return self.x; } }
+struct Box<T> { v: T }
+impl<T: Show> Show for Box<T> { fn show(*const self) -> int { return self.v.show(); } }
+fn main() { let b = Box { v: Box { v: Bare { x: 7 } } }; println(b.show()); }

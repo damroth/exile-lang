@@ -1,0 +1,7 @@
+// #393: VecIter meets a fn's bound I: Iterator - the prelude's impls are in the one table the bound asks.
+fn count<I: Iterator>(it: I) -> int { return 1; }
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32); v.push(1);
+    println(count(v.iter()));
+}

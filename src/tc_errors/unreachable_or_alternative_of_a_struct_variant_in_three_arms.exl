@@ -1,0 +1,3 @@
+// #381: struct variants, three arms, the match nested in another.
+enum E { P { x: int } | A | B | C | D }
+fn main() { let e = E::B; let k = 1; match k { 1 => { match e { E::P { x: _ } => { println(0); } | E::A | E::B => { println(1); } | E::C | E::A => { println(2); } | E::D | E::B => { println(3); } } } | _ => { println(9); } } }

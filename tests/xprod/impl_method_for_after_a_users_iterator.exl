@@ -1,0 +1,6 @@
+// #416: an impl method after the iterator's impl.
+struct It { n: int }
+impl Iterator for It { type Item = int; fn next(*self) -> Option<int> { if self.n == 0 { return Option::None; } self.n = self.n - 1; return Option::Some(self.n); } }
+struct P { t: int }
+impl P { pub fn m(*const self) -> int { let mut c = 0; for k in 0..3 { c = c + k; } return c; } }
+fn main() { let p = P { t: 1 }; println(p.m()); }

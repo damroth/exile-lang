@@ -1,0 +1,1 @@
+src/tc_errors/prelude_stringbuilder_grow_is_private.exl:5:7: error: method 'grow' is private to 'StringBuilder'

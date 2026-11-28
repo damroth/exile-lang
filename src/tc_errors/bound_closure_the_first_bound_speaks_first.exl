@@ -1,0 +1,10 @@
+// #390: two bounds, the first failing one speaks - the closure's assoc before the next bound's impl.
+trait Show { fn show(*const self) -> int; }
+struct S { t: int }
+impl Fn1 for S {
+    type Arg = bool;
+    type Output = int;
+    fn call(*const self, a: bool) -> int { return 1; }
+}
+fn apply<F: |int|->int, T: Show>(f: F, t: T) -> int { return 1; }
+fn main() { println(apply(S { t: 0 }, 3)); }

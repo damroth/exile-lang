@@ -1,0 +1,1 @@
+src/tc_errors/for_over_a_plain_struct.exl:15:57: error: `for v in ...` needs a `..` / `..=` range, a `Range<T>` / `RangeInclusive<T>` value, or a type that `impl Iterator`, got Plain

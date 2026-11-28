@@ -1,0 +1,1 @@
+src/tc_errors/bound_impl_closure_arg_at_a_method_call.exl:10:51: error: bound 'F: Fn1' on 'go' requires 'F::Arg = i32' but type 'S' has 'Fn1::Arg = bool'

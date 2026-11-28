@@ -1,0 +1,10 @@
+// #390: the impl's bound speaks at the call, before the method body's line.
+struct S { t: int }
+impl Fn1 for S {
+    type Arg = bool;
+    type Output = bool;
+    fn call(*const self, a: bool) -> bool { return true; }
+}
+struct W<F> { f: F }
+impl<F: |int|->int> W<F> { pub fn go(*const self, x: int) -> int { let r = self.f.call(x); return 1; } }
+fn main() { let w = W { f: S { t: 0 } }; println(w.go(1)); }

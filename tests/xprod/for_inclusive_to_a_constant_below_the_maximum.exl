@@ -1,0 +1,7 @@
+// #415: a constant one below the maximum - built.
+const M: u8 = 254;
+fn main() {
+    let mut c = 0;
+    for i in 0 as u8 ..= M { c = c + 1; if c > 1000 { println(c); return; } }
+    println(c);
+}

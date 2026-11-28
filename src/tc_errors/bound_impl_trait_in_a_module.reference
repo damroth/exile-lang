@@ -1,0 +1,1 @@
+src/tc_errors/bound_impl_trait_in_a_module.exl:7:59: error: type 'Good' does not implement trait 'Show2' (required by bound 'T: Show2' on 'get')

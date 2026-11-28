@@ -1,0 +1,1 @@
+src/tc_errors/for_inclusive_to_the_i8_maximum_parenthesised_cast.exl:4:51: error: inclusive `for ... ..=127` reaches the maximum of i8 — `i + 1` wraps and the loop never ends; widen the counter type

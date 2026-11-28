@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/div_module_trait_iterator_users_type_meets_it.exl:2:83: error: missing associated type 'type Item = ...;' required by trait 'Iterator'

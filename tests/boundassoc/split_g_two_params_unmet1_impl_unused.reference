@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/split_g_two_params_unmet1_impl_unused.exl:6:60: error: bound 'F: Fn1' on 'go' requires 'F::Arg = i32' but type 'G_i32_bool' has 'Fn1::Arg = A'

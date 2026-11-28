@@ -1,0 +1,1 @@
+tests/voidvalue/refuse_prelude_str_eq_given_one.exl:2:16: error: function 'str::eq' expects 2 argument(s), got 1

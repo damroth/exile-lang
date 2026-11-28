@@ -1,0 +1,4 @@
+// #393: a program's own trait Iterator - the bound names it, and the prelude's VecIter does not implement it.
+trait Iterator { fn nx(*const self) -> int; }
+fn f<I: Iterator>(x: I) -> int { return 1; }
+fn main() { let a = default_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32); v.push(1); println(f(v.iter())); }

@@ -1,0 +1,5 @@
+// #417: the review's class d_, g plain control, met, fn, used.
+struct G { v: int }
+impl Fn1 for G { type Arg = int; type Output = int; fn call(*const self, x: int) -> int { return 7; } }
+fn apply<F: |int|->int>(f: F) -> int { f(2); return 1; }
+fn main() { println(apply(G { v: 1 })); }

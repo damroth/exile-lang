@@ -1,0 +1,2 @@
+// #292: HashMapIter's collect into a Vec of its (K, V) items.
+fn main() { let a = default_allocator(); let mut h: HashMap<int, int> = HashMap::with_capacity(a, 8 as u32); h.insert(1, 2); let v = h.iter().collect(a); println(v.length() as int); }

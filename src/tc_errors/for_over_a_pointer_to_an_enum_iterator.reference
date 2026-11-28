@@ -1,0 +1,1 @@
+src/tc_errors/for_over_a_pointer_to_an_enum_iterator.exl:15:71: error: `for v in ...` needs a `..` / `..=` range, a `Range<T>` / `RangeInclusive<T>` value, or a type that `impl Iterator`, got *EIt

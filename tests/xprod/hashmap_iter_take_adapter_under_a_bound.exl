@@ -1,0 +1,3 @@
+// #292, #393: Take<HashMapIter> meets I: Iterator.
+fn f<I: Iterator>(it: I) -> int { return 1; }
+fn main() { let a = default_allocator(); let mut h: HashMap<int, int> = HashMap::with_capacity(a, 8 as u32); h.insert(1, 2); println(f(h.iter().take(1 as u32))); }

@@ -1,1 +1,1 @@
-tests/declaredtype/refuse_for_over_range_inclusive_q.exl:3:75: error: no method 'next' on type 'RangeInclusive_q'
+tests/declaredtype/refuse_for_over_range_inclusive_q.exl:3:75: error: `for v in ...` needs a `..` / `..=` range, a `Range<T>` / `RangeInclusive<T>` value, or a type that `impl Iterator`, got RangeInclusive_q

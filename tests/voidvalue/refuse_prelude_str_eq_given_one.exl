@@ -1,0 +1,2 @@
+// #292: str::eq takes two.
+fn main() { if str::eq("a") { println(1); } }

@@ -1,0 +1,9 @@
+// #390: a closure bound its impl meets builds the reference's C.
+struct S { t: int }
+impl Fn1 for S {
+    type Arg = int;
+    type Output = int;
+    fn call(*const self, a: int) -> int { return 0; }
+}
+fn apply<F: |int|->int>(f: F, x: int) -> int { let r = f(x); return 1; }
+fn main() { let s = S { t: 0 }; println(apply(s, 1)); }

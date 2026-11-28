@@ -1,0 +1,2 @@
+refuses
+tests/voidvalue/refuse_prelude_stringbuilder_length_given_one.exl:3:113: error: method 'StringBuilder::length' expects 0 argument(s), got 1

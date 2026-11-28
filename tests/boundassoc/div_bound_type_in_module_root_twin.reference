@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/div_bound_type_in_module_root_twin.exl:6:21: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = P' but type 'S' has 'Fn1::Arg = m::P'

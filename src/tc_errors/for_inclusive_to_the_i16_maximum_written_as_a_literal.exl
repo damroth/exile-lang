@@ -1,0 +1,4 @@
+// #380: the i16 maximum.
+const M: i16 = 32767;
+const M2: i16 = 32766;
+fn main() { let m: i16 = 32767 as i16; let mut c = 0; for i in 32766 as i16 ..= 32767 { c = c + 1; } println(c); }

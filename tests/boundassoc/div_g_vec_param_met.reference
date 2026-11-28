@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/div_g_vec_param_met.exl:5:47: error: bound 'F: Fn1' on 'apply' requires 'F::Arg = Vec_i32' but type 'G_i32' has 'Fn1::Arg = Vec<T>'

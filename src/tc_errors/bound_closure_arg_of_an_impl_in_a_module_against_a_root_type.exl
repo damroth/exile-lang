@@ -1,0 +1,13 @@
+// #390: the impl, in a module, binds that module's P; the bound at the root names the root's.
+struct P { w: bool }
+mod m {
+    pub struct P { v: int }
+    pub struct S { t: int }
+    impl Fn1 for S {
+        type Arg = P;
+        type Output = int;
+        fn call(*const self, a: P) -> int { return 1; }
+    }
+}
+fn apply<F: |P|->int>(f: F) -> int { return 1; }
+fn main() { println(apply(m::S { t: 0 })); }

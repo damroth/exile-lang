@@ -1,0 +1,2 @@
+// #414: an int default is no owner.
+fn main() { let n = 4; let o: Option<int> = Option::None; println(o orelse n); }
