@@ -1,0 +1,4 @@
+// #409's read: a path from a child reads its nearer module's extern var, 5, not the outer module's constant, 2.
+mod raw { pub const K: int = 2; }
+mod other { pub mod raw { extern var K: int; } pub fn og() -> int { return raw::K; } }
+fn main() { println(other::og()); }

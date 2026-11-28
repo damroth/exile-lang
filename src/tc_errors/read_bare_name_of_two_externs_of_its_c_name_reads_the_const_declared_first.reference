@@ -1,0 +1,1 @@
+src/tc_errors/read_bare_name_of_two_externs_of_its_c_name_reads_the_const_declared_first.exl:4:17: error: variable 'z' declared as f64 but initializer has type *bool

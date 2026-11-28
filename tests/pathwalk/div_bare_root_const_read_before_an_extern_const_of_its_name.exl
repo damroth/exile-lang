@@ -1,0 +1,5 @@
+// The root's constant `K` is read before a module's extern const of its C name
+// (#409); the reference reads the extern bool and refuses the initializer.
+const K: int = 7;
+mod raw { extern const K: bool; }
+fn main() { let x: int = K; println(x); }

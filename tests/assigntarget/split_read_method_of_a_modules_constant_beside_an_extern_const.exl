@@ -1,0 +1,4 @@
+// #409's read: `K.read()` in a module with its own constant reads the constant's method, not the extern's.
+mod raw { extern const K: *bool; }
+mod a { pub const K: int = 7; pub fn go() { let z: f64 = K.read(); } }
+fn main() { a::go(); }

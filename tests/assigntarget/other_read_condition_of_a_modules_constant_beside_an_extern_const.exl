@@ -1,0 +1,4 @@
+// #409's read: a condition reads the module's constant, 0, not another module's extern const, 5.
+mod raw { extern const K: int; }
+mod a { pub const K: int = 0; pub fn go() { if K { println(1); } else { println(2); } } }
+fn main() { a::go(); }

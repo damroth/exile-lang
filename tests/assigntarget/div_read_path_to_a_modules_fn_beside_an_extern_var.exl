@@ -1,0 +1,4 @@
+// #409's read: a path to a module's fn is no value; the reference reads another module's extern var of its name.
+mod other { pub mod raw { extern var K: int; } }
+mod raw { pub fn K() -> int { return 1; } }
+fn main() { println(raw::K); }

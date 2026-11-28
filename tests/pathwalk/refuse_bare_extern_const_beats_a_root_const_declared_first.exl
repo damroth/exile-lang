@@ -1,5 +1,0 @@
-// The extern const wins wherever it is declared: the root's constant `K`
-// stands first, and `K` is still the extern bool.
-const K: int = 7;
-mod raw { extern const K: bool; }
-fn main() { let x: int = K; println(x); }

@@ -1,0 +1,4 @@
+// #409's read: `K[0]` in a module with its own constant indexes the constant.
+mod raw { extern const K: *bool; }
+mod a { pub const K: int = 7; pub fn go() { let z: f64 = K[0]; } }
+fn main() { a::go(); }

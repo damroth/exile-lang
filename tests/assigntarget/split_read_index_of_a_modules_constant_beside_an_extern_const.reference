@@ -1,0 +1,2 @@
+refuses
+tests/assigntarget/split_read_index_of_a_modules_constant_beside_an_extern_const.exl:3:59: error: indexing `[...]` requires an array or Slice, got bool

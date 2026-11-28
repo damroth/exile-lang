@@ -1,0 +1,2 @@
+refuses
+tests/assigntarget/split_read_operand_of_a_modules_own_extern_beside_another_modules.exl:3:55: error: operator '+' requires integer operands, got *u32 and f64

@@ -1,1 +1,0 @@
-tests/pathwalk/refuse_bare_extern_const_beats_a_module_const.exl:4:52: error: return: expected i32, got bool

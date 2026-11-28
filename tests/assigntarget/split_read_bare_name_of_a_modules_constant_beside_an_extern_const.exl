@@ -1,0 +1,4 @@
+// #409's read: a bare name in a module with its own constant reads the constant, not another module's extern const.
+mod raw { extern const K: *bool; }
+mod a { pub const K: int = 7; pub fn go() { let z: f64 = K; } }
+fn main() { a::go(); }

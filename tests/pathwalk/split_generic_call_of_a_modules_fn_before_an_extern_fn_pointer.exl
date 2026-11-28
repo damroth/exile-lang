@@ -1,0 +1,6 @@
+// A generic `f(7, 8)` inside `mod a` calls the module's generic fn, read before
+// the fn pointer of an extern of its name (#409): the port refuses `a__f`'s
+// arity, the reference the extern's.
+mod raw { extern var f: fn(int) -> int; }
+mod a { pub fn f<T>(x: T) -> T { return x; } pub fn go() -> int { return f(7, 8); } }
+fn main() { println(a::go()); }

@@ -1,0 +1,5 @@
+// The same with the extern declared first: the order does not decide (#409).
+// #272 holds the C.
+mod raw { extern var f: fn(int) -> int; }
+fn f() -> int { return 2; }
+fn main() { println(f()); }

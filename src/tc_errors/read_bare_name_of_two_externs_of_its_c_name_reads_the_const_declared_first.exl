@@ -1,0 +1,4 @@
+// #409's read: the same with the extern const declared first - the order of the declarations does not decide.
+mod other { pub mod raw { extern const K: *bool; } }
+mod raw { extern var K: *u8; }
+fn main() { let z: f64 = K; }

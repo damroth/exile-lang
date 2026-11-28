@@ -1,0 +1,4 @@
+// #409's read: a path to a module with no `K` names nothing; it does not fall on another module's extern var.
+mod other { pub mod raw { extern var K: *u8; } }
+mod raw { pub fn u() -> int { return 1; } }
+fn main() { let z: f64 = raw::K; }

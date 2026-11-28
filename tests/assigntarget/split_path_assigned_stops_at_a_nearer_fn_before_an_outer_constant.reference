@@ -1,0 +1,2 @@
+refuses
+tests/assigntarget/split_path_assigned_stops_at_a_nearer_fn_before_an_outer_constant.exl:2:117: error: cannot assign to 'b::K' — it's a `const` (compile-time constant)

@@ -1,0 +1,6 @@
+// `f()` at the root calls the root's fn `f`, read before a module's extern var
+// holding a fn pointer of its name (#409); the reference calls through the
+// extern and refuses the arity. #272 holds the C.
+fn f() -> int { return 2; }
+mod raw { extern var f: fn(int) -> int; }
+fn main() { println(f()); }

@@ -1,4 +1,0 @@
-// At the root as well: `f()` calls the extern `f`, past the root's fn `f`.
-fn f() -> int { return 2; }
-mod raw { extern var f: fn(int) -> int; }
-fn main() { println(f()); }

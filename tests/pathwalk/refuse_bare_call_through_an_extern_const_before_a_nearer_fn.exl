@@ -1,5 +1,0 @@
-// The same for an extern const's fn pointer: `f()` calls the extern `f`, past
-// the fn `a::f`.
-mod raw { extern const f: fn(int) -> int; }
-mod a { pub fn f() -> int { return 2; } pub fn go() -> int { return f(); } }
-fn main() { println(a::go()); }

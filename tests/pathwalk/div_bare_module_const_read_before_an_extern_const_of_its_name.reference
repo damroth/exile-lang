@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/div_bare_module_const_read_before_an_extern_const_of_its_name.exl:5:52: error: return: expected i32, got bool

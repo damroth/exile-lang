@@ -1,0 +1,2 @@
+refuses
+tests/assigntarget/split_read_method_of_a_modules_constant_beside_an_extern_const.exl:3:59: error: method call '.read()' requires a struct or enum value (or a pointer to one), got *bool

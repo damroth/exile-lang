@@ -1,0 +1,6 @@
+// `Color::Red` is the enum's variant: no module holds `Red` as a value, and
+// another module's extern var does not answer a path (#409); the reference reads
+// the extern `Red`, an int, and refuses the match on it.
+mod raw { extern var Red: int; }
+enum Color { Red | Green }
+fn main() { let c = Color::Red; let n = match c { Color::Red => 1 | Color::Green => 2 }; println(n); }

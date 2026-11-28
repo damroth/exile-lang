@@ -1,0 +1,1 @@
+tests/pathwalk/split_generic_call_of_a_modules_fn_before_an_extern_fn_pointer.exl:5:74: error: 'a__f' expects 1 argument(s), got 2

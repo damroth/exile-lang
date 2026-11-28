@@ -1,0 +1,4 @@
+// #409's read: the root's constant, 2, before a module's extern const, 5.
+const K: int = 2;
+mod raw { extern const K: int; }
+fn main() { println(K); }

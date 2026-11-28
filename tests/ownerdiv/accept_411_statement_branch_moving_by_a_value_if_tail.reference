@@ -1,0 +1,2 @@
+refuses
+tests/ownerdiv/accept_411_statement_branch_moving_by_a_value_if_tail.exl:6:8: error: 'v' is moved out on one branch but stays owned on the other — auto-drop is static (no runtime drop flags); consume it on every path or on none

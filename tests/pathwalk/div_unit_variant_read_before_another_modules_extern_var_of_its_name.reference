@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/div_unit_variant_read_before_another_modules_extern_var_of_its_name.exl:6:51: error: variant pattern 'Red' but the matched value has type i32

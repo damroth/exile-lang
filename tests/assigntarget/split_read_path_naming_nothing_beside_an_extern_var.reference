@@ -1,0 +1,2 @@
+refuses
+tests/assigntarget/split_read_path_naming_nothing_beside_an_extern_var.exl:4:17: error: variable 'z' declared as f64 but initializer has type *u8

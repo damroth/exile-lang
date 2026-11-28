@@ -1,0 +1,3 @@
+// #409: a path assigned stops at the item of the nearest module that holds one, a fn here - undefined - where a read passes it to the outer constant (run_const_walk_passes_a_nearer_fn_of_its_name).
+mod a { pub mod b { pub const K: int = 3; } pub mod c { pub mod b { pub fn K() -> int { return 4; } } pub fn go() { b::K = 5; } } }
+fn main() { a::c::go(); println(1); }

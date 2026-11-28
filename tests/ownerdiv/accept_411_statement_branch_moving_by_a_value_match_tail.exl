@@ -1,0 +1,9 @@
+// The same with a value `match` whose every arm ends in `v` (#411).
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn go(a: Allocator, c: bool, d: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let mut n = 0;
+    if c { let x = match d { true => v | false => v }; n = take(x); } else { n = take(v); }
+    return n;
+}
+fn main() { let a = default_allocator(); println(go(a, true, true)); println(go(a, true, false)); println(go(a, false, true)); }

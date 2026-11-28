@@ -1,1 +1,0 @@
-tests/pathwalk/refuse_extern_var_named_like_a_variant.exl:5:51: error: variant pattern 'Red' but the matched value has type i32

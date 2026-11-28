@@ -1,0 +1,1 @@
+tests/assigntarget/split_read_path_to_a_nearer_modules_extern_past_an_outer_constant.exl:3:66: error: variable 'z' declared as f64 but initializer has type *u8

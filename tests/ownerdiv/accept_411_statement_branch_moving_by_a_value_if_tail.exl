@@ -1,0 +1,9 @@
+// A statement `if` whose then branch moves `v` as the tail of a value `if` and whose else branch passes it to a call: both consume it (#411).
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn go(a: Allocator, c: bool, d: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let mut n = 0;
+    if c { let x = if d { v } else { v }; n = take(x); } else { n = take(v); }
+    return n;
+}
+fn main() { let a = default_allocator(); println(go(a, true, true)); println(go(a, true, false)); println(go(a, false, true)); }

@@ -1,0 +1,10 @@
+// A statement `if` whose then branch binds a value `match` with one arm moving `v`: the port refuses the inner `match`'s arms, the reference the statement's branches (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn go(a: Allocator, c: bool, d: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let mut n = 0;
+    if c { let x = match d { true => v | false => mk(a) }; n = take(x); } else { n = take(v); }
+    return n;
+}
+fn main() { let a = default_allocator(); println(go(a, true, true)); }

@@ -1,0 +1,3 @@
+// #409's read: a path to the module that declares the extern reads it, as the reference does.
+mod raw { extern var K: int; }
+fn main() { println(raw::K); }

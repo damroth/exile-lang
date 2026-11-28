@@ -1,0 +1,4 @@
+// #409's read: `&K` in a module with a fn `K` takes the fn, not another module's extern var.
+mod other { pub mod raw { extern var K: *u8; } }
+mod raw { pub fn K() -> int { return 1; } pub fn go() { let z: *f64 = &K; } }
+fn main() { raw::go(); }

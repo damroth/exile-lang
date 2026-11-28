@@ -1,0 +1,4 @@
+// #409's read: a path from a child reads the extern its nearer module declares, not the outer module's constant of the path.
+mod raw { pub const K: bool = true; }
+mod other { pub mod raw { extern var K: *u8; } pub fn og() { let z: f64 = raw::K; } }
+fn main() { other::og(); }

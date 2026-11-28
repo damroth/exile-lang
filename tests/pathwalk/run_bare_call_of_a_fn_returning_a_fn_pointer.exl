@@ -1,0 +1,5 @@
+// A bare call of a fn whose result is a fn pointer calls the fn: only an extern
+// holding a fn pointer is called through it (#409).
+fn g() -> int { return 4; }
+fn f() -> fn() -> int { return g; }
+fn main() { let h = f(); println(h()); }

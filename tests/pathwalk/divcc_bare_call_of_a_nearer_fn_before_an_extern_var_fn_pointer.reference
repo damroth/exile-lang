@@ -1,0 +1,2 @@
+refuses
+tests/pathwalk/divcc_bare_call_of_a_nearer_fn_before_an_extern_var_fn_pointer.exl:4:69: error: function pointer 'f' expects 1 argument(s), got 0

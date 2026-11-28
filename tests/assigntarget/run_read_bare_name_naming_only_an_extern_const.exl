@@ -1,0 +1,3 @@
+// #409's read: a bare name nothing in scope holds reads the extern by its C name, as the reference does.
+mod raw { extern const K: int; }
+fn main() { println(K); }

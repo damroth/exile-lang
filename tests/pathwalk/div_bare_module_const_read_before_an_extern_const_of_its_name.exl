@@ -1,0 +1,6 @@
+// `K` inside `mod a` is the module's constant `a::K`, read before the extern
+// const `raw::K` of its C name (#409); the reference reads the extern bool and
+// refuses the return.
+mod raw { extern const K: bool; }
+mod a { pub const K: int = 7; pub fn go() -> int { return K; } }
+fn main() { println(a::go()); }

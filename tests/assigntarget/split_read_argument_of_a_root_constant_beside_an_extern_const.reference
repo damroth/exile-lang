@@ -1,0 +1,2 @@
+refuses
+tests/assigntarget/split_read_argument_of_a_root_constant_beside_an_extern_const.exl:5:21: error: argument 1 of 'takef': expected f64, got *bool

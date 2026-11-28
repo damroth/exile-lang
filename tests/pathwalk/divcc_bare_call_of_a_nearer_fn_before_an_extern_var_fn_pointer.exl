@@ -1,0 +1,5 @@
+// The same with an extern var: `f()` calls `a::f` (#409); the reference calls
+// through `raw::f`'s fn pointer and refuses the arity. #272 holds the C.
+mod raw { extern var f: fn(int) -> int; }
+mod a { pub fn f() -> int { return 2; } pub fn go() -> int { return f(); } }
+fn main() { println(a::go()); }

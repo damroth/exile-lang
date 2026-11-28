@@ -1,0 +1,4 @@
+// #409's read: a bare name in a module with its own constant prints the constant, 2; the reference prints another module's extern const, 5.
+mod raw { extern const K: int; }
+mod a { pub const K: int = 2; pub fn go() -> int { return K; } }
+fn main() { println(a::go()); }

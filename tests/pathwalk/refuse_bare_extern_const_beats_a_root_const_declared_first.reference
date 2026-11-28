@@ -1,2 +1,0 @@
-refuses
-tests/pathwalk/refuse_bare_extern_const_beats_a_root_const_declared_first.exl:5:17: error: variable 'x' declared as i32 but initializer has type bool

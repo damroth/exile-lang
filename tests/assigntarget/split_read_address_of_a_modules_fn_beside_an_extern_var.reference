@@ -1,0 +1,2 @@
+refuses
+tests/assigntarget/split_read_address_of_a_modules_fn_beside_an_extern_var.exl:3:61: error: variable 'z' declared as *f64 but initializer has type **u8

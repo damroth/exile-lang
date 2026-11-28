@@ -1,0 +1,5 @@
+// #409's read: an argument naming the root's constant reads it, not a module's extern const.
+const K: int = 7;
+mod raw { extern const K: *bool; }
+fn takef(x: f64) -> int { return 1; }
+fn main() { let q = takef(K); }

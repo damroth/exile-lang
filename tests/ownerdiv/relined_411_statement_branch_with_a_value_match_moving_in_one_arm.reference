@@ -1,0 +1,2 @@
+refuses
+tests/ownerdiv/relined_411_statement_branch_with_a_value_match_moving_in_one_arm.exl:7:8: error: 'v' is moved out on one branch but stays owned on the other — auto-drop is static (no runtime drop flags); consume it on every path or on none

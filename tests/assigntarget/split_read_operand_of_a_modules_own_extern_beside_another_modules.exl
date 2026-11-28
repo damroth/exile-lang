@@ -1,0 +1,4 @@
+// #409's read: an operand in the module that declares an extern var reads its own, not another module's extern const of the C name.
+mod other { pub mod raw { extern const K: *u32; } }
+mod raw { extern var K: *int; pub fn go() { let z = K + 1.5; } }
+fn main() { raw::go(); }

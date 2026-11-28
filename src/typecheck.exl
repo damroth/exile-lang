@@ -2404,10 +2404,10 @@ fn elab_var_bound(ar: *Arena, sc: *const TyScope, name: str, t: *const Typ, p: P
     return te_node(ar, TexprNode::TVar(name), t, p);
 }
 
-// A bare name used as a value, in the reference's order: an extern const by its
-// C name, a constant by the walk, an extern var by its C name, then a function
-// by the walk, generic or not - so a nearer item of another kind neither hides an
-// outer constant nor stands in for it.
+// A bare name used as a value is what it names in its scope (#409), as an
+// assignment's target is: level by level outwards a constant, a rune, a `use`
+// alias of a constant or the module's own extern, then a function by the walk,
+// generic or not, and the externs by the C name last (`bare_item`).
 fn elab_var_global(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, name: str, p: Pos) -> *const Texpr {
     return match global_value(a, ar, g, sc, name) {
         Option::Some(gf) => var_global_node(a, ar, sc, gf, p)
@@ -2415,19 +2415,7 @@ fn elab_var_global(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const
     };
 }
 fn global_value(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, name: str) -> Option<GlobalFn> {
-    // The reference asks its flat extern consts first, by the C name.
-    let xc = extern_gf(g, name, false);
-    if is_some_gf(xc) { return xc; }
-    let ext = extern_named(g, name);
-    let k = const_bare(a, ar, g, sc, name);
-    if is_some_gf(k) { return k; }
-    if is_some_gf(ext) { return ext; }
-    let none: Option<GlobalFn> = Option::None;
-    return match fn_at(a, ar, g, sc, name) {
-        Option::Some(FnAt::Declared(mp)) => fn_in(a, ar, g, &mp, name)
-        | Option::Some(FnAt::Aliased(gf)) => Option::Some(gf)
-        | Option::None => none
-    };
+    return bare_item(a, ar, g, sc, name, false);
 }
 fn path_prefix(a: Allocator, path: *const Vec<str>, d: u32) -> Vec<str> {
     let mut out: Vec<str> = Vec::with_capacity(a, 8 as u32);
@@ -2435,44 +2423,6 @@ fn path_prefix(a: Allocator, path: *const Vec<str>, d: u32) -> Vec<str> {
     let mut i = 0 as u32;
     while i < d { out.push(sl[i]); i = i + 1 as u32; }
     return out;
-}
-// The reference's walk for a path `init::last` written in a module: the item is
-// the one under the deepest prefix of the module's path that declares one of the
-// kind asked - the module itself, then each parent, the root last - so a nearer
-// item shadows an outer one, and an item of another kind does not stop the walk.
-// A constant (`lookup_const`): the module that declares it.
-fn const_module(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
-                init: *const Vec<str>, last: str) -> Option<Vec<str>> {
-    let n = sc.sc_modpath.length();
-    for up in 0 as u32..=n {
-        let mp = path_concat(a, &path_prefix(a, sc.sc_modpath, n - up), init);
-        if is_const_gf(global_lookup_by_mangled(g, mangle_path(a, ar, &mp, last))) { return Option::Some(mp); }
-    }
-    let none: Option<Vec<str>> = Option::None;
-    return none;
-}
-// A bare name is asked at each prefix of its own constant, then of a `use` alias
-// of a constant the prefix declares - `use m::*` makes one for each `pub const`
-// of `m` - so the nearer alias wins, as a function's does; an extern does not
-// answer.  The port's reading, decided in register #274 and #285, where the
-// reference refuses the alias at the `use`.
-fn const_bare(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, name: str) -> Option<GlobalFn> {
-    let n = sc.sc_modpath.length();
-    for up in 0 as u32..=n {
-        let pre = path_prefix(a, sc.sc_modpath, n - up);
-        let item = global_lookup_by_mangled(g, mangle_path(a, ar, &pre, name));
-        if is_const_gf(item) { return item; }
-        let al = alias_at(g, mu_joined(a, ar, &pre), name, true);
-        if is_some_gf(al) { return al; }
-    }
-    return none_gf();
-}
-// The constant a path `init::last` names: the items' walk alone, a `use` alias
-// answering a bare name only.
-fn const_by_path(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
-                 init: *const Vec<str>, last: str) -> Option<GlobalFn> {
-    let Option::Some(cm) = const_module(a, ar, g, sc, init, last) else { return none_gf(); };
-    return global_lookup_by_mangled(g, mangle_path(a, ar, &cm, last));
 }
 fn none_gf() -> Option<GlobalFn> {
     let none: Option<GlobalFn> = Option::None;
@@ -2549,14 +2499,6 @@ fn top_fn(g: *const Vec<GlobalFn>, name: str) -> Option<GlobalFn> {
 }
 fn is_const_gf(o: Option<GlobalFn>) -> bool {
     return match o { Option::Some(gf) => gf.is_const | Option::None => false };
-}
-// An extern var or const is reached by its C symbol, the path's last segment, as
-// the reference's flat extern tables answer it; nothing else keeps a bare symbol.
-fn extern_named(g: *const Vec<GlobalFn>, name: str) -> Option<GlobalFn> {
-    let hit = global_lookup_by_mangled(g, name);
-    if is_const_gf(hit) { return hit; }
-    let none: Option<GlobalFn> = Option::None;
-    return none;
 }
 fn undefined_var(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, p: Pos) -> *const Texpr {
     tc_fail(ar, sc, p, msg2(a, ar, "undefined variable '", sc_src_name_any(sc, name), "'"));
@@ -3678,20 +3620,22 @@ fn unknown_fn_after_args(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: 
     let _discard = elab_args(a, ar, g, sc, env, args);
     return unknown_fn(a, ar, sc, name, p);
 }
-// A bare call, in the reference's order: through the function pointer an extern
-// const or an extern var of that name holds, then the function the walk finds -
-// inside `mod m::inner`, `m::inner::h` if that exists, then `m::h`, and only then
-// the root's `h`, generic or not.
+// A bare call reads its name as a value does (#409): through the function
+// pointer an extern holds when the scope's walk finds that extern first
+// (`global_value`), else the function the walk finds - inside `mod m::inner`,
+// `m::inner::h` if that exists, then `m::h`, and only then the root's `h`,
+// generic or not.
 fn elab_bare_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
                   expected: Option<*const Typ>, name: str, args: *const Vec<*const Expr>, p: Pos, allow_void: bool) -> *const Texpr {
-    return match extern_fnptr(g, name) {
+    return match extern_fnptr(global_value(a, ar, g, sc, name)) {
         Option::Some(t) => extern_fnptr_call(a, ar, g, sc, env, name, t, args, p, allow_void)
         | Option::None => walked_call(a, ar, g, sc, env, expected, name, args, p, allow_void)
     };
 }
-fn extern_fnptr(g: *const Vec<GlobalFn>, name: str) -> Option<*const Typ> {
+fn extern_fnptr(o: Option<GlobalFn>) -> Option<*const Typ> {
     let none: Option<*const Typ> = Option::None;
-    let Option::Some(gf) = extern_named(g, name) else { return none; };
+    let Option::Some(gf) = o else { return none; };
+    if !gf_extern_kind(o, true) && !gf_extern_kind(o, false) { return none; }
     let Option::Some(t) = gf.ret else { return none; };
     if is_fnptr_ty(t) { return gf.ret; }
     return none;
@@ -8932,23 +8876,41 @@ fn assign_to_rune(a: Allocator, ar: *Arena, sc: *const TyScope, shown: str, p: P
 }
 fn assign_target_item(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, path: *const Vec<str>) -> Option<GlobalFn> {
     let last = path_last(path);
-    if path.length() == 1 { return bare_target_item(a, ar, g, sc, last); }
-    let init = path_init(a, path);
+    if path.length() == 1 { return bare_item(a, ar, g, sc, last, true); }
+    return path_item(a, ar, g, sc, &path_init(a, path), last, false);
+}
+// The item a path `init::last` names, read or assigned: under the deepest prefix
+// of the scope's module that holds one, its item by the mangled path or an
+// extern that module declares - never another module's extern. A read asks for
+// a value (`values`): a constant, a rune or an extern, a function passed as the
+// reference's walk passes it.
+fn path_item(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
+             init: *const Vec<str>, last: str, values: bool) -> Option<GlobalFn> {
+    let Option::Some(mp) = path_module(a, ar, g, sc, init, last, values) else { return none_gf(); };
+    return item_in(a, ar, g, &mp, last);
+}
+fn path_module(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
+               init: *const Vec<str>, last: str, values: bool) -> Option<Vec<str>> {
     let n = sc.sc_modpath.length();
     for up in 0 as u32..=n {
-        let mp = path_concat(a, &path_prefix(a, sc.sc_modpath, n - up), &init);
-        let item = global_lookup_by_mangled(g, mangle_path(a, ar, &mp, last));
-        if is_some_gf(item) { return item; }
-        let ext = extern_declared_in(g, mu_joined(a, ar, &mp), last);
-        if is_some_gf(ext) { return ext; }
+        let mp = path_concat(a, &path_prefix(a, sc.sc_modpath, n - up), init);
+        let item = item_in(a, ar, g, &mp, last);
+        if is_some_gf(item) && (!values || is_const_gf(item)) { return Option::Some(mp); }
     }
-    return none_gf();
+    let none: Option<Vec<str>> = Option::None;
+    return none;
+}
+fn item_in(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, mp: *const Vec<str>, last: str) -> Option<GlobalFn> {
+    let item = global_lookup_by_mangled(g, mangle_path(a, ar, mp, last));
+    if is_some_gf(item) { return item; }
+    return extern_declared_in(g, mu_joined(a, ar, mp), last);
 }
 // A bare name walks out from its module: at each level a constant or rune of
 // that module, a `use` alias of a constant it declares, or an extern it declares
-// - the constants before the functions, as a read of the name finds them - and
-// the externs by the C name last.
-fn bare_target_item(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, name: str) -> Option<GlobalFn> {
+// - the constants before the functions - then a function, and the externs by the
+// C name last: an assignment's target asks the extern var first, a read the
+// extern const, the reference's two orders (`var_first`).
+fn bare_item(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, name: str, var_first: bool) -> Option<GlobalFn> {
     let n = sc.sc_modpath.length();
     for up in 0 as u32..=n {
         let pre = path_prefix(a, sc.sc_modpath, n - up);
@@ -8966,9 +8928,9 @@ fn bare_target_item(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *cons
         | Option::None => none_gf()
     };
     if is_some_gf(f) { return f; }
-    let xv = extern_gf(g, name, true);
-    if is_some_gf(xv) { return xv; }
-    return extern_gf(g, name, false);
+    let first = extern_gf(g, name, var_first);
+    if is_some_gf(first) { return first; }
+    return extern_gf(g, name, !var_first);
 }
 fn gf_is_rune(o: Option<GlobalFn>) -> bool {
     return match const_ty(o) { Option::Some(t) => is_rune_ty(t) | Option::None => false };
@@ -9254,7 +9216,7 @@ fn named_ty(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScop
             | Option::None => const_ty(global_value(a, ar, g, sc, vname))
         }
         | Expr::EnumLit { tname, variant, args, pos } => match args {
-            EnumLitArgs::EATuple(xs) if xs.length() == 0 as u32 => const_ty(const_by_path(a, ar, g, sc, &tname, variant))
+            EnumLitArgs::EATuple(xs) if xs.length() == 0 as u32 => const_ty(path_item(a, ar, g, sc, &tname, variant, true))
             | _o => none
         }
         | _o => none
@@ -10779,25 +10741,23 @@ fn closure_call_params(a: Allocator, ar: *Arena, cn: str, lam_params: *const Vec
     return out;
 }
 
-// `Path::Variant` (no payload) asks in the reference's order: a constant through
-// the scope walk first, so a nearer one shadows an outer one and a constant
-// named like a variant beats the enum; then an extern var or const by its C
-// name; and an enum's unit variant only then.
+// `Path::Variant` (no payload) is what the path names in the scope (#409), as an
+// assignment's target is: the item of the module the deepest prefix finds - a
+// constant, a rune, an extern that module declares - so a nearer one shadows an
+// outer one, a function is passed and a constant named like a variant beats the
+// enum; another module's extern never answers, and an enum's unit variant only
+// when no module holds the name as a value.
 fn elab_enumlit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, expected: Option<*const Typ>,
                 tname: *const Vec<str>, variant: str, p: Pos) -> *const Texpr {
-    return match const_module(a, ar, g, sc, tname, variant) {
-        Option::Some(cm) => enumlit_const(a, ar, g, sc, &cm, tname, variant, p)
-        | Option::None => enumlit_extern(a, ar, g, sc, expected, tname, variant, p)
-    };
-}
-fn enumlit_extern(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, expected: Option<*const Typ>,
-                  tname: *const Vec<str>, variant: str, p: Pos) -> *const Texpr {
-    let xvar = extern_gf(g, variant, true);
-    let found = if is_some_gf(xvar) { xvar } else { extern_named(g, variant) };
-    return match found {
-        Option::Some(gf) => te_node(ar, TexprNode::TVar(gf.mangled), ret_or_void(ar, gf.ret), p)
-        | Option::None => enumlit_variant(a, ar, sc, expected, tname, variant, p)
-    };
+    let Option::Some(mp) = path_module(a, ar, g, sc, tname, variant, true) else { return enumlit_variant(a, ar, sc, expected, tname, variant, p); };
+    let item = item_in(a, ar, g, &mp, variant);
+    if gf_extern_kind(item, true) || gf_extern_kind(item, false) {
+        return match item {
+            Option::Some(gf) => te_node(ar, TexprNode::TVar(gf.mangled), ret_or_void(ar, gf.ret), p)
+            | Option::None => enumlit_variant(a, ar, sc, expected, tname, variant, p)
+        };
+    }
+    return enumlit_const(a, ar, g, sc, &mp, tname, variant, p);
 }
 fn enumlit_variant(a: Allocator, ar: *Arena, sc: *const TyScope, expected: Option<*const Typ>,
                    tname: *const Vec<str>, variant: str, p: Pos) -> *const Texpr {

@@ -1,0 +1,3 @@
+// #409's read: `Color::Red`, with no module holding `Red` as a value, is the enum's variant.
+enum Color { Red | Green }
+fn main() { let c = Color::Red; let n = match c { Color::Red => 1 | Color::Green => 2 }; println(n); }

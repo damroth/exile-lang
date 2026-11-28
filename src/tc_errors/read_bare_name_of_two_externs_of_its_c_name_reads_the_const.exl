@@ -1,0 +1,4 @@
+// #409's read: a bare name nothing in scope holds reads the externs by its C name last, the extern const before the extern var, as the reference does.
+mod raw { extern var K: *u8; }
+mod other { pub mod raw { extern const K: *bool; } }
+fn main() { let z: f64 = K; }

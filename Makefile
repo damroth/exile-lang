@@ -1724,7 +1724,8 @@ selfhost-rune: $(EXILC_BIN)
 	          reject_assign_rune_by_its_path:"cannot assign to 'm::K' - it's a rune (write it with \`.write()\`)" \
 	          reject_assign_alias_of_a_constant_beside_a_root_rune:"cannot assign to immutable 'K'" \
 	          accept_assign_local_named_like_a_module_rune:"ACCEPT" \
-	          accept_write_rune_beside_an_assignment_refusal:"ACCEPT"; do \
+	          accept_write_rune_beside_an_assignment_refusal:"ACCEPT" \
+	          accept_write_rune_by_its_path:"ACCEPT"; do \
 	  rf=tests/rune/$${rx%%:*}.exl; rw=$${rx#*:}; \
 	  test -f $$rf || { echo "selfhost-rune: MISSING $$rf"; exit 1; }; \
 	  rm -f $(C_OUT)/rjR.c $(C_OUT)/rjR.err; \
@@ -2253,7 +2254,7 @@ selfhost-declaredtype: $(EXILC_BIN)
 	if [ $$rr -lt 1 ] || [ $$rc -lt 1 ] || [ $$rx -lt 1 ]; then echo "selfhost-declaredtype: the reference refuses $$rr, fails cc on $$rc and runs $$rx - each verdict needs one"; exit 1; fi; \
 	echo "selfhost-declaredtype: clean ($$nr run_ fixtures the port builds and runs to its expected output, $$nf refuse_ fixtures it refuses with its pinned line; the reference refuses $$rr, writes C cc refuses for $$rc and runs $$rx as the name's, each pinned)"
 
-# ===== register #409 - an assignment's target is what the name names in the scope =====
+# ===== register #409 - an assignment's target and a name read are what the name names in the scope =====
 #
 # The reference resolves an assignment's target by its flat extern tables: a
 # path's last segment, or a bare name, is an extern var of that C name wherever
@@ -2261,17 +2262,23 @@ selfhost-declaredtype: $(EXILC_BIN)
 # its scope does, as the user decided for #409: a path names the item of the
 # module the deepest prefix of the scope finds - an extern var only when that
 # module declares it - and a bare name is its scope's constant, rune, alias or
-# fn first and an extern by its C name last. Parity cannot hold, so both halves
-# of every fixture are pinned:
+# fn first and an extern by its C name last. A read is resolved the same way (a
+# path read passing a fn, as the reference's walk does), where the reference asks
+# its flat extern consts first and lets a path fall on any module's extern of
+# the C name. Parity cannot hold, so both halves of every fixture are pinned:
 #   .reference  the reference's verdict: `refuses` and its first line, or the md5
 #               of its C and `runs` and its output, or `cc-fails` and cc's first
 #               error, linked with the fixture's stub
-#   run_*       the target names the extern var itself: the port writes the
-#               reference's C byte for byte, and where it runs, its output
-#   div_*       the reference writes C to the extern of the C name; the port
-#               refuses with the line in .expected and writes no C
+#   run_*       the target or the read names what the reference's does: the port
+#               writes the reference's C byte for byte, and where it runs, its
+#               output
+#   div_*       the reference writes C to or reads the extern of the C name; the
+#               port refuses with the line in .expected and writes no C
 #   split_*     both refuse, the port with the line in .expected, the reference
 #               with its own
+#   other_*     both write C and each reads another item: the port's C is not
+#               the reference's, it runs with the fixture's stub to .expected,
+#               and that is not the reference's run
 .PHONY: selfhost-assigntarget
 ASSIGNTARGET_FIXTURES := div_bare_name_in_a_child_of_the_module_with_the_constant \
                          div_bare_name_in_the_module_of_its_extern_const_beside_another_modules_extern_var \
@@ -2288,6 +2295,12 @@ ASSIGNTARGET_FIXTURES := div_bare_name_in_a_child_of_the_module_with_the_constan
                          div_path_to_a_modules_private_constant_beside_an_extern_var \
                          div_path_to_an_extern_const_beside_another_modules_extern_var \
                          div_path_to_another_modules_constant_beside_an_extern_var \
+                         div_read_path_naming_nothing_beside_an_extern_var \
+                         div_read_path_to_a_modules_fn_beside_an_extern_var \
+                         other_read_bare_name_of_a_modules_constant_beside_an_extern_const \
+                         other_read_bare_name_of_a_root_constant_beside_an_extern_const \
+                         other_read_condition_of_a_modules_constant_beside_an_extern_const \
+                         other_read_path_to_a_nearer_modules_extern_past_an_outer_constant \
                          run_bare_name_beside_an_extern_const_declared_after \
                          run_bare_name_beside_an_extern_const_declared_before \
                          run_bare_name_in_the_module_of_its_extern_beside_a_root_constant \
@@ -2298,20 +2311,33 @@ ASSIGNTARGET_FIXTURES := div_bare_name_in_a_child_of_the_module_with_the_constan
                          run_path_from_a_child_to_a_root_module \
                          run_path_naming_the_extern_var_itself \
                          run_path_to_one_of_two_extern_vars_of_the_c_name \
+                         run_read_bare_name_naming_only_an_extern_const \
+                         run_read_path_naming_the_extern_its_module_declares \
+                         run_read_unit_variant_no_module_holds_as_a_value \
                          run_relative_path_from_its_parent_module \
                          split_bare_name_in_the_module_of_its_extern_var_beside_another_declared_first \
                          split_bare_name_of_a_modules_own_constant_beside_an_extern_const \
                          split_bare_name_of_a_root_constant_beside_an_extern_const \
                          split_bare_name_of_a_root_constant_beside_an_extern_var_array \
                          split_bare_name_of_a_root_fn_beside_an_extern_const \
+                         split_path_assigned_stops_at_a_nearer_fn_before_an_outer_constant \
                          split_path_holds_the_value_to_the_extern_it_names \
                          split_path_naming_nothing_beside_an_extern_const \
                          split_path_to_a_modules_constant_beside_an_extern_const \
                          split_path_to_a_modules_constant_beside_an_extern_var_array \
-                         split_path_to_a_modules_fn_beside_an_extern_const
+                         split_path_to_a_modules_fn_beside_an_extern_const \
+                         split_read_address_of_a_modules_fn_beside_an_extern_var \
+                         split_read_argument_of_a_root_constant_beside_an_extern_const \
+                         split_read_bare_name_of_a_modules_constant_beside_an_extern_const \
+                         split_read_call_of_a_modules_fn_beside_an_extern_fn_pointer \
+                         split_read_index_of_a_modules_constant_beside_an_extern_const \
+                         split_read_method_of_a_modules_constant_beside_an_extern_const \
+                         split_read_operand_of_a_modules_own_extern_beside_another_modules \
+                         split_read_path_naming_nothing_beside_an_extern_var \
+                         split_read_path_to_a_nearer_modules_extern_past_an_outer_constant
 selfhost-assigntarget: $(EXILC_BIN)
 	@$(CAPTURE) check assigntarget || exit 1; \
-	nr=0; nd=0; ns=0; fail=0; \
+	nr=0; nd=0; ns=0; no=0; fail=0; \
 	for b in $(ASSIGNTARGET_FIXTURES); do \
 	  test -f tests/assigntarget/$$b.exl || { echo "selfhost-assigntarget: MISSING tests/assigntarget/$$b.exl"; exit 1; }; \
 	done; \
@@ -2353,14 +2379,29 @@ selfhost-assigntarget: $(EXILC_BIN)
 	      if [ "$$got" != "$$want" ]; then \
 	        echo "selfhost-assigntarget: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
 	      ;; \
-	    *) echo "selfhost-assigntarget: $$b has no class prefix (run_, div_ or split_)"; fail=1;; \
+	    other_*) \
+	      no=$$((no+1)); \
+	      test "$$rv" = runs || { echo "selfhost-assigntarget: $$b - an other_ row the reference does not run: $$rv"; fail=1; continue; }; \
+	      test -n "`tail -n +3 $$ref`" || { echo "selfhost-assigntarget: $$b - an other_ row whose reference prints nothing: its run would go unheld"; fail=1; continue; }; \
+	      if tail -n +3 $$ref | cmp -s - $$exp; then echo "selfhost-assigntarget: $$b - .expected is the reference's run: no divergence"; fail=1; continue; fi; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/at_p.c $$f >/dev/null 2>$(C_OUT)/at_p.err \
+	        || { echo "selfhost-assigntarget: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/at_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/at_p.c || { echo "selfhost-assigntarget: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      test "c `md5sum < $(C_OUT)/at_p.c | cut -c1-32`" != "`sed -n 2p $$ref`" || { echo "selfhost-assigntarget: $$b - the port's C is the reference's: no divergence"; fail=1; continue; }; \
+	      sl=""; test -f $$stub && sl=$$stub; \
+	      cc -O2 -ansi -pedantic -Wall -Werror -I src -o $(HOST_OUT)/at_p $(C_OUT)/at_p.c $(SYS_HOST) $$sl \
+	        || { echo "selfhost-assigntarget: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	      $(HOST_OUT)/at_p > $(C_OUT)/at_run.txt 2>&1; \
+	      cmp -s $(C_OUT)/at_run.txt $$exp || { echo "selfhost-assigntarget: $$b - OUTPUT"; diff $$exp $(C_OUT)/at_run.txt | head -4; fail=1; }; \
+	      ;; \
+	    *) echo "selfhost-assigntarget: $$b has no class prefix (run_, div_, split_ or other_)"; fail=1;; \
 	  esac; \
 	done; \
 	rm -f \
 	      $(C_OUT)/at_p.c $(C_OUT)/at_p.err $(C_OUT)/at_run.txt $(HOST_OUT)/at_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
-	if [ $$nr -lt 1 ] || [ $$nd -lt 1 ] || [ $$ns -lt 1 ]; then echo "selfhost-assigntarget: $$nr run_, $$nd div_ and $$ns split_ fixtures - each class needs one"; exit 1; fi; \
-	echo "selfhost-assigntarget: clean ($$nr run_ fixtures whose target names the extern var itself, the port's C the reference's byte for byte and its run the reference's; $$nd div_ fixtures the reference writes to the extern of the C name and the port refuses by what its scope names - a constant, a fn, an extern const, nothing; $$ns split_ fixtures both refuse, each in its own line)"
+	if [ $$nr -lt 1 ] || [ $$nd -lt 1 ] || [ $$ns -lt 1 ] || [ $$no -lt 1 ]; then echo "selfhost-assigntarget: $$nr run_, $$nd div_, $$ns split_ and $$no other_ fixtures - each class needs one"; exit 1; fi; \
+	echo "selfhost-assigntarget: clean ($$nr run_ fixtures whose target or read names what the reference's does, the port's C the reference's byte for byte and its run the reference's; $$nd div_ fixtures the reference writes to or reads the extern of the C name and the port refuses by what its scope names - a constant, a fn, an extern const, nothing; $$ns split_ fixtures both refuse, each in its own line; $$no other_ fixtures both write C, the port reading its scope's item and the reference the extern of the C name, their runs apart)"
 
 # ===== registers #124 / #266 - a pointer into memory a device touches =====
 #
@@ -5292,10 +5333,12 @@ selfhost-runeelem: $(EXILC_BIN)
 # one, and an item of another kind does not stop the walk.  A constant's path
 # asks for constants, a call's for functions, generic or not, and a fn found
 # is private to the module the walk found it in; a path without a payload asks
-# for a constant first, then an extern by its C name, and only then for an
-# enum's variant.  A bare name used as a value asks an extern const, the
-# constants, an extern var, then the functions; a bare call asks the fn pointer
-# an extern holds before the functions; and a `Type::method(..)` head is one
+# for a value the module holds - a constant, a rune, an extern it declares -
+# and only then for an enum's variant, never another module's extern (#409).  A
+# bare name used as a value asks its scope level by level - a constant, a rune,
+# an alias of a constant, the module's own extern - then the functions, and the
+# externs by the C name last (#409); a bare call calls through an extern's fn
+# pointer only when that walk finds the extern first; and a `Type::method(..)` head is one
 # walk with the module functions - a module's `p::Type::method` or a method of
 # the type declared at `p::Type`, the nearest prefix winning.  Parity: the
 # reference's verdict is pinned in `.reference`, and
@@ -5311,12 +5354,20 @@ selfhost-runeelem: $(EXILC_BIN)
 #             and a constant `pub use` or `use m::*` brought in, reached by
 #             its name before a fn or an extern var of the name, and sizing an
 #             array or counting a repeat (register #274's reading;
-#             `use wild::consts::*` reads tests/pathwalk/wild)
+#             `use wild::consts::*` reads tests/pathwalk/wild), and #409's
+#             reads: a module's or the root's constant before an extern const
+#             of its name, an enum's variant before another module's extern var
+#   divcc_*   #409's bare call of the scope's fn beside an extern holding a fn
+#             pointer of its name: the reference refuses (its line pinned), the
+#             port writes the C whose md5 is .expected's first line and cc
+#             refuses it for a shared defect (#272) in .expected's second line,
+#             read under LC_ALL=C at the capture's flags; when cc builds it,
+#             #272 closed and the row is a div_ one
 # A view's payload is resolved in the view's module, as an enum's payload is
 # (register #286): its `run_` rows name a type the module declares beside a
 # root type of the name, or that only the module declares.
 .PHONY: selfhost-pathwalk
-PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum refuse_extern_var_named_like_a_variant \
+PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum div_unit_variant_read_before_another_modules_extern_var_of_its_name \
                      refuse_missing_module_does_not_reach_a_root_const \
                      run_const_in_a_child_module run_const_in_a_grandchild_module run_const_in_a_parents_child \
                      run_const_two_levels_up run_const_nearer_shadows_the_roots \
@@ -5343,12 +5394,12 @@ PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum refuse_extern_
                      run_bare_const_of_an_ancestor_beats_a_nearer_fn run_bare_root_const_beats_a_nearer_generic_fn \
                      run_bare_const_beats_a_nearer_fn_in_a_let run_bare_const_beats_a_nearer_fn_in_an_operator \
                      run_bare_const_beats_a_nearer_fn_in_a_closure run_bare_root_const_beats_an_extern_var \
-                     refuse_bare_root_const_is_no_fn_value refuse_bare_extern_const_beats_a_module_const \
-                     refuse_bare_extern_const_beats_a_root_const_declared_first \
-                     refuse_bare_call_through_an_extern_var_before_a_nearer_fn \
-                     refuse_bare_call_through_an_extern_const_before_a_nearer_fn \
-                     refuse_bare_call_through_an_extern_var_before_a_root_fn \
-                     refuse_bare_call_through_an_extern_var_declared_before_a_root_fn \
+                     refuse_bare_root_const_is_no_fn_value div_bare_module_const_read_before_an_extern_const_of_its_name \
+                     div_bare_root_const_read_before_an_extern_const_of_its_name \
+                     divcc_bare_call_of_a_nearer_fn_before_an_extern_var_fn_pointer \
+                     divcc_bare_call_of_a_nearer_fn_before_an_extern_const_fn_pointer \
+                     divcc_bare_call_of_a_root_fn_before_an_extern_var_fn_pointer \
+                     divcc_bare_call_of_a_root_fn_before_an_extern_var_fn_pointer_declared_first \
                      refuse_bare_call_through_an_extern_var_alone run_bare_call_passes_an_extern_var_of_no_fn_type \
                      run_bare_call_root_fn_after_an_extern_var_of_no_fn_type \
                      run_static_head_module_fn_nearer_than_a_root_type \
@@ -5427,10 +5478,12 @@ PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum refuse_extern_
                      split_pub_use_in_a_child_is_not_asked_at_its_parents_module \
                      run_pub_use_of_a_nested_module_by_its_absolute_path run_pub_use_in_a_module_of_a_root_module \
                      run_pub_use_in_a_child_reads_the_root_not_its_parents_module \
-                     div_glob_names_its_file_beside_an_inline_module_of_its_name
+                     div_glob_names_its_file_beside_an_inline_module_of_its_name \
+                     split_generic_call_of_a_modules_fn_before_an_extern_fn_pointer \
+                     run_bare_call_of_a_fn_returning_a_fn_pointer
 selfhost-pathwalk: $(EXILC_BIN)
 	@$(CAPTURE) check pathwalk || exit 1; \
-	nr=0; nf=0; nd=0; nl=0; ns=0; fail=0; \
+	nr=0; nf=0; nd=0; nl=0; ns=0; nc=0; fail=0; \
 	for b in $(PATHWALK_FIXTURES); do \
 	  test -f tests/pathwalk/$$b.exl || { echo "selfhost-pathwalk: MISSING tests/pathwalk/$$b.exl"; exit 1; }; \
 	done; \
@@ -5443,7 +5496,7 @@ selfhost-pathwalk: $(EXILC_BIN)
 	  test -s $$exp || { echo "selfhost-pathwalk: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
 	  test -s $$ref || { echo "selfhost-pathwalk: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
 	  rm -f \
-	        $(C_OUT)/pw_p.c $(C_OUT)/pw_p.err $(C_OUT)/pw_run.txt $(HOST_OUT)/pw_p; \
+	        $(C_OUT)/pw_p.c $(C_OUT)/pw_p.err $(C_OUT)/pw_cc.err $(C_OUT)/pw_run.txt $(HOST_OUT)/pw_p; \
 	  case "$$b" in \
 	    run_*) \
 	      nr=$$((nr+1)); \
@@ -5501,14 +5554,29 @@ selfhost-pathwalk: $(EXILC_BIN)
 	      if [ "$$got" != "$$want" ]; then \
 	        echo "selfhost-pathwalk: $$b - the port's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
 	      ;; \
-	    *) echo "selfhost-pathwalk: $$b has no class prefix (run_, refuse_, div_, divline_ or split_)"; fail=1;; \
+	    divcc_*) \
+	      nc=$$((nc+1)); \
+	      test "`head -1 $$ref`" = refuses || { echo "selfhost-pathwalk: $$b - a divcc_ row the reference does not refuse"; fail=1; continue; }; \
+	      sed -n 1p $$exp | grep -qx 'c [0-9a-f]\{32\}' || { echo "selfhost-pathwalk: $$b - .expected's first line is no md5 of C: `sed -n 1p $$exp`"; fail=1; continue; }; \
+	      test -n "`sed -n 2p $$exp`" || { echo "selfhost-pathwalk: $$b - .expected holds no cc line: the C's refusal would go unheld"; fail=1; continue; }; \
+	      $(EXILC_BIN) --target c --c-out $(C_OUT)/pw_p.c $$f >/dev/null 2>$(C_OUT)/pw_p.err \
+	        || { echo "selfhost-pathwalk: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/pw_p.err`"; fail=1; continue; }; \
+	      test -s $(C_OUT)/pw_p.c || { echo "selfhost-pathwalk: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	      test "c `md5sum < $(C_OUT)/pw_p.c | cut -c1-32`" = "`sed -n 1p $$exp`" || { echo "selfhost-pathwalk: $$b - the port's C is not the pinned one: c `md5sum < $(C_OUT)/pw_p.c | cut -c1-32`"; fail=1; continue; }; \
+	      if LC_ALL=C cc -ansi -pedantic -w -I src -o $(HOST_OUT)/pw_p $(C_OUT)/pw_p.c $(SYS_HOST) 2>$(C_OUT)/pw_cc.err; then \
+	        echo "selfhost-pathwalk: $$b - cc builds it now: #272 closed, a div_ row"; fail=1; continue; fi; \
+	      got=`grep -m1 'error:' $(C_OUT)/pw_cc.err | sed 's/^.*error: //'`; want=`sed -n 2p $$exp`; \
+	      if [ "$$got" != "$$want" ]; then \
+	        echo "selfhost-pathwalk: $$b - cc's line"; echo "  want: $$want"; echo "  got:  $$got"; fail=1; fi; \
+	      ;; \
+	    *) echo "selfhost-pathwalk: $$b has no class prefix (run_, refuse_, div_, divline_, divcc_ or split_)"; fail=1;; \
 	  esac; \
 	done; \
 	rm -f \
-	      $(C_OUT)/pw_p.c $(C_OUT)/pw_p.err $(C_OUT)/pw_run.txt $(HOST_OUT)/pw_p; \
+	      $(C_OUT)/pw_p.c $(C_OUT)/pw_p.err $(C_OUT)/pw_cc.err $(C_OUT)/pw_run.txt $(HOST_OUT)/pw_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
-	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ] || [ $$nd -lt 1 ] || [ $$nl -lt 1 ] || [ $$ns -lt 1 ]; then echo "selfhost-pathwalk: $$nr run_, $$nf refuse_, $$nd div_, $$nl divline_ and $$ns split_ fixtures - each class needs one"; exit 1; fi; \
-	echo "selfhost-pathwalk: clean ($$nr run_ fixtures whose C is the reference's byte for byte and runs to its output - a constant and a function, generic or not, bare or by a path, found in the module, a child, a parent's child or two levels up, the nearest of several winning and an item of the other kind passed, a bare value's constant before a fn, a static method's head walked with the module fns, a prefix's own item before the use alias it declares, a pub use target by its absolute path; $$nf refuse_ fixtures the port refuses with the reference's line - a constant or an extern asked before an enum, no root constant for a missing module, an extern const before the constants, an extern's fn pointer before a fn, a fn private to the module the walk found, a module's alias unseen from the root; $$nd div_ fixtures the port runs to its output where the reference refuses or prints another - a static method through a type a pub use brought in, where no prefix answers, a constant a pub use or a use m::* brought in, before a fn or an extern var of its name and in its module before the root's, a glob's name its file's beside an inline module of the file's name; $$nl divline_ fixtures the port refuses in its own line where the reference runs to its output - a pub use target its module answers relative to itself, of each kind it may name; $$ns split_ fixtures each side refuses in its own words - a module's alias of a constant unseen from the root, a relative pub use target of a kind the reference refuses, one only a parent answers)"
+	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ] || [ $$nd -lt 1 ] || [ $$nl -lt 1 ] || [ $$nc -lt 1 ] || [ $$ns -lt 1 ]; then echo "selfhost-pathwalk: $$nr run_, $$nf refuse_, $$nd div_, $$nl divline_, $$nc divcc_ and $$ns split_ fixtures - each class needs one"; exit 1; fi; \
+	echo "selfhost-pathwalk: clean ($$nr run_ fixtures whose C is the reference's byte for byte and runs to its output - a constant and a function, generic or not, bare or by a path, found in the module, a child, a parent's child or two levels up, the nearest of several winning and an item of the other kind passed, a bare value's constant before a fn, a bare call of a fn whose result is a fn pointer, a static method's head walked with the module fns, a prefix's own item before the use alias it declares, a pub use target by its absolute path; $$nf refuse_ fixtures the port refuses with the reference's line - a constant asked before an enum, no root constant for a missing module, an extern's fn pointer called where nothing else answers, a fn private to the module the walk found, a module's alias unseen from the root; $$nd div_ fixtures the port runs to its output where the reference refuses or prints another - a static method through a type a pub use brought in, where no prefix answers, a constant a pub use or a use m::* brought in, before a fn or an extern var of its name and in its module before the root's, a glob's name its file's beside an inline module of the file's name, a module's or the root's constant read before an extern const of its name, an enum's unit variant before another module's extern var of its name; $$nl divline_ fixtures the port refuses in its own line where the reference runs to its output - a pub use target its module answers relative to itself, of each kind it may name; $$nc divcc_ fixtures the reference refuses where the port writes the C its md5 pins, calling the scope's fn before an extern's fn pointer of its name, which cc refuses for a shared defect (#272); $$ns split_ fixtures each side refuses in its own words - a generic call of the scope's fn before an extern's fn pointer, a module's alias of a constant unseen from the root, a relative pub use target of a kind the reference refuses, one only a parent answers)"
 
 # ===== register #249 - the reference's bound on a generic fn instance =====
 #
@@ -7747,6 +7815,10 @@ selfhost-escape-divergence: $(EXILC_BIN)
 #             NAME.words beside it (#158's faces in a field, found by #235)
 #   reworded_* both refuse: the port with exactly the line in .expected, as a
 #             moved array; the reference in OWNDIV_REWORDED, as one it drops
+#   relined_* both refuse, in other lines: the port with exactly the line in
+#             .expected, the reference in the words of the NAME.words beside it
+#             (#411: an inner value's arms where the reference splits the
+#             statement's branches)
 # A fixture whose reference side moves is a divergence that closed: it belongs
 # with the fixtures where the two must agree.
 #   .reference  the reference's side, captured: `refuses` and its first error line,
@@ -7765,7 +7837,7 @@ OWNDIV_LEAKS := refuse_156_tuple_returned_from_call refuse_156_tuple_in_struct_f
   moves_156_let_else_two_owners moves_156_let_else_one_owner_returned moves_156_let_else_struct_variant
 selfhost-owner-divergence: $(EXILC_BIN)
 	@$(CAPTURE) check owner-divergence || exit 1; \
-	nm=0; nr=0; na=0; nw=0; nu=0; no=0; ndf=0; nlk=0; nuf=0; fail=0; \
+	nm=0; nr=0; na=0; nw=0; nu=0; no=0; nx=0; ndf=0; nlk=0; nuf=0; fail=0; \
 	ls tests/ownerdiv/*.exl >/dev/null 2>&1 || { echo "selfhost-owner-divergence: MISSING tests/ownerdiv fixtures"; exit 1; }; \
 	test -s $(OWNDIV_BALANCE) || { echo "selfhost-owner-divergence: MISSING/EMPTY $(OWNDIV_BALANCE)"; exit 1; }; \
 	for w in $(OWNDIV_LEAKS) $(OWNDIV_UAF); do \
@@ -7810,12 +7882,19 @@ selfhost-owner-divergence: $(EXILC_BIN)
 	      test "`head -1 $$ref`" = refuses || { echo "selfhost-owner-divergence: $$b - the reference accepts it now"; fail=1; continue; }; \
 	      sed -n 2p $$ref | grep -qF '$(OWNDIV_REWORDED)' || { echo "selfhost-owner-divergence: $$b - the reference refuses it in other words: `sed -n 2p $$ref`"; fail=1; continue; }; \
 	      ;; \
-	    *) echo "selfhost-owner-divergence: $$b has no class prefix (moves_, refuse_, rule_, owns_, accept_ or reworded_) - nothing would walk it"; fail=1; continue;; \
+	    relined_*) \
+	      test "`head -1 $$ref`" = refuses || { echo "selfhost-owner-divergence: $$b - the reference accepts it now"; fail=1; continue; }; \
+	      test -s tests/ownerdiv/$$b.words || { echo "selfhost-owner-divergence: $$b - MISSING/EMPTY tests/ownerdiv/$$b.words - a reference that refuses for any reason would read as clean"; fail=1; continue; }; \
+	      words=`cat tests/ownerdiv/$$b.words`; \
+	      sed -n 2p $$ref | grep -qF "$$words" || { echo "selfhost-owner-divergence: $$b - the reference refuses it in other words: `sed -n 2p $$ref`"; fail=1; continue; }; \
+	      test "`cat $$exp`" != "`sed -n 2p $$ref`" || { echo "selfhost-owner-divergence: $$b - .expected is the reference's line: no divergence"; fail=1; continue; }; \
+	      ;; \
+	    *) echo "selfhost-owner-divergence: $$b has no class prefix (moves_, refuse_, rule_, owns_, accept_, reworded_ or relined_) - nothing would walk it"; fail=1; continue;; \
 	  esac; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/od_p.c $$f >/dev/null 2>$(C_OUT)/od_p.err; \
 	  case "$$b" in \
-	    refuse_*|rule_*|reworded_*) \
-	      case "$$b" in refuse_*) nr=$$((nr+1));; rule_*) nu=$$((nu+1));; *) nw=$$((nw+1));; esac; \
+	    refuse_*|rule_*|reworded_*|relined_*) \
+	      case "$$b" in refuse_*) nr=$$((nr+1));; rule_*) nu=$$((nu+1));; relined_*) nx=$$((nx+1));; *) nw=$$((nw+1));; esac; \
 	      test ! -f $(C_OUT)/od_p.c || { echo "selfhost-owner-divergence: $$b - the port wrote C for a program it must refuse"; fail=1; continue; }; \
 	      got=`grep -m1 'error:' $(C_OUT)/od_p.err`; want=`cat $$exp`; \
 	      if [ "$$got" != "$$want" ]; then \
@@ -7840,9 +7919,9 @@ selfhost-owner-divergence: $(EXILC_BIN)
 	  esac; \
 	done; \
 	rm -f $(C_OUT)/od_p.c $(C_OUT)/od_p.txt $(HOST_OUT)/od_p $(HOST_OUT)/od_pb; \
-	if [ $$nm -lt 1 ] || [ $$nr -lt 1 ] || [ $$nu -lt 1 ] || [ $$no -lt 1 ] || [ $$na -lt 1 ] || [ $$nw -lt 1 ]; then echo "selfhost-owner-divergence: $$nm moves_, $$nr refuse_, $$nu rule_, $$no owns_, $$na accept_ and $$nw reworded_ fixtures - each class needs one"; exit 1; fi; \
+	if [ $$nm -lt 1 ] || [ $$nr -lt 1 ] || [ $$nu -lt 1 ] || [ $$no -lt 1 ] || [ $$na -lt 1 ] || [ $$nw -lt 1 ] || [ $$nx -lt 1 ]; then echo "selfhost-owner-divergence: $$nm moves_, $$nr refuse_, $$nu rule_, $$no owns_, $$na accept_, $$nw reworded_ and $$nx relined_ fixtures - each class needs one"; exit 1; fi; \
 	if [ $$fail -eq 0 ]; then \
-	  echo "selfhost-owner-divergence: clean ($$nm moved by the port and run clean under AddressSanitizer to alloc-balance 0, $$nr refused by the port with its line pinned - across those $$((nm+nr)) the reference's program frees twice on $$ndf, leaks on $$nlk and reads freed memory on $$nuf; $$nu refused by an ownership rule alone where the reference's program runs clean, $$no run clean by both to alloc-balance 0 with the port's C releasing where the aggregate dies, $$na built and run clean by the port to alloc-balance 0 while the reference refuses in its own words, $$nw refused by both with the port's line pinned as a moved array and the reference's words as a dropped one)"; \
+	  echo "selfhost-owner-divergence: clean ($$nm moved by the port and run clean under AddressSanitizer to alloc-balance 0, $$nr refused by the port with its line pinned - across those $$((nm+nr)) the reference's program frees twice on $$ndf, leaks on $$nlk and reads freed memory on $$nuf; $$nu refused by an ownership rule alone where the reference's program runs clean, $$no run clean by both to alloc-balance 0 with the port's C releasing where the aggregate dies, $$na built and run clean by the port to alloc-balance 0 while the reference refuses in its own words, $$nw refused by both with the port's line pinned as a moved array and the reference's words as a dropped one, $$nx refused by both in other lines with the port's pinned and the reference's words beside it)"; \
 	else exit 1; fi
 
 # The escape pass holds its borrow list to the summaries its fixpoint computes,

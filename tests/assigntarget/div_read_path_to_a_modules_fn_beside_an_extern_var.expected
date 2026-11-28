@@ -1,0 +1,1 @@
+tests/assigntarget/div_read_path_to_a_modules_fn_beside_an_extern_var.exl:4:21: error: unknown enum 'raw'
