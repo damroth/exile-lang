@@ -1,0 +1,14 @@
+// An arm's block whose tail is a value `if` ending in the block's own binding: move.exl's shape (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn pick(a: Allocator, c: bool) -> Vec<int> {
+    return match c {
+        true => {
+            let acc = mk(a);
+            let have = c;
+            if have { acc } else { mk(a) }
+        }
+        | false => mk(a)
+    };
+}
+fn go(a: Allocator, c: bool) -> int { let w = pick(a, c); return w.length() as int; }
+fn main() { let a = default_allocator(); println(go(a, true)); }

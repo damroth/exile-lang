@@ -1,0 +1,5 @@
+accepts
+c 03fe94939d7b45dba373d8f34fd776f6
+exit 1
+sanitizer attempting double-free
+no alloc-balance

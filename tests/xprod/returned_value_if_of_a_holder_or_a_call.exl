@@ -1,0 +1,10 @@
+// A returned `if` whose branches end in the holder `h` and pass it to a call (#411).
+struct H { v: Vec<int>, n: int }
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn idt(x: H) -> H { return x; }
+fn pick(a: Allocator, c: bool) -> H {
+    let h = H { v: mk(a), n: 1 };
+    return if c { idt(h) } else { h };
+}
+fn go(a: Allocator, c: bool) -> int { let w = pick(a, c); return w.n + w.v.length() as int; }
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

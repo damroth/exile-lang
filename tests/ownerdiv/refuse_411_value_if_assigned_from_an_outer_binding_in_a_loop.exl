@@ -1,0 +1,15 @@
+// An assignment of a value `if` in a loop body moving an outer `v` (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn go(a: Allocator, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let mut w = mk(a);
+    let mut n = 0;
+    while n < 3 {
+        w = if c { v } else { v };
+        n = n + w.length() as int;
+        break;
+    }
+    return n + take(w);
+}
+fn main() { let a = default_allocator(); println(go(a, true)); }

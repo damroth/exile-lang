@@ -1,0 +1,11 @@
+// A literal's field whose `match` arm is a value `if` with one branch ending in the holder `h` (#411).
+struct H { v: Vec<int>, n: int }
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn mkh(a: Allocator) -> H { return H { v: mk(a), n: 5 }; }
+struct W { f: H, n: int }
+fn go(a: Allocator, c: bool, d: bool) -> int {
+    let h = H { v: mk(a), n: 1 };
+    let w = W { f: match c { true => if d { h } else { mkh(a) } | false => h }, n: 1 };
+    return w.f.n + w.n;
+}
+fn main() { let a = default_allocator(); println(go(a, true, true)); }

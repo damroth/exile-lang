@@ -1,0 +1,8 @@
+// One arm passes `s` to a call, the other ends in it: both consume it (#411).
+fn idt(x: String) -> String { return x; }
+fn go(a: Allocator, c: bool) -> int {
+    let s: String = String::with_str(a, "ab");
+    let w = match c { true => idt(s) | false => s };
+    return w.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

@@ -1,0 +1,2 @@
+refuses
+tests/ownerdiv/accept_411_value_if_assigned_before_a_return_in_an_arm.exl:8:17: error: block expression `{ ... }` must end with a trailing value expression (no `;` after the last expression) when used in a value position

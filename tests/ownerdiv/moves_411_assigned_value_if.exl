@@ -1,0 +1,8 @@
+// An assignment of a value `if` whose every branch ends in `s` moves it into `w`, whose old value is released (#411).
+fn go(a: Allocator, c: bool) -> int {
+    let s: String = String::with_str(a, "ab");
+    let mut w: String = String::with_str(a, "cde");
+    w = if c { s } else { s };
+    return w.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

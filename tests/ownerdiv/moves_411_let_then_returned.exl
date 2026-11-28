@@ -1,0 +1,8 @@
+// A `let` of a value `if` whose every branch ends in `v`, then returned: `v` released by the caller only (#411).
+fn pick(a: Allocator, c: bool) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let w = if c { v } else { v };
+    return w;
+}
+fn go(a: Allocator, c: bool) -> int { let w = pick(a, c); return w.length() as int; }
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

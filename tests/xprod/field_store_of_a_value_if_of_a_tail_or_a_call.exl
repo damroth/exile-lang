@@ -1,0 +1,11 @@
+// A field store of an `if` whose branches end in `v` and pass it to a call; what it overwrites is not released, on both (#179) (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn idt(x: Vec<int>) -> Vec<int> { return x; }
+struct W { f: Vec<int>, n: int }
+fn go(a: Allocator, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let mut h = W { f: mk(a), n: 1 };
+    h.f = if c { v } else { idt(v) };
+    return h.f.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

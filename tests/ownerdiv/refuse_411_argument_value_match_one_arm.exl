@@ -1,0 +1,8 @@
+// An argument `match` with one arm ending in `v`: refused in the port's arm line (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn go(a: Allocator, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    return take(match c { true => v | false => mk(a) });
+}
+fn main() { let a = default_allocator(); println(go(a, true)); }

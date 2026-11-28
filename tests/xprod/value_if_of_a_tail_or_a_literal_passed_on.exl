@@ -1,0 +1,10 @@
+// One branch ends in `v`, the other puts it in a literal handed to a call (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+struct W { f: Vec<int>, n: int, alloc: Allocator }
+fn fromw(w: W) -> Vec<int> { return mk(w.alloc); }
+fn go(a: Allocator, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let w = if c { v } else { fromw(W { f: v, n: 1, alloc: a }) };
+    return w.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

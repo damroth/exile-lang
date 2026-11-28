@@ -1,0 +1,13 @@
+// A value `if` returned from an arm (#411).
+fn pick(a: Allocator, k: bool, c: bool) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let n = match k {
+        true => { return if c { v } else { v }; }
+        | false => v.length() as int
+    };
+    let mut o: Vec<int> = Vec::with_capacity(a, 8);
+    o.push(n);
+    return o;
+}
+fn go(a: Allocator, k: bool, c: bool) -> int { let w = pick(a, k, c); return w.length() as int; }
+fn main() { let a = default_allocator(); println(go(a, true, true)); println(go(a, false, true)); println(go(a, true, false)); }

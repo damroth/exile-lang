@@ -658,8 +658,7 @@ fn build_hm_glue(a: Allocator, ar: *Arena, structs: *const Vec<StructSig>, enums
 // then frees it — the Typ is left dangling and later reads print whatever now
 // occupies that memory (a live heap-use-after-free, caught by ASan).
 fn slot_path_of(a: Allocator, slot: *const Typ) -> Vec<str> {
-    let empty: Vec<str> = Vec::with_capacity(a, 8 as u32);
-    return match *slot { Typ::TStruct(p) => copy_strs_d(a, &p) | _o => empty };
+    return match *slot { Typ::TStruct(p) => copy_strs_d(a, &p) | _o => Vec::with_capacity(a, 8) };
 }
 fn own_or_field_ty(sig: *const StructSig, fname: str, ar: *Arena) -> *const Typ {
     let fs = sig.sfields_ty.as_slice();
@@ -1241,16 +1240,25 @@ fn apply_expr(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: All
 }
 
 // OWN-D2 consume parity: a transfer's bare affine TVar RHS is consumed by
-// Move.walk_stmt but not by walk_expr alone (drop.ml consume_rhs_var).
-fn consume_rhs_var(structs: *const Vec<StructSig>, a: Allocator,
+// Move.walk_stmt but not by walk_expr alone (drop.ml consume_rhs_var); a value
+// `if` or `match` moves what its branches end in (#411).
+fn consume_rhs_var(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
                    st: *const Vec<DEntry>, value: *const Texpr) -> Vec<DEntry> {
     return match value.e {
         TexprNode::TVar(n) => {
             if is_affine_typ(structs, value.ty) { consume_one(a, st, n) }
             else { copy_dentries(a, st) }
         }
+        | TexprNode::TIfExpr { cond, then_val, else_val } => consume_tails_d(structs, enums, a, ar, st, value)
+        | TexprNode::TMatch { scrutinee, ename_path, arms } => consume_tails_d(structs, enums, a, ar, st, value)
         | _other => copy_dentries(a, st)
     };
+}
+fn consume_tails_d(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+                   st: *const Vec<DEntry>, value: *const Texpr) -> Vec<DEntry> {
+    let names = names_of(a, st);
+    let moved = moved_by(structs, enums, a, ar, &names, value);
+    return mark_consumed(a, st, &moved.cr_consumed);
 }
 
 fn consume_one(a: Allocator, st: *const Vec<DEntry>, n: str) -> Vec<DEntry> {
@@ -1475,7 +1483,9 @@ fn step(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator
 // walk above does not enter arms - and, for the same reason, the two branches of
 // every value `if`, and of a statement `if` inside an arm or a `with` body
 // (register #87).  A diverging arm or branch never reaches the code after it and
-// is not compared.
+// is not compared.  A value that is moved - a `let`'s, an assignment's, a
+// return's - moves what each of its branches ends in, and its branches are
+// measured with it (#411).
 fn check_stmt_arms(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
                    gs: *GlueState, st: *const Vec<DEntry>, s: *const Tstmt) {
     let names = live_names_of(a, st);
@@ -1496,15 +1506,15 @@ fn live_names_of(a: Allocator, st: *const Vec<DEntry>) -> Vec<str> {
 fn arms_in_stmt(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
                 gs: *GlueState, names: *const Vec<str>, s: *const Tstmt) {
     match *s {
-        Tstmt::TLet { name, value, pos } => { arms_in_expr(structs, enums, a, ar, gs, names, value); }
-        | Tstmt::TAssign { path, value, pos } => { arms_in_expr(structs, enums, a, ar, gs, names, value); }
+        Tstmt::TLet { name, value, pos } => { arms_in_expr(structs, enums, a, ar, gs, names, value, true); }
+        | Tstmt::TAssign { path, value, pos } => { arms_in_expr(structs, enums, a, ar, gs, names, value, true); }
         | Tstmt::TReturn { value, pos } => {
-            match value { Option::Some(v) => { arms_in_expr(structs, enums, a, ar, gs, names, v); } | Option::None => { } }
+            match value { Option::Some(v) => { arms_in_expr(structs, enums, a, ar, gs, names, v, true); } | Option::None => { } }
         }
-        | Tstmt::TExprStmt(e) => { arms_in_expr(structs, enums, a, ar, gs, names, e); }
-        | Tstmt::TAssignField { target, field, value, pos } => { arms_in_expr(structs, enums, a, ar, gs, names, value); }
-        | Tstmt::TAssignIndex { base, index, value, pos } => { arms_in_expr(structs, enums, a, ar, gs, names, value); }
-        | Tstmt::TAssignDeref { target, value, pos } => { arms_in_expr(structs, enums, a, ar, gs, names, value); }
+        | Tstmt::TExprStmt(e) => { arms_in_expr(structs, enums, a, ar, gs, names, e, false); }
+        | Tstmt::TAssignField { target, field, value, pos } => { arms_in_expr(structs, enums, a, ar, gs, names, value, true); }
+        | Tstmt::TAssignIndex { base, index, value, pos } => { arms_in_expr(structs, enums, a, ar, gs, names, value, true); }
+        | Tstmt::TAssignDeref { target, value, pos } => { arms_in_expr(structs, enums, a, ar, gs, names, value, true); }
         // The walk registers a defer without entering its body.
         | Tstmt::TDefer { body, pos } => { arms_in_nested(structs, enums, a, ar, gs, names, &body); }
         | _o => { }
@@ -1538,30 +1548,35 @@ fn arms_in_nested(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a:
     return;
 }
 fn arms_in_expr(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
-                gs: *GlueState, names: *const Vec<str>, e: *const Texpr) {
+                gs: *GlueState, names: *const Vec<str>, e: *const Texpr, moved: bool) {
     match e.e {
         TexprNode::TMatch { scrutinee, ename_path, arms } => {
-            match_arms_agree(structs, enums, a, ar, gs, names, &arms, e.pos);
+            match_arms_agree(structs, enums, a, ar, gs, names, &arms, e.pos, moved);
             let al = arms.as_slice();
             let mut i = 0 as u32;
-            while i < arms.length() { arms_in_expr(structs, enums, a, ar, gs, names, al[i].tbody); i = i + 1 as u32; }
+            while i < arms.length() { arms_in_expr(structs, enums, a, ar, gs, names, al[i].tbody, moved); i = i + 1 as u32; }
         }
         | TexprNode::TBlock { stmts, trailing } => {
             arms_in_nested(structs, enums, a, ar, gs, names, &stmts);
-            match trailing { Option::Some(t) => { arms_in_expr(structs, enums, a, ar, gs, names, t); } | Option::None => { } }
+            match trailing { Option::Some(t) => { arms_in_expr(structs, enums, a, ar, gs, names, t, moved); } | Option::None => { } }
         }
         | TexprNode::TIfExpr { cond, then_val, else_val } => {
             if !expr_diverges(then_val) && !expr_diverges(else_val) {
-                let rt = states_by(structs, enums, a, ar, names, then_val);
-                let re = states_by(structs, enums, a, ar, names, else_val);
+                let rt = branch_states(structs, enums, a, ar, names, then_val, moved);
+                let re = branch_states(structs, enums, a, ar, names, else_val, moved);
                 branches_agree(a, ar, gs, names, &rt, &re, cond.pos);
             }
-            arms_in_expr(structs, enums, a, ar, gs, names, then_val);
-            arms_in_expr(structs, enums, a, ar, gs, names, else_val);
+            arms_in_expr(structs, enums, a, ar, gs, names, then_val, moved);
+            arms_in_expr(structs, enums, a, ar, gs, names, else_val, moved);
         }
         | _o => { }
     }
     return;
+}
+fn branch_states(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+                 names: *const Vec<str>, te: *const Texpr, moved: bool) -> ConsumeResult {
+    if moved { return moved_by(structs, enums, a, ar, names, te); }
+    return states_by(structs, enums, a, ar, names, te);
 }
 // A statement branch, measured as an arm is: as the block it is.
 fn branch_block(a: Allocator, ar: *Arena, stmts: *const Vec<Tstmt>, at: *const Texpr) -> *const Texpr {
@@ -1581,13 +1596,13 @@ fn branches_agree(a: Allocator, ar: *Arena, gs: *GlueState, names: *const Vec<st
     return;
 }
 fn match_arms_agree(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
-                    gs: *GlueState, names: *const Vec<str>, arms: *const Vec<TmatchArm>, pos: Pos) {
+                    gs: *GlueState, names: *const Vec<str>, arms: *const Vec<TmatchArm>, pos: Pos, moved: bool) {
     let mut seen: Vec<ConsumeResult> = Vec::with_capacity(a, 8 as u32);
     let al = arms.as_slice();
     let mut i = 0 as u32;
     while i < arms.length() {
         if !(al[i].tdiverges || expr_diverges(al[i].tbody)) {
-            seen.push(states_by(structs, enums, a, ar, names, al[i].tbody));
+            seen.push(branch_states(structs, enums, a, ar, names, al[i].tbody, moved));
         }
         i = i + 1 as u32;
     }
@@ -1763,7 +1778,7 @@ fn lx_expr(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Alloca
 fn lx_apply(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
             st: *const Vec<DEntry>, value: *const Texpr) -> Vec<DEntry> {
     let st1 = apply_expr(structs, enums, a, ar, st, value);
-    return consume_rhs_var(structs, a, &st1, value);
+    return consume_rhs_var(structs, enums, a, ar, &st1, value);
 }
 fn lx_if(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, gs: *GlueState,
          st: *const Vec<DEntry>, cond: *const Texpr, then_body: *const Vec<Tstmt>, else_body: *const Vec<Tstmt>,
@@ -1818,7 +1833,7 @@ fn lx_if_value(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
 fn lx_assign(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
              st: *const Vec<DEntry>, path: *const Vec<str>, value: *const Texpr) -> Vec<DEntry> {
     let st1 = apply_expr(structs, enums, a, ar, st, value);
-    let st2 = consume_rhs_var(structs, a, &st1, value);
+    let st2 = consume_rhs_var(structs, enums, a, ar, &st1, value);
     if path.length() != 1 as u32 { return st2; }
     let pl = path.as_slice();
     let mut out: Vec<DEntry> = Vec::with_capacity(a, st2.length() + 1 as u32);
@@ -2021,7 +2036,7 @@ fn rw_one(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocat
     return match rs {
         Tstmt::TReturn { value, pos } => {
             let st1 = match value {
-                Option::Some(v) => consume_rhs_var(structs, a, &apply_expr(structs, enums, a, ar, cur, v), v)
+                Option::Some(v) => consume_rhs_var(structs, enums, a, ar, &apply_expr(structs, enums, a, ar, cur, v), v)
                 | Option::None => copy_dentries(a, cur)
             };
             let st_exit = mark_consumed(a, &st1, gs.gs_pending);
@@ -2066,8 +2081,8 @@ fn rw_one(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocat
             out.push(Tstmt::TSeal { body: sb, pos: pos });
             st_s
         }
-        | Tstmt::TLet { name, value, decl_ty, pos } => { out.push(rs); consume_rhs_var(structs, a, &apply_expr(structs, enums, a, ar, cur, value), value) }
-        | Tstmt::TAssign { path, value, pos } => { out.push(rs); consume_rhs_var(structs, a, &apply_expr(structs, enums, a, ar, cur, value), value) }
+        | Tstmt::TLet { name, value, decl_ty, pos } => { out.push(rs); consume_rhs_var(structs, enums, a, ar, &apply_expr(structs, enums, a, ar, cur, value), value) }
+        | Tstmt::TAssign { path, value, pos } => { out.push(rs); consume_rhs_var(structs, enums, a, ar, &apply_expr(structs, enums, a, ar, cur, value), value) }
         | Tstmt::TExprStmt(e) => { out.push(rs); apply_expr(structs, enums, a, ar, cur, e) }
         | Tstmt::TAssignField { target, field, value, pos } => { out.push(rs); apply_expr(structs, enums, a, ar, cur, value) }
         | Tstmt::TAssignIndex { base, index, value, pos } => { out.push(rs); apply_expr(structs, enums, a, ar, cur, value) }
@@ -2176,7 +2191,7 @@ fn walk_stmt(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
 fn walk_apply_one(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
                   st: *const Vec<DEntry>, value: *const Texpr, s: *const Tstmt, out: *Vec<Tstmt>) -> Vec<DEntry> {
     let st1 = apply_expr(structs, enums, a, ar, st, value);
-    let st2 = consume_rhs_var(structs, a, &st1, value);
+    let st2 = consume_rhs_var(structs, enums, a, ar, &st1, value);
     out.push(*s);
     return st2;
 }
@@ -2185,7 +2200,7 @@ fn walk_let(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Alloc
             st: *const Vec<DEntry>, name: str, value: *const Texpr, pos: Pos, is_view: bool, s: *const Tstmt,
             out: *Vec<Tstmt>) -> Vec<DEntry> {
     let st1 = apply_expr(structs, enums, a, ar, st, value);
-    let st2 = consume_rhs_var(structs, a, &st1, value);
+    let st2 = consume_rhs_var(structs, enums, a, ar, &st1, value);
     // shadow-drop a still-Live tracked binding of the same name
     let es = st2.as_slice();
     let mut k = 0 as u32;
@@ -2233,9 +2248,10 @@ fn walk_let_tuple(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a:
     let cur = apply_expr(structs, enums, a, ar, st, value);
     out.push(*s);
     if is_view { return cur; }
+    // Both arms borrow `cur`: a value moved out of one arm only is refused (#411).
     return match *value.ty {
         Typ::TTuple(ts) => with_members(structs, a, gs, &cur, names, &ts, pos)
-        | _o => cur
+        | _o => copy_dentries(a, &cur)
     };
 }
 
@@ -2263,7 +2279,7 @@ fn walk_assign(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
         let n = pl[0];
         if entry_index(st, n) >= 0 as int {
             let st1 = apply_expr(structs, enums, a, ar, st, value);
-            let st2 = consume_rhs_var(structs, a, &st1, value);
+            let st2 = consume_rhs_var(structs, enums, a, ar, &st1, value);
             let idx = entry_index(&st2, n);
             let es = st2.as_slice();
             let old_live = match es[idx as u32].den_status { DStatus::DLive => true | _o => false };
@@ -2325,7 +2341,7 @@ fn walk_return(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
                 names.push(n);
                 mark_consumed(a, st, &names)
             }
-            | _o => apply_expr(structs, enums, a, ar, st, v)
+            | _o => consume_rhs_var(structs, enums, a, ar, &apply_expr(structs, enums, a, ar, st, v), v)
         }
         | Option::None => copy_dentries(a, st)
     };

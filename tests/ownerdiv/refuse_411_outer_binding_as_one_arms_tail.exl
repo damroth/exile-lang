@@ -1,0 +1,8 @@
+// A binding made before a `match`, one arm's tail and borrowed by the other: the shape of drop.exl's slot_path_of (#411).
+fn copy_of(a: Allocator, v: *const Vec<int>) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(v.length() as int); return o; }
+fn pick(a: Allocator, c: bool) -> Vec<int> {
+    let empty: Vec<int> = Vec::with_capacity(a, 8);
+    return match c { true => copy_of(a, &empty) | false => empty };
+}
+fn go(a: Allocator, c: bool) -> int { let w = pick(a, c); return w.length() as int; }
+fn main() { let a = default_allocator(); println(go(a, false)); }

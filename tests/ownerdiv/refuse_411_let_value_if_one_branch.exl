@@ -1,0 +1,8 @@
+// A value `if` with one branch ending in `v`: the other keeps it, refused in the statement form's line (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn go(a: Allocator, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let w = if c { v } else { mk(a) };
+    return w.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); }

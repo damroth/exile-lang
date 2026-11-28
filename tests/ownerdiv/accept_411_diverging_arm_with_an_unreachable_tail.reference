@@ -1,0 +1,2 @@
+refuses
+tests/ownerdiv/accept_411_diverging_arm_with_an_unreachable_tail.exl:5:33: error: 'return' inside a defer body is not supported

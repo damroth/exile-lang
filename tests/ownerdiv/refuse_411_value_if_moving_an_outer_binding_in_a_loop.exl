@@ -1,0 +1,13 @@
+// A value `if` in a loop body moving an outer `v`: refused in the loop rule's line, as `let w = v;` is (#411).
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn go(a: Allocator, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let mut n = 0;
+    while n < 3 {
+        let w = if c { v } else { v };
+        n = n + take(w);
+        break;
+    }
+    return n;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); }

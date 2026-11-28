@@ -1,0 +1,8 @@
+// One branch ends in `v`, the other passes it to a call: both consume it, as in the reference (#411).
+fn idt(x: Vec<int>) -> Vec<int> { return x; }
+fn go(a: Allocator, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let w = if c { v } else { idt(v) };
+    return w.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

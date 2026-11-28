@@ -909,7 +909,43 @@ fn consume_var(structs: *const Vec<StructSig>, a: Allocator, ar: *Arena, mv: *co
             if ty_is_array(base.ty) { refuse_move_out_of_element(structs, a, ar, mv, te); }
             copy_live(a, live)
         }
+        | TexprNode::TIfExpr { cond, then_val, else_val } => consume_tails(structs, a, ar, mv, live, te)
+        | TexprNode::TMatch { scrutinee, ename_path, arms } => consume_tails(structs, a, ar, mv, live, te)
+        | TexprNode::TBlock { stmts, trailing } => consume_tails(structs, a, ar, mv, live, te)
         | _other => copy_live(a, live)
+    };
+}
+// A value `if`, `match` or block moves what each of its branches ends in (#411):
+// a branch's tail is moved as the value it stands for is, and the value leaves
+// what any branch moved; an arm that diverges yields no value and is passed
+// over. Whether the branches agree is the drop pass's check, on the bindings it
+// frees (`moved_by`).
+fn consume_tails(structs: *const Vec<StructSig>, a: Allocator, ar: *Arena, mv: *const Mv,
+                 live: *const Vec<MoveBinding>, te: *const Texpr) -> Vec<MoveBinding> {
+    return match te.e {
+        TexprNode::TIfExpr { cond, then_val, else_val } => {
+            let t = consume_tails(structs, a, ar, mv, live, then_val);
+            let e = consume_tails(structs, a, ar, mv, live, else_val);
+            merge_states(a, &t, &e)
+        }
+        | TexprNode::TMatch { scrutinee, ename_path, arms } => {
+            let mut have = false;
+            let mut acc = copy_live(a, live);
+            let al = arms.as_slice();
+            for i in 0 as u32..arms.length() {
+                if !(al[i].tdiverges || expr_diverges(al[i].tbody)) {
+                    let s_arm = consume_tails(structs, a, ar, mv, live, al[i].tbody);
+                    if have { acc = merge_states(a, &acc, &s_arm); }
+                    else { acc = copy_live(a, &s_arm); have = true; }
+                }
+            }
+            acc
+        }
+        | TexprNode::TBlock { stmts, trailing } => match trailing {
+            Option::Some(t) => consume_tails(structs, a, ar, mv, live, t)
+            | Option::None => copy_live(a, live)
+        }
+        | _other => consume_var(structs, a, ar, mv, live, te)
     };
 }
 fn refuse_move_out_of_field(structs: *const Vec<StructSig>, a: Allocator, ar: *Arena, mv: *const Mv, te: *const Texpr) {
@@ -1368,14 +1404,29 @@ fn ret_consume(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
 
 pub fn states_by(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
                  names: *const Vec<str>, te: *const Texpr) -> ConsumeResult {
+    return silent_states(structs, enums, a, ar, names, te, false);
+}
+// What [te] leaves of [names] when it is moved as a value: what its branches
+// end in is moved too (#411).
+pub fn moved_by(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+                names: *const Vec<str>, te: *const Texpr) -> ConsumeResult {
+    return silent_states(structs, enums, a, ar, names, te, true);
+}
+fn silent_states(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+                 names: *const Vec<str>, te: *const Texpr, moved: bool) -> ConsumeResult {
     // The drop seam walks silent: no diagnostic may come out of this path.
     let mut no_err: Option<*const CompileError> = Option::None;
     let no_names: Vec<StrPair> = Vec::with_capacity(a, 8 as u32);
     let mv = Mv { mv_report: false, mv_err: &no_err, mv_srcnames: &no_names };
     let seed = seed_live(a, names);
     let after = walk_expr(structs, enums, a, ar, &mv, &seed, te);
-    let mut consumed: Vec<str> = Vec::with_capacity(a, 8 as u32);
-    let mut partial: Vec<str> = Vec::with_capacity(a, 8 as u32);
+    if !moved { return consume_result(a, &after); }
+    let after_move = consume_var(structs, a, ar, &mv, &after, te);
+    return consume_result(a, &after_move);
+}
+fn consume_result(a: Allocator, after: *const Vec<MoveBinding>) -> ConsumeResult {
+    let mut consumed: Vec<str> = Vec::with_capacity(a, 8);
+    let mut partial: Vec<str> = Vec::with_capacity(a, 8);
     let al = after.as_slice();
     let mut i = 0 as u32;
     while i < after.length() {

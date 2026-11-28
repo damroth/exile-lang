@@ -1,0 +1,8 @@
+// An arm that returns before its tail yields no value: the `v` it ends in is not moved, and the other arm's path keeps it (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn go(a: Allocator, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let w = match c { true => { return 1; v } | false => mk(a) };
+    return w.length() as int + v.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

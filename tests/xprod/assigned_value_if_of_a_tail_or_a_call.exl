@@ -1,0 +1,10 @@
+// An assignment of an `if` whose branches end in `v` and pass it to a call (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn idt(x: Vec<int>) -> Vec<int> { return x; }
+fn go(a: Allocator, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let mut w = mk(a);
+    w = if c { v } else { idt(v) };
+    return w.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

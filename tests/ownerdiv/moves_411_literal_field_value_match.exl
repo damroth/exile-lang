@@ -1,0 +1,8 @@
+// A literal's field given by a `match` whose every arm ends in `v` moves it into the literal (#411).
+struct W { f: Vec<int>, n: int }
+fn go(a: Allocator, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let h = W { f: match c { true => v | false => v }, n: 1 };
+    return h.f.length() as int + h.n;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

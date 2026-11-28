@@ -1,0 +1,8 @@
+// A value `if` nested in a branch of another, one of its branches ending in `v` (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn go(a: Allocator, c: bool, d: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let w = if c { if d { v } else { mk(a) } } else { v };
+    return w.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, true, true)); }

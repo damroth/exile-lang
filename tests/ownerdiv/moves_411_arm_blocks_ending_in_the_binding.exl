@@ -1,0 +1,7 @@
+// Arms that are blocks, each ending in `v` after a statement: the block's tail is the move (#411).
+fn go(a: Allocator, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let w = match c { true => { println(1); v } | false => { println(2); v } };
+    return w.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

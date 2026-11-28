@@ -1,0 +1,2 @@
+refuses
+tests/ownerdiv/accept_411_value_if_let_before_a_return_in_a_statement_arm.exl:7:50: error: 'return' inside a defer body is not supported

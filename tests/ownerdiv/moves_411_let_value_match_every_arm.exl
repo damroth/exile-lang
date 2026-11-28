@@ -1,0 +1,7 @@
+// A value `match` whose every arm ends in a `String` moves it into `w` (#411).
+fn go(a: Allocator, c: bool) -> int {
+    let s: String = String::with_str(a, "ab");
+    let w = match c { true => s | false => s };
+    return w.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

@@ -1,0 +1,1 @@
+tests/ownerdiv/refuse_411_field_as_a_branch_tail.exl:6:21: error: cannot move Vec_i32 out of a field — the parent struct still owns (and will drop) this storage; move the whole struct, or borrow the field instead

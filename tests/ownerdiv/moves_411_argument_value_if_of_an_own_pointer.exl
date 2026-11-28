@@ -1,0 +1,8 @@
+// An argument `if` whose every branch ends in an `own *P` moves it into the call that frees it (#411).
+struct P { x: int }
+fn take(a: Allocator, p: own *P) -> int { let n = p.x; free(a, p); return n; }
+fn go(a: Allocator, c: bool) -> int {
+    let p: own *P = new(a) P { x: 1 };
+    return take(a, if c { p } else { p });
+}
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

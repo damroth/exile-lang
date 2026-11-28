@@ -1,0 +1,8 @@
+// A returned value `if` whose else branch ends in `s` and whose then branch makes a new one (#411).
+fn mks(a: Allocator) -> String { return String::with_str(a, "cde"); }
+fn pick(a: Allocator, c: bool) -> String {
+    let s: String = String::with_str(a, "ab");
+    return if c { mks(a) } else { s };
+}
+fn go(a: Allocator, c: bool) -> int { let w = pick(a, c); return w.length() as int; }
+fn main() { let a = default_allocator(); println(go(a, false)); }

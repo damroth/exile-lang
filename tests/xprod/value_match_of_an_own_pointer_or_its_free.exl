@@ -1,0 +1,11 @@
+// One arm ends in an `own *P`, the other frees it and makes a new one (#411).
+struct P { x: int }
+fn mkp(a: Allocator) -> own *P { return new(a) P { x: 9 }; }
+fn go(a: Allocator, c: bool) -> int {
+    let p: own *P = new(a) P { x: 1 };
+    let w = match c { true => p | false => { free(a, p); mkp(a) } };
+    let n = w.x;
+    free(a, w);
+    return n;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

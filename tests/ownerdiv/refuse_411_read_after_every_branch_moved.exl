@@ -1,0 +1,7 @@
+// `v` read after a value `if` whose every branch moved it (#411).
+fn go(a: Allocator, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let w = if c { v } else { v };
+    return w.length() as int + v.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); }

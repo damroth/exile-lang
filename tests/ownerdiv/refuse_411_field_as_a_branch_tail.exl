@@ -1,0 +1,9 @@
+// A holder's field as the tail of every branch: moving out of a field, refused in its line (#411).
+struct H { v: Vec<int>, n: int }
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn go(a: Allocator, c: bool) -> int {
+    let h = H { v: mk(a), n: 1 };
+    let w = if c { h.v } else { h.v };
+    return w.length() as int + h.n;
+}
+fn main() { let a = default_allocator(); println(go(a, true)); }

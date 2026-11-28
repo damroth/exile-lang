@@ -1,0 +1,8 @@
+// `v` read after a value `if` whose else branch moved it: the move pass sees the move before the split (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn go(a: Allocator, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let w = if c { mk(a) } else { v };
+    return w.length() as int + v.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, false)); }

@@ -1,0 +1,13 @@
+// A value `if` assigned in an arm that returns, to a binding the arm has taken first (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn go(a: Allocator, k: bool, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let mut w = mk(a);
+    let n = match k {
+        true => { let m = take(w); w = if c { v } else { v }; return m + take(w); }
+        | false => take(v)
+    };
+    return n + take(w);
+}
+fn main() { let a = default_allocator(); println(go(a, true, true)); println(go(a, false, true)); println(go(a, true, false)); }

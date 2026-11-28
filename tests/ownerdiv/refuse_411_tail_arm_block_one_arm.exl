@@ -1,0 +1,8 @@
+// A fn's tail `match` whose one arm is a block ending in `v` (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn pick(a: Allocator, c: bool) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    match c { true => { println(1); v } | false => mk(a) }
+}
+fn go(a: Allocator, c: bool) -> int { let w = pick(a, c); return w.length() as int; }
+fn main() { let a = default_allocator(); println(go(a, true)); }

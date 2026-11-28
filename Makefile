@@ -1975,7 +1975,7 @@ fuzz: $(EXILC_BIN)
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 1
+FUZZ_WITNESS_SEED ?= 2
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -8268,7 +8268,18 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                   extern_var_assigned_by_its_bare_name \
                   extern_var_assigned_by_its_bare_name_from_a_module \
                   extern_var_assigned_by_its_path \
-                  own_binding_from_a_value_if_of_nulls
+                  own_binding_from_a_value_if_of_nulls \
+                  arm_block_own_binding_as_its_tail \
+                  arm_block_own_binding_in_a_value_if \
+                  returned_value_if_of_a_holder_or_a_call \
+                  value_if_of_a_tail_or_a_call_moving_it \
+                  value_if_of_a_tail_or_a_literal_passed_on \
+                  value_match_of_a_call_or_a_tail_moving_a_string \
+                  value_match_of_a_tail_or_a_take_in_an_arm \
+                  value_match_of_an_own_pointer_or_its_free \
+                  assigned_value_if_of_a_tail_or_a_call \
+                  deref_store_of_a_value_if_of_a_tail_or_a_call \
+                  field_store_of_a_value_if_of_a_tail_or_a_call
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \

@@ -1,0 +1,13 @@
+// A loop-local `v` moved into `w` by a value `if` and taken: released once per round (#411).
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn go(a: Allocator, k: bool, c: bool) -> int {
+    let mut n = 0;
+    while n < 3 {
+        let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+        let w = if c { v } else { v };
+        n = n + take(w);
+        if k { break; }
+    }
+    return n;
+}
+fn main() { let a = default_allocator(); println(go(a, true, true)); println(go(a, false, true)); println(go(a, true, false)); }

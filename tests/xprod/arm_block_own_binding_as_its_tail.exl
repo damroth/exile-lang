@@ -1,0 +1,7 @@
+// An arm's block ending in its own binding: not an outer binding, no split (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn pick(a: Allocator, c: bool) -> Vec<int> {
+    return match c { true => { let mut acc = mk(a); acc.push(1); acc } | false => mk(a) };
+}
+fn go(a: Allocator, c: bool) -> int { let w = pick(a, c); return w.length() as int; }
+fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }

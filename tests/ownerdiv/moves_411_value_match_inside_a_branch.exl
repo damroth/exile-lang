@@ -1,0 +1,7 @@
+// A value `match` as one branch of an `if`, every arm and branch ending in `v` (#411).
+fn go(a: Allocator, c: bool, d: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let w = if c { match d { true => v | false => v } } else { v };
+    return w.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, true, false)); println(go(a, false, true)); }

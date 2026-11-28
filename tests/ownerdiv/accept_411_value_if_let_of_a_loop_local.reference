@@ -1,0 +1,2 @@
+refuses
+tests/ownerdiv/accept_411_value_if_let_of_a_loop_local.exl:8:22: error: 'w' is consumed inside a loop body — the next iteration would re-consume the (already-moved) binding

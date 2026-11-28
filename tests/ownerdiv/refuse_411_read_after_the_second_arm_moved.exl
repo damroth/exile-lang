@@ -1,0 +1,8 @@
+// `v` read after a value `match` whose second arm moved it (#411).
+fn mk(a: Allocator) -> Vec<int> { let mut o: Vec<int> = Vec::with_capacity(a, 8); o.push(8); o.push(9); return o; }
+fn go(a: Allocator, c: bool) -> int {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1);
+    let w = match c { true => mk(a) | false => v };
+    return w.length() as int + v.length() as int;
+}
+fn main() { let a = default_allocator(); println(go(a, false)); }
