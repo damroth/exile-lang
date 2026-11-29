@@ -1,0 +1,3 @@
+// An unknown flag beside a file: one line on stderr, status 1, the reference's.
+// args: --bogus $F
+fn main() { println(1); }

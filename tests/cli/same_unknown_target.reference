@@ -1,0 +1,2 @@
+exit 1
+err unknown target 'bogus' (expected: c, host, amiga)

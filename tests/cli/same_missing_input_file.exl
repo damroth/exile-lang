@@ -1,0 +1,3 @@
+// An input file that is not there is refused at no position, naming the path, as in the reference.
+// args: tests/cli/no_such_program.exl
+fn main() { println(1); }

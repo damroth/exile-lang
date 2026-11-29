@@ -1,0 +1,3 @@
+// A second `--emit-*` is refused with status 1 and nothing dumped, as the reference refuses it.
+// args: --emit-tokens --emit-ast $F
+fn main() { println(1); }

@@ -1,0 +1,2 @@
+exit 1
+err --profile needs an argument

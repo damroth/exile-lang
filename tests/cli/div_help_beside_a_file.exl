@@ -1,0 +1,3 @@
+// `--help` after the input file: the text, and nothing compiled.
+// args: $F --help
+fn main() { println(1); }

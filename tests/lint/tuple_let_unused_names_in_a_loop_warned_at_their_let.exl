@@ -1,0 +1,10 @@
+// Both names of a tuple's `let` in a loop, neither read: each is warned at the
+// `let` of its statement, the second statement's names at the second `let`.
+fn pair(n: int) -> (int, int) { return (n, n + 1); }
+fn main() {
+    for i in 0..2 {
+        let (x, y) = pair(i);
+        let (p, q) = (i, i);
+        println(i);
+    }
+}

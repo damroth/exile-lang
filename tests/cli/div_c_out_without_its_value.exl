@@ -1,0 +1,3 @@
+// `--c-out` last, with no value: the port names it and what it lacks.
+// args: $F --c-out
+fn main() { println(1); }

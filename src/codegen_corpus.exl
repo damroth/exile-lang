@@ -96,7 +96,7 @@ fn main() {
                       // differential has its own gate, over the whole example corpus
                       // and against the reference.
                       let mut fserr: Vec<pos::Pos> = Vec::with_capacity(a, 4 as u32);
-                      gen_program(a, &ar, &tprog, false, &fserr, &out);
+                      gen_program(a, &ar, &tprog, false, false, &fserr, &out);
                     flush(&out);
                 }
                 | Result::Err(e) => { report_error(a, e); }

@@ -1068,6 +1068,9 @@ struct Cg {
     // --freestanding: the emitted C links -nostdlib against runtime/freestanding.c,
     // so print / strlen / memzero route to the __ex_* helpers instead of libc.
     cg_freestanding: bool,
+    // --annotate: a `/* file:line:col */` line above each function and above each
+    // statement a block emits, the reference's bytes.
+    cg_annotate: bool,
     // Positions of prints the freestanding front cannot render (a float). The
     // reference raises from codegen and writes nothing; codegen here cannot carry
     // a diagnostic, so it RECORDS and the driver reports before any file is
@@ -1089,6 +1092,16 @@ struct Cg {
     cg_loopmark: *u32,
     // The function's declared return type: a `return`'s temporary is its slot.
     cg_ret: Option<*const Typ>,
+}
+
+impl Cg {
+    // The marker of `--annotate` at `indent`. The prelude's statements carry the
+    // lines of the port's prelude text, the reference's one position.
+    pub fn mark(*const self, out: *StringBuilder, indent: str, p: Pos) {
+        if !self.cg_annotate { return; }
+        let at = if str::eq(p.file, "<prelude>") { pos::Pos::prelude() } else { p };
+        out.push_str(indent); out.push_str("/* "); at.fmt(out); out.push_str(" */\n");
+    }
 }
 
 // ===== Stage (d): statement / block / if emission =====
@@ -1434,12 +1447,7 @@ pub fn emit_simple_stmt(a: Allocator, ar: *Arena, out: *StringBuilder, indent: s
 // A block in statement position - a `with` body - that reaches a `defer` is a
 // scope of its own (see `arm_reaches_defer`); one that does not is emitted flat.
 fn emit_block_stmt(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, stmts: *const Vec<Tstmt>) {
-    if stmts_reach_defer(stmts.as_slice()) {
-        let no_tail: Option<*const Texpr> = Option::None;
-        let no_lhs: Option<str> = Option::None;
-        emit_scoped(a, ar, out, indent, cg, stmts, no_tail, no_lhs);
-        return;
-    }
+    if stmts_reach_defer(stmts.as_slice()) { emit_block_scoped(a, ar, out, indent, cg, stmts); return; }
     let ssl = stmts.as_slice();
     let mut i = 0 as u32;
     while i < stmts.length() { emit_simple_stmt(a, ar, out, indent, cg, &ssl[i]); i = i + 1 as u32; }
@@ -1690,7 +1698,10 @@ fn emit_arm_result(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, c
                 emit_cleanups(a, ar, out, indent, cg, cg.cg_defers);
                 out.push_str(indent); out.push_str("return __try_ret;\n");
             }
-            | TexprNode::TBlock { stmts, trailing } => emit_stmts(a, ar, out, indent, cg, &stmts)
+            // `let ... else` desugar: the user's diverging statements are a block
+            // over the chain active here, as the reference routes them through
+            // `gen_block` - each statement is a block's, marked by `--annotate`.
+            | TexprNode::TBlock { stmts, trailing } => emit_block_scoped(a, ar, out, indent, cg, &stmts)
             | _o => { ice("internal: no C form for this diverging match arm"); }
         }
         return;
@@ -1735,6 +1746,13 @@ fn emit_arm_scoped(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, c
         TexprNode::TBlock { stmts, trailing } => emit_scoped(a, ar, out, indent, cg, &stmts, trailing, assign_to)
         | _o => {}
     }
+}
+// A block of statements over the chain active here, the chain restored after.
+fn emit_block_scoped(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, stmts: *const Vec<Tstmt>) {
+    let none: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8);
+    let ambient = flatten_defers(a, &none, cg.cg_defers);
+    gen_block(a, ar, out, indent, cg, &ambient, stmts);
+    set_defers(cg, &ambient);
 }
 fn emit_scoped(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, stmts: *const Vec<Tstmt>,
                tail: Option<*const Texpr>, assign_to: Option<str>) {
@@ -2080,6 +2098,7 @@ fn gen_block_tail(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg
     while i < stmts.length() && !returned {
         let chain = flatten_defers(a, &my_defers, outer);
         set_defers(cg, &chain);
+        cg.mark(out, indent, sl[i].pos());
         match sl[i] {
             Tstmt::TDefer { body, pos } => my_defers.push(copy_tstmts(a, &body))
             | Tstmt::TReturn { value, pos } => {
@@ -2175,6 +2194,7 @@ fn emit_fn_sig(a: Allocator, ar: *Arena, out: *StringBuilder, tf: *const Tfunc) 
 }
 
 pub fn gen_function(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, tf: *const Tfunc) {
+    cg.mark(out, "", tf.tf_func.pos);
     emit_fn_sig(a, ar, out, tf);
     out.push_str(" {\n");
     let lsl = tf.tf_lets.as_slice();
@@ -2185,7 +2205,7 @@ pub fn gen_function(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg
     }
     let empty: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
     let mut dchain: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
-    let cg2 = Cg { cg_freestanding: cg.cg_freestanding, cg_fserr: cg.cg_fserr, cg_enums: cg.cg_enums, cg_structs: cg.cg_structs, cg_fill: cg.cg_fill, cg_ml: cg.cg_ml, cg_defers: &dchain, cg_loopmark: cg.cg_loopmark, cg_ret: tf.tf_ret_ty };
+    let cg2 = Cg { cg_freestanding: cg.cg_freestanding, cg_annotate: cg.cg_annotate, cg_fserr: cg.cg_fserr, cg_enums: cg.cg_enums, cg_structs: cg.cg_structs, cg_fill: cg.cg_fill, cg_ml: cg.cg_ml, cg_defers: &dchain, cg_loopmark: cg.cg_loopmark, cg_ret: tf.tf_ret_ty };
     gen_block(a, ar, out, "    ", &cg2, &empty, &tf.tf_body);
     if str::eq(tf.tf_func.name, "main") { out.push_str("    return 0;\n"); }
     out.push_str("}\n");
@@ -2435,14 +2455,14 @@ fn void_in_builtin(name: str, args: *const Vec<*const Texpr>, p: Pos, at: *Vec<P
     if str::eq(name, "free") { void_at(freed_pointee(args), p, at); }
 }
 
-pub fn emit_all_functions(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: bool, fserr: *Vec<Pos>, out: *StringBuilder) {
+pub fn emit_all_functions(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: bool, ann: bool, fserr: *Vec<Pos>, out: *StringBuilder) {
     let dead = DeadPrelude::of(a, tp);
     let mut fillctr: u32 = 0 as u32;
     let mut mlctr: u32 = 0 as u32;
     let mut dchain: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
     let mut loopmark = 0 as u32;
     let no_ret: Option<*const Typ> = Option::None;
-    let cg = Cg { cg_freestanding: fstd, cg_fserr: fserr, cg_enums: &tp.tp_enum_index, cg_structs: &tp.tp_struct_index, cg_fill: &fillctr, cg_ml: &mlctr, cg_defers: &dchain, cg_loopmark: &loopmark, cg_ret: no_ret };
+    let cg = Cg { cg_freestanding: fstd, cg_annotate: ann, cg_fserr: fserr, cg_enums: &tp.tp_enum_index, cg_structs: &tp.tp_struct_index, cg_fill: &fillctr, cg_ml: &mlctr, cg_defers: &dchain, cg_loopmark: &loopmark, cg_ret: no_ret };
     // Prelude free-fns (str::*) emit first — the oracle prepends the prelude, so
     // they precede user free-fns in the definition section.
     // Emission order (measured against the oracle's prepended prelude):
@@ -2835,7 +2855,7 @@ pub fn emit_debug_printers(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: 
     return;
 }
 
-pub fn gen_program(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: bool, fserr: *Vec<Pos>, out: *StringBuilder) {
+pub fn gen_program(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: bool, ann: bool, fserr: *Vec<Pos>, out: *StringBuilder) {
     let dead = DeadPrelude::of(a, tp);
     // The libc includes are gated on the mode. In freestanding the IO / strlen /
     // memzero front is the __ex_* helpers, defined in runtime/freestanding.c over
@@ -2975,7 +2995,7 @@ pub fn gen_program(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: bool, fs
         out.push_str("}\n");
     }
 
-    emit_all_functions(a, ar, tp, fstd, fserr, out);
+    emit_all_functions(a, ar, tp, fstd, ann, fserr, out);
 }
 
 // ===== Stage (h): builtin call emitters =====

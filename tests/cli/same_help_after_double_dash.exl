@@ -1,0 +1,3 @@
+// `--` is an unknown flag, refused before `--help` is reached, as in the reference.
+// args: -- --help
+fn main() { println(1); }

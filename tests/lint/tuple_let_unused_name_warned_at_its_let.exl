@@ -1,0 +1,7 @@
+// A name a tuple's `let` binds and never reads is warned at the `let`, where the
+// statement stands, not at the value it destructures.
+fn pair(n: int) -> (int, int) { return (n, n + 1); }
+fn main() {
+    let (a, b) = pair(3);
+    println(a);
+}

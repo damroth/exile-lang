@@ -1,0 +1,2 @@
+exit 1
+err unknown profile 'bogus' (expected: core, standard, full)

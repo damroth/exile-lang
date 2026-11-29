@@ -1,0 +1,2 @@
+exit 1
+err --link needs an argument

@@ -1,0 +1,3 @@
+// `--help` twice: the text once.
+// args: --help --help
+fn main() { println(1); }

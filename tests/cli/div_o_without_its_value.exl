@@ -1,0 +1,3 @@
+// `-o` last, with no value: the port names the flag and what it lacks, where the reference reads it as an unknown flag.
+// args: $F -o
+fn main() { println(1); }

@@ -1,0 +1,6 @@
+exit 0
+c 916551fecceb3d15e3018958514f6dee
+tests/lint/tuple_let_unused_names_in_a_loop_warned_at_their_let.exl:6:9: warning: unused variable 'x' (prefix name with '_' to silence)
+tests/lint/tuple_let_unused_names_in_a_loop_warned_at_their_let.exl:6:9: warning: unused variable 'y' (prefix name with '_' to silence)
+tests/lint/tuple_let_unused_names_in_a_loop_warned_at_their_let.exl:7:9: warning: unused variable 'p' (prefix name with '_' to silence)
+tests/lint/tuple_let_unused_names_in_a_loop_warned_at_their_let.exl:7:9: warning: unused variable 'q' (prefix name with '_' to silence)

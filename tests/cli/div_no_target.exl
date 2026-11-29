@@ -1,0 +1,3 @@
+// No `--target`: the port writes the C, its default; the reference builds a host binary, its own.
+// args: $F --c-out $T/o.c -o $T/p
+fn main() { println(1); }

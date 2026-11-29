@@ -1,0 +1,3 @@
+// An unknown target is named, with the targets there are, as in the reference.
+// args: --target bogus $F
+fn main() { println(1); }

@@ -9905,11 +9905,12 @@ fn build_slice_from_bounds(a: Allocator, ar: *Arena, sc: *const TyScope, tb: *co
     let sty = ty_node(ar, Typ::TStruct(copy_strs(a, &ipath)));
     return te_node(ar, TexprNode::TStructLit { sname_path: ipath, fields: fields, base: no_base }, sty, p);
 }
+// The bounds are held at the range, the slice stands at the index's bracket.
 fn elab_sub_slice(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
-                  tb: *const Texpr, lo: *const Expr, hi: *const Expr, inclusive: bool, p: Pos) -> *const Texpr {
+                  tb: *const Texpr, lo: *const Expr, hi: *const Expr, inclusive: bool, rp: Pos, p: Pos) -> *const Texpr {
     let lo_te = elab_expr(a, ar, g, sc, env, none_ty(), lo);
     let hi_te = elab_expr(a, ar, g, sc, env, none_ty(), hi);
-    check_range_bounds(a, ar, sc, lo_te.ty, hi_te.ty, p);
+    check_range_bounds(a, ar, sc, lo_te.ty, hi_te.ty, rp);
     return build_slice_from_bounds(a, ar, sc, tb, lo_te, hi_te, inclusive, p);
 }
 // `lo..hi` is one Range<T>: both bounds pin the same T.
@@ -9959,7 +9960,7 @@ fn elab_index(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySc
         | Option::None => tb0
     };
     return match *index {
-        Expr::Range { lo, hi, inclusive } => elab_sub_slice(a, ar, g, sc, env, tb, lo, hi, inclusive, expr_pos(index))
+        Expr::Range { lo, hi, inclusive } => elab_sub_slice(a, ar, g, sc, env, tb, lo, hi, inclusive, expr_pos(index), p)
         | _other => elab_scalar_index(a, ar, g, sc, env, tb, index, p)
     };
 }
@@ -11444,21 +11445,21 @@ fn gensym_name(a: Allocator, ar: *Arena, prefix: str, k: u32) -> str {
     return str::from_slice(ar, sb.as_slice());
 }
 
-fn mk_for_cond(ar: *Arena, fv: str, fe: str, cty: *const Typ, inclusive: bool) -> *const Texpr {
-    let vfv = te_node(ar, TexprNode::TVar(fv), cty, zero_pos());
-    let vfe = te_node(ar, TexprNode::TVar(fe), cty, zero_pos());
+fn mk_for_cond(ar: *Arena, fv: str, fe: str, cty: *const Typ, inclusive: bool, p: Pos) -> *const Texpr {
+    let vfv = te_node(ar, TexprNode::TVar(fv), cty, p);
+    let vfe = te_node(ar, TexprNode::TVar(fe), cty, p);
     let op = if inclusive { BinOp::LtEq } else { BinOp::Lt };
-    return te_node(ar, TexprNode::TBinOp(op, vfv, vfe), t_bool(ar), zero_pos());
+    return te_node(ar, TexprNode::TBinOp(op, vfv, vfe), t_bool(ar), p);
 }
 
-fn mk_for_post(a: Allocator, ar: *Arena, fv: str, cty: *const Typ) -> Vec<Tstmt> {
-    let vfv = te_node(ar, TexprNode::TVar(fv), cty, zero_pos());
-    let one = te_node(ar, TexprNode::TIntLit(1), cty, zero_pos());
-    let step = te_node(ar, TexprNode::TBinOp(BinOp::Add, vfv, one), cty, zero_pos());
+fn mk_for_post(a: Allocator, ar: *Arena, fv: str, cty: *const Typ, p: Pos) -> Vec<Tstmt> {
+    let vfv = te_node(ar, TexprNode::TVar(fv), cty, p);
+    let one = te_node(ar, TexprNode::TIntLit(1), cty, p);
+    let step = te_node(ar, TexprNode::TBinOp(BinOp::Add, vfv, one), cty, p);
     let mut path: Vec<str> = Vec::with_capacity(a, 8 as u32);
     path.push(fv);
     let mut post: Vec<Tstmt> = Vec::with_capacity(a, 8 as u32);
-    post.push(Tstmt::TAssign { path: path, value: step, pos: zero_pos() });
+    post.push(Tstmt::TAssign { path: path, value: step, pos: p });
     return post;
 }
 
@@ -11721,9 +11722,9 @@ fn elab_for_iter(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const T
     note_let_mut(sc, itname);
     *sc.sc_loops = *sc.sc_loops + 1 as u32;
     env.push(FieldTy { name: itname, ty: trange.ty });
-    out.push(Tstmt::TLet { name: itname, value: trange, decl_ty: trange.ty, pos: zero_pos(), is_view: false });
+    out.push(Tstmt::TLet { name: itname, value: trange, decl_ty: trange.ty, pos: fpos, is_view: false });
     // `__it.next()`
-    let recv = ast_node(ar, Expr::Var(itname, zero_pos()));
+    let recv = ast_node(ar, Expr::Var(itname, fpos));
     let no_args: Vec<*const Expr> = Vec::with_capacity(a, 8 as u32);
     // The synthesized `.next()` carries the LOOP's position, not a zero one: it
     // is the call the loop actually makes, and it is where a reader would look.
@@ -11733,26 +11734,26 @@ fn elab_for_iter(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const T
     // `Some(__fv) => { <body, x renamed to __fv> }`
     let rbody = subst_body(a, ar, iter_var, fv, body);
     let mut some_binds: Vec<Pattern> = Vec::with_capacity(a, 8 as u32);
-    some_binds.push(Pattern::PVar(fv, zero_pos()));
+    some_binds.push(Pattern::PVar(fv, fpos));
     let mut opt_path: Vec<str> = Vec::with_capacity(a, 8 as u32);
     opt_path.push("Option");
-    let some_pat = Pattern::PVariant { tname: copy_strs(a, &opt_path), variant: "Some", binds: PatBinds::PBTuple(some_binds), pos: zero_pos() };
-    let some_body = ast_node(ar, Expr::Block(rbody, zero_pos()));
+    let some_pat = Pattern::PVariant { tname: copy_strs(a, &opt_path), variant: "Some", binds: PatBinds::PBTuple(some_binds), pos: fpos };
+    let some_body = ast_node(ar, Expr::Block(rbody, fpos));
     let no_guard: Option<*const Expr> = Option::None;
     // `None => { break }`
     let none_binds: Vec<Pattern> = Vec::with_capacity(a, 8 as u32);
-    let none_pat = Pattern::PVariant { tname: copy_strs(a, &opt_path), variant: "None", binds: PatBinds::PBTuple(none_binds), pos: zero_pos() };
+    let none_pat = Pattern::PVariant { tname: copy_strs(a, &opt_path), variant: "None", binds: PatBinds::PBTuple(none_binds), pos: fpos };
     let mut break_stmts: Vec<Stmt> = Vec::with_capacity(a, 8 as u32);
-    break_stmts.push(Stmt::Break(zero_pos()));
-    let none_body = ast_node(ar, Expr::Block(break_stmts, zero_pos()));
+    break_stmts.push(Stmt::Break(fpos));
+    let none_body = ast_node(ar, Expr::Block(break_stmts, fpos));
     let mut arms: Vec<MatchArm> = Vec::with_capacity(a, 8 as u32);
-    arms.push(MatchArm { pat: some_pat, guard: no_guard, body: some_body, arm_pos: zero_pos() });
-    arms.push(MatchArm { pat: none_pat, guard: no_guard, body: none_body, arm_pos: zero_pos() });
-    let matchexpr = ast_node(ar, Expr::Match { scrutinee: nextcall, arms: arms, pos: zero_pos() });
+    arms.push(MatchArm { pat: some_pat, guard: no_guard, body: some_body, arm_pos: fpos });
+    arms.push(MatchArm { pat: none_pat, guard: no_guard, body: none_body, arm_pos: fpos });
+    let matchexpr = ast_node(ar, Expr::Match { scrutinee: nextcall, arms: arms, pos: fpos });
     let mut wbody_ast: Vec<Stmt> = Vec::with_capacity(a, 8 as u32);
     wbody_ast.push(Stmt::ExprStmt(matchexpr));
     let twbody = elab_body(a, ar, g, sc, gensym, env, ret, &wbody_ast);
-    let truecond = te_node(ar, TexprNode::TBoolLit(true), t_bool(ar), zero_pos());
+    let truecond = te_node(ar, TexprNode::TBoolLit(true), t_bool(ar), fpos);
     let wpost = empty_tstmts(a);
     out.push(Tstmt::TWhile { cond: truecond, body: twbody, post: wpost });
     *sc.sc_loops = *sc.sc_loops - 1 as u32;
@@ -12244,7 +12245,7 @@ fn elab_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
             for n in names.iter() { check_c_ident(a, ar, sc.sc_err, "variable", n, pos); }
             if is_mut { note_let_muts(sc, &names); }
             bind_tuple_names(&names, tvt.ty, env);
-            out.push(Tstmt::TLetTuple { names: copy_strs(a, &names), value: tvt, pos: expr_pos(value), is_view: false });
+            out.push(Tstmt::TLetTuple { names: copy_strs(a, &names), value: tvt, pos: pos, is_view: false });
         }
         | Stmt::LetElse { pat, value, else_body, pos } => {
             elab_let_else(a, ar, g, sc, gensym, env, ret, &pat, value, &else_body, pos, out);
@@ -13553,22 +13554,22 @@ fn lift_while(a: Allocator, ar: *Arena, ctr: *u32, cond: *const Texpr,
 
 // A range value is pinned first; the bounds are lifted lower first, then the
 // upper, then the body, and the upper is pinned before the counter starts - the
-// reference's order (#185).
+// reference's order (#185). Each statement it is lowered to stands at the `for`.
 fn lift_for(a: Allocator, ar: *Arena, ctr: *u32, fv: str, fe: str, range_temp: Option<TexprField>, lo: *const Texpr, hi: *const Texpr,
-            inclusive: bool, body: *const Vec<Tstmt>, out: *Vec<Tstmt>) {
+            inclusive: bool, body: *const Vec<Tstmt>, p: Pos, out: *Vec<Tstmt>) {
     match range_temp {
         Option::Some(rt) => {
             let wr = walk_expr(a, ar, ctr, true, rt.value, out);
-            out.push(Tstmt::TLet { name: rt.name, value: wr, decl_ty: rt.value.ty, pos: zero_pos(), is_view: false });
+            out.push(Tstmt::TLet { name: rt.name, value: wr, decl_ty: rt.value.ty, pos: p, is_view: false });
         }
         | Option::None => { }
     }
     let wlo = walk_expr(a, ar, ctr, true, lo, out);
     let whi = walk_expr(a, ar, ctr, true, hi, out);
-    out.push(Tstmt::TLet { name: fe, value: whi, decl_ty: hi.ty, pos: zero_pos(), is_view: false });
-    out.push(Tstmt::TLet { name: fv, value: wlo, decl_ty: lo.ty, pos: zero_pos(), is_view: false });
-    let cond = mk_for_cond(ar, fv, fe, lo.ty, inclusive);
-    let post = mk_for_post(a, ar, fv, lo.ty);
+    out.push(Tstmt::TLet { name: fe, value: whi, decl_ty: hi.ty, pos: p, is_view: false });
+    out.push(Tstmt::TLet { name: fv, value: wlo, decl_ty: lo.ty, pos: p, is_view: false });
+    let cond = mk_for_cond(ar, fv, fe, lo.ty, inclusive, p);
+    let post = mk_for_post(a, ar, fv, lo.ty, p);
     lift_while(a, ar, ctr, cond, body, &post, out);
 }
 
@@ -13631,7 +13632,7 @@ fn lift_stmt(a: Allocator, ar: *Arena, ctr: *u32, s: *const Tstmt, out: *Vec<Tst
             lift_while(a, ar, ctr, cond, &body, &post, out);
         }
         | Tstmt::TFor { counter, end_var, range_temp, lo, hi, inclusive, body, pos } => {
-            lift_for(a, ar, ctr, counter, end_var, range_temp, lo, hi, inclusive, &body, out);
+            lift_for(a, ar, ctr, counter, end_var, range_temp, lo, hi, inclusive, &body, pos, out);
         }
         | Tstmt::TBreak(bp) => { out.push(Tstmt::TBreak(bp)); }
         | Tstmt::TContinue(cp) => { out.push(Tstmt::TContinue(cp)); }
@@ -23437,8 +23438,9 @@ fn drain_lifted_at(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *N
         return;
     }
     if lls[li].ll_kind == 3 as int {
-        // Drop method: `ll_params` already carries the full `*self`.
-        elaborate_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, &lls[li].ll_params, lls[li].ll_ret, lls[li].ll_expr, funcs, true, zero_pos(), idx.pi_modpath, &owner, &privmod, &hidden);
+        // Drop method: `ll_params` already carries the full `*self`; it stands at
+        // its struct's name, where its body is built.
+        elaborate_lifted(a, ar, g, gensym, idx, lls[li].ll_mangled, lls[li].ll_name, &lls[li].ll_params, lls[li].ll_ret, lls[li].ll_expr, funcs, true, expr_pos(lls[li].ll_expr), idx.pi_modpath, &owner, &privmod, &hidden);
         return;
     }
     let cps = closure_call_params(a, ar, lls[li].ll_closure, &lls[li].ll_params);

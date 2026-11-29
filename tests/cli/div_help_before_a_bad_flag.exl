@@ -1,0 +1,3 @@
+// `--help` before an unknown flag: the parser stops at `--help`, as the reference's does, and never reads the flag.
+// args: --help --bogus
+fn main() { println(1); }

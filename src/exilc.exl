@@ -150,6 +150,8 @@ struct CliArgs {
     ca_user_only: bool,
     // --freestanding: emit C that links -nostdlib against runtime/freestanding.c.
     ca_freestanding: bool,
+    // --annotate: the reference's `/* file:line:col */` markers in the C.
+    ca_annotate: bool,
     ca_after_drop: bool,
     ca_target: int,
     // None means "the default for this target" - the reference picks full for c
@@ -160,6 +162,8 @@ struct CliArgs {
     ca_output: Option<str>,
     ca_c_out: Option<str>,
     ca_links: Vec<str>,
+    // --help / -h: the port's own text on stdout, and nothing compiled.
+    ca_help: bool,
     ca_ok: bool,
 }
 
@@ -181,9 +185,9 @@ fn parse_cli(a: Allocator) -> CliArgs {
     let none_s: Option<str> = Option::None;
     let none_p: Option<Tier> = Option::None;
     let links0: Vec<str> = Vec::with_capacity(a, 8 as u32);
-    let mut ca = CliArgs { ca_emit: 0 as int, ca_user_only: false, ca_freestanding: false, ca_after_drop: false,
+    let mut ca = CliArgs { ca_emit: 0 as int, ca_user_only: false, ca_freestanding: false, ca_annotate: false, ca_after_drop: false,
                            ca_target: 0 as int, ca_profile: none_p, ca_show_cc: false, ca_input: "", ca_output: none_s,
-                           ca_c_out: none_s, ca_links: links0, ca_ok: true };
+                           ca_c_out: none_s, ca_links: links0, ca_help: false, ca_ok: true };
     let argc = sys::sys_argc();
     let mut i = 1 as c_int;
     while i < argc {
@@ -195,13 +199,13 @@ fn parse_cli(a: Allocator) -> CliArgs {
             if str::eq(t, "c") { ca.ca_target = 0 as int; }
             else if str::eq(t, "host") { ca.ca_target = 1 as int; }
             else if str::eq(t, "amiga") { ca.ca_target = 2 as int; }
-            else { err_line("unknown target (expected: c, host, amiga)"); ca.ca_ok = false; return ca; }
+            else { unknown_value("target", t, "c, host, amiga"); ca.ca_ok = false; return ca; }
         }
         else if str::eq(arg, "--profile") {
             i = i + 1 as c_int;
             if i >= argc { err_line("--profile needs an argument"); ca.ca_ok = false; return ca; }
             let pname = arg_str(i);
-            if !tier_name_valid(pname) { err_line("unknown profile (expected: core, standard, full)"); ca.ca_ok = false; return ca; }
+            if !tier_name_valid(pname) { unknown_value("profile", pname, "core, standard, full"); ca.ca_ok = false; return ca; }
             ca.ca_profile = tier_of_string(pname);
         }
         else if str::eq(arg, "-o") {
@@ -220,12 +224,14 @@ fn parse_cli(a: Allocator) -> CliArgs {
             ca.ca_links.push(arg_str(i));
         }
         else if str::eq(arg, "--show-cc-warnings") { ca.ca_show_cc = true; }
-        else if str::eq(arg, "--emit-tokens") { ca.ca_emit = set_emit(&ca, 1 as int); }
-        else if str::eq(arg, "--emit-ast") { ca.ca_emit = set_emit(&ca, 2 as int); }
-        else if str::eq(arg, "--emit-typed-ir") { ca.ca_emit = set_emit(&ca, 3 as int); }
+        else if str::eq(arg, "--emit-tokens") { if !ca.set_emit(1) { return ca; } }
+        else if str::eq(arg, "--emit-ast") { if !ca.set_emit(2) { return ca; } }
+        else if str::eq(arg, "--emit-typed-ir") { if !ca.set_emit(3) { return ca; } }
         else if str::eq(arg, "--freestanding") { ca.ca_freestanding = true; }
+        else if str::eq(arg, "--annotate") { ca.ca_annotate = true; }
         else if str::eq(arg, "--user-only") { ca.ca_user_only = true; }
         else if str::eq(arg, "--after-drop") { ca.ca_after_drop = true; }
+        else if str::eq(arg, "--help") || str::eq(arg, "-h") { ca.ca_help = true; return ca; }
         else if is_input_arg(arg) {
             if !str::eq(ca.ca_input, "") { err_line("multiple input files given"); ca.ca_ok = false; return ca; }
             ca.ca_input = arg;
@@ -233,15 +239,47 @@ fn parse_cli(a: Allocator) -> CliArgs {
         else { unknown_flag(arg); ca.ca_ok = false; return ca; }
         i = i + 1 as c_int;
     }
-    if str::eq(ca.ca_input, "") { err_line("usage: exilc [--target c|host|amiga] [--profile core|standard|full] [--emit-tokens|--emit-ast|--emit-typed-ir [--user-only] [--after-drop]] [-o out] [--c-out c] [--link stub]... [--freestanding] [--show-cc-warnings] <file.exl>"); ca.ca_ok = false; }
+    if str::eq(ca.ca_input, "") { err_line(usage_line()); ca.ca_ok = false; }
     return ca;
 }
 
-fn set_emit(ca: *const CliArgs, kind: int) -> int {
-    if ca.ca_emit != 0 as int {
-        err_line("only one of --emit-tokens / --emit-ast / --emit-typed-ir at a time");
+fn usage_line() -> str {
+    return "usage: exilc [--target c|host|amiga] [--profile core|standard|full] [--emit-tokens|--emit-ast|--emit-typed-ir [--user-only] [--after-drop]] [-o out] [--c-out c] [--link stub]... [--annotate] [--freestanding] [--show-cc-warnings] <file.exl>";
+}
+
+// `--help`: the usage line, then one line for each flag the parser takes.
+fn print_help(a: Allocator) {
+    let mut sb = StringBuilder::with_capacity(a, 2048);
+    sb.push_str(usage_line()); sb.push_str("\n");
+    sb.push_str("  --target c|host|amiga         C only (c, the default), a host binary through cc, or an Amiga binary through m68k-amigaos-gcc\n");
+    sb.push_str("  --profile core|standard|full  the tier the program is held to; full for c and host, standard for amiga\n");
+    sb.push_str("  -o <out>                      the binary's path, or the dump's under --emit-*\n");
+    sb.push_str("  --c-out <path>                the C file's path\n");
+    sb.push_str("  --link <c-stub>               a C file the binary is linked with; may be given more than once\n");
+    sb.push_str("  --annotate                    a /* file:line:col */ line above the functions and statements of the C\n");
+    sb.push_str("  --freestanding                C that links without libc, against runtime/freestanding.c\n");
+    sb.push_str("  --show-cc-warnings            keep the C compiler's warnings about unused names\n");
+    sb.push_str("  --emit-tokens                 print the tokens and stop\n");
+    sb.push_str("  --emit-ast                    print the syntax tree and stop\n");
+    sb.push_str("  --emit-typed-ir               print the typed IR and stop\n");
+    sb.push_str("  --user-only                   with --emit-typed-ir: the program's functions, not the prelude's\n");
+    sb.push_str("  --after-drop                  with --emit-typed-ir: the IR after the move, escape and drop passes\n");
+    sb.push_str("  --help, -h                    print this and stop\n");
+    flush_stdout(&sb);
+}
+
+impl CliArgs {
+    // A second `--emit-*` is refused and the command line with it, as the
+    // reference's `set_emit` exits: nothing is dumped.
+    pub fn set_emit(*self, kind: int) -> bool {
+        if self.ca_emit != 0 {
+            err_line("only one of --emit-tokens / --emit-ast / --emit-typed-ir at a time");
+            self.ca_ok = false;
+            return false;
+        }
+        self.ca_emit = kind;
+        return true;
     }
-    return kind;
 }
 
 // A non-flag token (not starting with '-') is the input file.
@@ -253,6 +291,15 @@ fn is_input_arg(arg: str) -> bool {
 fn unknown_flag(arg: str) {
     let mut sb = StringBuilder::with_capacity(default_allocator(), 48 as u32);
     sb.push_str("unknown flag: "); sb.push_str(arg);
+    err_line(str::from_slice(&mk_tmp_arena(), sb.as_slice()));
+    return;
+}
+// A flag's value it does not take, named with what it takes, in the reference's
+// line: `unknown target 'x' (expected: c, host, amiga)`.
+fn unknown_value(what: str, value: str, expected: str) {
+    let mut sb = StringBuilder::with_capacity(default_allocator(), 64);
+    sb.push_str("unknown "); sb.push_str(what); sb.push_str(" '"); sb.push_str(value);
+    sb.push_str("' (expected: "); sb.push_str(expected); sb.push_str(")");
     err_line(str::from_slice(&mk_tmp_arena(), sb.as_slice()));
     return;
 }
@@ -414,7 +461,7 @@ fn run_codegen_checked(a: Allocator, ar: *Arena, ca: *const CliArgs, prog: *cons
             drop_report(a, void_spelling_error(ar, &tprog));
             let mut out = StringBuilder::with_capacity(a, 16384 as u32);
             let mut fserr: Vec<pos::Pos> = Vec::with_capacity(a, 8 as u32);
-            gen_program(a, ar, &tprog, ca.ca_freestanding, &fserr, &out);
+            gen_program(a, ar, &tprog, ca.ca_freestanding, ca.ca_annotate, &fserr, &out);
             // A print the freestanding front cannot render is refused BEFORE the
             // file is written, so a rejected compile leaves nothing behind - the
             // reference raises from inside codegen and never reaches its write.
@@ -826,6 +873,7 @@ fn drop_report(a: Allocator, e: Option<*const CompileError>) {
 fn main() {
     let a = default_allocator();
     let ca = parse_cli(a);
+    if ca.ca_help { print_help(a); return; }
     // A rejected command line ends non-zero, like the reference: usage and
     // unknown-flag errors were reported on stderr and then exited 0.
     if !ca.ca_ok { sys::sys_exit(1 as c_int); }

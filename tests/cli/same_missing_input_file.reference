@@ -1,0 +1,2 @@
+exit 1
+err <unknown>:1:1: error: cannot read file: tests/cli/no_such_program.exl

@@ -1,0 +1,2 @@
+exit 1
+err usage: exilc [--target c|host|amiga] [--profile core|standard|full] [--emit-tokens|--emit-ast|--emit-typed-ir [--user-only] [--after-drop]] [-o out] [--c-out c] [--link stub]... [--annotate] [--freestanding] [--show-cc-warnings] <file.exl>

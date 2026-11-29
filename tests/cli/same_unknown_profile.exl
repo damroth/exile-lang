@@ -1,0 +1,3 @@
+// An unknown profile is named, with the profiles there are, as in the reference.
+// args: --profile bogus $F
+fn main() { println(1); }

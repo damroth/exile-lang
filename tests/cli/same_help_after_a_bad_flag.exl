@@ -1,0 +1,3 @@
+// An unknown flag before `--help` is refused first, as in the reference.
+// args: --bogus --help
+fn main() { println(1); }

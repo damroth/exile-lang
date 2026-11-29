@@ -1135,7 +1135,7 @@ selfhost-outdir: $(EXILC_BIN)
 #
 # A non-empty diff means the port's output depends on which compiler built it —
 # i.e. the port is not a fixpoint of itself.  Hard failure.
-.PHONY: host-selfhost-cg bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-seed-parity selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
+.PHONY: host-selfhost-cg bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-seed-parity selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
 
 # The oracle-built codegen driver.  `bootstrap-fixpoint` used to be its only
 # consumer and now builds from the seed; kept as the manual entry point, and its
@@ -1304,7 +1304,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -2766,6 +2766,105 @@ selfhost-annotate-capture:
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$n -lt 1 ]; then echo "selfhost-annotate-capture: no fixture - the markers would go unheld"; exit 1; fi; \
 	echo "selfhost-annotate-capture: clean ($$n fixtures, each capture the reference's annotated C holding the markers its fixture names in their order; the port's --annotate is K5's)"
+
+# The port's --annotate (K5, the user's decision of 2026-11-25): the reference's
+# bytes. Each fixture of tests/annotate is compiled by the port with the flag from
+# its relative path, and its status, the md5 of its annotated C and its marker
+# lines are its capture byte for byte; the annotated C less its markers is the C
+# the port writes without the flag.
+.PHONY: selfhost-annotate
+selfhost-annotate: $(EXILC_BIN) selfhost-annotate-capture
+	@n=0; fail=0; mkdir -p $(C_OUT); \
+	for b in $(ANNOTATE_FIXTURES); do \
+	  f=tests/annotate/$$b.exl; ref=tests/annotate/$$b.reference; \
+	  test -f $$f || { echo "selfhost-annotate: MISSING $$f"; exit 1; }; \
+	  test -s $$ref || { echo "selfhost-annotate: MISSING/EMPTY $$ref - the port's markers would go unheld"; fail=1; continue; }; \
+	  rm -f $(C_OUT)/ann_a.c $(C_OUT)/ann_p.c $(C_OUT)/ann_ans $(C_OUT)/ann_strip; \
+	  $(EXILC_BIN) --target c --annotate --c-out $(C_OUT)/ann_a.c $$f >/dev/null 2>&1; echo "exit $$?" > $(C_OUT)/ann_ans; \
+	  if [ -s $(C_OUT)/ann_a.c ]; then echo "c `md5sum < $(C_OUT)/ann_a.c | cut -c1-32`" >> $(C_OUT)/ann_ans; else echo "c none" >> $(C_OUT)/ann_ans; fi; \
+	  grep -E '^ */[*] .+:[0-9]+:[0-9]+ [*]/$$' $(C_OUT)/ann_a.c >> $(C_OUT)/ann_ans 2>/dev/null || true; \
+	  if ! cmp -s $(C_OUT)/ann_ans $$ref; then \
+	    echo "selfhost-annotate: $$b - the port's annotated C is not the reference's:"; diff $$ref $(C_OUT)/ann_ans | head -6 | sed 's/^/  /'; fail=1; continue; \
+	  fi; \
+	  $(EXILC_BIN) --target c --c-out $(C_OUT)/ann_p.c $$f >/dev/null 2>&1; \
+	  grep -vE '^ */[*] .+:[0-9]+:[0-9]+ [*]/$$' $(C_OUT)/ann_a.c > $(C_OUT)/ann_strip || true; \
+	  if ! cmp -s $(C_OUT)/ann_strip $(C_OUT)/ann_p.c; then echo "selfhost-annotate: $$b - the annotated C less its markers is not the plain C"; fail=1; continue; fi; \
+	  n=$$((n+1)); \
+	done; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-annotate: no fixture - the markers would go unheld"; exit 1; fi; \
+	echo "selfhost-annotate: clean ($$n fixtures, the port's annotated C the reference's byte for byte, and less its markers the port's plain C)"
+
+# The compiler's own source under --annotate (K5): the port's annotated C of
+# src/exilc.exl, from its relative path, is the reference's byte for byte - the
+# largest program there is, in every statement form the compiler is written in.
+.PHONY: selfhost-annotate-self
+selfhost-annotate-self: $(EXILC_BIN)
+	@rm -f $(C_OUT)/annself_oracle.c $(C_OUT)/annself_port.c; \
+	$(EXILE) --target c --annotate --c-out $(C_OUT)/annself_oracle.c src/exilc.exl >/dev/null 2>&1 \
+	  || { echo "selfhost-annotate-self: the reference failed on src/exilc.exl under --annotate"; exit 1; }; \
+	$(EXILC_BIN) --target c --annotate --c-out $(C_OUT)/annself_port.c src/exilc.exl >/dev/null 2>&1 \
+	  || { echo "selfhost-annotate-self: the port failed on src/exilc.exl under --annotate (exit $$?)"; exit 1; }; \
+	if [ ! -s $(C_OUT)/annself_oracle.c ]; then echo "selfhost-annotate-self: EMPTY reference (mutual-failure floor)"; exit 1; fi; \
+	if [ ! -s $(C_OUT)/annself_port.c ]; then echo "selfhost-annotate-self: EMPTY port output (mutual-failure floor)"; exit 1; fi; \
+	n=`grep -cE '^ */[*] .+:[0-9]+:[0-9]+ [*]/$$' $(C_OUT)/annself_oracle.c`; \
+	if [ $$n -lt 1 ]; then echo "selfhost-annotate-self: the reference's C holds no marker - the flag was not read"; exit 1; fi; \
+	if cmp -s $(C_OUT)/annself_oracle.c $(C_OUT)/annself_port.c; then \
+	  echo "selfhost-annotate-self: clean (src/exilc.exl under --annotate: the reference's C byte for byte, `wc -l < $(C_OUT)/annself_port.c` lines, $$n markers)"; \
+	else \
+	  echo "selfhost-annotate-self: DRIFT - the port's annotated C of src/exilc.exl is not the reference's"; \
+	  diff $(C_OUT)/annself_oracle.c $(C_OUT)/annself_port.c | head -20; exit 1; fi
+
+# The port's command line beside the reference's (K5): each fixture of tests/cli
+# names one on its `// args:` line, `$F` the fixture itself. A `same_` fixture is
+# answered as the reference answers it; a `div_` fixture by the port's own answer
+# pinned in its `.expected`, which its capture must differ from - `--help` is the
+# port's text on stdout with status 0, where the reference prints its usage line
+# on stderr with status 1. tools/help_flags.py holds --help to the parser both
+# ways: a flag the parser takes with no line, or a line for a flag it does not.
+CLI_FIXTURES := div_help_alone div_help_short div_help_beside_a_file div_help_before_a_file \
+                div_help_twice div_help_before_a_bad_flag div_help_after_annotate div_no_input \
+                div_o_without_its_value div_c_out_without_its_value div_link_without_its_value \
+                div_target_without_its_value div_profile_without_its_value \
+                same_help_after_a_bad_flag same_help_after_double_dash same_help_as_the_targets_value \
+                same_unknown_flag same_unknown_target same_unknown_profile \
+                same_two_input_files same_missing_input_file same_two_emit_flags div_no_target
+.PHONY: selfhost-cli
+selfhost-cli: $(EXILC_BIN)
+	@$(CAPTURE) check cli || exit 1; \
+	n=0; dv=0; fail=0; mkdir -p $(C_OUT); \
+	test -s tools/cli_answer.sh || { echo "selfhost-cli: MISSING tools/cli_answer.sh"; exit 1; }; \
+	test -s tools/help_flags.py || { echo "selfhost-cli: MISSING tools/help_flags.py"; exit 1; }; \
+	for b in $(CLI_FIXTURES); do \
+	  test -f tests/cli/$$b.exl || { echo "selfhost-cli: MISSING tests/cli/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/cli/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(CLI_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-cli: $$b is not in CLI_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(CLI_FIXTURES); do \
+	  f=tests/cli/$$b.exl; ref=tests/cli/$$b.reference; \
+	  test -s $$ref || { echo "selfhost-cli: MISSING/EMPTY $$ref - the reference's side would go unheld"; fail=1; continue; }; \
+	  case $$b in \
+	    div_*) want=tests/cli/$$b.expected; \
+	      test -s $$want || { echo "selfhost-cli: MISSING/EMPTY $$want - a divergence row compares the port with its own answer"; fail=1; continue; }; \
+	      if cmp -s $$want $$ref; then echo "selfhost-cli: $$b - the reference's answer is the port's; a divergence row with no divergence pins nothing"; fail=1; continue; fi; \
+	      dv=$$((dv+1));; \
+	    same_*) want=$$ref;; \
+	    *) echo "selfhost-cli: $$b is neither div_ nor same_"; fail=1; continue;; \
+	  esac; \
+	  rm -f $(C_OUT)/cli_ans; \
+	  sh tools/cli_answer.sh $(EXILC_BIN) $$f > $(C_OUT)/cli_ans; \
+	  if ! cmp -s $(C_OUT)/cli_ans $$want; then \
+	    echo "selfhost-cli: $$b - the port's answer is not the one pinned:"; diff $$want $(C_OUT)/cli_ans | head -8 | sed 's/^/  /'; fail=1; continue; \
+	  fi; \
+	  n=$$((n+1)); \
+	done; \
+	why=`python3 tools/help_flags.py src/exilc.exl $(EXILC_BIN) 2>&1` \
+	  || { echo "selfhost-cli: --help and the parser disagree:"; echo "$$why" | sed 's/^/  /'; fail=1; }; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-cli: no fixture - the command line would go unheld"; exit 1; fi; \
+	echo "selfhost-cli: clean ($$n fixtures, $$dv of them the port's own answer beside the reference's; $$why)"
 
 # The dune suite moved (the user's decision for K5, 2026-11-25): each case of
 # test/test_exile_lang.ml is a fixture of tests/suite in the shape its helper
@@ -8786,7 +8885,9 @@ LINT_FIXTURES := must_use_prelude must_use_attr must_use_order must_use_modules 
                  must_use_beside_a_module_named_like_its_skeleton \
                  div_names_read_only_in_a_guard \
                  div_name_read_only_in_a_later_arms_guard \
-                 view_body_unused_renamed_sibling
+                 view_body_unused_renamed_sibling \
+                 tuple_let_unused_name_warned_at_its_let \
+                 tuple_let_unused_names_in_a_loop_warned_at_their_let
 
 selfhost-port-lint: $(EXILC_BIN)
 	@$(CAPTURE) check port-lint port-lint-examples || exit 1; \

@@ -1,0 +1,3 @@
+// `--help` after a flag the parser takes: the text.
+// args: --annotate --help
+fn main() { println(1); }

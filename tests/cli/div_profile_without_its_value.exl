@@ -1,0 +1,3 @@
+// `--profile` last, with no value: the port names it and what it lacks.
+// args: $F --profile
+fn main() { println(1); }

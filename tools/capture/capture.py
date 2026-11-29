@@ -246,6 +246,13 @@ ref --target c --c-out $T/o.c --perf-report=json $F >/dev/null 2>$T/j; grep '^{"
     'suite':              script('tests/suite', '. tools/suite_answer.sh\n', dir='tests/golden/suite', ext='.reference'),
     'suite-multi':        script('tests/suite/multi/*', '. tools/suite_answer.sh\n', dir='tests/golden/suite-multi', ext='.reference',
                                  match='*_*'),
+    # The reference's answer to a command line, the fixture's `// args:` line with
+    # `$F` the fixture itself and `$T` a scratch directory: the status, then each
+    # line of stdout and stderr, the scratch directory written `T`.
+    'cli':                script('tests/cli', '''
+a=`sed -n 's|^// args:||p' $F | head -1`; eval "set -- $a"
+ref "$@" >$T/o 2>$T/e; echo "exit $?"; sed "s|$T|T|g; s/^/out /" $T/o; sed "s|$T|T|g; s/^/err /" $T/e
+''', ext='.reference'),
     # The reference's C with `--annotate`, from the relative path of the fixture:
     # the status, the md5 of the C and its marker lines in their order.
     'annotate':           script('tests/annotate', '''

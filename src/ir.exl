@@ -261,6 +261,31 @@ pub enum Tstmt {
     | TSeal { body: Vec<Tstmt>, pos: Pos }
 }
 
+impl Tstmt {
+    // Where the statement stands in the source, as the reference's `tstmt_pos`
+    // reads it: an `if` and a `while` at their condition.
+    pub fn pos(*const self) -> Pos {
+        return match *self {
+            Tstmt::TLet { pos } => pos
+            | Tstmt::TLetTuple { pos } => pos
+            | Tstmt::TAssign { pos } => pos
+            | Tstmt::TAssignField { pos } => pos
+            | Tstmt::TAssignIndex { pos } => pos
+            | Tstmt::TAssignDeref { pos } => pos
+            | Tstmt::TReturn { pos } => pos
+            | Tstmt::TExprStmt(te) => te.pos
+            | Tstmt::TIf { cond } => cond.pos
+            | Tstmt::TWhile { cond } => cond.pos
+            | Tstmt::TBreak(p) => p
+            | Tstmt::TContinue(p) => p
+            | Tstmt::TFor { pos } => pos
+            | Tstmt::TForEach { pos } => pos
+            | Tstmt::TDefer { pos } => pos
+            | Tstmt::TSeal { pos } => pos
+        };
+    }
+}
+
 // ===== Function + program =====
 
 // `(string list * Ast.struct_decl)` — a struct decl with its module path.
