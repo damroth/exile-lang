@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Plant / unplant the witness defect.
 
-The plant lives OUTSIDE the capability model on purpose: constructs the frozen
-oracle cannot parse are filtered out of F1, so a plant inside them would be
-invisible to the class the witness measures.
+The plant is in the emission of a plain `while`, which every corpus the
+fuzzer harvests reaches; the partner, a release of the port, emits it as the
+port did before the plant, so the difference the witness counts is the plant.
 
 It is ANCHORED to a function, not to a string. The first version replaced the
 first occurrence of `while (` in the file, and a later round added a `TWhile`

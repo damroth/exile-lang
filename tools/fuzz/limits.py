@@ -37,18 +37,21 @@ def observe(path):
 def main():
     fails = []
     base = os.path.join(fuzz.ROOT, "tests/fuzzlimits")
-    need = ["capability_outside_f1.exl", "agreement_is_silence.exl"]
+    if not fuzz.PARTNER or not os.path.exists(fuzz.PARTNER):
+        print("fuzz-limits: MISSING partner %s - name it in FUZZ_ORACLE" % (fuzz.PARTNER or "(none)"), file=sys.stderr)
+        return 2
+    need = ["agreement_is_silence.exl"]
     for n in need:
         if not os.path.exists(os.path.join(base, n)):
             print(f"fuzz-limits: MISSING tests/fuzzlimits/{n}", file=sys.stderr)
             return 2
 
-    # L2 - capability: F1 blocked, port-side classes still live on the SAME input.
-    ev = observe(os.path.join(base, "capability_outside_f1.exl"))
-    if fuzz.registered_divergence(ev) != "kernel-era-superset":
-        fails.append("capability input is not recognised as register #9 - F1 would judge what the oracle cannot parse")
-    if ev["port_status"] != 0 or ev["port_c"] is None:
-        fails.append("capability input produced no port emission - F2/F3/F4 have nothing to hunt, and the limit would become a blanket exclusion")
+    # L2 - RETIRED at the tag. It pinned that a capability input was recognised
+    # as register #9 - the reference refused the kernel-era words the port
+    # implements, so F1 was blocked there and F2/F3/F4 stayed live. The partner
+    # is now a release of the port, which knows those words: nothing blocks F1,
+    # every class is live on every input, and a limit over a filter that left
+    # with the reference would go on certifying a property no pair has.
 
     # L3 - RETIRED 2026-09-17 with register #10.  It pinned that the port announces
     # its own border in its own words; the port now prints the reference's list of
@@ -77,12 +80,11 @@ def main():
         print(f"fuzz-limits: {f}", file=sys.stderr)
     if fails:
         return 1
-    print("fuzz-limits: clean (3 limits pinned as contracts: capability outside F1 with the "
-          "port-side classes still live, agreement "
-          "producing silence, and no zero-finding run quotable without its budget; the "
-          "new-IR-node limit is NOT pinnable and says so, and the announced-boundary "
-          "limit was RETIRED with register #10 rather than left green over a border "
-          "the port no longer has)")
+    print("fuzz-limits: clean (2 limits pinned as contracts: agreement producing silence, "
+          "and no zero-finding run quotable without its budget; the new-IR-node limit is NOT "
+          "pinnable and says so, the announced-boundary limit was RETIRED with register #10, "
+          "and the capability limit with the reference, rather than left green over a "
+          "filter no pair has)")
     return 0
 
 

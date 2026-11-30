@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Differential fuzzer over the oracle/port pair.
+"""Differential fuzzer over the port and its partner, the previous release.
 
 The whole value of this tool is that it authors no expectations (I-F1): a
-finding is a disagreement between two independent implementations of one
-semantics, or a crash, or an emission that will not compile. Everything below
-serves that and nothing else.
+finding is a disagreement between the port and its previous release, or a
+crash, or an emission that will not compile. Everything below serves that and
+nothing else.
 
 It grew in stages. The SPINE at small N came first: one generator strategy, the
 three observables, a triage stub, and a signature-preserving shrinker. Then the
-comparator gained its filter and its buckets. Then the GENERATOR:
+comparator gained its buckets, and a filter of the divergences registered
+against the reference, which left with it. Then the GENERATOR:
 cross-file construct implantation, statement
 ranges that a wrap cannot cut in half, and an operator mix steered by the
 measured death-per-stage distribution rather than by a constant on the command
@@ -28,24 +29,19 @@ import textwrap
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ORACLE = os.path.join(ROOT, "_build/default/bin/main.exe")
 PORT = os.path.join(ROOT, os.environ.get("EXILC_BIN", "_build/out/host/exilc"))
-
-# Shapes where the two sides differ BY DESIGN. Recombination
-# manufactures these in bulk (a defer from one file, a loop from another), so
-# without an explicit filter real findings drown in deliberate divergence. The
-# filter is COUNTED, never silent (I-F4).
-# Shapes where the two sides differ BY DESIGN.
+# The partner: the port's previous release, built by its own seed ladder (make
+# floor-binary REF=...) and named by the Makefile from FUZZ_REF. A finding is a
+# disagreement between the two - a change since the partner, deliberate or not,
+# for the review to read - or a crash, or an emission that will not compile.
 #
-# The first version matched these with regexes over the SOURCE, and both of its
-# patterns were wrong in opposite directions: the capability pattern anchored at
-# line start, so `sys::sys_seal_*` calls slipped past it (false negative → noise),
-# and the parenthesis pattern matched any `|`, including enum-variant separators
-# and closure heads (false positive → eaten budget). A pattern guesses; Z4 asks
-# for a mechanism.
-#
-# So a registered divergence is now recognised from what was OBSERVED — the two
-# diagnostics and the two emissions — never from the shape of the input.
+# Until the tag the partner was the OCaml reference, and a filter recognised the
+# divergences registered as deliberate between the two implementations (the
+# reference's refusals of kernel-era words, its pass order, its emission's
+# parentheses, its C that was no C, ...). Between two releases of one compiler
+# no such divergence exists, so the filter left with the reference: every
+# difference is a finding, and the review decides which are the change's.
+PARTNER = os.environ.get("FUZZ_ORACLE", "")
 
 DIAG_POS = re.compile(r"INPUT:(\d+):(\d+):")
 
@@ -62,421 +58,13 @@ def msg_only(diag):
     return DIAG_POS.sub("INPUT:", diag)
 
 
-CAP_RESERVED = re.compile(r"'(seal|ward|rune|sigil|own)' is a reserved word")
-CAP_SEAM = re.compile(r"unknown function 'sys::sys_seal_(enter|exit)'")
-PARENS = re.compile(r"[()]")
-# Register #12 — the two barriers the frozen reference puts in front of a
-# `return` inside a `match` arm: its typecheck in value position, its codegen as
-# a statement. The codegen one names `defer` because `emit_simple_stmt` was
-# written for defer bodies and the TMatch lowering routes arm bodies through it.
-ARM_RETURN = re.compile(
-    r"'return' inside a defer body is not supported"
-    r"|block expression `\{ \.\.\. \}` must end with a trailing value expression")
-
-# Register #83 - a `defer` in a match arm: the port runs it at the arm's end, the
-# reference refuses it in its emitter with the defer-body message. The port gives
-# the same words for a `defer` that really is in a defer body (its typecheck),
-# so - as for #12 - "the port accepted" is what tells the two apart.
-ARM_DEFER = re.compile(r"'defer' inside a defer body is not supported")
-# ...and where that defer reads a live owner, the port refuses it the way it
-# refuses the same defer in an `if` block (register #130), at the same position.
-DEFER_READS = re.compile(r"defer body reads '[^']+', but '[^']+' is auto-dropped before deferred code runs")
-
-# Register #116 - a user's trait named like one of the prelude's is the user's in
-# the port and reaches nothing the prelude declares. The reference lets it
-# replace the prelude's and refuses: in its own prelude, or in the user's code,
-# where a prelude type's method or a prelude iterator has gone. Recognised from
-# both sides at once - the source declares such a trait, the port accepted, and
-# the reference's first error is one of those three losses.
-PRELUDE_TRAIT_DECL = re.compile(r"^\s*(?:pub\s+)?trait\s+(Clone|Debug|Display|Eq|Fn|Hash|Iterator)\b", re.M)
-PRELUDE_LOST = re.compile(r"^<prelude>:\d+:\d+: error:"
-                          r"|no method '\w+' on type '\w+'"
-                          r"|`for \w+ in \.\.\.` needs a `\.\.`")
-# ...and register #136: a user alias the reference lets into its prelude. The
-# loss is a refusal in its prelude, or one in the user's code that names the
-# alias as the prelude's type parameter or as a type the prelude applies.
-USER_ALIAS_DECL = re.compile(r"^\s*(?:pub\s+)?type\s+([A-Z]\w*)\b", re.M)
-ALIAS_NAMED = re.compile(r"could not infer type parameter '(\w+)'|type alias '(\w+)' expects")
-
-
-def alias_reached_prelude(src, oracle_diag):
-    names = set(USER_ALIAS_DECL.findall(src))
-    if not names:
-        return False
-    if oracle_diag.startswith("<prelude>:"):
-        return True
-    m = ALIAS_NAMED.search(oracle_diag)
-    return bool(m) and (m.group(1) or m.group(2)) in names
-
-# Register #126 - a `with` body is a block the port lowers as it lowers an arm: a
-# `return` or a `defer` in one is the port's, and the reference refuses it with
-# the words it uses for an arm. What tells the two apart is the block the
-# reference's diagnostic stands in - the innermost arm or `with` body around it.
-WITH_HEAD = re.compile(r"\s*with\s+\w+\s+in\b")
-CHAR_LIT = re.compile(r"'(\\.|[^'\\])'")
-
-
-def enclosing_block(src, line, col):
-    """'with' or 'arm' for the innermost match arm or `with` body around the
-    1-based position, or None. String and character literals and comments are
-    skipped; any other block - an `if`, a loop - is transparent."""
-    lines = src.split("\n")
-    if line < 1 or line > len(lines):
-        return None
-    end = sum(len(l) + 1 for l in lines[:line - 1]) + col - 1
-    stack, seg, i = [], 0, 0
-    while i < min(end, len(src)):
-        c = src[i]
-        if c == '"':
-            i += 1
-            while i < len(src) and src[i] != '"':
-                i += 2 if src[i] == "\\" else 1
-        elif src.startswith("//", i):
-            while i < len(src) and src[i] != "\n":
-                i += 1
-        elif c == "'" and CHAR_LIT.match(src, i):
-            i = CHAR_LIT.match(src, i).end() - 1
-        elif c == "{":
-            head = src[seg:i]
-            stack.append("with" if WITH_HEAD.match(head)
-                         else "arm" if head.rstrip().endswith("=>") else None)
-            seg = i + 1
-        elif c == "}":
-            if stack:
-                stack.pop()
-            seg = i + 1
-        elif c == ";":
-            seg = i + 1
-        i += 1
-    for kind in reversed(stack):
-        if kind:
-            return kind
-    return None
-
-# Register #13 - a translation unit with no entry point. The reference walks
-# reachability from `main`, has no root, and declares the whole seam; the port
-# declares what the emitted code references. Recognised from the EMISSIONS, and
-# confined the way the register is: no entry point on either side, everything
-# outside the seam-extern block identical, and the port's declarations a PROPER
-# SUBSET of the reference's. A port that declared one the reference did not, or
-# that dropped one in a program WITH an entry point, is a real finding and stays
-# live - which is why neither is expressible through this test.
-SEAM_EXTERN = re.compile(r"^\s*extern\b.*\bsys_\w+\s*\(")
-C_ENTRY = re.compile(r"^\s*int main\s*\(", re.M)
-
-# Register #81 - an aggregate a fn-pointer typedef's parameter names is declared
-# ahead of the typedef by the port and not by the reference. Recognised the way
-# #13 is: everything else identical, and the port's tag declarations a PROPER
-# SUPERSET of the reference's.
-TAG_DECL = re.compile(r"^struct \w+;$")
-
-
-def _tag_decl_lines(c):
-    return set(l for l in c.splitlines() if TAG_DECL.match(l))
-
-
-def _without_tag_decls(c):
-    return "\n".join(l for l in c.splitlines() if not TAG_DECL.match(l))
-
-
-def _seam_extern_lines(c):
-    return set(l.strip() for l in c.splitlines() if SEAM_EXTERN.match(l))
-
-
-def _without_seam_externs(c):
-    return "\n".join(l for l in c.splitlines() if not SEAM_EXTERN.match(l))
-
-
-# Register #9 - `chip` is a word of the capability model the reference never
-# learned: its parser stops on it, so its error stands on the word in the source
-# and the reference cannot parse the program.
-def reference_stops_at_chip(ev):
-    pos = diag_pos(ev["oracle_diag"] or "")
-    if not pos:
-        return False
-    lines = ev["src"].split("\n")
-    n, col = int(pos[0]), int(pos[1])
-    if not (0 < n <= len(lines) and re.match(r"chip\b", lines[n - 1][col - 1:])):
-        return False
-    p = subprocess.run([ORACLE, "--emit-ast", ev["oracle_path"]], capture_output=True, text=True)
-    return p.returncode != 0
-
-
-# Register #70 - the reference declares what its own C never uses: the port's C is
-# the reference's with lines taken out, each the string header or a struct whose
-# tag no other line names, and no string function is called.
-DEAD_DECL = re.compile(r"^(#include <string\.h>|struct (ex_[A-Za-z0-9_]+) \{.*\};)$")
-STRING_FNS = re.compile(r"strlen|memset|memcpy")
-
-
-def reference_dead_declarations(co, cp):
-    ol, pl = co.split("\n"), cp.split("\n")
-    gone = []
-    for op, i1, i2, _j1, _j2 in difflib.SequenceMatcher(None, ol, pl, autojunk=False).get_opcodes():
-        if op == "delete":
-            gone.extend(ol[i1:i2])
-        elif op != "equal":
-            return False
-    if not gone or STRING_FNS.search(co):
-        return False
-    for line in gone:
-        m = DEAD_DECL.match(line)
-        if not m:
-            return False
-        if m.group(2) and sum(1 for l in ol if m.group(2) in l) != 1:
-            return False
-    return True
-
-
-# Register #71 - the reference calls a prelude method it never emits, so its C
-# cannot link. Recognised as #70 is, by the shape of the difference: the port's C
-# is the reference's with functions added and nothing else - each a function the
-# reference's C calls with no declaration and no definition, or one such a
-# function calls that the reference's C does not define either.
-IMPLICIT_DECL = re.compile(r"implicit declaration of function [^A-Za-z0-9_]*([A-Za-z0-9_]+)")
-CALLED = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
-
-
-def _defines(c, fn):
-    return re.search(r"[ *]" + re.escape(fn) + r"\(.*\) \{$", c, re.M) is not None
-
-
-def _function_lines(lines, fn):
-    """The indices of fn's prototypes and of its definition, header to closing brace."""
-    proto = re.compile(r"^\S.*[ *]" + re.escape(fn) + r"\(.*\);$")
-    head = re.compile(r"^\S.*[ *]" + re.escape(fn) + r"\(.*\) \{$")
-    out, i = set(), 0
-    while i < len(lines):
-        if proto.match(lines[i]):
-            out.add(i)
-        elif head.match(lines[i]):
-            j = i
-            while j < len(lines) and lines[j] != "}":
-                j += 1
-            out.update(range(i, j + 1))
-            i = j
-        i += 1
-    return out
-
-
-def reference_dropped_callee(co, cp):
-    r = subprocess.run(["cc", "-ansi", "-Wimplicit-function-declaration", "-I", "src",
-                        "-c", "-x", "c", "-", "-o", "/dev/null"],
-                       input=co, capture_output=True, text=True, cwd=ROOT,
-                       env=dict(os.environ, LC_ALL="C"))
-    dropped = [fn for fn in set(IMPLICIT_DECL.findall(r.stderr)) if not _defines(co, fn) and _defines(cp, fn)]
-    if not dropped:
-        return False
-    pl = cp.split("\n")
-    added, todo = set(), list(dropped)
-    while todo:
-        fn = todo.pop()
-        if fn in added:
-            continue
-        added.add(fn)
-        span = _function_lines(pl, fn)
-        for i in span:
-            for callee in CALLED.findall(pl[i]):
-                if callee not in added and _defines(cp, callee) and not _defines(co, callee):
-                    todo.append(callee)
-    keep = set(range(len(pl)))
-    for fn in added:
-        keep -= _function_lines(pl, fn)
-    rest = [pl[i] for i in sorted(keep) if pl[i].strip()]
-    return rest == [l for l in co.split("\n") if l.strip()]
-
-
-# Register #235 - a cycle through an instance in an array: the reference walks
-# the instance as its skeleton and arguments and names a shorter chain; the port
-# names every instance on it. The same type, the reference's chain inside the
-# port's, every node the port adds an instance - a generic of the program's, or
-# the prelude's Option.
-CYCLE = re.compile(r"recursive value type '([^']+)' \(cycle: ([^)]*)\)")
-
-
-def _is_instance_node(name, src):
-    base = name.split("::")[-1].split("_")[0]
-    return base == "Option" or re.search(r"\b(struct|enum)\s+" + re.escape(base) + r"\s*<", src) is not None
-
-
-def cycle_chain_through_instances(ev):
-    mo, mp = CYCLE.search(ev["oracle_diag"] or ""), CYCLE.search(ev["port_diag"] or "")
-    if not mo or not mp or mo.group(1) != mp.group(1):
-        return False
-    oc = [x.strip() for x in mo.group(2).split("->")]
-    pc = [x.strip() for x in mp.group(2).split("->")]
-    if len(pc) <= len(oc) or oc[0] != pc[0] or oc[-1] != pc[-1]:
-        return False
-    k = 0
-    for node in pc:
-        if k < len(oc) and node == oc[k]:
-            k += 1
-        elif not _is_instance_node(node, ev["src"]):
-            return False
-    return k == len(oc)
-
-
-# Register #101 - the reference has no derive on a generic type: its line says so.
-DERIVE_GENERIC = re.compile(r"@derive\(\w+\) on a generic (struct|enum) '[^']+' is not supported yet")
-# Register #200 - the reference takes a head `X::Case` for the view `X` wherever
-# one is declared, and names the module's enum against the view's.
-VIEW_HEAD = re.compile(r"pattern matches '(?:\w+::)+(\w+)' but the value has type '(\w+)'")
-
-
-def reference_view_head(ev):
-    m = VIEW_HEAD.search(ev["oracle_diag"] or "")
-    return (m is not None and m.group(1) == m.group(2)
-            and re.search(r"^\s*(?:pub\s+)?view\s+" + re.escape(m.group(1)) + r"\s*\(", ev["src"], re.M) is not None)
-
-
-# Refusals the user decided: the reference writes C and the port refuses, with a
-# line no parity case gives where the reference writes C - #217/#218/#226 a
-# declared type's name, #220/#233 a C keyword, #234 a method named `main`,
-# #154-#156 a tuple holding an owner, #243 a polymorphic recursion, #171 a name
-# of the compiler's and C's spellings.
-DECIDED_REFUSALS = [
-    (re.compile(r"' takes the name of the (prelude's \w+|instance) '"), "R217-declared-type-name"),
-    (re.compile(r"' is a reserved C keyword"), "R220-c-keyword"),
-    (re.compile(r"'main' must be at top level, not a method"), "R234-main-method"),
-    (re.compile(r"a tuple cannot carry an owner - use a struct"), "R154-owner-tuple"),
-    (re.compile(r"polymorphic recursion: '"), "R243-polymorphic-recursion"),
-    (re.compile(r"' is a reserved name - one holding `__`"), "R171-reserved-name"),
-]
-# #242 a value cycle the reference misses: there the reference's C is not C at all,
-# so a cycle the port finds in C that builds - warnings or not - is the port's own
-# defect.
-VALUE_CYCLE = re.compile(r"recursive value type '")
-# #224's let-else head is refused in a match arm's words, so the line it names
-# has to be a let-else.
-LETELSE_HEAD = re.compile(r"pattern matches '[^']*' but the value has type|unknown enum '[^']*' in pattern")
-LET_ELSE_LINE = re.compile(r"\blet\b.*\belse\b")
-
-
-def decided_refusal(ev):
-    """The decision a refusal of the port's own stands for, or None. Only where
-    the reference wrote C: the same words where the reference refuses too are
-    parity, and stay its business."""
-    if ev["oracle_status"] != 0 or ev["port_status"] in (0, None):
-        return None
-    pd = ev["port_diag"] or ""
-    for rx, name in DECIDED_REFUSALS:
-        if rx.search(pd):
-            return name
-    if VALUE_CYCLE.search(pd) and ev["oracle_c"] is not None and not cc_valid(ev["oracle_c"]):
-        return "R242-value-cycle"
-    pos = diag_pos(pd)
-    if pos and LETELSE_HEAD.search(pd):
-        lines = ev["src"].split("\n")
-        n = int(pos[0])
-        if 0 < n <= len(lines) and LET_ELSE_LINE.search(lines[n - 1]):
-            return "R224-let-else-head"
-    return None
-
-
-def registered_divergence(ev):
-    """Name the registered divergence that explains this evidence, or None.
-
-    Each test is a MECHANISM on observed behaviour:
-      #9  the oracle refuses a word the port implements — its own diagnostic says so
-      #7  both compiled, and the emissions differ ONLY in parentheses
-      #81 both compiled, and the port's emission ONLY adds aggregate tag
-          declarations
-      #83 the port compiled a `defer` in a match arm the reference refuses, or
-          refused it for reading a live owner (#130)
-      #126 the same for a `return` or a `defer` whose innermost block is a
-          `with` body
-      #116 a user trait named like a prelude trait: the port accepted, the
-          reference lost the prelude's trait, method or iterator; #136 the same
-          for a user alias, the reference refusing in its prelude or naming the
-          alias as one of the prelude's parameters
-      #217... a refusal the user decided, from the port's own line where the
-          reference wrote C (`decided_refusal`)
-      #235 both refuse a cycle at one type, the reference's chain inside the
-          port's and every node the port adds an instance; #101 both refuse,
-          the reference because a derive on a generic is not supported; #200
-          both refuse, the reference naming a module's enum against a view's
-          bare name
-      #70 both compiled, the port's C the reference's with declarations its
-          C never uses taken out; the reference's C is no C at all (cc -ansi
-          refuses it) and the port's is; #71 the reference's C calls a
-          function it never declares or defines, and the port's defines it
-      #5  reserved for defer x loop-jump, which is a semantic difference rather
-          than a lexical one and is still recognised from the source
-    """
-    if (CAP_RESERVED.search(ev["oracle_diag"]) or CAP_SEAM.search(ev["oracle_diag"])
-            or reference_stops_at_chip(ev)):
-        return "kernel-era-superset"          # register #9
-    decided = decided_refusal(ev)
-    if decided:
-        return decided                        # registers #154-#156, #217-#220, #224, #226, #233, #234, #242, #243
-    # #12 — a jump out of a match arm (`return`; in value position also `break`
-    # and `continue`): the port lowers it, the reference refuses it. The label
-    # predates the widening and stays, since the filter cases name it. The
-    # discriminator is BEHAVIOURAL, not the message: a `return`
-    # that really is inside a `defer` is rejected by the PORT too (it carries the
-    # same check), so "the port accepted" is what separates the arm case from the
-    # defer case that shares the wording.
-    if (ev["port_status"] == 0 and PRELUDE_TRAIT_DECL.search(ev["src"])
-            and PRELUDE_LOST.search(ev["oracle_diag"] or "")):
-        return "R116-prelude-boundary"        # register #116
-    if ev["port_status"] == 0 and alias_reached_prelude(ev["src"], ev["oracle_diag"] or ""):
-        return "R116-prelude-boundary"        # register #136
-    pos = diag_pos(ev["oracle_diag"])
-    if (pos is not None
-            and enclosing_block(ev["src"], int(pos[0]), int(pos[1])) == "with"
-            and (ARM_RETURN.search(ev["oracle_diag"]) or ARM_DEFER.search(ev["oracle_diag"]))
-            and (ev["port_status"] == 0 or DEFER_READS.search(ev["port_diag"] or ""))):
-        return "R126-with-block"              # register #126
-    if ev["port_status"] == 0 and ARM_RETURN.search(ev["oracle_diag"]):
-        return "R12-arm-return"               # register #12
-    if ARM_DEFER.search(ev["oracle_diag"]) and (
-            ev["port_status"] == 0 or DEFER_READS.search(ev["port_diag"] or "")):
-        return "R83-arm-defer"                # registers #83, #130
-    # #11 — both reject, at DIFFERENT positions: each side found a different
-    # error first, because their passes run in a different order. Same position
-    # with different text is a real message divergence and stays B1.
-    if (ev["oracle_status"] not in (0, None) and ev["port_status"] not in (0, None)
-            and ev["oracle_diag"] != ev["port_diag"]
-            and diag_pos(ev["oracle_diag"]) != diag_pos(ev["port_diag"])):
-        return "multi-error-pass-order"       # register #11
-    if ev["oracle_status"] not in (0, None) and ev["port_status"] not in (0, None):
-        if cycle_chain_through_instances(ev):
-            return "R235-cycle-chain"         # register #235
-        if DERIVE_GENERIC.search(ev["oracle_diag"] or ""):
-            return "R101-derive-generic"      # register #101
-        if reference_view_head(ev):
-            return "R200-view-head"           # register #200
-    co, cp = ev["oracle_c"], ev["port_c"]
-    if co is not None and cp is not None and co != cp:
-        if PARENS.sub("", co) == PARENS.sub("", cp):
-            return "R7-mixed-bitwise-parens"  # register #7 — parens ALONE differ
-        if (not C_ENTRY.search(co) and not C_ENTRY.search(cp)
-                and _without_seam_externs(co) == _without_seam_externs(cp)
-                and _seam_extern_lines(cp) < _seam_extern_lines(co)):
-            return "R13-noentry-seam-externs"  # register #13
-        if (_without_tag_decls(co) == _without_tag_decls(cp)
-                and _tag_decl_lines(co) < _tag_decl_lines(cp)):
-            return "R81-fnptr-param-tags"     # register #81
-        if ev["oracle_status"] == 0 and ev["port_status"] == 0 and cc_valid(cp):
-            if reference_dead_declarations(co, cp):
-                return "R70-dead-declarations"    # register #70
-            if not cc_valid(co):
-                return "reference-c-not-c"
-            if reference_dropped_callee(co, cp):
-                return "R71-dropped-callee"       # register #71
-    if re.search(r"\bdefer\b", ev["src"]) and re.search(r"\b(break|continue)\b", ev["src"]):
-        return "R5-defer-loopjump"            # register #5
-    return None
-
-
 # The first single strategy: CONSTRUCT-WRAPPING. A run of
 # statements in a recipient body is wrapped in one construct, which composes that
 # code with a construct it was never written next to. That is the class this
 # era's defects actually lived in (seal x defer, seal x match-arm x return);
 # donor-block splicing across files came later.
-# `seal` IS in the vocabulary, on the corrected reading of 3.3: a capability
-# construct blocks F1 for that input and nothing else, so seal-wraps are hunted
-# with F2/F3/F4 — which is where this era's own defects would have surfaced.
+# `seal` IS in the vocabulary: the partner is a release of the port, which knows
+# the capability constructs, so seal-wraps are hunted in every class.
 WRAPPERS = [
     ("seal", "seal {", "}"),
     ("defer", "defer {", "}"),
@@ -1134,62 +722,49 @@ def cc_check(c):
     return errors[0] if errors else None
 
 
-def cc_valid(c):
-    """Is this emission C at all? No -Wall, no -Werror: only a hard error says no."""
-    r = subprocess.run(["cc", "-ansi", "-I", "src", "-c", "-x", "c", "-", "-o", "/dev/null"],
-                       input=c, capture_output=True, text=True, cwd=ROOT)
-    return r.returncode == 0
-
-
 def observe(src, tmp_o, tmp_p, args):
     """Run both sides and record WHAT HAPPENED. No judgement here on purpose —
     triage is a separate step so its verdicts rest on evidence rather than on
     whatever the classifier happened to notice first (Z4)."""
-    so, eo, co, ko, wo = run(ORACLE, tmp_o, tmp_o + ".c", args.budget, args.rss)
+    so, eo, co, ko, wo = run(PARTNER, tmp_o, tmp_o + ".c", args.budget, args.rss)
     sp, ep, cp, kp, wp = run(PORT, tmp_p, tmp_p + ".c", args.budget, args.rss)
     return {
-        "src": src, "oracle_path": tmp_o,
-        "oracle_status": so, "port_status": sp,
-        "oracle_diag": strip_pos(eo, tmp_o), "port_diag": strip_pos(ep, tmp_p),
-        "oracle_c": co, "port_c": cp,
-        "oracle_kind": ko, "port_kind": kp,
-        "oracle_warn": wo, "port_warn": wp,
+        "src": src, "partner_path": tmp_o,
+        "partner_status": so, "port_status": sp,
+        "partner_diag": strip_pos(eo, tmp_o), "port_diag": strip_pos(ep, tmp_p),
+        "partner_c": co, "port_c": cp,
+        "partner_kind": ko, "port_kind": kp,
+        "partner_warn": wo, "port_warn": wp,
     }
 
 
 def classify(ev, args):
-    """(kind, signature) or (None, None). Signature drives the shrinker (Z5).
-
-    A registered divergence disqualifies F1 and F1 ONLY (3.3): F2/F3/F4 are
-    properties of one side, so they stay live.
-    """
-    ko, kp = ev["oracle_kind"], ev["port_kind"]
+    """(kind, signature) or (None, None). Signature drives the shrinker (Z5)."""
+    ko, kp = ev["partner_kind"], ev["port_kind"]
     if ko in ("timeout", "rss") or kp in ("timeout", "rss"):
-        side = "oracle" if ko else "port"
+        side = "partner" if ko else "port"
         return "F4", f"F4:{side}:{ko or kp}"
     if ko == "ice" or kp == "ice":
-        side = "oracle" if ko == "ice" else "port"
-        msg = ev["oracle_diag"] if ko == "ice" else ev["port_diag"]
+        side = "partner" if ko == "ice" else "port"
+        msg = ev["partner_diag"] if ko == "ice" else ev["port_diag"]
         return "F2", f"F2:{side}:{msg[:90]}"
 
-    blocked = registered_divergence(ev)
-    so, sp = ev["oracle_status"], ev["port_status"]
-    if not blocked:
-        if so != sp:
-            return "F1", f"F1:status:{so}vs{sp}"
-        if ev["oracle_diag"] != ev["port_diag"]:
-            # Positions are NORMALISED out of the signature and kept as a
-            # relation. They were in it verbatim, and the shrinker rejects any
-            # reduction whose signature changed (Z5) — so deleting a line above
-            # the error moved the line number, changed the signature, and was
-            # refused. A shrinker that cannot delete anything before the defect
-            # is not a shrinker; measured, one finding came back 34 -> 32 lines.
-            rel = "samepos" if diag_pos(ev["oracle_diag"]) == diag_pos(ev["port_diag"]) else "diffpos"
-            return "F1", (f"F1:diag:{rel}:oracle[{msg_only(ev['oracle_diag'])[:60]}]"
-                          f"port[{msg_only(ev['port_diag'])[:60]}]")
-        if so == 0 and ev["oracle_c"] is not None and ev["port_c"] is not None \
-                and ev["oracle_c"] != ev["port_c"]:
-            return "F1", "F1:emitted-c"
+    so, sp = ev["partner_status"], ev["port_status"]
+    if so != sp:
+        return "F1", f"F1:status:{so}vs{sp}"
+    if ev["partner_diag"] != ev["port_diag"]:
+        # Positions are NORMALISED out of the signature and kept as a
+        # relation. They were in it verbatim, and the shrinker rejects any
+        # reduction whose signature changed (Z5) — so deleting a line above
+        # the error moved the line number, changed the signature, and was
+        # refused. A shrinker that cannot delete anything before the defect
+        # is not a shrinker; measured, one finding came back 34 -> 32 lines.
+        rel = "samepos" if diag_pos(ev["partner_diag"]) == diag_pos(ev["port_diag"]) else "diffpos"
+        return "F1", (f"F1:diag:{rel}:partner[{msg_only(ev['partner_diag'])[:60]}]"
+                      f"port[{msg_only(ev['port_diag'])[:60]}]")
+    if so == 0 and ev["partner_c"] is not None and ev["port_c"] is not None \
+            and ev["partner_c"] != ev["port_c"]:
+        return "F1", "F1:emitted-c"
     if sp == 0 and ev["port_c"] is not None and args.cc:
         key = cc_check(ev["port_c"])
         if key:
@@ -1198,37 +773,27 @@ def classify(ev, args):
 
 
 def triage(kind, sig, ev):
-    """Three buckets, assigned by MECHANISM.
-
-    "The port differs" is an observation. Each verdict below is a narrowing
-    measurement that ends in one variable: WHICH SIDE misbehaved, or WHICH
-    registered mechanism explains the difference. Where no measurement decides,
-    the answer is B? — an honest absence, never a guess wearing a bucket's name.
+    """Two buckets, assigned by MECHANISM: B1 the port's - a change since the
+    partner, or a defect of its own; B3 the partner's - a defect the partner
+    already had. Each verdict ends in one variable: WHICH SIDE misbehaved. The
+    bucket for a divergence registered as deliberate (B2) left with the
+    reference: between two releases nothing is registered, and a deliberate
+    change is the review's to recognise.
     """
-    reg = registered_divergence(ev)
-
     # F2/F4 are properties of ONE side, so the side IS the one variable.
     if kind in ("F2", "F4"):
-        side = "oracle" if sig.split(":")[1] == "oracle" else "port"
-        if side == "oracle":
-            return "B3", "the FROZEN reference crashed or hung; it cannot be fixed, only registered"
-        return "B1", "the port crashed or hung where the reference completed"
+        if sig.split(":")[1] == "partner":
+            return "B3", "the partner (the previous release) crashed or hung where the port completed"
+        return "B1", "the port crashed or hung where the partner completed"
 
-    # F3 needs no divergence, so the one variable is whether the two agree.
+    # F3 fires only where the two agree, so the one variable is whether the
+    # partner emitted the same C.
     if kind == "F3":
-        if ev["oracle_c"] is not None and ev["oracle_c"] == ev["port_c"]:
-            return "B3", "both emit the same C and it fails -Werror — the defect is the reference's, and it is frozen"
-        if reg:
-            if ev["oracle_c"] is not None and sig[len("F3:"):] in cc_errors(ev["oracle_c"]):
-                return "B3", (f"the port's C fails -Werror on an error the reference's C has too, {reg} aside"
-                              " - the defect is the reference's, and it is frozen")
-            return "B2", f"emissions differ only by {reg}; the failing side is the port's improvement"
+        if ev["partner_c"] is not None and ev["partner_c"] == ev["port_c"]:
+            return "B3", "both emit the same C and it fails -Werror - the defect is older than this change"
         return "B1", "the port's emission alone fails -Werror"
 
-    # F1: the one variable is whether a registered mechanism explains it.
-    if reg:
-        return "B2", f"explained by {reg}, recognised from observed behaviour"
-    return "B1", "the reference defines the behaviour and the port does not reproduce it"
+    return "B1", "the port answers otherwise than the partner - a change since it, deliberate or not; the review reads it"
 
 
 def write_tmp(d, name, src):
@@ -1272,49 +837,73 @@ def shrink(src, sig, tmpdir, args, rounds=200):
 
 
 
-def selftest(args):
-    """Recogniser floors, both directions.
+# The comparator's own control (fuzz-classes): each class on an input made for
+# it, against two stand-ins for the compilers that answer as the input's
+# `// partner:` and `// port:` lines say - the port's own answer (`self`), a
+# refusal in the side's own words, an abort, a line added to the C, or C that is
+# no C89. A class that never fires on its own input is a green light. Before the
+# tag this was the floor of the filter's recognisers, both directions; the
+# recognisers left with the reference.
+STUB = """#!/bin/sh
+side=`basename "$0" .sh`
+for a; do f=$a; done
+out=; prev=; for a; do [ "$prev" = --c-out ] && out=$a; prev=$a; done
+mode=`sed -n "s|^// $side: ||p" "$f" | head -1`
+case "$mode" in
+  refuse) echo "$f:1:1: error: refused by the $side" >&2; exit 1;;
+  ice) echo "$f:1:1: internal: the $side aborts" >&2; exit 2;;
+  badc) printf 'int main(void) { return 0; } // not C89\n' > "$out"; exit 0;;
+esac
+"$FUZZ_REAL_PORT" "$@"; rc=$?
+if [ "$mode" = extra ] && [ $rc -eq 0 ]; then echo "/* the $side's own line */" >> "$out"; fi
+exit $rc
+"""
+# (name, partner's answer, port's answer, the signature's start or None for
+# silence, the bucket)
+CLASS_CASES = [
+    ("agreement", "self", "self", None, None),
+    ("a refusal on one side", "refuse", "self", "F1:status:1vs0", "B1"),
+    ("refusals in other words", "refuse", "refuse", "F1:diag:", "B1"),
+    ("other C", "extra", "self", "F1:emitted-c", "B1"),
+    ("the partner aborts", "ice", "self", "F2:partner:", "B3"),
+    ("the port aborts", "self", "ice", "F2:port:", "B1"),
+    ("the same C, no C89", "badc", "badc", "F3:", "B3"),
+]
 
-    A filter's false POSITIVE eats budget in silence; its false NEGATIVE drowns
-    real findings in noise. The first version shipped one of each, so the cases below
-    assert what MUST be recognised AND what must NOT be.
-    """
-    cases_path = os.path.join(ROOT, "tests/fuzzfilter/CASES")
-    if not os.path.exists(cases_path):
-        print("fuzz-filters: MISSING tests/fuzzfilter/CASES", file=sys.stderr)
-        return 2
-    tmp = os.path.join(ROOT, "_build/out/fuzz")
+
+def selftest(args):
+    global PARTNER, PORT
+    tmp = os.path.join(ROOT, "_build/out/fuzz/classes")
     os.makedirs(tmp, exist_ok=True)
-    rows, bad = 0, 0
-    for line in read(cases_path).split("\n"):
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        name, want = [x.strip() for x in line.split("|")]
-        fx = os.path.join(ROOT, "tests/fuzzfilter", name + ".exl")
-        if not os.path.exists(fx):
-            print(f"fuzz-filters: case '{name}' has no fixture {fx}")
-            return 1
-        rows += 1
-        src = read(fx)
-        o = write_tmp(tmp, "sel_o.exl", src)
-        pp = write_tmp(tmp, "sel_p.exl", src)
-        got = registered_divergence(observe(src, o, pp, args)) or "none"
-        if got != want:
-            bad += 1
-            direction = ("FALSE POSITIVE — filtered something that must stay live"
-                         if want == "none" else
-                         "FALSE NEGATIVE — did not recognise a registered divergence"
-                         if got == "none" else "WRONG recogniser")
-            print(f"fuzz-filters: {name}: wanted {want}, got {got}  ({direction})")
-    for fx in sorted(os.listdir(os.path.join(ROOT, "tests/fuzzfilter"))):
-        if fx.endswith(".exl") and f"\n{fx[:-4]}|" not in "\n" + read(cases_path):
-            print(f"fuzz-filters: tests/fuzzfilter/{fx} has NO row in CASES")
-            return 1
+    for side in ("partner", "port"):
+        path = os.path.join(tmp, side + ".sh")
+        with open(path, "w") as fh:
+            fh.write(STUB)
+        os.chmod(path, 0o755)
+    real = (PARTNER, PORT)
+    os.environ["FUZZ_REAL_PORT"] = PORT
+    PARTNER, PORT = os.path.join(tmp, "partner.sh"), os.path.join(tmp, "port.sh")
+    bad = 0
+    try:
+        for name, pm, qm, want, bucket in CLASS_CASES:
+            src = (f"// partner: {pm}\n// port: {qm}\n"
+                   "fn main() { let mut i = 0; while i < 2 { println(i); i = i + 1; } }\n")
+            o = write_tmp(tmp, "cls_o.exl", src)
+            p = write_tmp(tmp, "cls_p.exl", src)
+            ev = observe(src, o, p, args)
+            kind, sig = classify(ev, args)
+            if want is None and sig is not None:
+                print(f"fuzz-classes: {name}: wanted silence, got {sig}"); bad += 1; continue
+            if want is not None and (sig is None or not sig.startswith(want)):
+                print(f"fuzz-classes: {name}: wanted {want}, got {sig or 'silence'}"); bad += 1; continue
+            if kind and triage(kind, sig, ev)[0] != bucket:
+                print(f"fuzz-classes: {name}: {sig} triaged {triage(kind, sig, ev)[0]}, wanted {bucket}"); bad += 1
+    finally:
+        PARTNER, PORT = real
     if bad:
         return 1
-    print(f"fuzz-filters: clean ({rows} recogniser cases, both directions: "
-          f"every registered shape recognised, every non-shape left live)")
+    print(f"fuzz-classes: clean ({len(CLASS_CASES)} inputs, each class on its own against two stand-ins: "
+          + ", ".join(f"{c[0]} -> {c[3] or 'silence'}" + (f" {c[4]}" if c[4] else "") for c in CLASS_CASES) + ")")
     return 0
 
 
@@ -1335,17 +924,19 @@ def main():
     ap.add_argument("--shrink", action="store_true")
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--selftest", action="store_true",
-                    help="run the recogniser floors instead of fuzzing")
+                    help="run the comparator's control of its classes instead of fuzzing")
     args = ap.parse_args()
 
     if args.selftest:
-        for b in (ORACLE, PORT):
-            if not os.path.exists(b):
-                print(f"fuzz: MISSING {b}", file=sys.stderr)
-                return 2
+        if not os.path.exists(PORT):
+            print(f"fuzz: MISSING {PORT}", file=sys.stderr)
+            return 2
         return selftest(args)
 
-    for b in (ORACLE, PORT):
+    if not PARTNER:
+        print("fuzz: no partner - name its binary in FUZZ_ORACLE (make fuzz builds the floor of FUZZ_REF)", file=sys.stderr)
+        return 2
+    for b in (PARTNER, PORT):
         if not os.path.exists(b):
             print(f"fuzz: MISSING {b} — build both sides first", file=sys.stderr)
             return 2
@@ -1373,7 +964,6 @@ def main():
 
     stages = {"gen-fail": 0, "parse": 0, "typecheck": 0,
               "codegen": 0, "ok": 0, "budget": 0}
-    filtered = {}
     findings = []
     seen_sigs = set()
     t0 = time.time()
@@ -1389,11 +979,6 @@ def main():
         o = write_tmp(tmpdir, "cand_o.exl", src)
         p = write_tmp(tmpdir, "cand_p.exl", src)
         ev = observe(src, o, p, args)
-        # Per-CLASS, never per-input: a registered divergence blocks F1 and
-        # leaves F2/F3/F4 live. Counted, never silent (I-F4).
-        skip = registered_divergence(ev)
-        if skip:
-            filtered[skip] = filtered.get(skip, 0) + 1
         kind, sig = classify(ev, args)
 
         # death-per-stage (Z2), asked of the compiler's own phases
@@ -1432,11 +1017,7 @@ def main():
     if mixer is not None:
         print("fuzz: operator mix (weight earned from the stage its inputs reached)")
         print(mixer.report())
-    if filtered:
-        print("fuzz: filtered (registered divergences) " +
-              " ".join(f"{k}={v}" for k, v in sorted(filtered.items())))
-    else:
-        print("fuzz: filtered (registered divergences) none")
+    print(f"fuzz: partner {os.path.relpath(PARTNER, ROOT)} against the port {os.path.relpath(PORT, ROOT)}")
     # Distinct SIGNATURES, not raw findings: a stream that reports one divergence
     # forty times has found one thing, and counting the reports would rank it
     # above a stream that found four. The shrinker already keys on the signature
@@ -1455,8 +1036,8 @@ def main():
             fh.write(f"// fuzz finding: {kind} [{bucket}] {sig}\n"
                      f"// bucket by mechanism: {why}\n"
                      f"// seed {args.seed}, from {base}, wraps {'+'.join(notes)}\n"
-                     f"// The expected side is CAPTURED from whichever\n"
-                     f"// implementation triage judges correct — never authored here.\n"
+                     f"// A test made from it says by hand what the program should do\n"
+                     f"// (tests/README.md) - never what either compiler answered.\n"
                      f"{body}")
         print(f"fuzz: wrote {os.path.relpath(path, ROOT)}")
 

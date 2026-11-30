@@ -1798,6 +1798,12 @@ selfhost-defer: $(EXILC_BIN)
 #
 # A6: `make fuzz` is a SEPARATE seeded target, deterministic per seed, outside
 # `selfhost-verify` — the verification suite must stay deterministic.
+#
+# The pair is the port and its partner: the port's previous release, the floor
+# of FUZZ_REF built by its own seed ladder (make floor-binary) and kept in
+# $(FLOOR_DIR). By default FUZZ_REF is the nearest tag before HEAD that is
+# last-ocaml or a release after it (tools/fuzz/partner.sh); before last-ocaml
+# exists the caller names it: FUZZ_REF=<commit>.
 FUZZ_SEED  ?= 1
 FUZZ_N     ?= 150
 # The mix is STEERED by the measured death-per-stage split, so the
@@ -1806,24 +1812,57 @@ FUZZ_N     ?= 150
 FUZZ_STEER ?= 1
 FUZZ_RATE  ?= 0
 FUZZ_FLAGS := $(if $(filter 0,$(FUZZ_STEER)),--no-steer --graft-rate $(FUZZ_RATE),)
-.PHONY: fuzz fuzz-witness fuzz-filters fuzz-seed-hunt fuzz-budget-witness fuzz-limits fuzz-gates
-fuzz-filters: $(EXILC_BIN)
+FUZZ_REF   ?= $(shell sh tools/fuzz/partner.sh)
+FUZZ_ORACLE = $(FLOOR_DIR)/exilc-$(shell git rev-parse --verify -q --short "$(FUZZ_REF)^{commit}" 2>/dev/null)
+.PHONY: fuzz fuzz-partner fuzz-partner-control fuzz-witness fuzz-classes fuzz-seed-hunt fuzz-budget-witness fuzz-limits fuzz-gates
+fuzz-partner:
+	@test -n "$(FUZZ_REF)" || { echo "fuzz-partner: no partner - there is no tag last-ocaml yet; name one: FUZZ_REF=<commit>"; exit 1; }; \
+	sha=`git rev-parse --verify -q --short "$(FUZZ_REF)^{commit}"` || { echo "fuzz-partner: '$(FUZZ_REF)' is not a commit"; exit 1; }; \
+	test -x $(FLOOR_DIR)/exilc-$$sha || $(MAKE) --no-print-directory floor-binary REF=$$sha || exit 1; \
+	echo "fuzz-partner: $(FLOOR_DIR)/exilc-$$sha, the port of $(FUZZ_REF)"
+
+# The partner's rule, along a history made for it: none before last-ocaml, then
+# last-ocaml on it and after it (an older release passed over), then the newest
+# release once one follows.
+fuzz-partner-control:
+	@test -f tools/fuzz/partner.sh || { echo "fuzz-partner-control: MISSING tools/fuzz/partner.sh"; exit 1; }; \
+	r=$(C_OUT)/fuzz_partner_repo; rm -rf $(C_OUT)/fuzz_partner_repo; mkdir -p $$r; \
+	p=$(CURDIR)/tools/fuzz/partner.sh; \
+	g="git -C $$r -c user.name=control -c user.email=control@localhost -c commit.gpgsign=false"; \
+	{ $$g init -q . && $$g commit -q --allow-empty -m one && $$g tag v1.4.1 && $$g commit -q --allow-empty -m two; } \
+	  || { echo "fuzz-partner-control: could not make the control's repository"; exit 1; }; \
+	at0=`cd $$r && sh $$p`; \
+	$$g tag last-ocaml; at1=`cd $$r && sh $$p`; \
+	$$g commit -q --allow-empty -m three; at2=`cd $$r && sh $$p`; \
+	$$g tag v2.0.0; at3=`cd $$r && sh $$p`; \
+	$$g commit -q --allow-empty -m four; at4=`cd $$r && sh $$p`; \
+	rm -rf $(C_OUT)/fuzz_partner_repo; \
+	got="[$$at0] [$$at1] [$$at2] [$$at3] [$$at4]"; want="[] [last-ocaml] [last-ocaml] [last-ocaml] [v2.0.0]"; \
+	[ "$$got" = "$$want" ] || { echo "fuzz-partner-control: along the history the partner read $$got, not $$want"; exit 1; }; \
+	echo "fuzz-partner-control: clean (no last-ocaml: none, the caller names it; on last-ocaml and after it: last-ocaml, the older v1.4.1 passed over; on the release v2.0.0: last-ocaml; after it: v2.0.0)"
+
+# The comparator's own control: each class - silence, a status, a line, the C,
+# an abort on either side, C that is no C89 - on an input made for it, against
+# two stand-ins for the compilers (tools/fuzz/fuzz.py --selftest). Before the tag
+# this gate was fuzz-filters, the floor of the recognisers of the divergences
+# registered against the reference, which left with it.
+fuzz-classes: $(EXILC_BIN)
 	@EXILC_BIN=$(EXILC_BIN) python3 tools/fuzz/fuzz.py --seed 0 --selftest --cc
 
 # The fuzzer's stated limits, executable. A limit nobody measures
 # drifts into folklore, and one measured here goes red the day a future round
 # closes it, so closing it has to be a decision rather than a side effect.
-fuzz-limits: $(EXILC_BIN)
-	@python3 tools/fuzz/limits.py
+fuzz-limits: $(EXILC_BIN) fuzz-partner
+	@EXILC_BIN=$(EXILC_BIN) FUZZ_ORACLE=$(FUZZ_ORACLE) python3 tools/fuzz/limits.py
 
-# The era's four gates as one command. They are deliberately outside
+# The era's gates as one command. They are deliberately outside
 # `selfhost-verify`, which must stay deterministic input-for-input; each of these
 # is deterministic per seed, which is a weaker property.
-fuzz-gates: fuzz-filters fuzz-limits fuzz-witness fuzz-budget-witness
-	@echo "fuzz-gates: four green - filters, limits, planted-defect witness, budget witness"
+fuzz-gates: fuzz-partner-control fuzz-classes fuzz-limits fuzz-witness fuzz-budget-witness
+	@echo "fuzz-gates: five green - the partner's rule, the comparator's classes, limits, planted-defect witness, budget witness; the partner the port of $(FUZZ_REF)"
 
-fuzz: $(EXILC_BIN)
-	@EXILC_BIN=$(EXILC_BIN) python3 tools/fuzz/fuzz.py --seed $(FUZZ_SEED) -n $(FUZZ_N) $(FUZZ_FLAGS) --cc --shrink
+fuzz: $(EXILC_BIN) fuzz-partner
+	@EXILC_BIN=$(EXILC_BIN) FUZZ_ORACLE=$(FUZZ_ORACLE) python3 tools/fuzz/fuzz.py --seed $(FUZZ_SEED) -n $(FUZZ_N) $(FUZZ_FLAGS) --cc --shrink
 
 # The witness, and the reason it is shaped this way: a run that
 # finds nothing is indistinguishable from a run that did nothing, so the gate
@@ -1837,19 +1876,19 @@ fuzz: $(EXILC_BIN)
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 2
+FUZZ_WITNESS_SEED ?= 1
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
 # findings through $(EXILC_BIN).  A seed witnesses the plant when the count with
 # it is above the count without it.
-fuzz_emitted_c = EXILC_BIN=$(EXILC_BIN) python3 tools/fuzz/fuzz.py --seed $(1) -n $(FUZZ_N) $(FUZZ_FLAGS) 2>&1 | grep -c 'F1:emitted-c'
+fuzz_emitted_c = EXILC_BIN=$(EXILC_BIN) FUZZ_ORACLE=$(FUZZ_ORACLE) python3 tools/fuzz/fuzz.py --seed $(1) -n $(FUZZ_N) $(FUZZ_FLAGS) 2>&1 | grep -c 'F1:emitted-c'
 
 # E1 made operational: the hunt is a TARGET, not a session activity, so the seed
 # a future generator change re-pins is chosen by a recipe anyone can re-run and
 # whose budget is printed. It reports every seed it tried, hit or miss — a hunt
 # that showed only its winner would hide how thin the margin was.
-fuzz-seed-hunt: $(EXILC_BIN)
+fuzz-seed-hunt: $(EXILC_BIN) fuzz-partner
 	@test -f tools/fuzz/plant.py || { echo "fuzz-seed-hunt: MISSING tools/fuzz/plant.py"; exit 1; }; \
 	rm -f $(C_OUT)/hunt_base.txt; mkdir -p $(C_OUT); \
 	for s in `seq 1 $(FUZZ_HUNT_SEEDS)`; do \
@@ -1886,19 +1925,19 @@ fuzz-seed-hunt: $(EXILC_BIN)
 # and at the SHIPPED budgets neither may fire.
 FUZZ_TINY_BUDGET ?= 0.002
 FUZZ_TINY_RSS    ?= 2
-fuzz-budget-witness: $(EXILC_BIN)
-	@t=`EXILC_BIN=$(EXILC_BIN) python3 tools/fuzz/fuzz.py --seed 3 -n 20 --budget $(FUZZ_TINY_BUDGET) --quiet 2>&1 | grep -oE 'budget=[0-9]+' | tail -1`; \
+fuzz-budget-witness: $(EXILC_BIN) fuzz-partner
+	@t=`EXILC_BIN=$(EXILC_BIN) FUZZ_ORACLE=$(FUZZ_ORACLE) python3 tools/fuzz/fuzz.py --seed 3 -n 20 --budget $(FUZZ_TINY_BUDGET) --quiet 2>&1 | grep -oE 'budget=[0-9]+' | tail -1`; \
 	if [ "$$t" = "budget=0" ] || [ -z "$$t" ]; then \
 	  echo "fuzz-budget-witness: the TIME budget did not fire at $(FUZZ_TINY_BUDGET)s — F4's timeout path is not reachable"; exit 1; fi; \
-	m=`EXILC_BIN=$(EXILC_BIN) python3 tools/fuzz/fuzz.py --seed 3 -n 20 --rss $(FUZZ_TINY_RSS) --quiet 2>&1 | grep -oE 'budget=[0-9]+' | tail -1`; \
+	m=`EXILC_BIN=$(EXILC_BIN) FUZZ_ORACLE=$(FUZZ_ORACLE) python3 tools/fuzz/fuzz.py --seed 3 -n 20 --rss $(FUZZ_TINY_RSS) --quiet 2>&1 | grep -oE 'budget=[0-9]+' | tail -1`; \
 	if [ "$$m" = "budget=0" ] || [ -z "$$m" ]; then \
 	  echo "fuzz-budget-witness: the MEMORY cap did not fire at $(FUZZ_TINY_RSS)MB — F4's rss path is not reachable"; exit 1; fi; \
-	q=`EXILC_BIN=$(EXILC_BIN) python3 tools/fuzz/fuzz.py --seed 3 -n 40 --quiet 2>&1 | grep -oE 'budget=[0-9]+' | tail -1`; \
+	q=`EXILC_BIN=$(EXILC_BIN) FUZZ_ORACLE=$(FUZZ_ORACLE) python3 tools/fuzz/fuzz.py --seed 3 -n 40 --quiet 2>&1 | grep -oE 'budget=[0-9]+' | tail -1`; \
 	if [ "$$q" != "budget=0" ]; then \
 	  echo "fuzz-budget-witness: a budget fired at the SHIPPED limits ($$q) — the caps are too tight to distinguish a finding from the machine"; exit 1; fi; \
 	echo "fuzz-budget-witness: clean (time $(FUZZ_TINY_BUDGET)s -> $$t, memory $(FUZZ_TINY_RSS)MB -> $$m, shipped limits -> $$q)"
 
-fuzz-witness: $(EXILC_BIN)
+fuzz-witness: $(EXILC_BIN) fuzz-partner
 	@test -f tools/fuzz/plant.py || { echo "fuzz-witness: MISSING tools/fuzz/plant.py"; exit 1; }; \
 	base=`$(call fuzz_emitted_c,$(FUZZ_WITNESS_SEED))`; \
 	python3 tools/fuzz/plant.py plant || exit 1; \

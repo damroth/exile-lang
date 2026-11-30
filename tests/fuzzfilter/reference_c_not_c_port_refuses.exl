@@ -1,7 +1,0 @@
-// The reference's C is no C here too, but the port refuses the program (an escape,
-// register #149) in words ordinary escapes give. A port that refused a good program
-// would look the same - must stay live.
-struct W { p: *const int }
-fn first(w: W) -> *const int { return w.p; }
-fn launder(g: fn(W) -> *const int) -> *const int { let x = 5; let w = W { p: &x }; return g(w); }
-fn main() { let p = launder(first); println(*p); }

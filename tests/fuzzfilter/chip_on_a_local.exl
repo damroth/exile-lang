@@ -1,6 +1,0 @@
-// Register #9: `chip` on a local. The reference's parser stops on the word it never
-// learned, the port refuses it by its rule. Must be recognised.
-fn main() {
-    let buf: [u8; 16] chip writes = [0 as u8; 16];
-    println(buf[0] as int);
-}

@@ -1,5 +1,0 @@
-// Register #235: A holds [G<A>; 2]. Both refuse the cycle at A, the reference naming
-// A -> A and the port A -> G_ex_A -> A. Must be recognised.
-struct G<T> { t: T }
-struct A { gs: [G<A>; 2] }
-fn main() { println(1); }
