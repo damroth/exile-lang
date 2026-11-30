@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/div_void_lambda_to_a_method_under_an_fn1_bound.exl:8:12: error: method 'call' return type does not match trait 'Fn1'

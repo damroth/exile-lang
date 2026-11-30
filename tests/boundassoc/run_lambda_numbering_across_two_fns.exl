@@ -1,0 +1,15 @@
+// #135: captureless lambdas given to filter in one fn and to fold in another, beside a lambda bound to a let.
+fn big(v: *const Vec<int>) -> int {
+    let mut s = 0;
+    for y in v.iter().filter(|x: int| -> bool x > 1) { s = s + y; }
+    return s;
+}
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32);
+    v.push(1);
+    v.push(2);
+    v.push(3);
+    let g = |x: int| -> int x * 3;
+    println(big(&v) + v.iter().fold(0, |acc: int, x: int| -> int acc + x) + g(1));
+}

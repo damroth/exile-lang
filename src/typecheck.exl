@@ -10671,11 +10671,12 @@ fn name_now(was: *const Vec<str>, now: *const Vec<str>, n: str) -> str {
     }
     return out;
 }
-// A captureless lambda is lifted to a fresh top-level fn
+// A lambda that is no closure is lifted to a fresh top-level fn
 // `__lambda_N` (drained after the user fns), and the expression becomes a
-// `TFnRef` to it — decaying to a C function pointer at the use site.
-// A capturing lambda was already synthesised by the pre-pass —
-// `find_lifted` routes it to the env struct-literal.  A captureless one outside
+// `TFnRef` to it - decaying to a C function pointer at the use site.
+// A closure - a lambda that captures, or a method call's argument outside an
+// impl - was already synthesised by the pre-pass, and `closure_for` routes it
+// to the env struct-literal.  Any other lambda outside
 // an impl was lifted before elaboration (`prelift_lambdas`), so every instance
 // of a generic fn names the one fn; one in a method is lifted where it is
 // elaborated, once for each scope its body is read in.  Its type is its lifted
@@ -18295,9 +18296,9 @@ fn lambda_param_names(a: Allocator, params: *const Vec<FieldDef>) -> Vec<str> {
     for f in params.iter() { out.push(f.name); }
     return out;
 }
-// A2 capturing closures: synthesise env struct / Fn impl / assoc bindings into
-// the (still mutable) registries, one per capturing site, numbered in the sites'
-// order; lambda exprs are matched at elab.
+// A2 closures: synthesise env struct / Fn impl / assoc bindings into the (still
+// mutable) registries, one per closure site, numbered in the sites' order; lambda
+// exprs are matched at elab.
 // The gated sites after the others: a closure the reference would never read
 // takes no number before one it does.
 fn prepass_closures(a: Allocator, ar: *Arena, sc: *const TyScope, sites: *const Vec<LambdaSite>, sinfo: *Vec<StructField>, methods: *Vec<MethodInfo>, assoc: *Vec<AssocBind>, stps: *Vec<StructTP>, lifted: *Vec<LiftedLambda>) {
@@ -18312,6 +18313,12 @@ fn closures_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const Lamb
         | _o => {}
     }
 }
+// A lambda is a closure where it captures, and where it is a method call's
+// argument outside an impl, captures or none: the reference reads such an
+// argument as one an `FnN` bound waits for, whatever the method's parameter is,
+// so given to a parameter of a fn pointer it is refused, as the reference refuses
+// it.  A closure that captures nothing has an env of one `_pad` byte.  Any other
+// lambda is a fn.
 fn closure_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const LambdaSite, params: *const Vec<FieldDef>, ret_ty: Option<*const TypeAnn>,
                    body: *const Expr, ecaps: *const Vec<Capture>, ctr: *u32, sinfo: *Vec<StructField>, methods: *Vec<MethodInfo>, assoc: *Vec<AssocBind>, stps: *Vec<StructTP>, lifted: *Vec<LiftedLambda>) {
     let p = expr_pos(s.ls_lambda);
@@ -18330,7 +18337,7 @@ fn closure_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const Lambd
     let mut cnames: Vec<str> = Vec::with_capacity(a, 8);
     let mut canns: Vec<*const TypeAnn> = Vec::with_capacity(a, 8);
     site_captures(a, s, params, body, &cnames, &canns);
-    if cnames.length() == 0 as u32 {
+    if cnames.length() == 0 as u32 && !(s.ls_marg && !s.ls_in_impl) {
         if err_latched(&kept) { lifted.push(LiftedLambda::kept_error(a, s.ls_lambda, kept)); }
         return;
     }

@@ -1,0 +1,5 @@
+// #135: given to a free fn, a captureless lambda is a fn pointer, which its parameter of a fn pointer takes.
+fn ap(f: fn(int) -> int) -> int { return f(2); }
+fn main() {
+    println(ap(|x: int| -> int x + 1));
+}

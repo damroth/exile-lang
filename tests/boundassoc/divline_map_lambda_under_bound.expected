@@ -1,1 +1,0 @@
-tests/boundassoc/divline_map_lambda_under_bound.exl:4:152: error: type 'fn(i32) -> i32' does not implement trait 'Fn1' (required by bound 'F: Fn1' on 'map')

@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/split_lambda_to_map_in_a_plain_method.exl:6:31: error: internal: lambda expression reached elab_expr unresolved (expand_lambdas pre-pass missing?)

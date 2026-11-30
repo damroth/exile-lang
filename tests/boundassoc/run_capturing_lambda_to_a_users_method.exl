@@ -1,0 +1,10 @@
+// #135: a lambda that captures, given to a user's method, is a closure met by its F: |int|->int.
+struct H { k: int }
+impl H {
+    pub fn ap<F: |int|->int>(*const self, f: F) -> int { return f(2); }
+}
+fn main() {
+    let k: int = 5;
+    let h = H { k: 0 };
+    println(h.ap(|x: int| -> int x + k));
+}

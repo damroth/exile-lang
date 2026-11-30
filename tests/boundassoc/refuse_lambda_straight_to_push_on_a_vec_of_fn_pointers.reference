@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/refuse_lambda_straight_to_push_on_a_vec_of_fn_pointers.exl:5:7: error: type parameter 'T' inferred as both 'fn(i32) -> i32' and '__closure_0'

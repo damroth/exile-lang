@@ -1,0 +1,12 @@
+// #135: a named fn given to map is a fn pointer, which map's F: Fn1 refuses.
+fn inc(x: int) -> int { return x + 1; }
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32);
+    v.push(1);
+    v.push(2);
+    v.push(3);
+    let mut s = 0;
+    for y in v.iter().map(inc) { s = s + y; }
+    println(s);
+}

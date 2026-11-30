@@ -1,0 +1,1 @@
+tests/boundassoc/split_lambda_to_map_in_a_plain_method.exl:6:26: error: type 'fn(i32) -> i32' does not implement trait 'Fn1' (required by bound 'F: Fn1' on 'map')

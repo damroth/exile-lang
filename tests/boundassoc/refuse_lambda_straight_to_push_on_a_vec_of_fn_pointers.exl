@@ -1,0 +1,8 @@
+// #135: a captureless lambda given straight to push is a closure, so a Vec of fn pointers refuses it.
+fn main() {
+    let a = default_allocator();
+    let mut fs: Vec<fn(int) -> int> = Vec::with_capacity(a, 4 as u32);
+    fs.push(|x: int| -> int x + 1);
+    let g = fs.as_slice()[0 as u32];
+    println(g(2));
+}

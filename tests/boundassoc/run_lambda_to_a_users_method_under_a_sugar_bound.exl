@@ -1,0 +1,9 @@
+// #135: a captureless lambda given to a user's method, met by its F: |int|->int.
+struct H { k: int }
+impl H {
+    pub fn ap<F: |int|->int>(*const self, f: F) -> int { return f(2); }
+}
+fn main() {
+    let h = H { k: 0 };
+    println(h.ap(|x: int| -> int x + 1));
+}

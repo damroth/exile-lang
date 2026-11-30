@@ -1,0 +1,12 @@
+// #135: a lambda that captures, given to map, is a closure.
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32);
+    v.push(1);
+    v.push(2);
+    v.push(3);
+    let k: int = 5;
+    let mut s = 0;
+    for y in v.iter().map(|x: int| -> int x + k) { s = s + y; }
+    println(s);
+}

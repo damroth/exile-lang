@@ -1,0 +1,9 @@
+// #135: a captureless lambda given straight to a method is a closure, so a parameter of a fn pointer refuses it.
+struct H { k: int }
+impl H {
+    pub fn ap(*const self, f: fn(int) -> int) -> int { return f(2); }
+}
+fn main() {
+    let h = H { k: 0 };
+    println(h.ap(|x: int| -> int x + 1));
+}

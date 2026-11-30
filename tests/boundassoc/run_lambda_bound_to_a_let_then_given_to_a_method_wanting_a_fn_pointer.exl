@@ -1,0 +1,10 @@
+// #135: bound to a let first, a captureless lambda is a fn pointer, which a method's parameter of a fn pointer takes.
+struct H { k: int }
+impl H {
+    pub fn ap(*const self, f: fn(int) -> int) -> int { return f(2); }
+}
+fn main() {
+    let h = H { k: 0 };
+    let f = |x: int| -> int x + 1;
+    println(h.ap(f));
+}

@@ -1,0 +1,16 @@
+// #135: a captureless lambda given to map in a module's fn.
+mod m {
+    pub fn total(v: *const Vec<int>) -> int {
+        let mut s = 0;
+        for y in v.iter().map(|x: int| -> int x + 1) { s = s + y; }
+        return s;
+    }
+}
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32);
+    v.push(1);
+    v.push(2);
+    v.push(3);
+    println(m::total(&v));
+}

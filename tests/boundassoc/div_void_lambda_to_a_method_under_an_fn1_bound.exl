@@ -1,0 +1,9 @@
+// #255: a captureless lambda with no return type given to a method is a closure whose call returns nothing; the port builds it as it builds one that captures.
+struct H { k: int }
+impl H {
+    pub fn each<F: Fn1>(*const self, f: F) { f(2); }
+}
+fn main() {
+    let h = H { k: 0 };
+    h.each(|x: int| println(x));
+}

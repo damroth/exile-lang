@@ -1,0 +1,18 @@
+// #107: a lambda in an impl's method is not lifted by the reference; to the port a captureless one there stays a fn pointer, which map's F: Fn1 refuses.
+struct H { k: int }
+impl H {
+    pub fn total(*const self, v: *const Vec<int>) -> int {
+        let mut s = 0;
+        for y in v.iter().map(|x: int| -> int x + 1) { s = s + y; }
+        return s;
+    }
+}
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32);
+    v.push(1);
+    v.push(2);
+    v.push(3);
+    let h = H { k: 0 };
+    println(h.total(&v));
+}

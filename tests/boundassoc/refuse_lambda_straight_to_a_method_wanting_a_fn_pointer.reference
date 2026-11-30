@@ -1,0 +1,2 @@
+refuses
+tests/boundassoc/refuse_lambda_straight_to_a_method_wanting_a_fn_pointer.exl:8:14: error: argument 1 of 'H::ap': expected fn(i32) -> i32, got __closure_0

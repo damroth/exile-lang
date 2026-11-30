@@ -1,0 +1,8 @@
+// #135: given to a static method called by its path, a captureless lambda is a fn pointer, which F: |int|->int refuses.
+struct H { k: int }
+impl H {
+    pub fn ap<F: |int|->int>(f: F) -> int { return f(2); }
+}
+fn main() {
+    println(H::ap(|x: int| -> int x + 1));
+}

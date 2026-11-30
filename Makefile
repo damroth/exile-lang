@@ -5879,12 +5879,32 @@ BOUNDASSOC_FIXTURES := div_g_arg_met_fn_unused \
                        div_bound_type_in_module \
                        div_bound_type_in_module_root_twin \
                        divline_root_twin_given_the_wrong_p \
-                       divline_map_lambda_under_bound \
-                       divline_filter_lambda_under_bound \
-                       divline_map_lambda_in_for \
-                       divline_map_built_not_iterated \
-                       divline_filter_built_not_iterated \
-                       divline_fold_lambda \
+                       run_map_lambda_under_bound \
+                       run_filter_lambda_under_bound \
+                       run_map_lambda_in_for \
+                       run_map_built_not_iterated \
+                       run_filter_built_not_iterated \
+                       run_fold_lambda \
+                       run_lambda_chain_map_then_filter \
+                       run_lambda_to_map_in_a_module \
+                       run_lambda_to_a_users_method_under_a_sugar_bound \
+                       run_lambda_to_a_users_method_with_an_unbounded_parameter \
+                       run_lambda_numbering_with_a_closure_and_a_let_in_one_fn \
+                       run_lambda_numbering_across_two_fns \
+                       refuse_lambda_straight_to_a_method_wanting_a_fn_pointer \
+                       refuse_lambda_straight_to_push_on_a_vec_of_fn_pointers \
+                       run_lambda_bound_to_a_let_then_given_to_a_method_wanting_a_fn_pointer \
+                       div_void_lambda_to_a_method_under_an_fn1_bound \
+                       split_lambda_to_map_in_a_plain_method \
+                       split_lambda_to_map_in_a_generic_method \
+                       refuse_lambda_to_a_static_method_under_a_sugar_bound \
+                       refuse_lambda_to_a_free_fn_under_a_sugar_bound \
+                       run_lambda_to_a_free_fn_wanting_a_fn_pointer \
+                       run_lambda_bound_to_a_let_and_called \
+                       refuse_lambda_through_a_let_into_map \
+                       run_capturing_lambda_in_map \
+                       refuse_named_fn_in_map \
+                       run_capturing_lambda_to_a_users_method \
                        div_module_trait_iterator_users_type_meets_it \
                        split_users_trait_eq_string_under_bound \
                        refuse_out_only \
@@ -5975,7 +5995,7 @@ selfhost-boundassoc: $(EXILC_BIN)
 	      $(C_OUT)/ba_p.c $(C_OUT)/ba_p.err $(C_OUT)/ba_cc.err $(C_OUT)/ba_run.txt $(HOST_OUT)/ba_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ] || [ $$nd -lt 1 ] || [ $$nl -lt 1 ] || [ $$ns -lt 1 ]; then echo "selfhost-boundassoc: $$nr run_, $$nf refuse_, $$nd div_, $$nl divline_ and $$ns split_ fixtures - each class needs one"; exit 1; fi; \
-	echo "selfhost-boundassoc: clean ($$nr run_ fixtures whose C is the reference's byte for byte and runs to its output - a bound its impl meets; $$nf refuse_ fixtures the port refuses with the reference's line; $$nd div_ fixtures the port runs to its output where the reference refuses - a generic impl's associated types read with its parameters bound to the instance (#417), a bound's types read in the module that writes it (#418), a module's type implementing a module's trait Iterator (#421); $$nl divline_ fixtures the port refuses in its own line where the reference runs to its output - a bound naming a type the impl does not bind once both are read where they are written (#418), a captureless lambda given to a prelude adapter, a fn pointer the adapter's Fn bound refuses (#135); $$ns split_ fixtures each side refuses in its own words - an unmet bound named by the instance's type, where the reference names the impl's parameter (#417), a user's trait named like the prelude's)"
+	echo "selfhost-boundassoc: clean ($$nr run_ fixtures whose C is the reference's byte for byte and runs to its output - a bound its impl meets, a captureless lambda given to a method a closure with an empty env (#135); $$nf refuse_ fixtures the port refuses with the reference's line - such a lambda given to a parameter of a fn pointer among them; $$nd div_ fixtures the port runs to its output where the reference refuses - a generic impl's associated types read with its parameters bound to the instance (#417), a bound's types read in the module that writes it (#418), a module's type implementing a module's trait Iterator (#421), a closure whose call returns nothing (#255); $$nl divline_ fixtures the port refuses in its own line where the reference runs to its output - a bound naming a type the impl does not bind once both are read where they are written (#418); $$ns split_ fixtures each side refuses in its own words - an unmet bound named by the instance's type, where the reference names the impl's parameter (#417), a user's trait named like the prelude's, a lambda in an impl's method (#107))"
 
 
 # ===== register #249 - the reference's bound on a generic fn instance =====

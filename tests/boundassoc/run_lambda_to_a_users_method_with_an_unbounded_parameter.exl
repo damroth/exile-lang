@@ -1,0 +1,9 @@
+// #135: a captureless lambda given to a user's method whose parameter has no bound is a closure too.
+struct H { k: int }
+impl H {
+    pub fn keep<F>(*const self, f: F) -> int { return 3; }
+}
+fn main() {
+    let h = H { k: 0 };
+    println(h.keep(|x: int| -> int x + 1));
+}

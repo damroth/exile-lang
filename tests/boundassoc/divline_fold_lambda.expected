@@ -1,1 +1,0 @@
-tests/boundassoc/divline_fold_lambda.exl:2:124: error: type 'fn(i32, i32) -> i32' does not implement trait 'Fn2' (required by bound 'G: Fn2' on 'fold')
