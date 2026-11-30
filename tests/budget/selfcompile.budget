@@ -1,10 +1,25 @@
-# The port compiling its own source against the seed doing it in the same
-# run: the ratio of their times, which selfhost-compile-budget holds under the
-# limit. Measured against this seed; a new seed is measured again.
-# Measured on tiny, 2026-11-27, one compile at a time, by this gate: the port
-# with lint, codegen and escape reading each body once (e7219e2a) 0.106 and
-# 0.107; with one of those steps taken back, lint 0.195, codegen 0.132, escape
-# 0.145. The limit stands under the lowest of the three and a tenth above the
-# port's higher measure, so each step is held on its own.
-seed da44fb9ddd6682c30c0b736bea07427b
-limit 0.12
+# selfhost-compile-budget: the port compiling its own source (src/exilc.exl),
+# one compile at a time, measured by tools/measure.py.
+#   seconds      - its CPU time, user and system (ru_utime + ru_stime of the
+#                  wait4 that reads its memory), held only where
+#                  EXILE_BUDGET_MACHINE names `machine` (the tiny runs pass it);
+#                  elsewhere printed and said not to be held. The wall time is
+#                  printed beside it and never held: a neighbour stretches it.
+#   quiet_others_percent - the share of one core the OTHER processes of the
+#                  machine may use during the compile for the time to be held:
+#                  on tiny, alone 36.2-36.5 s of CPU, beside the old seed's
+#                  ladder 41.3 s of CPU and 41.4 s on the clock
+#   peak_rss_kb  - its peak RESIDENT set (wait4's ru_maxrss), held everywhere
+#   ladder_vm_kb - the cap on the VIRTUAL size (`ulimit -v`, VmPeak) of each
+#                  step of the seed ladder, held by bootstrap-from-seed everywhere
+# Measured 2026-11-28 against the seed 1947a673 (the fixpoint C): on tiny 36.4 s;
+# on WSL 29.3-30.3 s, 1650600 kB resident, 1779404 kB virtual; the ladder's
+# largest step is the same compile. A seed that has fallen behind the source grows
+# past the ladder's cap - 15-19 GB for the seed of 2026-10-23 - and is refreshed.
+# The time limit is the one the ratio held before the refresh: 0.12 of the old
+# seed's 328 s, 39.4 s.
+machine tiny-i5-11400
+seconds 40
+quiet_others_percent 25
+peak_rss_kb 1800000
+ladder_vm_kb 4194304
