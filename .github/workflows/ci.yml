@@ -30,48 +30,57 @@ jobs:
     - name: Trust the checkout
       run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-    - name: Sync OCaml deps (incremental over baked switch)
-      run: opam install . --deps-only --with-test --yes
-
-    - name: Build compiler
-      run: opam exec -- make build
-
-    - name: Run tests
-      run: opam exec -- make test
-
-    # ===== Self-host bring-up — differential-harness gate =====
-    #
-    # `make selfhost-diff` checks that the OCaml exilc still emits the
-    # committed corpus byte-for-byte across every example × 3 dump
-    # forms (tokens / AST / typed IR).  Any drift here is either an
-    # intentional format change (the PR should also include the regen
-    # under tests/golden/) or a regression in the OCaml emitter.
-    #
-    # Drift detection is symmetric — a PR that changes the emitter but
-    # forgets to refresh tests/golden/ produces the exact same
-    # "drift X" failure here, so a separate regen + git-diff gate
-    # would be redundant.
-    - name: Verify selfhost dumps byte-stable (against the oracle)
-      run: opam exec -- make selfhost-diff
+    # Every gate holds the port to the reference's answers, captured beside the
+    # fixtures; none runs the reference. `EXILE=false` makes any recipe that
+    # still called it fail, and the last step checks that nothing built it.
+    - name: Run the compiler's test suite (make test = selfhost-suite)
+      run: make test EXILE=false
 
     # ===== The self-host proof, as a gate =====
     #
-    # Everything above checks the ORACLE.  `selfhost-verify` checks the PORT: the
-    # bootstrap fixpoint (the port compiled by the port emits byte-identical C for
-    # its own source) plus every differential layer — tokens, lexer errors, AST,
-    # parser errors, typed IR, post-drop IR, and the escape pass's diagnostics.
-    #
-    # Until now the fixpoint was reproduced by hand in sessions.  That is exactly
-    # the kind of proof that silently rots: the first regression to slip in would
-    # not have failed anything.
+    # `selfhost-verify` checks the PORT: the bootstrap fixpoint (the port
+    # compiled by the port emits byte-identical C for its own source) plus every
+    # differential layer - tokens, lexer errors, AST, parser errors, typed IR,
+    # post-drop IR, the escape pass's diagnostics - against the reference's
+    # captured answers.
     - name: Verify the self-host proof (fixpoint + every port gate)
-      run: opam exec -- make selfhost-verify
+      run: make selfhost-verify EXILE=false
+
+    - name: Assert nothing built the reference
+      run: |
+        if [ -e _build/default ]; then
+          echo "::error::_build/default exists - a recipe built the reference"
+          exit 1
+        fi
+        echo "no _build/default: no recipe built the reference"
+
+  # ===== The reference, the last time =====
+  #
+  # The OCaml reference's own test suite, on the last commit that holds it (the
+  # one tagged last-ocaml). Nothing else in CI reaches the reference.
+  reference:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/${{ github.repository_owner }}/exile-lang-ci:latest
+      options: --user 0:0
+
+    steps:
+    - uses: actions/checkout@v5
+
+    - name: Trust the checkout
+      run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+    - name: Sync OCaml deps (incremental over baked switch)
+      run: opam install . --deps-only --with-test --yes
+
+    - name: The reference's own suite
+      run: opam exec -- make reference-test
 
   # ===== The seed bootstrap, on a runner with no OCaml =====
   #
-  # Every other job builds exilc through opam + dune.  This one proves the claim
-  # the seed exists to make: a fresh clone builds a working exilc with nothing
-  # but a C compiler.  It deliberately runs on the PLAIN runner — no
+  # The other jobs run in the CI image, which still carries an opam switch that
+  # only the reference's job uses.  This one proves the claim the seed exists to
+  # make: a fresh clone builds a working exilc with nothing but a C compiler.  It deliberately runs on the PLAIN runner — no
   # exile-lang-ci container, no opam switch — so the proof cannot quietly lean on
   # a toolchain that happens to be lying around.
   #
@@ -111,14 +120,14 @@ jobs:
     # checkout: no recipe the set would run may call dune.
     - name: Assert the examples' set calls no reference
       run: |
-        if make -n examples verify-host | grep -q dune; then
-          echo "::error::a recipe of examples / verify-host calls dune - the set is no longer OCaml-free"
+        if make -n examples verify-host verify-freestanding | grep -q dune; then
+          echo "::error::a recipe of examples / verify-host / verify-freestanding calls dune - the set is no longer OCaml-free"
           exit 1
         fi
-        echo "make -n examples verify-host: no dune in any recipe"
+        echo "make -n examples verify-host verify-freestanding: no dune in any recipe"
 
     - name: Build the examples with the port and verify their output
-      run: make examples verify-host
+      run: make examples verify-host verify-freestanding
 
   amiga-verify:
     runs-on: ubuntu-latest
@@ -135,14 +144,8 @@ jobs:
     - name: Trust the checkout
       run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-    - name: Sync OCaml deps (incremental over baked switch)
-      run: opam install . --deps-only --with-test --yes
-
-    - name: Build compiler
-      run: opam exec -- make build
-
     - name: Cross-compile examples + verify under vamos
-      run: opam exec -- make verify-amiga
+      run: make verify-amiga EXILE=false
 
     # The chipset machine. Every other job here asserts EMISSION; this one runs
     # freestanding binaries as 68000 code against a modelled custom chip and
@@ -150,12 +153,11 @@ jobs:
     # had gone gentle - mapping all of memory, or shrugging at an opcode - fails
     # the gate before any witness is believed.
     - name: Execute bare-metal witnesses on the chipset machine (verify-emu)
-      run: opam exec -- make verify-emu
+      run: make verify-emu EXILE=false
 
-    # The port's --target amiga vs the oracle's, on the same toolchain + vamos.
-    # Proves the self-hosted driver cross-compiles to a byte-identical, correctly
-    # running m68k binary. Lives here (not in selfhost-verify) because it needs
-    # the cross toolchain the toolchain-free port suite deliberately avoids.
-    #
+    # The port's --target amiga vs the reference's, captured: status, C, message
+    # and stderr, and the m68k binary it builds runs under vamos. Lives here (not
+    # in selfhost-verify) because it needs the cross toolchain the toolchain-free
+    # port suite deliberately avoids.
     - name: Port amiga driver parity (selfhost-amiga)
-      run: opam exec -- make selfhost-amiga
+      run: make selfhost-amiga EXILE=false

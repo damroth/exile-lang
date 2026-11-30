@@ -8,9 +8,13 @@
                                         made from as they are now
     capture.py drop   SET NAME...       after the tag: a capture whose question
                                         changed leaves its set, its key saying so
-    capture.py selftest                 no reference: `check` names each defect
-                                        planted in a set made for it, and passes
-                                        the set as made - before the tag and after
+    capture.py expect SET NAME          after the tag: the port's answer, written
+                                        where the gate reads it when its outcome is
+                                        the one the fixture's `// answer:` lines
+                                        give by hand; its C in _build/expect
+    capture.py selftest                 no reference: `check` and `expect` name each
+                                        defect planted in a set made for them, and
+                                        pass the set as made - before the tag and after
 
 A capture is the reference's answer for one fixture, in the file the gate reads
 (`.reference`, `.oracle`, a golden dump). Its key, one line per file in the set's
@@ -28,10 +32,24 @@ environment is not held: the key records what the capture was made with, and a
 change in it is the gate's to judge, by the run it compares. The golden dumps
 are the port's to write.
 
-The reference is `--ref CMD` (default `_build/default/bin/main.exe`), run from the
-repository's root.
+After the tag a new fixture's answer is written by hand, and only its C comes
+from the port: `expect` reads the fixture's trailer of `// answer: LINE` lines -
+the answer the set's gate reads, line for line, less each `c <md5>` line - runs
+the port (EXILC_BIN, default `_build/out/host/exilc`) as the reference was run,
+and writes the port's answer only when every line but its `c <md5>` lines is the
+trailer's; otherwise it prints both and writes nothing. The key says `hand` and
+names the port binary the C came from, and the C is left in
+`_build/expect/SET/NAME.c` for the review to read. A golden dump has no trailer:
+`expect` writes the port's dump, its key saying `port`. A set whose answer holds
+facts other than an outcome, a line and C (a script's, a ledger's, an
+escape-divergence's, an owner-divergence's, a loop-exit's) has no hand-written
+form yet, and `expect` refuses it in a line of its own (tests/README.md).
+
+The reference was `_build/default/bin/main.exe`, run from the repository's root;
+it left the tree after the commit tools/capture/AFTER-TAG names, and `--ref` is
+refused in a line of its own.
 """
-import fnmatch, glob, hashlib, os, re, shutil, subprocess, sys, tempfile
+import contextlib, fnmatch, glob, hashlib, io, os, re, shutil, subprocess, sys, tempfile
 
 SYS_HOST = 'runtime/sys_host.c'
 
@@ -96,6 +114,10 @@ SETS = {
                               flags=['--emit-typed-ir', '--user-only']),
     'golden-ir-drop':    dict(dir='tests/golden/ir-drop', kind='dump', ext='.ir',
                               flags=['--emit-typed-ir', '--after-drop', '--user-only']),
+    # The token and AST goldens, the port's to write after the tag; before it the
+    # reference's, written by the Makefile's corpus targets and never keyed.
+    'golden-tokens':     dict(dir='tests/golden/tokens', kind='dump', ext='.tokens', flags=['--emit-tokens']),
+    'golden-ast':        dict(dir='tests/golden/ast', kind='dump', ext='.ast', flags=['--emit-ast']),
 }
 
 # The sets whose answer a script gathers from the reference's outputs: the facts
@@ -253,6 +275,11 @@ ref --target c --c-out $T/o.c --perf-report=json $F >/dev/null 2>$T/j; grep '^{"
 a=`sed -n 's|^// args:||p' $F | head -1`; eval "set -- $a"
 ref "$@" >$T/o 2>$T/e; echo "exit $?"; sed "s|$T|T|g; s/^/out /" $T/o; sed "s|$T|T|g; s/^/err /" $T/e
 ''', ext='.reference'),
+    # The reference's `--target amiga` on the examples selfhost-amiga drives:
+    # its status, C, message and stderr (tools/amiga_answer.sh, which the gate
+    # runs with the port); the m68k binary is the toolchain's, not captured.
+    'amiga':              script('examples', 'sh tools/amiga_answer.sh "$REF" $F $T/am\n', dir='tests/amiga', ext='.reference',
+                                 listed='tests/amiga/list.txt', links=['{D}/{b}_stub.c', 'runtime/sys_amiga.c', 'tools/amiga_answer.sh']),
     # The reference's C with `--annotate`, from the relative path of the fixture:
     # the status, the md5 of the C and its marker lines in their order.
     'annotate':           script('tests/annotate', '''
@@ -591,6 +618,84 @@ def write_keys(s, keys):
             for m, p in keys[name]:
                 out.write('%s %s %s\n' % (name, m, p))
 
+# The marks a key line carries in place of an md5: `hand`, an answer written by
+# hand whose C came from the port; `port`, a golden dump the port wrote. Beside
+# the mark stands the md5 of that port binary, which is no file.
+MARKS = ('hand', 'port')
+
+def filed(entries):
+    return [(m, p) for m, p in entries if m not in MARKS]
+
+# The kinds whose answer is an outcome, a line or a run's output, and C - what a
+# trailer written by hand can say.
+HAND_KINDS = ('line', 'refuses', 'verdict', 'pc', 'pcv', 'firstline', 'exitline', 'accepts')
+ANSWER = re.compile(r'^// answer:(?: (.*))?$')
+C_LINE = re.compile(r'c [0-9a-f]{32}')
+
+def port_bin():
+    return os.environ.get('EXILC_BIN', '_build/out/host/exilc')
+
+def do_expect(name, wanted):
+    if name not in SETS:
+        raise SystemExit('capture: no set ' + name)
+    if len(wanted) != 1:
+        raise SystemExit('capture expect: one fixture - capture.py expect SET NAME')
+    s = SETS[name]
+    if not after_tag():
+        print('capture expect %s: before the tag the reference answers a fixture (capture.py write %s %s)' % (name, name, wanted[0]))
+        return 1
+    if s['kind'] not in HAND_KINDS + ('dump',):
+        print('capture expect %s: no hand-written form yet - its answer holds facts other than an outcome, a line and C;'
+              ' the round that adds a fixture here writes one (tests/README.md)' % name)
+        return 1
+    port = port_bin()
+    if not os.path.isfile(port) or not os.access(port, os.X_OK):
+        print('capture expect %s: MISSING port binary %s - build it, or name it in EXILC_BIN' % (name, port))
+        return 1
+    fx = names_of(s, wanted)[0]
+    b = stem(fx)
+    hand = None
+    if s['kind'] != 'dump':
+        lines = [m.group(1) or '' for m in (ANSWER.match(l) for l in open(fx, encoding='utf-8', errors='replace').read().splitlines()) if m]
+        if not lines:
+            print('capture expect %s: %s has no `// answer:` line - write by hand what the program does (tests/README.md)' % (name, b))
+            return 1
+        hand = ''.join(l + '\n' for l in lines)
+    tmp = tempfile.mkdtemp(prefix='capture-expect-')
+    kept = None
+    try:
+        try:
+            text = answer([port], s, fx, tmp)
+        except Refused as e:
+            why = str(e).replace('the reference\'s ', 'its ').replace('the reference ', 'it ')
+            print('capture expect %s: %s - the port: %s; nothing written' % (name, b, why))
+            return 1
+        c = os.path.join(tmp, 'o.c')
+        if hand is not None and os.path.isfile(c) and os.path.getsize(c) > 0:
+            kept = os.path.join('_build', 'expect', name, b + '.c')
+            os.makedirs(os.path.dirname(kept), exist_ok=True)
+            shutil.copyfile(c, kept)
+    finally:
+        shutil.rmtree(tmp)
+    if hand is not None:
+        got = ''.join(l + '\n' for l in text.splitlines() if not C_LINE.fullmatch(l))
+        if got != hand:
+            print('capture expect %s: %s - the port answers otherwise than the fixture\'s `// answer:` lines; nothing written' % (name, b))
+            print('  by hand:\n' + ''.join('    ' + l + '\n' for l in hand.splitlines()) + '  the port:\n'
+                  + ''.join('    ' + l + '\n' for l in got.splitlines()), end='')
+            return 1
+        if says_nothing(s, text):
+            print('capture expect %s: %s - the answer says nothing past its class; nothing written' % (name, b))
+            return 1
+    os.makedirs(s['dir'], exist_ok=True)
+    with open(capture_path(s, fx), 'w') as out:
+        out.write(text)
+    keys = read_keys(s)
+    keys[b] = [(md5(p), p) for p in inputs(fx) + run_links(s, fx, text)] + [('hand' if hand is not None else 'port', md5(port))]
+    write_keys(s, keys)
+    print('capture expect %s: %s - %s written%s' % (name, b, capture_path(s, fx), ', its C in %s for the review' % kept if kept else ''))
+    return 0
+
 def names_of(s, wanted):
     fx = fixtures(s)
     if wanted:
@@ -669,7 +774,7 @@ def do_check(name):
             elif not s.get('skips_dropped') and os.path.isfile(fx):
                 print('capture check %s: %s was dropped after the tag, but %s is still in the set, and its gate walks it - move it out' % (name, b, fx)); bad += 1
             continue
-        out = ': drop it (capture.py drop %s %s)' % (name, b) if after else ''
+        out = ': answer it by hand (capture.py expect %s %s) or drop it (capture.py drop %s %s)' % (name, b, name, b) if after else ''
         if not os.path.isfile(fx):
             print('capture check %s: %s - its fixture %s is not there%s%s' % (
                 name, b, fx, ' (%s lists it)' % s['listed'] if s.get('listed') else '', out)); bad += 1; continue
@@ -677,24 +782,25 @@ def do_check(name):
             print('capture check %s: MISSING/EMPTY %s%s' % (name, cap, ' - after the tag nothing writes it' + out if after else '')); bad += 1; continue
         if b not in keys:
             print('capture check %s: %s has no key - %s' % (name, b, 'after the tag nothing captures it' + out if after else 'capture it')); bad += 1; continue
-        stale = [p for m, p in keys[b] if not os.path.isfile(p) or md5(p) != m]
+        entries = filed(keys[b])
+        stale = [p for m, p in entries if not os.path.isfile(p) or md5(p) != m]
         text = open(cap, encoding='utf-8', errors='replace').read()
         if says_nothing(s, text):
             print('capture check %s: %s says nothing past its class - %s' % (name, b, cap)); bad += 1; continue
         if after:
-            asked = {q: m for m, q in keys[b] if is_question(q, fx)}
+            asked = {q: m for m, q in entries if is_question(q, fx)}
             now = inputs(fx)
             changed = [q for q in sorted(asked) if q not in now or md5(q) != asked[q]] \
                 + [q for q in now if q not in asked]
             if changed:
-                print('capture check %s: %s is stale - %s changed since its capture, and after the tag nothing writes it again: drop it (capture.py drop %s %s)'
-                      % (name, b, ' '.join(changed), name, b)); bad += 1
-            for m, q in keys[b]:
+                print('capture check %s: %s is stale - %s changed since its capture, and after the tag nothing captures it again: answer it by hand (capture.py expect %s %s) or drop it (capture.py drop %s %s)'
+                      % (name, b, ' '.join(changed), name, b, name, b)); bad += 1
+            for m, q in entries:
                 if not is_question(q, fx) and (not os.path.isfile(q) or md5(q) != m):
                     drift[q] = drift.get(q, 0) + 1
             continue
         made = inputs(fx) + run_links(s, fx, text)
-        keyed = {q for _, q in keys[b]}
+        keyed = {q for _, q in entries}
         new = [p for p in made if p not in keyed]
         if stale or new:
             print('capture check %s: %s is stale - %s changed since its capture' % (name, b, ' '.join(stale + new))); bad += 1
@@ -1020,7 +1126,7 @@ def selftest_on(home, s):
             out = io.StringIO()
             try:
                 with contextlib.redirect_stdout(out):
-                    rc = main(['--ref', os.path.join(root, 'no-reference')] + argv)
+                    rc = main(argv)
             except (Exception, SystemExit) as e:
                 rc = 1
                 out.write('the call went on and raised %s' % e.__class__.__name__)
@@ -1056,14 +1162,120 @@ def selftest_on(home, s):
             shutil.rmtree(root)
         if bool(nbad) != named or want not in out.getvalue():
             print('capture selftest: %s - wanted %s "%s": %s' % (name, 'a refusal' if named else 'a pass', want, out.getvalue().strip() or 'nothing')); bad += 1
+    bad += selftest_expect(home, tagged)
     if bad:
         return 1
     print('capture selftest: clean (the set as made passes; %d planted defects each named: %s; write refuses %s; '
           'after the tag %d plants: %s; a file of questions and a list, %d plants: %s; %s refused; '
-          'a golden stale before the tag and the port\'s after it)' % (
+          'a golden stale before the tag and the port\'s after it; expect: %s)' % (
         len(plants), ', '.join(p[0] for p in plants), ' and '.join(w[0] for w in writes),
-        len(afters), ', '.join(a[0] for a in afters), len(qls), ', '.join(q[0] for q in qls), ', '.join(m[0] for m in modes)))
+        len(afters), ', '.join(a[0] for a in afters), len(qls), ', '.join(q[0] for q in qls), ', '.join(m[0] for m in modes),
+        ', '.join(n for n, _ in EXPECT_PLANTS)))
     return 0
+
+# `expect` on a set made for it: the port's answer written only when it is the
+# trailer's and keyed `hand`, a golden written by the port and keyed `port`, and
+# each refusal in its own words. Each plant is (name, what it does, what it must
+# say); what it does returns its status and whether the capture is there.
+EXPECT_SET = dict(kind='refuses', dir='tests/eset', ext='.reference')
+EXPECT_TRAILER = '// answer: refuses\n// answer: tests/eset/a.exl:1:1: error: refused by the port\n'
+EXPECT_PORTS = {
+    'port.sh': '#!/bin/sh\nfor a; do f=$a; done\necho "$f:1:1: error: refused by the port" >&2\nexit 1\n',
+    'mute.sh': '#!/bin/sh\nexit 1\n',
+    'dump.sh': '#!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" = -o ] && o=$2; shift; done\necho "the port\'s dump" > "$o"\n',
+}
+
+def expect_quiet(name, b):
+    with contextlib.redirect_stdout(io.StringIO()):
+        return do_expect(name, [b])
+
+def expect_as_made():
+    rc = do_expect('_selftest_e', ['a'])
+    keyed = ' hand ' in open(keys_path(EXPECT_SET)).read()
+    rc = rc or do_check('_selftest_e')[0]
+    return (rc if keyed else 1), True
+
+def expect_edited():
+    rc = expect_quiet('_selftest_e', 'a')
+    open('tests/eset/a.exl', 'a').write('// edited\n')
+    return (do_check('_selftest_e')[0] if rc == 0 else 0), True
+
+def expect_golden():
+    os.makedirs('examples')
+    open('examples/x.exl', 'w').write('fn main() { println(1); }\n')
+    os.environ['EXILC_BIN'] = os.path.abspath('dump.sh')
+    rc = do_expect('_selftest_g', ['x'])
+    g = SETS['_selftest_g']
+    ok = rc == 0 and open(os.path.join(g['dir'], 'x.ir')).read() == 'the port\'s dump\n' and ' port ' in open(keys_path(g)).read()
+    return (0 if ok else 1), ok
+
+def expect_trailer(trailer):
+    open('tests/eset/a.exl', 'w').write('fn main() { println(1); }\n' + trailer)
+
+def expect_with(port, trailer):
+    expect_trailer(trailer)
+    os.environ['EXILC_BIN'] = os.path.abspath(port)
+    return do_expect('_selftest_e', ['a'])
+
+# (name, tagged, what it does, its status: 0 a pass, 1 a refusal, the words it
+# must say, whether tests/eset/a.reference stands after it)
+EXPECT_PLANTS = [
+    ('the set as made', (True, expect_as_made, 0, 'tests/eset/a.reference written', True)),
+    ('a hand answer whose fixture was edited', (True, expect_edited, 1, 'answer it by hand (capture.py expect _selftest_e a)', True)),
+    ('a golden the port writes', (True, expect_golden, 0, 'tests/golden/ir/x.ir written', False)),
+    ('a trailer the port answers otherwise', (True, lambda: expect_with('port.sh', EXPECT_TRAILER.replace('by the port', 'by hand')), 1,
+                                              'the port answers otherwise', False)),
+    ('a fixture with no answer line', (True, lambda: expect_with('port.sh', ''), 1, 'has no `// answer:` line', False)),
+    ('a port that refuses in no words', (True, lambda: expect_with('mute.sh', '// answer: refuses\n'), 1, 'says nothing past its class', False)),
+    ('expect before the tag', (False, lambda: do_expect('_selftest_e', ['a']), 1, 'before the tag the reference answers', False)),
+    ('a set with no hand-written form', (True, lambda: do_expect('blockdefer', ['a']), 1, 'no hand-written form yet', False)),
+    ('the port missing', (True, lambda: (os.environ.__setitem__('EXILC_BIN', 'no-port'), do_expect('_selftest_e', ['a']))[1], 1,
+                          'MISSING port binary no-port', False)),
+    ('--ref given', (True, lambda: main(['--ref', 'x', 'check', 'all']), 1, '--ref - the reference left the tree', False)),
+]
+
+def selftest_expect(home, tagged):
+    bad = 0
+    saved = os.environ.get('EXILC_BIN')
+    SETS['_selftest_e'] = EXPECT_SET
+    SETS['_selftest_g'] = dict(SETS['golden-ir'])
+    try:
+        for name, (tag, act, rc_want, want, stands) in EXPECT_PLANTS:
+            root = tempfile.mkdtemp(prefix='capture-selftest-')
+            out = io.StringIO()
+            try:
+                os.chdir(root)
+                os.makedirs(EXPECT_SET['dir'])
+                expect_trailer(EXPECT_TRAILER)
+                for n, text in EXPECT_PORTS.items():
+                    open(n, 'w').write(text)
+                    os.chmod(n, 0o755)
+                os.environ['EXILC_BIN'] = os.path.abspath('port.sh')
+                if tag:
+                    tagged()
+                with contextlib.redirect_stdout(out):
+                    r = act()
+                rc = r[0] if isinstance(r, tuple) else r
+                there = os.path.isfile(os.path.join(EXPECT_SET['dir'], 'a.reference'))
+                if there != stands:
+                    out.write(' [tests/eset/a.reference %s]' % ('written' if there else 'not written'))
+                    rc = -1 if rc_want == 0 else 0
+            except (Exception, SystemExit) as x:
+                rc = -1
+                out.write('raised %s: %s' % (x.__class__.__name__, x))
+            finally:
+                os.chdir(home)
+                shutil.rmtree(root)
+            if bool(rc) != bool(rc_want) or want not in out.getvalue():
+                print('capture selftest: expect - %s: wanted %s "%s": %s' % (
+                    name, 'a refusal' if rc_want else 'a pass', want, out.getvalue().strip() or 'nothing')); bad += 1
+    finally:
+        del SETS['_selftest_e'], SETS['_selftest_g']
+        if saved is None:
+            os.environ.pop('EXILC_BIN', None)
+        else:
+            os.environ['EXILC_BIN'] = saved
+    return bad
 
 # `verify`'s control: a set's copy with one capture corrupted on purpose, which
 # a verify that reads every capture must name.
@@ -1093,12 +1305,15 @@ def verify_control(ref):
 def main(argv):
     ref = ['_build/default/bin/main.exe']
     if '--ref' in argv:
-        i = argv.index('--ref'); ref = argv[i + 1].split(); argv = argv[:i] + argv[i + 2:]
+        print('capture: --ref - the reference left the tree after the commit %s names; nothing runs it' % AFTER_TAG)
+        return 1
     if argv == ['selftest']:
         return selftest()
-    if len(argv) < 2 or argv[0] not in ('write', 'verify', 'check', 'drop'):
+    if len(argv) < 2 or argv[0] not in ('write', 'verify', 'check', 'drop', 'expect'):
         raise SystemExit(__doc__)
     mode, args = argv[0], argv[1:]
+    if mode == 'expect':
+        return 1 if do_expect(args[0], args[1:]) else 0
     if mode in ('write', 'verify') and after_tag():
         print('capture %s: the reference left at the tag %s names - nothing writes or verifies a capture again;'
               ' a stale one is dropped (capture.py drop SET NAME)' % (mode, AFTER_TAG))

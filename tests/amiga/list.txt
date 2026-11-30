@@ -1,0 +1,6 @@
+examples/amiga_hello.exl
+examples/enums.exl
+examples/floats.exl
+examples/freestanding_print.exl
+examples/generics.exl
+examples/pattern_guards.exl

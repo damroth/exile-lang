@@ -73,12 +73,11 @@ CI_IMAGE   ?= ghcr.io/$(GHCR_OWNER)/exile-lang-ci:latest
 HOST_BINS  := $(addprefix $(HOST_OUT)/,$(EXAMPLE_NAMES))
 AMIGA_BINS := $(addprefix $(AMIGA_OUT)/,$(AMIGA_EXAMPLES))
 
-.PHONY: all build test clean toolchain toolchain-clean
+.PHONY: all build test reference-test clean toolchain toolchain-clean
 .PHONY: host amiga examples
 .PHONY: host-% amiga-% run-% run-host-% c-% host-multi_file host-selfhost host-selfhost-lexer host-selfhost-parser host-selfhost-tc host-selfhost-drop
 .PHONY: verify verify-host verify-amiga verify-host-% verify-amiga-%
 .PHONY: verify-freestanding verify-freestanding-%
-.PHONY: rebaseline-host rebaseline-host-%
 .PHONY: build-image
 
 all: build
@@ -86,7 +85,13 @@ all: build
 build:
 	dune build
 
-test:
+# The compiler's own test suite: the cases of the reference's suite, moved to
+# tests/suite and answered by the port (selfhost-suite below).
+test: selfhost-suite
+
+# The reference's own suite, run by CI on the last commit that holds it; no gate
+# and no other target reaches the reference.
+reference-test: build
 	dune test
 
 # Build the bundled m68k-amigaos cross-compiler (Bebbo's amiga-gcc).
@@ -124,25 +129,22 @@ SEED_C := seed/exilc.c
 # covers these), so a seed build is as quiet as a normal one.
 CC_QUIET := -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-function
 
-# ===== The gates that need no OCaml =====
+# ===== The seed-built gates =====
 #
-# `selfhost-verify` splits in two.  Twelve gates COMPARE the port against the
-# reference, so they need opam by construction.  Five do not: `-port-tokens` and
+# No gate needs OCaml: the reference's answers are captured beside the fixtures.
+# Five gates are built straight from the seed's ladder: `-port-tokens` and
 # `-port-ast` diff against the committed goldens under tests/golden,
 # `-port-module-roots` and `-no-fabrication` assert a property of the port alone,
-# and `bootstrap-fixpoint` compares the port against itself.  In those five the
-# oracle only ever BUILT the binary — so they build from the seed instead, and
-# run on a machine that has never seen opam (`make selfhost-seed-gates`).
+# and `bootstrap-fixpoint` compares the port against itself
+# (`make selfhost-seed-gates`).
 #
 # The builder is stage B of the ladder — the compiler built from the CURRENT
 # source by the seed-built compiler — never the seed binary itself.  The seed is
 # a snapshot and is allowed to lag; a driver built from it would carry the lag,
 # stage B never does.
 #
-# These binaries are deliberately SEPARATE from the oracle-built `selfhost_*`
-# ones, even where the source root is identical.  An independent builder is the
-# reason a codegen bug in the port cannot hide itself in the run that judges the
-# port's semantics — the twelve comparing gates keep that property.
+# These binaries are deliberately SEPARATE from the `selfhost_*` ones, even where
+# the source root is identical.
 SEEDC_SRCS   := $(wildcard src/*.exl)
 SEEDC_A      := $(HOST_OUT)/seedc_a
 SEEDC_EXILC  := $(HOST_OUT)/seedc_b
@@ -256,11 +258,11 @@ examples: host
 # binary under vamos — diff against the same expected file, so any
 # divergence between the two targets shows up as a failure on the
 # amiga side.  `verify-host` / `verify-amiga` aggregate over every
-# example.  Missing .expected file is a failure (run rebaseline-host
-# first when adding a new example).
+# example.  Missing .expected file is a failure: a new example's is
+# written by hand, what the program prints (tests/README.md).
 verify-host-%: host-%
 	@if [ ! -f examples/$*.expected ]; then \
-		echo "verify-host-$*: missing examples/$*.expected (run 'make rebaseline-host-$*')"; \
+		echo "verify-host-$*: missing examples/$*.expected (write by hand what the program prints - tests/README.md)"; \
 		exit 1; \
 	fi
 	@actual=$$($(HOST_OUT)/$*); \
@@ -292,18 +294,19 @@ verify-host:  $(HOST_EXAMPLES:%=verify-host-%)
 verify-amiga: $(AMIGA_EXAMPLES:%=verify-amiga-%)
 verify: verify-host verify-amiga
 
-# ===== selfhost-amiga — the port's --target amiga vs the oracle's =====
+# ===== selfhost-amiga — the port's --target amiga vs the reference's, captured =====
 #
 # The port gained `--target amiga` (the driver seam — m68k-
 # amigaos-gcc, -noixemul, -lm, sys_amiga link).  The emitted C is target-
 # INDEPENDENT (codegen branches on neither target nor profile), and its byte
 # parity is already gated corpus-wide by `selfhost-verify`; this gate proves the
-# DRIVER — that the port's gcc invocation produces the same running m68k binary
-# the oracle's does.
+# DRIVER — that the port's status, C, message and stderr under `--target amiga`
+# are the reference's (captured in tests/amiga by tools/amiga_answer.sh, which
+# the gate runs with the port), and that the m68k binary it builds runs.
 #
 # The set is tier-CLEAN examples (nothing above the amiga default profile
-# `standard`), so parity holds in EVERY channel — emitted C, the cross-compiled
-# binary, stdout, AND stderr.  Collection/closure examples (own_ptr, closures_a2)
+# `standard`), so parity holds in EVERY channel the capture holds — emitted C,
+# stdout, AND stderr.  Collection/closure examples (own_ptr, closures_a2)
 # are deliberately excluded: under `--profile=standard` the oracle's linter emits
 # tier warnings the full-only port does not, a stderr divergence that belongs to
 # the DEFERRED profile-lint round, not the driver.  The chosen six cover the
@@ -320,29 +323,25 @@ selfhost-amiga: $(EXILC_BIN)
 	@if [ ! -x $(AMIGA_GCC) ]; then echo "selfhost-amiga: MISSING cross toolchain ($(AMIGA_GCC)) — run 'make toolchain'"; exit 1; fi
 	@command -v vamos >/dev/null 2>&1 || { echo "selfhost-amiga: vamos not on PATH"; exit 1; }
 	@mkdir -p $(C_OUT) $(AMIGA_OUT)
-	@fail=0; n=0; \
+	@$(CAPTURE) check amiga || exit 1; \
+	fail=0; n=0; \
 	for name in $(AMIGA_GATE); do \
-	  f=examples/$$name.exl; \
+	  f=examples/$$name.exl; ref=tests/amiga/$$name.reference; \
 	  [ -f $$f ] || { echo "selfhost-amiga: MISSING $$f"; fail=1; continue; }; \
 	  [ -f examples/$$name.expected ] || { echo "selfhost-amiga: MISSING examples/$$name.expected"; fail=1; continue; }; \
-	  stub=""; [ -f examples/$${name}_stub.c ] && stub="--link examples/$${name}_stub.c"; \
-	  rm -f $(C_OUT)/am_o.c $(C_OUT)/am_p.c $(AMIGA_OUT)/am_o $(AMIGA_OUT)/am_p \
-	        $(C_OUT)/am_o.msg $(C_OUT)/am_p.msg $(C_OUT)/am_o.err $(C_OUT)/am_p.err; \
+	  grep -qx "$$f" tests/amiga/list.txt || { echo "selfhost-amiga: $$f is not in tests/amiga/list.txt - nothing captured the reference's answer"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-amiga: MISSING/EMPTY $$ref - the reference's half would go unchecked"; fail=1; continue; }; \
+	  if [ "`sed -n 1p $$ref`" != "exit 0" ] || ! sed -n 2p $$ref | grep -qE '^c [0-9a-f]{32}$$'; then \
+	    echo "selfhost-amiga: $$ref holds no C the reference built (mutual-failure floor)"; fail=1; continue; fi; \
+	  rm -f $(AMIGA_OUT)/am_p $(C_OUT)/am_ans; \
 	  n=$$((n+1)); \
-	  $(EXILE) --target amiga --c-out $(C_OUT)/am_o.c --link $(SYS_AMIGA) $$stub -o $(AMIGA_OUT)/am_o $$f >$(C_OUT)/am_o.msg 2>$(C_OUT)/am_o.err \
-	    || { echo "selfhost-amiga: ORACLE build failed $$name"; cat $(C_OUT)/am_o.err; fail=1; continue; }; \
-	  $(EXILC_BIN) --target amiga --c-out $(C_OUT)/am_p.c --link $(SYS_AMIGA) $$stub -o $(AMIGA_OUT)/am_p $$f >$(C_OUT)/am_p.msg 2>$(C_OUT)/am_p.err \
-	    || { echo "selfhost-amiga: PORT build failed $$name"; cat $(C_OUT)/am_p.err; fail=1; continue; }; \
-	  if [ ! -s $(C_OUT)/am_o.c ]; then echo "selfhost-amiga: EMPTY oracle C $$name (mutual-failure floor)"; fail=1; continue; fi; \
-	  if ! cmp -s $(C_OUT)/am_o.c $(C_OUT)/am_p.c; then echo "selfhost-amiga: C DIVERGE $$name"; diff $(C_OUT)/am_o.c $(C_OUT)/am_p.c | head -6; fail=1; continue; fi; \
-	  if [ ! -s $(AMIGA_OUT)/am_o ] || [ ! -s $(AMIGA_OUT)/am_p ]; then echo "selfhost-amiga: EMPTY binary $$name"; fail=1; continue; fi; \
-	  if ! cmp -s $(AMIGA_OUT)/am_o $(AMIGA_OUT)/am_p; then echo "selfhost-amiga: BINARY DIVERGE $$name"; fail=1; continue; fi; \
-	  o_msg=$$(sed 's|am_o|am_X|' $(C_OUT)/am_o.msg); p_msg=$$(sed 's|am_p|am_X|' $(C_OUT)/am_p.msg); \
-	  if [ "$$o_msg" != "$$p_msg" ]; then echo "selfhost-amiga: MESSAGE $$name"; echo "  o: $$o_msg"; echo "  p: $$p_msg"; fail=1; continue; fi; \
-	  case "$$p_msg" in *"[profile=standard, target=amiga]"*) ;; *) echo "selfhost-amiga: message lost the amiga profile tag $$name: $$p_msg"; fail=1; continue;; esac; \
-	  if ! cmp -s $(C_OUT)/am_o.err $(C_OUT)/am_p.err; then echo "selfhost-amiga: STDERR DIVERGE $$name (tier-clean set must match on stderr too)"; diff $(C_OUT)/am_o.err $(C_OUT)/am_p.err | head; fail=1; continue; fi; \
+	  sh tools/amiga_answer.sh $(EXILC_BIN) $$f $(AMIGA_OUT)/am_p > $(C_OUT)/am_ans; \
+	  if ! cmp -s $(C_OUT)/am_ans $$ref; then \
+	    echo "selfhost-amiga: $$name - the port's status, C, message or stderr is not the reference's:"; diff $$ref $(C_OUT)/am_ans | head -6; fail=1; continue; fi; \
+	  case "`grep '^says ' $(C_OUT)/am_ans`" in *"[profile=standard, target=amiga]"*) ;; *) echo "selfhost-amiga: message lost the amiga profile tag $$name"; fail=1; continue;; esac; \
+	  if [ ! -s $(AMIGA_OUT)/am_p ]; then echo "selfhost-amiga: EMPTY binary $$name"; fail=1; continue; fi; \
 	  out=$$(vamos $(AMIGA_OUT)/am_p 2>/dev/null); exp=$$(cat examples/$$name.expected); \
-	  if [ "$$out" != "$$exp" ]; then echo "selfhost-amiga: VAMOS $$name (identical binaries must also RUN correctly)"; diff <(echo "$$exp") <(echo "$$out") | head; fail=1; continue; fi; \
+	  if [ "$$out" != "$$exp" ]; then echo "selfhost-amiga: VAMOS $$name (the port's binary must RUN correctly)"; diff <(echo "$$exp") <(echo "$$out") | head; fail=1; continue; fi; \
 	done; \
 	rm -f $(C_OUT)/rune_am.c $(AMIGA_OUT)/rune_am; \
 	if [ $$fail -eq 0 ]; then \
@@ -439,7 +438,7 @@ selfhost-amiga: $(EXILC_BIN)
 	  echo "selfhost-amiga: the stub was invoked with NO override set — the fallback is not the fallback"; fail=1; fi; \
 	rm -rf $$tcd; \
 	if [ $$fail -eq 0 ]; then \
-	  echo "selfhost-amiga: clean ($$n examples port==oracle on C/m68k binary/stdout/stderr + vamos==expected; \$$EXILE_TOOLCHAIN honoured (a stub prefix RECORDS the call) and ignored when unset; rune-over-RAM runs 11/22/0/305419896 and ward-over-RAM runs 43981/4660/255 on m68k under vamos; seal call-path runs nested on m68k through exec Disable/Enable — the SEAM, not the masking: vamos has nothing to race, interleaving stays registered for FS-UAE; pay-for-use measured on the OBJECT, 2 vs 0; the sealed blitter sequence RUNS on m68k 3/2544/64/32832 over RAM — the chipset itself is above vamos, so this proves the SEQUENCE and the seam, not the registers)"; \
+	  echo "selfhost-amiga: clean ($$n examples: the port's status, C, message and stderr the reference's, captured, and its m68k binary runs to .expected under vamos; \$$EXILE_TOOLCHAIN honoured (a stub prefix RECORDS the call) and ignored when unset; rune-over-RAM runs 11/22/0/305419896 and ward-over-RAM runs 43981/4660/255 on m68k under vamos; seal call-path runs nested on m68k through exec Disable/Enable — the SEAM, not the masking: vamos has nothing to race, interleaving stays registered for FS-UAE; pay-for-use measured on the OBJECT, 2 vs 0; the sealed blitter sequence RUNS on m68k 3/2544/64/32832 over RAM — the chipset itself is above vamos, so this proves the SEQUENCE and the seam, not the registers)"; \
 	else exit 1; fi
 
 # ===== Freestanding codegen mode (--freestanding) =====
@@ -480,29 +479,16 @@ verify-freestanding-%: $(EXILC_BIN)
 
 verify-freestanding: $(FREESTANDING_EXAMPLES:%=verify-freestanding-%)
 
-# Capture current host stdout into examples/NAME.expected.  Use when
-# adding a new example or after an *intentional* output change; CI
-# verify will fail on accidental drift.
-rebaseline-host-%: host-%
-	@$(HOST_OUT)/$* > examples/$*.expected
-	@echo "rebaselined examples/$*.expected ($$(wc -l < examples/$*.expected) lines)"
-
-rebaseline-host: $(HOST_EXAMPLES:%=rebaseline-host-%)
-
-# ===== Self-host bring-up — differential-harness golden corpus =====
+# ===== The golden corpus =====
 #
-# Three canonical dumps per example, committed under tests/golden/.
-# The OCaml exilc is the oracle; the future exile port aims to
-# produce byte-identical output (`make selfhost-diff` becomes the
-# port's regression test).  Run `make selfhost-corpus` to regen
-# after an intentional format change or when adding an example.
-#
-# Token and AST dumps work on every example out of the box.  IR
-# dumps run the full typecheck so any example that wouldn't
-# host-compile cleanly also wouldn't carry an IR golden — we keep
-# the union view here and let `selfhost-diff-ir` surface the
-# mismatch if any.  `multi_file` lives in a subdir and uses a
-# bespoke entry path — out of the flat corpus for v1.
+# Canonical dumps of every example, committed under tests/golden/: tokens, AST,
+# typed IR and the IR after drop. The reference wrote them while it was in the
+# tree; the port is held to them by `selfhost-port-tokens`, `-ast`, `-ir`,
+# `-drop-ir` and `-golden-ir` below. A new example's dumps are the port's,
+# written by `make expect SET=golden-tokens NAME=<example>` (and golden-ast,
+# golden-ir, golden-ir-drop) and read by the review (tests/README.md).
+# `multi_file` lives in a subdir and uses a bespoke entry path - out of the flat
+# corpus.
 
 SELFHOST_GOLDEN := tests/golden
 SELFHOST_TOKENS := $(SELFHOST_GOLDEN)/tokens
@@ -510,150 +496,40 @@ SELFHOST_AST    := $(SELFHOST_GOLDEN)/ast
 SELFHOST_IR     := $(SELFHOST_GOLDEN)/ir
 SELFHOST_IR_DROP := $(SELFHOST_GOLDEN)/ir-drop
 
-.PHONY: selfhost-corpus selfhost-corpus-tokens selfhost-corpus-ast selfhost-corpus-ir
-.PHONY: selfhost-diff selfhost-diff-tokens selfhost-diff-ast selfhost-diff-ir
-.PHONY: selfhost-corpus-% selfhost-diff-% selfhost-port-tokens selfhost-port-errors selfhost-port-ast selfhost-port-parse-errors selfhost-port-ir
-
-selfhost-corpus: selfhost-corpus-tokens selfhost-corpus-ast selfhost-corpus-ir
-
-selfhost-corpus-tokens: build
-	@mkdir -p $(SELFHOST_TOKENS)
-	@for name in $(EXAMPLE_NAMES); do \
-		$(EXILE) --emit-tokens -o $(SELFHOST_TOKENS)/$$name.tokens examples/$$name.exl; \
-	done
-	@echo "selfhost-corpus-tokens: wrote $(words $(EXAMPLE_NAMES)) dumps"
-
-selfhost-corpus-ast: build
-	@mkdir -p $(SELFHOST_AST)
-	@for name in $(EXAMPLE_NAMES); do \
-		$(EXILE) --emit-ast -o $(SELFHOST_AST)/$$name.ast examples/$$name.exl; \
-	done
-	@echo "selfhost-corpus-ast: wrote $(words $(EXAMPLE_NAMES)) dumps"
-
-selfhost-corpus-ir: build
-	@mkdir -p $(SELFHOST_IR)
-	@for name in $(EXAMPLE_NAMES); do \
-		$(EXILE) --emit-typed-ir --user-only -o $(SELFHOST_IR)/$$name.ir examples/$$name.exl; \
-	done
-	@echo "selfhost-corpus-ir: wrote $(words $(EXAMPLE_NAMES)) dumps"
-
-# Per-example regen — useful when iterating on one example without
-# rebuilding the whole 66-file corpus.
-selfhost-corpus-%: examples/%.exl build
-	@mkdir -p $(SELFHOST_TOKENS) $(SELFHOST_AST) $(SELFHOST_IR)
-	$(EXILE) --emit-tokens               -o $(SELFHOST_TOKENS)/$*.tokens $<
-	$(EXILE) --emit-ast                  -o $(SELFHOST_AST)/$*.ast       $<
-	$(EXILE) --emit-typed-ir --user-only -o $(SELFHOST_IR)/$*.ir         $<
+.PHONY: selfhost-port-tokens selfhost-port-errors selfhost-port-ast selfhost-port-parse-errors selfhost-port-ir
 
 # ===== K4 (register #310) - the reference's answers, captured =====
 #
 # A gate reads the reference's half of each fixture from a capture beside it -
-# `.reference`, `.oracle`, the dumps of tests/golden/ir and ir-drop - written by
-# `$(CAPTURE) write SET [NAME...]`, and its first step, `$(CAPTURE) check SET`,
-# refuses one that is missing, empty or made from files that have changed since,
-# by name; the gate runs no reference.  A capture's key is the md5 of every file
-# it was made from - the fixture, what its `use` items reach, the C linked into a
-# run it reports - in the set's capture.keys.  Where a gate compares the port's C
-# with the reference's, a capture reporting C holds the class, then the md5 of
-# the reference's C (`c <md5>`), then the run's output or cc's line.
-#   capture-selftest  `check` names each defect planted in a set made for it,
-#                     and passes the set as made
-#   capture-verify    the reference run against every capture, and
-#                     selfhost-diff's goldens; outside selfhost-verify, until the
-#                     reference leaves the tree.  Its control is a capture
-#                     corrupted on purpose, which it must name.  AddressSanitizer
-#                     reads escape-divergence's programs: run it with no
-#                     virtual-memory limit.
-.PHONY: capture-selftest capture-verify
+# `.reference`, `.oracle`, the dumps of tests/golden/ir and ir-drop - and its
+# first step, `$(CAPTURE) check SET`, refuses one that is missing, empty or made
+# from a fixture that has changed since, by name; the gate runs no reference. A
+# capture's key is the md5 of every file it was made from - the fixture, what its
+# `use` items reach, the C linked into a run it reports - in the set's
+# capture.keys. Where a gate compares the port's C with the reference's, a
+# capture reporting C holds the class, then the md5 of the reference's C
+# (`c <md5>`), then the run's output or cc's line.
+#
+# The reference left the tree after the commit tools/capture/AFTER-TAG names:
+# nothing writes or verifies a capture against it again. A new fixture's answer
+# is written by hand in the fixture and its C taken from the port, and a capture
+# whose question a round changes is answered that way again (tests/README.md):
+#   make expect SET=<set> NAME=<fixture>   the port's answer, written where the
+#                     set's gate reads it once it is the hand-written one, its C
+#                     left in _build/expect for the review
+#   capture-selftest  `check` and `expect` name each defect planted in a set made
+#                     for them, and pass the set as made
+.PHONY: capture-selftest expect
 capture-selftest:
 	@$(CAPTURE) selftest
-capture-verify: build selfhost-diff
-	@$(CAPTURE) --ref _build/default/bin/main.exe verify all
-
-# Verify the OCaml emitter still produces the committed corpus
-# byte-for-byte.  Any drift is either an intentional format change
-# (rerun `selfhost-corpus`) or a regression in the OCaml emitter.
-# Once the exile port lands, the port runs through these same
-# targets — drift then signals a port-vs-oracle bug.
-selfhost-diff: selfhost-diff-tokens selfhost-diff-ast selfhost-diff-ir
-
-selfhost-diff-tokens: build
-	@fail=0; \
-	for name in $(EXAMPLE_NAMES); do \
-		actual=$$(mktemp); \
-		$(EXILE) --emit-tokens examples/$$name.exl > $$actual 2>/dev/null; \
-		if [ ! -f $(SELFHOST_TOKENS)/$$name.tokens ]; then \
-			echo "selfhost-diff-tokens: missing $(SELFHOST_TOKENS)/$$name.tokens"; \
-			fail=1; \
-		elif ! diff -q $(SELFHOST_TOKENS)/$$name.tokens $$actual >/dev/null; then \
-			echo "selfhost-diff-tokens: drift $$name"; \
-			diff $(SELFHOST_TOKENS)/$$name.tokens $$actual | head -10; \
-			fail=1; \
-		fi; \
-		rm $$actual; \
-	done; \
-	if [ $$fail -eq 0 ]; then echo "selfhost-diff-tokens: clean"; else exit 1; fi
-
-selfhost-diff-ast: build
-	@fail=0; \
-	for name in $(EXAMPLE_NAMES); do \
-		actual=$$(mktemp); \
-		$(EXILE) --emit-ast examples/$$name.exl > $$actual 2>/dev/null; \
-		if [ ! -f $(SELFHOST_AST)/$$name.ast ]; then \
-			echo "selfhost-diff-ast: missing $(SELFHOST_AST)/$$name.ast"; \
-			fail=1; \
-		elif ! diff -q $(SELFHOST_AST)/$$name.ast $$actual >/dev/null; then \
-			echo "selfhost-diff-ast: drift $$name"; \
-			diff $(SELFHOST_AST)/$$name.ast $$actual | head -10; \
-			fail=1; \
-		fi; \
-		rm $$actual; \
-	done; \
-	if [ $$fail -eq 0 ]; then echo "selfhost-diff-ast: clean"; else exit 1; fi
-
-selfhost-diff-ir: build
-	@fail=0; \
-	for name in $(EXAMPLE_NAMES); do \
-		actual=$$(mktemp); \
-		$(EXILE) --emit-typed-ir --user-only examples/$$name.exl > $$actual 2>/dev/null; \
-		if [ ! -f $(SELFHOST_IR)/$$name.ir ]; then \
-			echo "selfhost-diff-ir: missing $(SELFHOST_IR)/$$name.ir"; \
-			fail=1; \
-		elif ! diff -q $(SELFHOST_IR)/$$name.ir $$actual >/dev/null; then \
-			echo "selfhost-diff-ir: drift $$name"; \
-			diff $(SELFHOST_IR)/$$name.ir $$actual | head -10; \
-			fail=1; \
-		fi; \
-		$(EXILE) --emit-typed-ir --after-drop --user-only examples/$$name.exl > $$actual 2>/dev/null; \
-		if [ ! -s $(SELFHOST_IR_DROP)/$$name.ir ]; then \
-			echo "selfhost-diff-ir: missing or empty $(SELFHOST_IR_DROP)/$$name.ir"; fail=1; \
-		elif ! diff -q $(SELFHOST_IR_DROP)/$$name.ir $$actual >/dev/null; then \
-			echo "selfhost-diff-ir: drift after drop $$name"; \
-			diff $(SELFHOST_IR_DROP)/$$name.ir $$actual | head -10; fail=1; \
-		fi; \
-		rm $$actual; \
-	done; \
-	if [ $$fail -eq 0 ]; then echo "selfhost-diff-ir: clean (typed IR and IR after drop, each example against its golden)"; else exit 1; fi
-
-# Per-example diff across all three forms.  Convenient for chasing
-# down a single example's drift.
-selfhost-diff-%: examples/%.exl build
-	@actual=$$(mktemp); \
-	$(EXILE) --emit-tokens $< > $$actual; \
-	diff $(SELFHOST_TOKENS)/$*.tokens $$actual && \
-	$(EXILE) --emit-ast $< > $$actual; \
-	diff $(SELFHOST_AST)/$*.ast $$actual && \
-	$(EXILE) --emit-typed-ir --user-only $< > $$actual; \
-	diff $(SELFHOST_IR)/$*.ir $$actual && \
-	rm $$actual && \
-	echo "selfhost-diff-$*: clean"
+expect: $(EXILC_BIN)
+	@test -n "$(SET)" && test -n "$(NAME)" || { echo "expect: SET=<set> NAME=<fixture> are required"; exit 1; }; \
+	EXILC_BIN=$(EXILC_BIN) $(CAPTURE) expect $(SET) $(NAME)
 
 # ===== Self-host PORT verification — exile lexer vs golden corpus =====
 #
-# `selfhost-diff-tokens` re-checks the OCaml *emitter*; this runs the
-# *exile port* (the compiled `lexer::tokenize`) over every example and
-# diffs its token dump against the committed golden.  Drift is a
-# port-vs-oracle bug.
+# This runs the *exile port* (the compiled `lexer::tokenize`) over every
+# example and diffs its token dump against the committed golden.
 #
 # Two renderings are deliberately deferred (no prelude primitive yet):
 # the float literal VALUE (`(Float ?? w)`
@@ -669,7 +545,7 @@ selfhost-port-tokens: $(SEEDC_LEXER)
 		if [ ! -f $(SELFHOST_TOKENS)/$$name.tokens ]; then \
 			echo "selfhost-port-tokens: MISSING $(SELFHOST_TOKENS)/$$name.tokens"; \
 			echo "  This used to skip, and a skipped example still counted as a checked"; \
-			echo "  one. Run 'make selfhost-corpus-$$name'."; \
+			echo "  one. A new example's dumps: make expect SET=golden-tokens NAME=$$name (tests/README.md)."; \
 			fail=1; continue; \
 		fi; \
 		actual=$$(mktemp); \
@@ -1127,7 +1003,7 @@ selfhost-outdir: $(EXILC_BIN)
 # was reproduced by hand in sessions — so the first regression would have gone
 # unnoticed.  Chain:
 #
-#   gen-1 = the oracle compiles src/codegen_corpus.exl        (OCaml -> a port binary)
+#   gen-1 = the seed ladder's port built as the corpus driver (src/codegen_corpus.exl)
 #   C1    = gen-1 emits C for src/codegen_corpus.exl          (port -> its own source)
 #   gen-2 = cc C1 + runtime/sys_host.c                        (that C, built)
 #   C2    = gen-2 emits C for src/codegen_corpus.exl          (the port built BY the port)
@@ -1135,13 +1011,7 @@ selfhost-outdir: $(EXILC_BIN)
 #
 # A non-empty diff means the port's output depends on which compiler built it —
 # i.e. the port is not a fixpoint of itself.  Hard failure.
-.PHONY: host-selfhost-cg bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-seed-parity selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
-
-# The oracle-built codegen driver.  `bootstrap-fixpoint` used to be its only
-# consumer and now builds from the seed; kept as the manual entry point, and its
-# oracle codegen path stays measured by `selfhost-seed-parity`.
-host-selfhost-cg: src/codegen_corpus.exl src/codegen.exl src/drop.exl src/move.exl src/typecheck.exl src/parser.exl src/loader.exl src/lexer.exl src/token.exl src/pos.exl src/ast.exl src/ir.exl src/error.exl $(SYS_HOST) $(EXILC_BIN)
-	$(EXILC_BIN) --target host --c-out $(C_OUT)/selfhost_cg.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost_cg $<
+.PHONY: bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
 
 bootstrap-fixpoint: $(SEEDC_CG)
 	@mkdir -p $(C_OUT)/fixpoint
@@ -1160,15 +1030,14 @@ bootstrap-fixpoint: $(SEEDC_CG)
 	  exit 1; \
 	fi
 
-# Everything that guards the self-host proof, in one target.  `make test` /
-# `verify-host` / `selfhost-diff` check the ORACLE; these check the PORT.
+# Everything that guards the self-host proof, in one target.
 # ===== exilc driver — the unified CLI vs the oracle =====
 #
 # The driver stitches the six corpus drivers into one argv-driven `exilc`.  Its
 # emit modes are the differential-gate contract, so it must reproduce the
-# ORACLE byte-for-byte on every mode.  This gate builds exilc (oracle host
-# build) and diffs its output against `dune exec exilc` — the reference — over
-# a representative slice of the corpus.  Byte-drift is a driver bug.
+# reference byte-for-byte on every mode.  This gate holds exilc's output to the
+# reference's, captured, over a representative slice of the corpus.  Byte-drift
+# is a driver bug.
 # The samples, one path a line: twelve of the catalogue and two outside it,
 # integer literals wider than ten digits, which every dump and the C must carry
 # whole (register #141).
@@ -1182,21 +1051,10 @@ EXILC_SAMPLE := tests/driver/sample.txt
 # The port is built by the port (K3, the user's decision of 2026-10-22): stage B
 # of the seed ladder compiles the current source with `--target host` in the
 # reference's own form, so this is the binary the reference would build from the
-# same C - stage C, the fixpoint's, however far the seed lags. The reference only
-# judges; `exilc-by-reference` below builds the port its way, beside this one.
+# same C - stage C, the fixpoint's, however far the seed lags. It is the one
+# road: the reference left the tree after the commit tools/capture/AFTER-TAG names.
 $(EXILC_BIN): src/exilc.exl $(SEEDC_SRCS) $(SEEDC_EXILC)
 	@$(call seedc_build,$(EXILC_BIN),src/exilc.exl)
-
-# The port as the reference builds it, for a judge that needs the old road (a
-# binary compared byte for byte with the ladder's, a floor at a commit whose seed
-# cannot run the ladder). Never a prerequisite of a gate. Its C keeps the ladder's
-# file name, which cc writes into the binary, so the two compare byte for byte.
-EXILC_REF_BIN := $(HOST_OUT)/exilc_by_reference
-.PHONY: exilc-by-reference
-exilc-by-reference: src/exilc.exl $(SEEDC_SRCS) build
-	@mkdir -p $(C_OUT)/by_reference
-	@$(EXILE) --target host --c-out $(C_OUT)/by_reference/exilc.c --link $(SYS_HOST) -o $(EXILC_REF_BIN) src/exilc.exl >/dev/null
-	@echo "exilc-by-reference: $(EXILC_REF_BIN), built by the reference from the current source"
 
 selfhost-exilc-driver: $(EXILC_BIN)
 	@$(CAPTURE) check exilc-driver exilc-driver-missing || exit 1; \
@@ -1314,7 +1172,7 @@ selfhost-port-module-roots: $(SEEDC_TC)
 	else exit 1; fi
 
 selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfhost-port-errors selfhost-port-lex-divergence \
-	selfhost-port-module-roots selfhost-exilc-driver selfhost-exilc-fixpoint \
+	selfhost-port-module-roots selfhost-exilc-driver \
                  selfhost-port-ast selfhost-port-parse-errors selfhost-port-ir \
                  selfhost-port-drop-ir selfhost-port-drop-errors selfhost-port-escape selfhost-escape-divergence selfhost-owner-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-borrow-list-ice selfhost-port-move selfhost-port-tc-errors \
                  selfhost-outdir \
@@ -1359,15 +1217,16 @@ selfhost-exilc-bin-control:
 	rm -f $$stub $(C_OUT)/ebc.log; \
 	echo "selfhost-exilc-bin-control: clean ($$n gates, each red under a mute EXILC_BIN:$$red)"
 
-.PHONY: floor-binary floor-binary-by-reference probe-control
+.PHONY: floor-binary probe-control
 FLOOR_DIR := _build/floor
 # The floor at REF, built as the port builds itself (K3): in a clean export of
 # REF, by that commit's OWN seed ladder - the seed's compiler builds stage B,
 # stage B builds the source with `--target host` in the reference's form - each
 # step under the ladder's cap from tests/budget/selfcompile.budget. A commit whose
-# seed is too old for its source (every commit before the seed's refresh) grows
-# past the cap and is refused in a line of its own: its floor is built the
-# reference's way, `make floor-binary-by-reference REF=...`.
+# seed is too old for its source (every commit before the seed's refresh of
+# 5f538a98) grows past the cap and is refused in a line of its own: its floor
+# needed the reference, which left the tree after the commit
+# tools/capture/AFTER-TAG names.
 floor-binary:
 	@test -n "$(REF)" || { echo "floor-binary: REF=<tag-or-commit> is required"; exit 1; }; \
 	sha=`git rev-parse --verify -q --short "$(REF)^{commit}"` || { echo "floor-binary: '$(REF)' is not a commit"; exit 1; }; \
@@ -1376,31 +1235,16 @@ floor-binary:
 	tmp=`mktemp -d "$${TMPDIR:-/tmp}/exile-floor.XXXXXX"`; \
 	git archive "$$sha" | tar -x -C "$$tmp" || { rm -rf "$$tmp"; echo "floor-binary: export of $$sha failed"; exit 1; }; \
 	mkdir -p $(FLOOR_DIR) "$$tmp/_build/out/c"; rm -f $(FLOOR_DIR)/exilc-$$sha; \
-	test -s "$$tmp/$(SEED_C)" || { rm -rf "$$tmp"; echo "floor-binary: $$sha carries no seed - build its floor the reference's way: make floor-binary-by-reference REF=$(REF)"; exit 1; }; \
+	test -s "$$tmp/$(SEED_C)" || { rm -rf "$$tmp"; echo "floor-binary: $$sha carries no seed - a commit this old has no floor without the reference: build it in a checkout of last-ocaml or older, with OCaml"; exit 1; }; \
 	( cd "$$tmp" && ulimit -v $$cap && cc -ansi -pedantic -Wall $(CC_QUIET) -o seed_a $(SEED_C) $(SYS_HOST) ) > $(FLOOR_DIR)/exilc-$$sha.log 2>&1 \
 	  || { rm -rf "$$tmp"; echo "floor-binary: cc could not build the seed of $$sha within the ladder's cap of $$cap kB virtual (ulimit -v)"; exit 1; }; \
 	( cd "$$tmp" && ulimit -v $$cap && ./seed_a --target host --c-out _build/out/c/seed_b.c --link $(SYS_HOST) -o seed_b src/exilc.exl ) >> $(FLOOR_DIR)/exilc-$$sha.log 2>&1 \
-	  || { rm -rf "$$tmp"; echo "floor-binary: the seed of $$sha cannot build its source within the ladder's cap of $$cap kB virtual (ulimit -v) - build its floor the reference's way: make floor-binary-by-reference REF=$(REF)"; exit 1; }; \
+	  || { rm -rf "$$tmp"; echo "floor-binary: the seed of $$sha cannot build its source within the ladder's cap of $$cap kB virtual (ulimit -v) - a commit this old has no floor without the reference: build it in a checkout of last-ocaml or older, with OCaml"; exit 1; }; \
 	( cd "$$tmp" && ulimit -v $$cap && ./seed_b --target host --c-out _build/out/c/exilc.c --link $(SYS_HOST) -o exilc src/exilc.exl ) >> $(FLOOR_DIR)/exilc-$$sha.log 2>&1 \
 	  || { rm -rf "$$tmp"; echo "floor-binary: stage B of $$sha cannot build its source within the ladder's cap of $$cap kB virtual (ulimit -v)"; exit 1; }; \
 	cp "$$tmp/exilc" $(FLOOR_DIR)/exilc-$$sha; rm -rf "$$tmp"; \
 	test -x $(FLOOR_DIR)/exilc-$$sha || { echo "floor-binary: no binary came out of the ladder at $$sha"; exit 1; }; \
 	echo "floor-binary: $(FLOOR_DIR)/exilc-$$sha - built from $(REF) ($$sha) by its own seed ladder in a clean export, no OCaml involved"
-
-# The floor at REF the reference's way: the export's own Makefile builds the port,
-# which before the port built itself meant the reference. A judge's form, for a
-# commit whose seed cannot run the ladder.
-floor-binary-by-reference:
-	@test -n "$(REF)" || { echo "floor-binary-by-reference: REF=<tag-or-commit> is required"; exit 1; }; \
-	sha=`git rev-parse --verify -q --short "$(REF)^{commit}"` || { echo "floor-binary-by-reference: '$(REF)' is not a commit"; exit 1; }; \
-	tmp=`mktemp -d "$${TMPDIR:-/tmp}/exile-floor.XXXXXX"`; \
-	git archive "$$sha" | tar -x -C "$$tmp" || { rm -rf "$$tmp"; echo "floor-binary-by-reference: export of $$sha failed"; exit 1; }; \
-	mkdir -p $(FLOOR_DIR); rm -f $(FLOOR_DIR)/exilc-$$sha; \
-	if ! env -u MAKEFLAGS -u MFLAGS $(MAKE) -C "$$tmp" _build/out/host/exilc > $(FLOOR_DIR)/exilc-$$sha.log 2>&1; then \
-	  rm -rf "$$tmp"; echo "floor-binary-by-reference: the build at $$sha failed - see $(FLOOR_DIR)/exilc-$$sha.log"; exit 1; fi; \
-	cp "$$tmp/_build/out/host/exilc" $(FLOOR_DIR)/exilc-$$sha; rm -rf "$$tmp"; \
-	test -x $(FLOOR_DIR)/exilc-$$sha || { echo "floor-binary-by-reference: no binary came out of the build at $$sha"; exit 1; }; \
-	echo "floor-binary-by-reference: $(FLOOR_DIR)/exilc-$$sha - built from $(REF) ($$sha) by its own Makefile in a clean export"
 
 # ===== corpus sweep =====
 #
@@ -1412,8 +1256,7 @@ SWEEP_DIR := _build/sweep
 sweep: $(EXILC_BIN)
 	@test -n "$(REF)" || { echo "sweep: REF=<tag-or-commit> is required"; exit 1; }; \
 	sha=`git rev-parse --verify -q --short "$(REF)^{commit}"` || { echo "sweep: '$(REF)' is not a commit"; exit 1; }; \
-	test -x $(FLOOR_DIR)/exilc-$$sha || $(MAKE) --no-print-directory floor-binary REF=$$sha \
-	  || $(MAKE) --no-print-directory floor-binary-by-reference REF=$$sha || exit 1; \
+	test -x $(FLOOR_DIR)/exilc-$$sha || $(MAKE) --no-print-directory floor-binary REF=$$sha || exit 1; \
 	mkdir -p $(SWEEP_DIR); rm -f $(SWEEP_DIR)/ref.txt $(SWEEP_DIR)/cur.txt; \
 	sh tools/sweep.sh $(FLOOR_DIR)/exilc-$$sha $(SWEEP_DIR)/ref.txt || exit 1; \
 	sh tools/sweep.sh $(EXILC_BIN) $(SWEEP_DIR)/cur.txt || exit 1; \
@@ -1457,17 +1300,27 @@ sweep-control: $(EXILC_BIN)
 	sed '1s/|ACCEPT|/|REFUSE|/' $(SWEEP_DIR)/ctl.txt > $(SWEEP_DIR)/ctl_moved.txt; \
 	moved=`sh tools/sweep.sh --diff $(SWEEP_DIR)/ctl.txt $(SWEEP_DIR)/ctl_moved.txt | tail -1`; \
 	[ "$$moved" = "sweep: 1 of 2 files changed" ] || { echo "sweep-control: one moved line read as '$$moved'"; exit 1; }; \
-	echo "sweep-control: clean (each class on its own input:$$seen CRASH; a lost line ends the sweep; the diff counts one moved line and none, and refuses two different corpora)"
+	r=$(SWEEP_DIR)/ctl_repo; rm -rf $(SWEEP_DIR)/ctl_repo; mkdir -p $$r/a $$r/src/deep; \
+	( cd $$r && git init -q . && echo 'a/ignored.exl' > .gitignore \
+	  && for f in a/kept.exl a/gone.exl a/ignored.exl src/root.exl src/deep/mod.exl; do echo 'fn main() { }' > $$f; done \
+	  && git add .gitignore a/kept.exl a/gone.exl src/root.exl src/deep/mod.exl && rm a/gone.exl \
+	  && echo 'fn main() { }' > a/new.exl ) \
+	  || { echo "sweep-control: could not make the control's repository"; exit 1; }; \
+	listed=`cd $$r && sh $(CURDIR)/tools/sweep.sh --list | tr '\n' ' '`; \
+	rm -rf $(SWEEP_DIR)/ctl_repo; \
+	[ "$$listed" = "a/kept.exl a/new.exl src/deep/mod.exl " ] \
+	  || { echo "sweep-control: a tree with a tracked, a deleted, a new and an ignored file and a compiler module read as the corpus '$$listed'"; exit 1; }; \
+	echo "sweep-control: clean (each class on its own input:$$seen CRASH; a lost line ends the sweep; the diff counts one moved line and none, and refuses two different corpora; the corpus is the tree's - a tracked and a new file, not a deleted or an ignored one or a compiler module)"
 
 # ===== the probe runner's own control =====
 #
 # `tools/probe.sh` classifies every differential probe the rounds are measured
 # with, so a defect in it misreports every result taken through it. This runs it
-# on one input per verdict class - each chosen so its class cannot drift while
-# the reference stays frozen: an example both compile alike, a refusal both word
-# alike, a registered shape only the port accepts, a registered emission the port
-# changes on purpose, a file on which the reference itself aborts - plus an input
-# that does not exist. Each class word is checked on its own input, and the exit
+# on one input per verdict class, against a partner made for it
+# (tests/probe/partner.sh): the port's own answer on an example (agreement) and on
+# a refusal (both word it alike), and a fixed departure from it on the others - a
+# refusal of an input the port accepts, a line added to an emission, an abort -
+# plus an input that does not exist. Each class word is checked on its own input, and the exit
 # status is checked as what it claims to be: the number of inputs that are not
 # agreement. EMPTY (success with no file written) has no stable input and is not
 # covered.
@@ -1477,22 +1330,24 @@ PROBE_CONTROL := examples/arithmetic.exl:AGREE \
                  tests/defer/exits.exl:DIVERGE \
                  tests/refdefect/const_ptr_field_prints_address.exl:CRASH
 PROBE_ABSENT  := tests/probe-control-absent.exl
+PROBE_PARTNER := tests/probe/partner.sh
 
 probe-control: $(EXILC_BIN)
 	@test -f tools/probe.sh || { echo "probe-control: MISSING tools/probe.sh"; exit 1; }; \
+	test -x $(PROBE_PARTNER) || { echo "probe-control: MISSING $(PROBE_PARTNER) - the partner that gives each class"; exit 1; }; \
 	test ! -e $(PROBE_ABSENT) || { echo "probe-control: $(PROBE_ABSENT) exists - the MISSING row needs an absent path"; exit 1; }; \
 	seen=""; files=""; \
 	for row in $(PROBE_CONTROL); do \
 	  f=$${row%%:*}; want=$${row##*:}; \
 	  test -f $$f || { echo "probe-control: MISSING control input $$f"; exit 1; }; \
-	  got=`EXILC_BIN=$(EXILC_BIN) sh tools/probe.sh $$f 2>&1 | head -1 | awk '{print $$1}'`; \
+	  got=`EXILC_BIN=$(EXILC_BIN) PROBE_ORACLE=$(PROBE_PARTNER) sh tools/probe.sh $$f 2>&1 | head -1 | awk '{print $$1}'`; \
 	  if [ "$$got" != "$$want" ]; then \
 	    echo "probe-control: $$f classified as '$$got', its class is $$want - the instrument or the input moved"; exit 1; fi; \
 	  seen="$$seen $$want"; files="$$files $$f"; \
 	done; \
-	got=`EXILC_BIN=$(EXILC_BIN) sh tools/probe.sh $(PROBE_ABSENT) 2>&1 | head -1 | awk '{print $$1}'`; \
+	got=`EXILC_BIN=$(EXILC_BIN) PROBE_ORACLE=$(PROBE_PARTNER) sh tools/probe.sh $(PROBE_ABSENT) 2>&1 | head -1 | awk '{print $$1}'`; \
 	if [ "$$got" != "MISSING" ]; then echo "probe-control: an absent input classified as '$$got', not MISSING"; exit 1; fi; \
-	EXILC_BIN=$(EXILC_BIN) sh tools/probe.sh $$files $(PROBE_ABSENT) >/dev/null 2>&1; rc=$$?; \
+	EXILC_BIN=$(EXILC_BIN) PROBE_ORACLE=$(PROBE_PARTNER) sh tools/probe.sh $$files $(PROBE_ABSENT) >/dev/null 2>&1; rc=$$?; \
 	if [ "$$rc" != "4" ]; then \
 	  echo "probe-control: exit $$rc for the six inputs together; four are not agreement (REJECT-ONE, DIVERGE, CRASH, MISSING)"; exit 1; fi; \
 	echo "probe-control: clean (each class on its own input:$$seen MISSING; exit $$rc = the inputs that are not agreement)"
@@ -1504,43 +1359,6 @@ selfhost-seed-gates: bootstrap-fixpoint selfhost-port-tokens selfhost-port-ast \
                      selfhost-port-module-roots selfhost-no-fabrication
 	@echo "selfhost-seed-gates: five gates green, built from the seed — no OCaml on the path"
 
-# The transition floor, kept re-provable.  Moving these five off the oracle is
-# sound only while the seed-built compiler emits, for every gate root, EXACTLY
-# the C the oracle emits — otherwise the five would be judging a different
-# program from the twelve.  Needs opam by construction, so it stays OUT of
-# `selfhost-verify`; its moment is a seed refresh (`make seed`).
-selfhost-seed-parity: $(SEEDC_EXILC) build
-	@fail=0; n=0; \
-	for root in exilc lex_corpus parse_corpus tc_corpus codegen_corpus; do \
-	  n=$$((n+1)); \
-	  rm -f $(C_OUT)/par_o.c $(C_OUT)/par_s.c; \
-	  $(EXILE) --target c --c-out $(C_OUT)/par_o.c src/$$root.exl >/dev/null 2>&1 \
-	    || { echo "selfhost-seed-parity: the oracle cannot build src/$$root.exl"; fail=1; continue; }; \
-	  $(SEEDC_EXILC) --target c --c-out $(C_OUT)/par_s.c src/$$root.exl >/dev/null 2>&1 \
-	    || { echo "selfhost-seed-parity: the seed-built compiler cannot build src/$$root.exl"; fail=1; continue; }; \
-	  if [ ! -s $(C_OUT)/par_o.c ] || [ ! -s $(C_OUT)/par_s.c ]; then \
-	    echo "selfhost-seed-parity: EMPTY C for src/$$root.exl (mutual-failure floor)"; fail=1; continue; \
-	  fi; \
-	  if ! cmp -s $(C_OUT)/par_o.c $(C_OUT)/par_s.c; then \
-	    echo "selfhost-seed-parity: DIVERGENCE on src/$$root.exl"; \
-	    diff $(C_OUT)/par_o.c $(C_OUT)/par_s.c | head -10; fail=1; \
-	  fi; \
-	done; \
-	if [ $$fail -eq 0 ]; then \
-	  echo "selfhost-seed-parity: clean ($$n roots — oracle and seed-built emit identical C)"; \
-	else exit 1; fi
-
-# ===== exilc whole-C fixpoint — the compiler as its own fixture =====
-#
-# The bootstrap fixpoint compares port-built-by-port against ITSELF, so it is
-# blind to a port-vs-ORACLE divergence by construction; the corpus C comparison
-# is byte-exact but too small to exercise the ordering and position paths a
-# compiler-sized program hits.  This gate closes that axis: the port's own
-# codegen must reproduce the ORACLE's C for the compiler's own source, byte for
-# byte.  Nothing else measures it — and it found four classes every other gate
-# missed (__lift order, aggregate typedef topo order, __drop_ret position,
-# excess Slice instances).  It stays so the registration interleave cannot
-# silently drift back.
 # ===== Seed bootstrap — the OCaml-free entry =====
 #
 # `seed/exilc.c` is the compiler's own C, committed so a fresh clone can build
@@ -1552,9 +1370,8 @@ selfhost-seed-parity: $(SEEDC_EXILC) build
 # 15 GB machine cannot run does not let you in.  NOT on every commit:
 # regenerating the seed per source change would drown the history to buy a
 # property nobody needs: the seed's job is to let you in without OCaml, not to
-# mirror HEAD.  It is generated by the PORT, not the oracle
-# (selfhost-exilc-fixpoint proves the two emit identical C), so OCaml stays out
-# of the refresh loop too.  `SEED_C` and `CC_QUIET` are defined near the top of
+# mirror HEAD.  It is generated by the port, so OCaml stays out of the refresh
+# loop.  `SEED_C` and `CC_QUIET` are defined near the top of
 # this file, where the gates that consume them can see them.
 
 seed: $(EXILC_BIN)
@@ -1627,22 +1444,6 @@ bootstrap-from-seed:
 	if [ "$$steps" = "BAD" ] || [ -z "$$steps" ]; then \
 	  echo "bootstrap-from-seed: tools/measure.py gave no four nonzero measures of the ladder's steps - the cap was held against nothing"; exit 1; fi; \
 	echo "bootstrap-from-seed: clean (seed -> exilc -> itself; fixpoint at `wc -l < $(C_OUT)/seed_c.c` lines; no OCaml involved; each step's peak kB resident / virtual, under the cap of $$cap kB virtual: $$steps)"
-
-selfhost-exilc-fixpoint: $(EXILC_BIN)
-	@rm -f $(C_OUT)/xfx_oracle.c $(C_OUT)/xfx_port.c; \
-	$(EXILE) --target c --c-out $(C_OUT)/xfx_oracle.c src/exilc.exl >/dev/null 2>&1 \
-	  || { echo "selfhost-exilc-fixpoint: the reference failed on src/exilc.exl"; exit 1; }; \
-	$(EXILC_BIN) --target c --c-out $(C_OUT)/xfx_port.c src/exilc.exl >/dev/null 2>&1 \
-	  || { echo "selfhost-exilc-fixpoint: the port failed on src/exilc.exl (exit $$?)"; exit 1; }; \
-	if [ ! -s $(C_OUT)/xfx_oracle.c ]; then \
-	  echo "selfhost-exilc-fixpoint: EMPTY reference (mutual-failure floor)"; exit 1; fi; \
-	if [ ! -s $(C_OUT)/xfx_port.c ]; then \
-	  echo "selfhost-exilc-fixpoint: EMPTY port output (mutual-failure floor)"; exit 1; fi; \
-	if cmp -s $(C_OUT)/xfx_oracle.c $(C_OUT)/xfx_port.c; then \
-	  echo "selfhost-exilc-fixpoint: clean (port codegen == oracle on src/exilc.exl, `wc -l < $(C_OUT)/xfx_port.c` lines)"; \
-	else \
-	  echo "selfhost-exilc-fixpoint: DRIFT — port codegen != oracle on src/exilc.exl"; \
-	  diff $(C_OUT)/xfx_oracle.c $(C_OUT)/xfx_port.c | head -20; exit 1; fi
 
 # ===== rune — the first kernel-era feature's golden-C witness =====
 #
@@ -2855,24 +2656,29 @@ selfhost-annotate: $(EXILC_BIN) selfhost-annotate-capture
 	echo "selfhost-annotate: clean ($$n fixtures, the port's annotated C the reference's byte for byte, and less its markers the port's plain C)"
 
 # The compiler's own source under --annotate (K5): the port's annotated C of
-# src/exilc.exl, from its relative path, is the reference's byte for byte - the
-# largest program there is, in every statement form the compiler is written in.
+# src/exilc.exl less its markers is its plain C, and every marker names a line
+# of the file it points into - the largest program there is, in every statement
+# form the compiler is written in. Where the markers stand is held to the
+# reference's by the captures of `selfhost-annotate`.
 .PHONY: selfhost-annotate-self
 selfhost-annotate-self: $(EXILC_BIN)
-	@rm -f $(C_OUT)/annself_oracle.c $(C_OUT)/annself_port.c; \
-	$(EXILE) --target c --annotate --c-out $(C_OUT)/annself_oracle.c src/exilc.exl >/dev/null 2>&1 \
-	  || { echo "selfhost-annotate-self: the reference failed on src/exilc.exl under --annotate"; exit 1; }; \
-	$(EXILC_BIN) --target c --annotate --c-out $(C_OUT)/annself_port.c src/exilc.exl >/dev/null 2>&1 \
+	@rm -f $(C_OUT)/annself_a.c $(C_OUT)/annself_p.c $(C_OUT)/annself_strip.c $(C_OUT)/annself_marks $(C_OUT)/annself_lens; \
+	$(EXILC_BIN) --target c --annotate --c-out $(C_OUT)/annself_a.c src/exilc.exl >/dev/null 2>&1 \
 	  || { echo "selfhost-annotate-self: the port failed on src/exilc.exl under --annotate (exit $$?)"; exit 1; }; \
-	if [ ! -s $(C_OUT)/annself_oracle.c ]; then echo "selfhost-annotate-self: EMPTY reference (mutual-failure floor)"; exit 1; fi; \
-	if [ ! -s $(C_OUT)/annself_port.c ]; then echo "selfhost-annotate-self: EMPTY port output (mutual-failure floor)"; exit 1; fi; \
-	n=`grep -cE '^ */[*] .+:[0-9]+:[0-9]+ [*]/$$' $(C_OUT)/annself_oracle.c`; \
-	if [ $$n -lt 1 ]; then echo "selfhost-annotate-self: the reference's C holds no marker - the flag was not read"; exit 1; fi; \
-	if cmp -s $(C_OUT)/annself_oracle.c $(C_OUT)/annself_port.c; then \
-	  echo "selfhost-annotate-self: clean (src/exilc.exl under --annotate: the reference's C byte for byte, `wc -l < $(C_OUT)/annself_port.c` lines, $$n markers)"; \
-	else \
-	  echo "selfhost-annotate-self: DRIFT - the port's annotated C of src/exilc.exl is not the reference's"; \
-	  diff $(C_OUT)/annself_oracle.c $(C_OUT)/annself_port.c | head -20; exit 1; fi
+	$(EXILC_BIN) --target c --c-out $(C_OUT)/annself_p.c src/exilc.exl >/dev/null 2>&1 \
+	  || { echo "selfhost-annotate-self: the port failed on src/exilc.exl without the flag (exit $$?)"; exit 1; }; \
+	if [ ! -s $(C_OUT)/annself_a.c ] || [ ! -s $(C_OUT)/annself_p.c ]; then echo "selfhost-annotate-self: EMPTY C (floor)"; exit 1; fi; \
+	grep -E '^ */[*] .+:[0-9]+:[0-9]+ [*]/$$' $(C_OUT)/annself_a.c | sed -E 's|^ */[*] (.+):([0-9]+):[0-9]+ [*]/$$|\1 \2|' > $(C_OUT)/annself_marks; \
+	n=`wc -l < $(C_OUT)/annself_marks`; \
+	if [ $$n -lt 1 ]; then echo "selfhost-annotate-self: the annotated C holds no marker - the flag was not read"; exit 1; fi; \
+	grep -vE '^ */[*] .+:[0-9]+:[0-9]+ [*]/$$' $(C_OUT)/annself_a.c > $(C_OUT)/annself_strip.c || true; \
+	if ! cmp -s $(C_OUT)/annself_strip.c $(C_OUT)/annself_p.c; then \
+	  echo "selfhost-annotate-self: DRIFT - the annotated C of src/exilc.exl less its markers is not its plain C"; \
+	  diff $(C_OUT)/annself_p.c $(C_OUT)/annself_strip.c | head -10; exit 1; fi; \
+	for f in src/*.exl; do echo "$$f `wc -l < $$f`"; done > $(C_OUT)/annself_lens; \
+	off=`awk 'FNR == NR { len[$$1] = $$2; next } $$1 != "<prelude>" && (!($$1 in len) || $$2 < 1 || $$2 > len[$$1]) { print; exit }' $(C_OUT)/annself_lens $(C_OUT)/annself_marks`; \
+	if [ -n "$$off" ]; then echo "selfhost-annotate-self: a marker points outside its file: $$off"; exit 1; fi; \
+	echo "selfhost-annotate-self: clean (src/exilc.exl under --annotate: $$n markers, each on a line of the file it names, and less them the plain C, `wc -l < $(C_OUT)/annself_p.c` lines)"
 
 # The port's command line beside the reference's (K5): each fixture of tests/cli
 # names one on its `// args:` line, `$F` the fixture itself. A `same_` fixture is
@@ -6562,23 +6368,18 @@ docs-capability-golden: $(EXILC_BIN)
 # is a consumer gate rather than a fixture on purpose: a reduced probe pins the
 # mechanism that was found, and this pins the thing a user would actually notice.
 #
-# Both halves are asserted, because "it compiles" is not this project's standard:
-# the port must accept the file AND emit what the reference emits, byte for byte.
+# The port must accept the file, write C for it, and that C must compile.
 .PHONY: selfhost-own-tree
 selfhost-own-tree: $(EXILC_BIN)
 	@test -f src/main.exl || { echo "selfhost-own-tree: MISSING src/main.exl - re-aim the gate at whatever replaced it"; exit 1; }; \
-	rm -f $(C_OUT)/own_o.c $(C_OUT)/own_p.c; \
-	$(EXILE) --target c --c-out $(C_OUT)/own_o.c src/main.exl >/dev/null 2>&1 \
-	  || { echo "selfhost-own-tree: the REFERENCE rejected src/main.exl"; exit 1; }; \
-	test -s $(C_OUT)/own_o.c || { echo "selfhost-own-tree: EMPTY reference emission (floor)"; exit 1; }; \
+	rm -f $(C_OUT)/own_p.c; \
 	if ! $(EXILC_BIN) --target c --c-out $(C_OUT)/own_p.c src/main.exl >/dev/null 2>$(C_OUT)/own_p.err; then \
 	  echo "selfhost-own-tree: the PORT cannot compile a file in its own source tree:"; \
 	  head -3 $(C_OUT)/own_p.err; exit 1; fi; \
 	test -s $(C_OUT)/own_p.c || { echo "selfhost-own-tree: EMPTY port emission (floor)"; exit 1; }; \
-	if ! diff -q $(C_OUT)/own_o.c $(C_OUT)/own_p.c >/dev/null; then \
-	  echo "selfhost-own-tree: the port compiles src/main.exl but does not agree with the reference on it:"; \
-	  diff $(C_OUT)/own_o.c $(C_OUT)/own_p.c | head -8; exit 1; fi; \
-	echo "selfhost-own-tree: clean (port == reference on src/main.exl, `wc -l < $(C_OUT)/own_p.c` lines byte-identical)"
+	cc -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -c -o /dev/null $(C_OUT)/own_p.c \
+	  || { echo "selfhost-own-tree: the port's C for src/main.exl is not clean C89"; exit 1; }; \
+	echo "selfhost-own-tree: clean (the port compiles src/main.exl to `wc -l < $(C_OUT)/own_p.c` lines of clean C89)"
 
 # ===== the two prelude-struct lists must name the same set =====
 #
@@ -9130,7 +8931,7 @@ selfhost-port-ast: $(SEEDC_PARSER)
 	for name in $(EXAMPLE_NAMES); do \
 		if [ ! -f $(SELFHOST_AST)/$$name.ast ]; then \
 			echo "selfhost-port-ast: MISSING $(SELFHOST_AST)/$$name.ast"; \
-			echo "  This used to skip. Run 'make selfhost-corpus-$$name'."; \
+			echo "  This used to skip. A new example's dumps: make expect SET=golden-ast NAME=$$name (tests/README.md)."; \
 			fail=1; continue; \
 		fi; \
 		if [ "$$name" = "reexport" ]; then mf=$$((mf+1)); continue; fi; \

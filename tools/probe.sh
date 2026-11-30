@@ -11,6 +11,12 @@
 #
 #   tools/probe.sh <file.exl> [more.exl ...]
 #
+# The two compilers are the port (EXILC_BIN, default ./_build/out/host/exilc)
+# and its partner (PROBE_ORACLE): a binary the port is compared with - by
+# default the floor of HEAD, `_build/floor/exilc-<HEAD>` (make floor-binary
+# REF=HEAD), so a probe says what the working tree does that the committed port
+# does not. The reference was the partner until it left the tree.
+#
 # For each input it runs BOTH compilers, then classifies before comparing:
 #
 #   CRASH         died, aborted, or refused mute - a compiler killed by a signal,
@@ -36,16 +42,21 @@
 # Exit status is the number of inputs that are not AGREE, so a caller can gate
 # on it.
 
-ORACLE_RUN="dune exec --no-print-directory exilc --"
 PORT_BIN="${EXILC_BIN:-./_build/out/host/exilc}"
-TMP="${TMPDIR:-/tmp}/exile-probe.$$"
-mkdir -p "$TMP" || exit 2
-trap 'rm -rf "$TMP"' EXIT
+ORACLE_RUN="${PROBE_ORACLE:-_build/floor/exilc-`git rev-parse --short HEAD 2>/dev/null`}"
 
 if [ ! -x "$PORT_BIN" ]; then
     echo "probe: MISSING $PORT_BIN - build it before probing, or the run measures nothing" >&2
     exit 2
 fi
+if [ ! -x "$ORACLE_RUN" ]; then
+    echo "probe: MISSING partner $ORACLE_RUN - name one in PROBE_ORACLE, or build the floor of HEAD (make floor-binary REF=HEAD)" >&2
+    exit 2
+fi
+
+TMP="${TMPDIR:-/tmp}/exile-probe.$$"
+mkdir -p "$TMP" || exit 2
+trap 'rm -rf "$TMP"' EXIT
 
 bad=0
 for f in "$@"; do
@@ -60,7 +71,7 @@ for f in "$@"; do
     oe="$TMP/$name.o.err"
     pe="$TMP/$name.p.err"
 
-    $ORACLE_RUN --target c --c-out "$oc" "$f" >/dev/null 2>"$oe"; orc=$?
+    "$ORACLE_RUN" --target c --c-out "$oc" "$f" >/dev/null 2>"$oe"; orc=$?
     "$PORT_BIN"  --target c --c-out "$pc" "$f" >/dev/null 2>"$pe"; prc=$?
 
     # The FULL first error line, position included. Stripping the `file:line:col`
@@ -91,10 +102,10 @@ for f in "$@"; do
     if [ "$prc" -ge 128 ] || [ -n "$pice" ] || { [ "$prc" -ne 0 ] && [ -z "$pline" ]; }; then pcrash=yes; fi
     if [ "$ocrash" = yes ] || [ "$pcrash" = yes ]; then
         who=""
-        [ "$ocrash" = yes ] && who="oracle"
+        [ "$ocrash" = yes ] && who="partner"
         [ "$pcrash" = yes ] && who="${who:+$who and }port"
-        printf 'CRASH        %-34s %s died (rc oracle=%s port=%s)\n' "$name" "$who" "$orc" "$prc"
-        [ "$ocrash" = yes ] && printf '    oracle: %s\n' "$(head -1 "$oe" 2>/dev/null)"
+        printf 'CRASH        %-34s %s died (rc partner=%s port=%s)\n' "$name" "$who" "$orc" "$prc"
+        [ "$ocrash" = yes ] && printf '    partner: %s\n' "$(head -1 "$oe" 2>/dev/null)"
         [ "$pcrash" = yes ] && printf '    port:   %s\n' "$(head -1 "$pe" 2>/dev/null)"
         bad=$((bad + 1))
         continue
@@ -116,13 +127,13 @@ for f in "$@"; do
             if [ "$owords" = "$pwords" ]; then kind="SAME WORDS, DIFFERENT POSITION"
             else kind="MESSAGES DIFFER"; fi
             printf 'REJECT-BOTH  %-34s %s\n' "$name" "$kind"
-            printf '    oracle: %s\n    port:   %s\n' "$oline" "$pline"
+            printf '    partner: %s\n    port:    %s\n' "$oline" "$pline"
             bad=$((bad + 1))
         fi
         continue
     fi
     if [ "$orc" -ne 0 ] || [ "$prc" -ne 0 ]; then
-        if [ "$orc" -ne 0 ]; then who="oracle"; msg="$oline"; else who="port"; msg="$pline"; fi
+        if [ "$orc" -ne 0 ]; then who="partner"; msg="$oline"; else who="port"; msg="$pline"; fi
         printf 'REJECT-ONE   %-34s %s refused: %s\n' "$name" "$who" "$msg"
         bad=$((bad + 1))
         continue

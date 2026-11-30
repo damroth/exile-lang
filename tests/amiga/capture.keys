@@ -1,0 +1,19 @@
+# capture.py: each capture, the md5 of a file it was made from, the file
+amiga_hello b4861db33e172e5bec723de01dd4eb30 examples/amiga_hello.exl
+amiga_hello 3f12967e239d9c5cb2bf2d5ca3e8c1ea runtime/sys_amiga.c
+amiga_hello e85c22178a31ed63bb68227477086d9a tools/amiga_answer.sh
+enums d1608d1d2ccaf8dddff010c29cc8efbd examples/enums.exl
+enums 3f12967e239d9c5cb2bf2d5ca3e8c1ea runtime/sys_amiga.c
+enums e85c22178a31ed63bb68227477086d9a tools/amiga_answer.sh
+floats 469864f71148b44bb137b2988e052c39 examples/floats.exl
+floats 3f12967e239d9c5cb2bf2d5ca3e8c1ea runtime/sys_amiga.c
+floats e85c22178a31ed63bb68227477086d9a tools/amiga_answer.sh
+freestanding_print 251c8217e50e786983ff7890eb553630 examples/freestanding_print.exl
+freestanding_print 3f12967e239d9c5cb2bf2d5ca3e8c1ea runtime/sys_amiga.c
+freestanding_print e85c22178a31ed63bb68227477086d9a tools/amiga_answer.sh
+generics 6f54ee7aba5d65c071526022a44b8fef examples/generics.exl
+generics 3f12967e239d9c5cb2bf2d5ca3e8c1ea runtime/sys_amiga.c
+generics e85c22178a31ed63bb68227477086d9a tools/amiga_answer.sh
+pattern_guards 6fc79c14484c86425fd7c4f2db24f768 examples/pattern_guards.exl
+pattern_guards 3f12967e239d9c5cb2bf2d5ca3e8c1ea runtime/sys_amiga.c
+pattern_guards e85c22178a31ed63bb68227477086d9a tools/amiga_answer.sh
