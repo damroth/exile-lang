@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [X.Y.Z] - YYYY-MM-DD
+## [1.5.0] - 2026-11-30
 
 **The compiler written in exile is now the only one.** The OCaml compiler the
 language was first built with has left the repository. The compiler in `src/`
@@ -1566,4 +1566,4 @@ file in [`examples/`](examples/) that compiles to C and builds cleanly under
 - CI workflow building the compiler, running tests, and compiling every
   example with `-ansi -pedantic -Wall`
 
-[X.Y.Z]: https://github.com/damroth/exile-lang/releases/tag/vX.Y.Z
+[1.5.0]: https://github.com/damroth/exile-lang/releases/tag/v1.5.0
