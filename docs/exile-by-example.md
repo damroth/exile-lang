@@ -66,7 +66,7 @@ The same ladder, run one stage further, is also the proof that the
 compiler reproduces itself:
 
 ```sh
-make bootstrap-from-seed   # ~3.5 min — and the last two stages must
+make bootstrap-from-seed   # ~1.5 min - and the last two stages must
                            # emit byte-identical C, or the build fails
 ```
 
@@ -108,8 +108,9 @@ Or stop at the C and go no further:
 
 A few more build-surface flags: `--c-out <path>` writes the generated C
 alongside normal compilation, `--annotate` adds `file:line:col` markers
-above each statement in the emitted C, and `--show-cc-warnings` passes
-the C compiler's warnings through. `--emit-tokens` / `--emit-ast` /
+above each function and above the statements of its blocks in the emitted
+C, and `--show-cc-warnings` passes the C compiler's warnings through.
+`exilc --help` lists every flag. `--emit-tokens` / `--emit-ast` /
 `--emit-typed-ir` (plus `--user-only` to skip prelude items) dump
 canonical compiler stages — the differential-testing harness for the
 self-host port. `--after-drop` extends `--emit-typed-ir`: it runs the
@@ -2405,11 +2406,11 @@ fn main() {
 ```
 
 The emitted code is identical regardless — this is pure lint to keep
-"bloat" in check on a 256K Amiga. Bonus: `--bloat-report` shows the
-top-20 functions by emitted byte count, and `--perf-report` (or
-`--perf-report=json` for tooling) reads cost sites off the typed IR —
-the m68k costs that optimised C hides, like 32-bit mul/div lowering to
-libgcc soft calls — flagging the ones that sit inside loops.
+"bloat" in check on a 256K Amiga. A cost report that reads the m68k
+costs optimised C hides off the typed IR - like 32-bit mul/div lowering
+to libgcc soft calls, flagged where they sit inside loops - was the OCaml
+compiler's `--perf-report`; the compiler this release builds does not
+have it yet, and it comes back in a later release.
 
 [examples/tier.exl](../examples/tier.exl)
 

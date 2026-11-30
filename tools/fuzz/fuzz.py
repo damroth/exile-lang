@@ -840,8 +840,9 @@ def shrink(src, sig, tmpdir, args, rounds=200):
 # The comparator's own control (fuzz-classes): each class on an input made for
 # it, against two stand-ins for the compilers that answer as the input's
 # `// partner:` and `// port:` lines say - the port's own answer (`self`), a
-# refusal in the side's own words, an abort, a line added to the C, or C that is
-# no C89. A class that never fires on its own input is a green light. Before the
+# refusal in the side's own words, an abort, a line added to the C, C that is no
+# C89, or no answer within the budget (the gate runs it with a short one). A
+# class that never fires on its own input is a green light. Before the
 # tag this was the floor of the filter's recognisers, both directions; the
 # recognisers left with the reference.
 STUB = """#!/bin/sh
@@ -852,6 +853,7 @@ mode=`sed -n "s|^// $side: ||p" "$f" | head -1`
 case "$mode" in
   refuse) echo "$f:1:1: error: refused by the $side" >&2; exit 1;;
   ice) echo "$f:1:1: internal: the $side aborts" >&2; exit 2;;
+  hang) exec sleep 30;;
   badc) printf 'int main(void) { return 0; } // not C89\n' > "$out"; exit 0;;
 esac
 "$FUZZ_REAL_PORT" "$@"; rc=$?
@@ -868,6 +870,8 @@ CLASS_CASES = [
     ("the partner aborts", "ice", "self", "F2:partner:", "B3"),
     ("the port aborts", "self", "ice", "F2:port:", "B1"),
     ("the same C, no C89", "badc", "badc", "F3:", "B3"),
+    ("the partner hangs", "hang", "self", "F4:partner:timeout", "B3"),
+    ("the port hangs", "self", "hang", "F4:port:timeout", "B1"),
 ]
 
 

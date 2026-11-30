@@ -5,6 +5,118 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [X.Y.Z] - YYYY-MM-DD
+
+**The compiler written in exile is now the only one.** The OCaml compiler the
+language was first built with has left the repository. The compiler in `src/`
+builds itself from its committed C seed with nothing but a C compiler, and it is
+the compiler every example, test and CI job runs. Before the OCaml compiler
+left, the two were held to the same C on every program of the repository, but
+for the differences decided on purpose, each pinned by tests of its own; the
+OCaml compiler's answers stay in the repository as the expectations the tests
+hold the compiler to. The last commit that holds it is tagged `last-ocaml`.
+
+### Removed
+
+- The OCaml compiler (`lib/`, `bin/`), its test suite (`test/`) and its build
+  files (`dune-project`, `exile-lang.opam`). Building, testing and CI need no
+  opam, dune or OCaml. To run the old compiler, check out `last-ocaml`.
+- `--bloat-report`, the OCaml compiler's; the exile compiler does not have it.
+- `--perf-report`, for now: it was the OCaml compiler's, and the exile compiler
+  does not have it yet. It comes back in a later release, held to the reports
+  the OCaml compiler wrote.
+
+### Added
+
+- `exilc --help` (or `-h`) prints the command line and a line for each flag.
+- `--annotate` in the exile compiler: a `/* file:line:col */` line above each
+  function and above the statements of a block, where the OCaml compiler wrote
+  them.
+
+### Changed
+
+- `make compiler` needs about 1.7 GB of memory where 1.4.1's needed about
+  12 GB, in less than half the time.
+- `make test` runs the compiler's own test suite: the cases the OCaml suite
+  held, answered by the exile compiler.
+- A lambda written outside an impl and given straight to a method is a closure
+  whether it captures or not, so `v.iter().map(|x: int| -> int x + 1)` and a
+  method of your own with an `F: |int|->int` take one. Given straight to a
+  method whose parameter is a fn pointer it is now refused, where 1.4.1 took
+  it; bind it to a `let` first.
+- A bare name, a bare call and the target of an assignment are what the name
+  names where it is written: the scope's constant, rune, alias or own extern
+  before a function, and the externs of a C name last. A path is the item of
+  the module its deepest prefix reaches.
+- An expression that ends a `with` body is a statement, not the function's
+  return value: 1.4.1 returned it, and now it is refused as a statement with no
+  effect.
+
+### Fixed
+
+- **Ownership.** An array whose elements own something is an owner: released
+  element by element, moved as a whole. A value that ends a branch of a value
+  `if` or `match` is moved. An owner that some arms of a match move and others
+  keep is refused. A jump out of a loop iteration releases the owners born in
+  it. A `@move` struct is affine, and so are a generic one's instances. A tuple
+  that holds an owner is refused; use a struct. A `let ... else` binding of a
+  value reached through a pointer - a field or an index through one included -
+  or of a slice's or a `Vec`'s element is a view, not an owner: it is no longer
+  released at the end of its scope, where the same block used to be freed
+  twice.
+- **`defer`.** A `defer` in a match arm or a `with` body runs at the end of the
+  arm or the body and on every jump out of it. A `break` or `continue` that
+  would leave a `defer` body is refused.
+- **Newly refused.** A value discarded in statement position with no effect
+  (a read through a rune or a register still has one). A method call or a
+  field read through two pointers; a dot reaches through one. A lambda or a
+  closure that names a type parameter of the function, impl or method it
+  stands in, or `Self` through a projection such as `Self::Item`. A top-level
+  function or a view named like a builtin, a
+  view naming a case twice, and a value returned from a function that declares
+  no return type. A value `if`, or an `if` in a match arm, a `with` body or a
+  `defer` body, that moves an owner from outside it on one branch and keeps it
+  on the other, as a plain `if` already was; and a `break`, a `continue` or a
+  loop's condition that leaves such an owner otherwise than the loop found
+  it.
+- **Names.** A struct, an enum or a type alias may not take the name of a
+  prelude type. A name C reserves - a C keyword, a name holding `__` - is
+  refused where it would reach the C. `main` is a top-level function returning
+  `int`. Polymorphic recursion, a generic type whose fields name a larger
+  instance of itself, and a value type that holds itself are refused at the
+  declaration.
+- **Patterns.** A `let ... else` whose head names no enum, or another enum than
+  the value's, is refused at the pattern. A view's match is decided by the
+  declaration its head reaches, a module's view included.
+- **Modules.** A `rune` honours `pub` as a function does and is named and
+  scoped like a constant. A `pub use` in a module other than the root that
+  names its target by a path relative to that module is refused, and the
+  message gives the absolute spelling. A method of an impl written outside its
+  type's module reaches the private items of the module it is written in. A
+  callee's signature is read in the module that declares it.
+- **Hardware.** A rune's element is a register: an integer, a C integer kind,
+  `addr`, or a fixed array of one. A type parameter is inferred through a rune.
+  A chip pointer is followed through fields, inference and every name it is
+  mangled into. A ward instance is reached in its module and the modules inside
+  it, and a ward type is the one its module declares or imports, else the
+  nearest enclosing module's. The atomic rule
+  reads each access's ward where the access resolves it.
+- **Traits.** A derive is an impl the compiler writes, so `Eq`, `Hash` and
+  `Clone` reach generic types, and a trait's defaults reach every implementor
+  in any module. An associated type of a generic impl is read with the impl's
+  parameters bound to the instance, and a bound's types in the module that
+  writes the bound.
+- **Literals and source.** An integer literal of eleven digits or more no
+  longer stops the compiler: a decimal literal reaches 2^62 - 1, and a hex
+  literal reaches 0x7FFFFFFFFFFFFFFF, one past 2^62 - 1 wrapping into 63 bits
+  as the OCaml compiler read it. An integer literal takes the expected type
+  only where its value fits. A NUL byte in the source is read as a byte, and
+  refused outside a comment or a literal.
+- **Escapes.** The address of a local is followed through containers, struct
+  fields and callees the compiler cannot see into.
+- **C.** `(*pp).x` on a `**S` reads through both pointers; the compiler used to
+  drop a dereference and write C that the C compiler refused.
+
 ## [1.4.1] - 2026-09-23
 
 **The compiler written in exile answers like the one it replaces.** This round is
@@ -1454,4 +1566,4 @@ file in [`examples/`](examples/) that compiles to C and builds cleanly under
 - CI workflow building the compiler, running tests, and compiling every
   example with `-ansi -pedantic -Wall`
 
-[1.4.1]: https://github.com/damroth/exile-lang/releases/tag/v1.4.1
+[X.Y.Z]: https://github.com/damroth/exile-lang/releases/tag/vX.Y.Z

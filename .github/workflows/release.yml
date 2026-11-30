@@ -15,8 +15,6 @@ jobs:
     container:
       image: ghcr.io/${{ github.repository_owner }}/exile-lang-ci:latest
       options: --user 0:0
-    env:
-      OPAMROOTISOK: "1"
 
     steps:
       - uses: actions/checkout@v5
@@ -25,11 +23,13 @@ jobs:
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      # The compiler from its committed seed, with a C compiler alone, and its
+      # own test suite.
       - name: Build compiler
-        run: opam exec -- make build
+        run: make compiler
 
       - name: Run tests
-        run: opam exec -- make test
+        run: make test
 
       - name: Extract release notes from CHANGELOG.md
         run: |

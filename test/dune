@@ -1,3 +1,0 @@
-(test
- (name test_exile_lang)
- (libraries exile_lang unix))

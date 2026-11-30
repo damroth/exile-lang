@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""suite_gate.py EXILC [--survey | --pin NAME..] - the dune suite's cases,
-moved into tests/suite, through a compiler: its answer on each fixture
+"""suite_gate.py EXILC [--survey | --pin NAME..] - the cases of the OCaml
+reference's own test suite, moved into tests/suite, through a compiler: its answer on each fixture
 (tools/suite_answer.sh) against the reference's capture in
 tests/golden/suite[-multi], the `werror` line left out - the port's C equal to
 the reference's builds as it does.

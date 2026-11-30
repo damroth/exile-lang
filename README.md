@@ -84,7 +84,7 @@ the seed, the seed compiles `src/*.exl`, and `cc` builds that into `./exilc`.
 ### It compiles itself, and the build checks that it does
 
 ```sh
-make bootstrap-from-seed   # ~3.5 min
+make bootstrap-from-seed   # ~1.5 min
 ```
 
 The seed builds a compiler, that compiler compiles the current source, the
@@ -142,7 +142,7 @@ source builds and runs on Linux and macOS while you develop.
 ```sh
 git clone --recurse-submodules <repo-url>
 cd exile-lang
-make compiler                                            # ~90 s, needs only cc
+make compiler                                            # ~45 s, needs only cc
 ./exilc --target host examples/hello_world.exl -o hello
 ./hello                                                  # Hello, World!
 ```
@@ -181,3 +181,7 @@ git submodule update --init
 not a frozen language. The language is still moving, and the version number
 tracks it, so expect the surface to change. Tagged releases live on the
 [Releases page](https://github.com/damroth/exile-lang/releases).
+
+The OCaml compiler the language was first built with has left the repository:
+the compiler builds itself from its committed seed with a C compiler alone. The
+last commit that holds the OCaml one is tagged `last-ocaml`.

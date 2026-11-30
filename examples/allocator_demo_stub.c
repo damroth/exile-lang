@@ -14,7 +14,8 @@
  *   state : *c_void
  *   alloc_fn : fn(*c_void, u32) -> *c_void
  *   free_fn  : fn(*c_void, *c_void, u32) -> void
- * Keep this synchronized with prelude_items() in lib/typecheck.ml. */
+ * Keep this synchronized with the prelude's `Allocator`, in
+ * prelude_source() of src/typecheck.exl. */
 typedef void *(*alloc_fn_t)(void *, unsigned long);
 typedef void (*free_fn_t)(void *, void *, unsigned long);
 

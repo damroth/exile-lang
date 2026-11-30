@@ -3,7 +3,6 @@
 # pin the recipe shell to bash explicitly.
 SHELL   := /bin/bash
 
-EXILE   := dune exec --no-print-directory exilc --
 # The reference's answers, captured beside each fixture (tools/capture/capture.py).
 CAPTURE := python3 tools/capture/capture.py
 # A gate that read the status and stderr of the reference's `--target c` reads
@@ -24,8 +23,8 @@ TOOLCHAIN_PREFIX ?= $(CURDIR)/_build/toolchain
 AMIGA_GCC        ?= $(TOOLCHAIN_PREFIX)/bin/m68k-amigaos-gcc
 AMIGA_NM         ?= $(TOOLCHAIN_PREFIX)/bin/m68k-amigaos-nm
 
-# Out-of-tree build artefacts.  `_build/` is already gitignored (dune
-# owns it), so generated C and per-target binaries live under it too.
+# Out-of-tree build artefacts, under the gitignored `_build/`: generated C and
+# per-target binaries.
 OUT      := _build/out
 C_OUT    := $(OUT)/c
 HOST_OUT := $(OUT)/host
@@ -73,26 +72,18 @@ CI_IMAGE   ?= ghcr.io/$(GHCR_OWNER)/exile-lang-ci:latest
 HOST_BINS  := $(addprefix $(HOST_OUT)/,$(EXAMPLE_NAMES))
 AMIGA_BINS := $(addprefix $(AMIGA_OUT)/,$(AMIGA_EXAMPLES))
 
-.PHONY: all build test reference-test clean toolchain toolchain-clean
+.PHONY: all test clean toolchain toolchain-clean
 .PHONY: host amiga examples
 .PHONY: host-% amiga-% run-% run-host-% c-% host-multi_file host-selfhost host-selfhost-lexer host-selfhost-parser host-selfhost-tc host-selfhost-drop
 .PHONY: verify verify-host verify-amiga verify-host-% verify-amiga-%
 .PHONY: verify-freestanding verify-freestanding-%
 .PHONY: build-image
 
-all: build
+all: compiler
 
-build:
-	dune build
-
-# The compiler's own test suite: the cases of the reference's suite, moved to
-# tests/suite and answered by the port (selfhost-suite below).
+# The compiler's own test suite: the cases the OCaml reference's suite held,
+# moved to tests/suite and answered by the compiler (selfhost-suite below).
 test: selfhost-suite
-
-# The reference's own suite, run by CI on the last commit that holds it; no gate
-# and no other target reaches the reference.
-reference-test: build
-	dune test
 
 # Build the bundled m68k-amigaos cross-compiler (Bebbo's amiga-gcc).
 # First run takes 30-60 minutes. Output lives in _build/toolchain/.
@@ -1842,12 +1833,13 @@ fuzz-partner-control:
 	echo "fuzz-partner-control: clean (no last-ocaml: none, the caller names it; on last-ocaml and after it: last-ocaml, the older v1.4.1 passed over; on the release v2.0.0: last-ocaml; after it: v2.0.0)"
 
 # The comparator's own control: each class - silence, a status, a line, the C,
-# an abort on either side, C that is no C89 - on an input made for it, against
+# an abort on either side, C that is no C89, a hang on either side under a
+# budget of 2 s - on an input made for it, against
 # two stand-ins for the compilers (tools/fuzz/fuzz.py --selftest). Before the tag
 # this gate was fuzz-filters, the floor of the recognisers of the divergences
 # registered against the reference, which left with it.
 fuzz-classes: $(EXILC_BIN)
-	@EXILC_BIN=$(EXILC_BIN) python3 tools/fuzz/fuzz.py --seed 0 --selftest --cc
+	@EXILC_BIN=$(EXILC_BIN) python3 tools/fuzz/fuzz.py --seed 0 --selftest --cc --budget 2
 
 # The fuzzer's stated limits, executable. A limit nobody measures
 # drifts into folklore, and one measured here goes red the day a future round
@@ -2770,8 +2762,8 @@ selfhost-cli: $(EXILC_BIN)
 	if [ $$n -lt 1 ]; then echo "selfhost-cli: no fixture - the command line would go unheld"; exit 1; fi; \
 	echo "selfhost-cli: clean ($$n fixtures, $$dv of them the port's own answer beside the reference's; $$why)"
 
-# The dune suite moved (the user's decision for K5, 2026-11-25): each case of
-# test/test_exile_lang.ml is a fixture of tests/suite in the shape its helper
+# The OCaml reference's own test suite moved here before the reference left the
+# tree: each of its cases is a fixture of tests/suite in the shape its helper
 # had - the whole C (c_), an error line (refuse_), text the C holds or lacks
 # (expect_), the warnings (lint_), a dump (emit_) - the program as the suite
 # holds it and its trailer after it, a case with modules in tests/suite/multi.
@@ -9215,7 +9207,6 @@ build-image:
 	docker buildx build -f Dockerfile.ci -t $(CI_IMAGE) --push .
 
 clean:
-	dune clean
 	rm -rf $(OUT)
 
 # Note: `clean` does NOT touch the toolchain or examples/*.expected.

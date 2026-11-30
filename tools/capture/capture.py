@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """capture.py - the reference's half of a gate, captured once beside each fixture.
 
-    capture.py write  SET [NAME...]     run the reference, write each capture and its key
-    capture.py verify SET... | all      run the reference, compare it with each capture
+    capture.py write | verify ...       refused: they ran the reference, which left
+                                        the tree after the commit AFTER-TAG names
     capture.py check  SET... | all      no reference: every capture present and not
                                         empty, and its key naming the files it was
                                         made from as they are now
@@ -45,9 +45,10 @@ facts other than an outcome, a line and C (a script's, a ledger's, an
 escape-divergence's, an owner-divergence's, a loop-exit's) has no hand-written
 form yet, and `expect` refuses it in a line of its own (tests/README.md).
 
-The reference was `_build/default/bin/main.exe`, run from the repository's root;
-it left the tree after the commit tools/capture/AFTER-TAG names, and `--ref` is
-refused in a line of its own.
+The reference left the tree after the commit tools/capture/AFTER-TAG names;
+`write` and `verify`, which ran it, and `--ref`, which named it, are refused in
+lines of their own. `do_write` stays for the selftest, which holds what a capture
+written from a reference that answered nothing would have been refused for.
 """
 import contextlib, fnmatch, glob, hashlib, io, os, re, shutil, subprocess, sys, tempfile
 
@@ -727,24 +728,6 @@ def do_write(ref, name, wanted):
     write_keys(s, keys)
     return bad
 
-def do_verify(ref, name):
-    s = SETS[name]
-    bad = n = 0
-    for fx in fixtures(s):
-        b = stem(fx)
-        cap = capture_path(s, fx)
-        n += 1
-        tmp = tempfile.mkdtemp(prefix='capture-')
-        try:
-            text = answer(ref, s, fx, tmp)
-        except Refused as e:
-            print('capture verify %s: %s - %s' % (name, b, e)); bad += 1; continue
-        finally:
-            shutil.rmtree(tmp)
-        if not os.path.isfile(cap) or open(cap, encoding='utf-8', errors='replace').read() != text:
-            print('capture verify %s: %s - the reference answers otherwise than %s' % (name, b, cap)); bad += 1
-    return bad, n
-
 # A key's line is the question where it names the fixture or a file a `use`
 # reaches; the rest - stubs, headers, the runtime, a table - is the environment.
 def is_question(p, fx):
@@ -1277,33 +1260,7 @@ def selftest_expect(home, tagged):
             os.environ['EXILC_BIN'] = saved
     return bad
 
-# `verify`'s control: a set's copy with one capture corrupted on purpose, which
-# a verify that reads every capture must name.
-def verify_control(ref):
-    home = os.getcwd()
-    s = SETS['runename']
-    ref = [os.path.abspath(ref[0])] + ref[1:]
-    root = tempfile.mkdtemp(prefix='capture-control-')
-    try:
-        shutil.copytree(s['dir'], os.path.join(root, s['dir']))
-        os.chdir(root)
-        victim = fixtures(s)[-1]
-        b = stem(victim)
-        open(capture_path(s, victim), 'a').write('corrupted on purpose\n')
-        import io, contextlib
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            nbad, n = do_verify(ref, 'runename')
-    finally:
-        os.chdir(home)
-        shutil.rmtree(root)
-    if nbad != 1 or (' %s - ' % b) not in out.getvalue():
-        print('capture verify: the control is not named - %d of %d failed for one capture corrupted (%s): %s' % (nbad, n, b, out.getvalue().strip()))
-        return False
-    return True
-
 def main(argv):
-    ref = ['_build/default/bin/main.exe']
     if '--ref' in argv:
         print('capture: --ref - the reference left the tree after the commit %s names; nothing runs it' % AFTER_TAG)
         return 1
@@ -1314,35 +1271,29 @@ def main(argv):
     mode, args = argv[0], argv[1:]
     if mode == 'expect':
         return 1 if do_expect(args[0], args[1:]) else 0
-    if mode in ('write', 'verify') and after_tag():
-        print('capture %s: the reference left at the tag %s names - nothing writes or verifies a capture again;'
-              ' a stale one is dropped (capture.py drop SET NAME)' % (mode, AFTER_TAG))
+    if mode in ('write', 'verify'):
+        print('capture %s: the reference left the tree after the commit %s names - nothing writes or verifies a capture'
+              ' again; a stale one is answered by hand (capture.py expect SET NAME) or dropped (capture.py drop SET NAME)'
+              % (mode, AFTER_TAG))
         return 1
     if mode == 'drop':
         if args[0] not in SETS:
             raise SystemExit('capture: no set ' + args[0])
         return 1 if do_drop(args[0], args[1:]) else 0
-    if mode == 'write':
-        if args[0] not in SETS:
-            raise SystemExit('capture: no set ' + args[0])
-        return 1 if do_write(ref, args[0], args[1:]) else 0
     names = sorted(SETS) if args == ['all'] else args
     for nm in names:
         if nm not in SETS:
             raise SystemExit('capture: no set ' + nm)
     bad = total = 0
-    if mode == 'verify' and not verify_control(ref):
-        return 1
     for nm in names:
-        b, n = do_verify(ref, nm) if mode == 'verify' else do_check(nm)
+        b, n = do_check(nm)
         bad += b; total += n
         if n == 0 and b == 0:
             print('capture %s %s: no fixture - a set with none checks nothing' % (mode, nm)); bad += 1
     if bad:
         print('capture %s: %d of %d captures fail' % (mode, bad, total))
         return 1
-    print('capture %s: clean (%d captures in %d sets%s)' % (mode, total, len(names),
-          '; the control, one capture corrupted, named' if mode == 'verify' else ''))
+    print('capture %s: clean (%d captures in %d sets)' % (mode, total, len(names)))
     return 0
 
 if __name__ == '__main__':

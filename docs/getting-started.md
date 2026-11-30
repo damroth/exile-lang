@@ -30,10 +30,10 @@ cd exile-lang
 make compiler
 ```
 
-That takes about a minute and a half, and finishes with something like:
+That takes under a minute, and finishes with something like:
 
 ```
-compiler: ./exilc ready (79407 lines of C, built by cc; no OCaml involved)
+compiler: ./exilc ready (114071 lines of C, built by cc; no OCaml involved)
 ```
 
 What just happened is worth a sentence, because it is unusual. exile is written
@@ -44,8 +44,8 @@ to install first.
 
 If you would like the build to prove it reproduces itself rather than just
 asserting it, `make bootstrap-from-seed` walks one stage further and fails
-unless the last two stages emit byte-identical C. It takes about three and a
-half minutes.
+unless the last two stages emit byte-identical C. It takes about a minute
+and a half.
 
 ## 2. Hello on the host
 
