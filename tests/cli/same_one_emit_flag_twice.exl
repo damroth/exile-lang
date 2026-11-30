@@ -1,0 +1,3 @@
+// The same `--emit-*` given twice is refused like two of them, with status 1 and nothing dumped, as the reference refuses it.
+// args: --emit-ast --emit-ast $F
+fn main() { println(1); }

@@ -1,0 +1,2 @@
+exit 1
+err only one of --emit-tokens / --emit-ast / --emit-typed-ir at a time

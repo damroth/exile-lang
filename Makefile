@@ -186,56 +186,56 @@ $(SEEDC_CG):     src/codegen_corpus.exl $(SEEDC_EXILC) $(SEEDC_SRCS) $(SYS_HOST)
 	@$(call seedc_build,$@,$<)
 
 # `make host-NAME`  → build host binary for examples/NAME.exl
-host-%: examples/%.exl $(call stub_for,%) $(SYS_HOST) build
-	$(EXILE) --target host --c-out $(C_OUT)/$*.c --link $(SYS_HOST) $(call link_args,$*) -o $(HOST_OUT)/$* $<
+host-%: examples/%.exl $(call stub_for,%) $(SYS_HOST) $(EXILC_BIN)
+	$(EXILC_BIN) --target host --c-out $(C_OUT)/$*.c --link $(SYS_HOST) $(call link_args,$*) -o $(HOST_OUT)/$* $<
 
 # `multi_file` is a directory example: its entry point is main.exl, which
 # `use`s sibling file-modules.  The flat host-% rule can't express that,
 # so it gets a dedicated rule; verify/rebaseline reuse the % patterns
 # (expected output lives in examples/multi_file.expected).
-host-multi_file: examples/multi_file/main.exl examples/multi_file/lib.exl $(SYS_HOST) build
-	$(EXILE) --target host --c-out $(C_OUT)/multi_file.c --link $(SYS_HOST) -o $(HOST_OUT)/multi_file $<
+host-multi_file: examples/multi_file/main.exl examples/multi_file/lib.exl $(SYS_HOST) $(EXILC_BIN)
+	$(EXILC_BIN) --target host --c-out $(C_OUT)/multi_file.c --link $(SYS_HOST) -o $(HOST_OUT)/multi_file $<
 
 # `selfhost` is the in-progress OCaml->Exile compiler port.  Its
 # entry point main.exl `use`s the dump/ir/ast/pos module chain and emits a
 # canonical AST dump + typed-IR dump for the bundled fixtures; verify diffs
 # that against examples/selfhost.expected (the OCaml oracle).
-host-selfhost: src/main.exl src/dump_ast.exl src/dump_type.exl src/dump_ir.exl src/dump_token.exl src/dump_util.exl src/ir.exl src/token.exl src/lexer.exl src/error.exl src/ast.exl src/pos.exl src/fixture.exl src/ir_fixture.exl src/token_fixture.exl $(SYS_HOST) build
-	$(EXILE) --target host --c-out $(C_OUT)/selfhost.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost $<
+host-selfhost: src/main.exl src/dump_ast.exl src/dump_type.exl src/dump_ir.exl src/dump_token.exl src/dump_util.exl src/ir.exl src/token.exl src/lexer.exl src/error.exl src/ast.exl src/pos.exl src/fixture.exl src/ir_fixture.exl src/token_fixture.exl $(SYS_HOST) $(EXILC_BIN)
+	$(EXILC_BIN) --target host --c-out $(C_OUT)/selfhost.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost $<
 
 # The lexer corpus harness: read a source path on stdin, lex it with the
 # ported `lexer::tokenize`, emit the token dump.  Token-only, so it pulls
 # in just the lexer + token dumper (dump_token / dump_util) — not the
 # AST/IR dumpers.  Driven by `selfhost-port-tokens`.
-host-selfhost-lexer: src/lex_corpus.exl src/lexer.exl src/token.exl src/pos.exl src/error.exl src/dump_token.exl src/dump_util.exl $(SYS_HOST) build
-	$(EXILE) --target host --c-out $(C_OUT)/selfhost_lexer.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost_lexer $<
+host-selfhost-lexer: src/lex_corpus.exl src/lexer.exl src/token.exl src/pos.exl src/error.exl src/dump_token.exl src/dump_util.exl $(SYS_HOST) $(EXILC_BIN)
+	$(EXILC_BIN) --target host --c-out $(C_OUT)/selfhost_lexer.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost_lexer $<
 
 # The parser corpus harness: read a source path on stdin, lex + parse it
 # with the ported `parser::parse_program`, emit the AST dump.  Pulls in
 # the lexer + parser + AST dumper (dump_ast / dump_util) — not the IR
 # dumper.  Driven by `selfhost-port-ast`.
-host-selfhost-parser: src/parse_corpus.exl src/parser.exl src/lexer.exl src/token.exl src/pos.exl src/ast.exl src/error.exl src/dump_ast.exl src/dump_type.exl src/dump_util.exl $(SYS_HOST) build
-	$(EXILE) --target host --c-out $(C_OUT)/selfhost_parser.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost_parser $<
+host-selfhost-parser: src/parse_corpus.exl src/parser.exl src/lexer.exl src/token.exl src/pos.exl src/ast.exl src/error.exl src/dump_ast.exl src/dump_type.exl src/dump_util.exl $(SYS_HOST) $(EXILC_BIN)
+	$(EXILC_BIN) --target host --c-out $(C_OUT)/selfhost_parser.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost_parser $<
 
-host-selfhost-tc: src/tc_corpus.exl src/typecheck.exl src/parser.exl src/loader.exl src/lexer.exl src/token.exl src/pos.exl src/ast.exl src/ir.exl src/error.exl src/dump_ir.exl src/dump_ast.exl src/dump_type.exl src/dump_util.exl $(SYS_HOST) build
-	$(EXILE) --target host --c-out $(C_OUT)/selfhost_tc.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost_tc $<
+host-selfhost-tc: src/tc_corpus.exl src/typecheck.exl src/parser.exl src/loader.exl src/lexer.exl src/token.exl src/pos.exl src/ast.exl src/ir.exl src/error.exl src/dump_ir.exl src/dump_ast.exl src/dump_type.exl src/dump_util.exl $(SYS_HOST) $(EXILC_BIN)
+	$(EXILC_BIN) --target host --c-out $(C_OUT)/selfhost_tc.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost_tc $<
 
 # Post-drop dumper — the tc pipeline plus the ported Drop pass.  Driven by
 # `selfhost-port-drop-ir` against the oracle `--after-drop` dump.
-host-selfhost-drop: src/drop_corpus.exl src/drop.exl src/move.exl src/typecheck.exl src/parser.exl src/loader.exl src/lexer.exl src/token.exl src/pos.exl src/ast.exl src/ir.exl src/error.exl src/dump_ir.exl src/dump_ast.exl src/dump_type.exl src/dump_util.exl $(SYS_HOST) build
-	$(EXILE) --target host --c-out $(C_OUT)/selfhost_drop.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost_drop $<
+host-selfhost-drop: src/drop_corpus.exl src/drop.exl src/move.exl src/typecheck.exl src/parser.exl src/loader.exl src/lexer.exl src/token.exl src/pos.exl src/ast.exl src/ir.exl src/error.exl src/dump_ir.exl src/dump_ast.exl src/dump_type.exl src/dump_util.exl $(SYS_HOST) $(EXILC_BIN)
+	$(EXILC_BIN) --target host --c-out $(C_OUT)/selfhost_drop.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost_drop $<
 
 # `make amiga-NAME` → build m68k Amiga binary
-amiga-%: examples/%.exl $(call stub_for,%) $(SYS_AMIGA) build
+amiga-%: examples/%.exl $(call stub_for,%) $(SYS_AMIGA) $(EXILC_BIN)
 	@if [ ! -x $(AMIGA_GCC) ]; then \
 		echo "amiga-gcc missing — run 'make toolchain' first"; \
 		exit 1; \
 	fi
-	$(EXILE) --target amiga --c-out $(C_OUT)/$*.c --link $(SYS_AMIGA) $(call link_args,$*) -o $(AMIGA_OUT)/$* $<
+	$(EXILC_BIN) --target amiga --c-out $(C_OUT)/$*.c --link $(SYS_AMIGA) $(call link_args,$*) -o $(AMIGA_OUT)/$* $<
 
 # `make c-NAME` → just emit C, no native binary
-c-%: examples/%.exl build
-	$(EXILE) --c-out $(C_OUT)/$*.c $<
+c-%: examples/%.exl $(EXILC_BIN)
+	$(EXILC_BIN) --c-out $(C_OUT)/$*.c $<
 
 # `make run-NAME` → build for Amiga and run under vamos.
 # `make run-host-NAME` → build host and run natively.
@@ -459,9 +459,9 @@ FS_OUT       := $(OUT)/freestanding
 FS_RUNTIME   := runtime/freestanding.c
 FREESTANDING_EXAMPLES := $(filter freestanding_%, $(EXAMPLE_NAMES))
 
-verify-freestanding-%: build
+verify-freestanding-%: $(EXILC_BIN)
 	@mkdir -p $(C_OUT) $(FS_OUT)
-	@$(EXILE) --target c --freestanding --c-out $(C_OUT)/$*.fs.c examples/$*.exl >/dev/null
+	@$(EXILC_BIN) --target c --freestanding --c-out $(C_OUT)/$*.fs.c examples/$*.exl >/dev/null
 	@$(CC) $(CFLAGS) -ffreestanding -fno-stack-protector -fno-pic -I runtime \
 		-c $(C_OUT)/$*.fs.c -o $(FS_OUT)/$*.o
 	@leak=$$(nm -u $(FS_OUT)/$*.o | awk '{print $$NF}' | grep -vE '^(__ex_|sys_)' || true); \
@@ -1140,8 +1140,8 @@ selfhost-outdir: $(EXILC_BIN)
 # The oracle-built codegen driver.  `bootstrap-fixpoint` used to be its only
 # consumer and now builds from the seed; kept as the manual entry point, and its
 # oracle codegen path stays measured by `selfhost-seed-parity`.
-host-selfhost-cg: src/codegen_corpus.exl src/codegen.exl src/drop.exl src/move.exl src/typecheck.exl src/parser.exl src/loader.exl src/lexer.exl src/token.exl src/pos.exl src/ast.exl src/ir.exl src/error.exl $(SYS_HOST) build
-	$(EXILE) --target host --c-out $(C_OUT)/selfhost_cg.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost_cg $<
+host-selfhost-cg: src/codegen_corpus.exl src/codegen.exl src/drop.exl src/move.exl src/typecheck.exl src/parser.exl src/loader.exl src/lexer.exl src/token.exl src/pos.exl src/ast.exl src/ir.exl src/error.exl $(SYS_HOST) $(EXILC_BIN)
+	$(EXILC_BIN) --target host --c-out $(C_OUT)/selfhost_cg.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost_cg $<
 
 bootstrap-fixpoint: $(SEEDC_CG)
 	@mkdir -p $(C_OUT)/fixpoint
@@ -1178,8 +1178,25 @@ EXILC_SAMPLE := tests/driver/sample.txt
 # stale. That made the plant in `fuzz-witness` land in the source and never reach
 # the artifact under test - the witness was passing on a compiler built before
 # the defect it was meant to rediscover.
-$(EXILC_BIN): src/exilc.exl $(SEEDC_SRCS) build
-	@$(EXILE) --target host --c-out $(C_OUT)/exilc.c --link $(SYS_HOST) -o $(EXILC_BIN) src/exilc.exl >/dev/null
+#
+# The port is built by the port (K3, the user's decision of 2026-10-22): stage B
+# of the seed ladder compiles the current source with `--target host` in the
+# reference's own form, so this is the binary the reference would build from the
+# same C - stage C, the fixpoint's, however far the seed lags. The reference only
+# judges; `exilc-by-reference` below builds the port its way, beside this one.
+$(EXILC_BIN): src/exilc.exl $(SEEDC_SRCS) $(SEEDC_EXILC)
+	@$(call seedc_build,$(EXILC_BIN),src/exilc.exl)
+
+# The port as the reference builds it, for a judge that needs the old road (a
+# binary compared byte for byte with the ladder's, a floor at a commit whose seed
+# cannot run the ladder). Never a prerequisite of a gate. Its C keeps the ladder's
+# file name, which cc writes into the binary, so the two compare byte for byte.
+EXILC_REF_BIN := $(HOST_OUT)/exilc_by_reference
+.PHONY: exilc-by-reference
+exilc-by-reference: src/exilc.exl $(SEEDC_SRCS) build
+	@mkdir -p $(C_OUT)/by_reference
+	@$(EXILE) --target host --c-out $(C_OUT)/by_reference/exilc.c --link $(SYS_HOST) -o $(EXILC_REF_BIN) src/exilc.exl >/dev/null
+	@echo "exilc-by-reference: $(EXILC_REF_BIN), built by the reference from the current source"
 
 selfhost-exilc-driver: $(EXILC_BIN)
 	@$(CAPTURE) check exilc-driver exilc-driver-missing || exit 1; \
@@ -1342,19 +1359,48 @@ selfhost-exilc-bin-control:
 	rm -f $$stub $(C_OUT)/ebc.log; \
 	echo "selfhost-exilc-bin-control: clean ($$n gates, each red under a mute EXILC_BIN:$$red)"
 
-.PHONY: floor-binary probe-control
+.PHONY: floor-binary floor-binary-by-reference probe-control
 FLOOR_DIR := _build/floor
+# The floor at REF, built as the port builds itself (K3): in a clean export of
+# REF, by that commit's OWN seed ladder - the seed's compiler builds stage B,
+# stage B builds the source with `--target host` in the reference's form - each
+# step under the ladder's cap from tests/budget/selfcompile.budget. A commit whose
+# seed is too old for its source (every commit before the seed's refresh) grows
+# past the cap and is refused in a line of its own: its floor is built the
+# reference's way, `make floor-binary-by-reference REF=...`.
 floor-binary:
 	@test -n "$(REF)" || { echo "floor-binary: REF=<tag-or-commit> is required"; exit 1; }; \
 	sha=`git rev-parse --verify -q --short "$(REF)^{commit}"` || { echo "floor-binary: '$(REF)' is not a commit"; exit 1; }; \
+	cap=`sed -n 's/^ladder_vm_kb //p' $(BUDGET) 2>/dev/null`; \
+	case "$$cap" in ''|*[!0-9]*) echo "floor-binary: $(BUDGET) holds no whole ladder_vm_kb ('$$cap') - the ladder would run uncapped"; exit 1;; esac; \
 	tmp=`mktemp -d "$${TMPDIR:-/tmp}/exile-floor.XXXXXX"`; \
 	git archive "$$sha" | tar -x -C "$$tmp" || { rm -rf "$$tmp"; echo "floor-binary: export of $$sha failed"; exit 1; }; \
+	mkdir -p $(FLOOR_DIR) "$$tmp/_build/out/c"; rm -f $(FLOOR_DIR)/exilc-$$sha; \
+	test -s "$$tmp/$(SEED_C)" || { rm -rf "$$tmp"; echo "floor-binary: $$sha carries no seed - build its floor the reference's way: make floor-binary-by-reference REF=$(REF)"; exit 1; }; \
+	( cd "$$tmp" && ulimit -v $$cap && cc -ansi -pedantic -Wall $(CC_QUIET) -o seed_a $(SEED_C) $(SYS_HOST) ) > $(FLOOR_DIR)/exilc-$$sha.log 2>&1 \
+	  || { rm -rf "$$tmp"; echo "floor-binary: cc could not build the seed of $$sha within the ladder's cap of $$cap kB virtual (ulimit -v)"; exit 1; }; \
+	( cd "$$tmp" && ulimit -v $$cap && ./seed_a --target host --c-out _build/out/c/seed_b.c --link $(SYS_HOST) -o seed_b src/exilc.exl ) >> $(FLOOR_DIR)/exilc-$$sha.log 2>&1 \
+	  || { rm -rf "$$tmp"; echo "floor-binary: the seed of $$sha cannot build its source within the ladder's cap of $$cap kB virtual (ulimit -v) - build its floor the reference's way: make floor-binary-by-reference REF=$(REF)"; exit 1; }; \
+	( cd "$$tmp" && ulimit -v $$cap && ./seed_b --target host --c-out _build/out/c/exilc.c --link $(SYS_HOST) -o exilc src/exilc.exl ) >> $(FLOOR_DIR)/exilc-$$sha.log 2>&1 \
+	  || { rm -rf "$$tmp"; echo "floor-binary: stage B of $$sha cannot build its source within the ladder's cap of $$cap kB virtual (ulimit -v)"; exit 1; }; \
+	cp "$$tmp/exilc" $(FLOOR_DIR)/exilc-$$sha; rm -rf "$$tmp"; \
+	test -x $(FLOOR_DIR)/exilc-$$sha || { echo "floor-binary: no binary came out of the ladder at $$sha"; exit 1; }; \
+	echo "floor-binary: $(FLOOR_DIR)/exilc-$$sha - built from $(REF) ($$sha) by its own seed ladder in a clean export, no OCaml involved"
+
+# The floor at REF the reference's way: the export's own Makefile builds the port,
+# which before the port built itself meant the reference. A judge's form, for a
+# commit whose seed cannot run the ladder.
+floor-binary-by-reference:
+	@test -n "$(REF)" || { echo "floor-binary-by-reference: REF=<tag-or-commit> is required"; exit 1; }; \
+	sha=`git rev-parse --verify -q --short "$(REF)^{commit}"` || { echo "floor-binary-by-reference: '$(REF)' is not a commit"; exit 1; }; \
+	tmp=`mktemp -d "$${TMPDIR:-/tmp}/exile-floor.XXXXXX"`; \
+	git archive "$$sha" | tar -x -C "$$tmp" || { rm -rf "$$tmp"; echo "floor-binary-by-reference: export of $$sha failed"; exit 1; }; \
 	mkdir -p $(FLOOR_DIR); rm -f $(FLOOR_DIR)/exilc-$$sha; \
 	if ! env -u MAKEFLAGS -u MFLAGS $(MAKE) -C "$$tmp" _build/out/host/exilc > $(FLOOR_DIR)/exilc-$$sha.log 2>&1; then \
-	  rm -rf "$$tmp"; echo "floor-binary: the build at $$sha failed - see $(FLOOR_DIR)/exilc-$$sha.log"; exit 1; fi; \
+	  rm -rf "$$tmp"; echo "floor-binary-by-reference: the build at $$sha failed - see $(FLOOR_DIR)/exilc-$$sha.log"; exit 1; fi; \
 	cp "$$tmp/_build/out/host/exilc" $(FLOOR_DIR)/exilc-$$sha; rm -rf "$$tmp"; \
-	test -x $(FLOOR_DIR)/exilc-$$sha || { echo "floor-binary: no binary came out of the build at $$sha"; exit 1; }; \
-	echo "floor-binary: $(FLOOR_DIR)/exilc-$$sha - built from $(REF) ($$sha) in a clean export, not from the working tree"
+	test -x $(FLOOR_DIR)/exilc-$$sha || { echo "floor-binary-by-reference: no binary came out of the build at $$sha"; exit 1; }; \
+	echo "floor-binary-by-reference: $(FLOOR_DIR)/exilc-$$sha - built from $(REF) ($$sha) by its own Makefile in a clean export"
 
 # ===== corpus sweep =====
 #
@@ -1366,7 +1412,8 @@ SWEEP_DIR := _build/sweep
 sweep: $(EXILC_BIN)
 	@test -n "$(REF)" || { echo "sweep: REF=<tag-or-commit> is required"; exit 1; }; \
 	sha=`git rev-parse --verify -q --short "$(REF)^{commit}"` || { echo "sweep: '$(REF)' is not a commit"; exit 1; }; \
-	test -x $(FLOOR_DIR)/exilc-$$sha || $(MAKE) --no-print-directory floor-binary REF=$$sha || exit 1; \
+	test -x $(FLOOR_DIR)/exilc-$$sha || $(MAKE) --no-print-directory floor-binary REF=$$sha \
+	  || $(MAKE) --no-print-directory floor-binary-by-reference REF=$$sha || exit 1; \
 	mkdir -p $(SWEEP_DIR); rm -f $(SWEEP_DIR)/ref.txt $(SWEEP_DIR)/cur.txt; \
 	sh tools/sweep.sh $(FLOOR_DIR)/exilc-$$sha $(SWEEP_DIR)/ref.txt || exit 1; \
 	sh tools/sweep.sh $(EXILC_BIN) $(SWEEP_DIR)/cur.txt || exit 1; \
@@ -2840,7 +2887,7 @@ CLI_FIXTURES := div_help_alone div_help_short div_help_beside_a_file div_help_be
                 div_target_without_its_value div_profile_without_its_value \
                 same_help_after_a_bad_flag same_help_after_double_dash same_help_as_the_targets_value \
                 same_unknown_flag same_unknown_target same_unknown_profile \
-                same_two_input_files same_missing_input_file same_two_emit_flags div_no_target
+                same_two_input_files same_missing_input_file same_two_emit_flags same_one_emit_flag_twice div_no_target
 .PHONY: selfhost-cli
 selfhost-cli: $(EXILC_BIN)
 	@$(CAPTURE) check cli || exit 1; \
@@ -8081,8 +8128,8 @@ selfhost-sigil: $(EXILC_BIN)
 # "escape: ok".
 .PHONY: host-selfhost-escape selfhost-port-escape
 
-host-selfhost-escape: src/escape_corpus.exl src/escape.exl src/typecheck.exl src/parser.exl src/loader.exl src/lexer.exl src/token.exl src/pos.exl src/ast.exl src/ir.exl src/error.exl $(SYS_HOST) build
-	$(EXILE) --target host --c-out $(C_OUT)/selfhost_escape.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost_escape $<
+host-selfhost-escape: src/escape_corpus.exl src/escape.exl src/typecheck.exl src/parser.exl src/loader.exl src/lexer.exl src/token.exl src/pos.exl src/ast.exl src/ir.exl src/error.exl $(SYS_HOST) $(EXILC_BIN)
+	$(EXILC_BIN) --target host --c-out $(C_OUT)/selfhost_escape.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost_escape $<
 
 # The programs on which the port's escape pass and the reference's disagree, on
 # purpose.  The port's pass tells a parameter's address from what lies under it,
@@ -8303,7 +8350,7 @@ selfhost-borrow-list-ice: $(EXILC_BIN)
 	grep -qF '$(BLICE_ENTRY)' $(C_OUT)/bl/src/escape.exl || { echo "selfhost-borrow-list-ice: MISSING the list entry the perturbation removes"; exit 1; }; \
 	grep -vF '$(BLICE_ENTRY)' src/escape.exl > $(C_OUT)/bl/src/escape.exl; \
 	! grep -qF '$(BLICE_ENTRY)' $(C_OUT)/bl/src/escape.exl || { echo "selfhost-borrow-list-ice: the entry is still there"; exit 1; }; \
-	$(EXILE) --target host --c-out $(C_OUT)/bl/exilc.c --link $(SYS_HOST) -o $(HOST_OUT)/bl_exilc $(C_OUT)/bl/src/exilc.exl >/dev/null 2>&1; \
+	$(EXILC_BIN) --target host --c-out $(C_OUT)/bl/exilc.c --link $(SYS_HOST) -o $(HOST_OUT)/bl_exilc $(C_OUT)/bl/src/exilc.exl >/dev/null 2>&1; \
 	test -x $(HOST_OUT)/bl_exilc || { echo "selfhost-borrow-list-ice: the perturbed compiler did not build"; exit 1; }; \
 	rm -f $(C_OUT)/bl/ok.c $(C_OUT)/bl/bad.c; \
 	$(EXILC_BIN) --target c --c-out $(C_OUT)/bl/ok.c $(BLICE_INPUT) >/dev/null 2>&1; \

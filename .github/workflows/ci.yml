@@ -22,7 +22,7 @@ jobs:
       options: --user 0:0
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
 
     # The container runs as root over a checkout the runner owns, and git refuses
     # such a repository ("dubious ownership"): every `git ls-files` a gate counts
@@ -38,12 +38,6 @@ jobs:
 
     - name: Run tests
       run: opam exec -- make test
-
-    - name: Build examples (compile to C + cc -ansi -pedantic -Wall)
-      run: opam exec -- make examples
-
-    - name: Verify host stdout snapshots
-      run: opam exec -- make verify-host
 
     # ===== Self-host bring-up — differential-harness gate =====
     #
@@ -89,7 +83,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
 
     - name: Assert no OCaml toolchain is present
       run: |
@@ -111,6 +105,21 @@ jobs:
     - name: Run the gates that need no OCaml
       run: make selfhost-seed-gates
 
+    # The examples, since the port builds itself (K3): each compiled by the
+    # port the seed ladder built, run, and its output checked - the reference
+    # only judges, and nothing here needs it. `make -n` first, on this fresh
+    # checkout: no recipe the set would run may call dune.
+    - name: Assert the examples' set calls no reference
+      run: |
+        if make -n examples verify-host | grep -q dune; then
+          echo "::error::a recipe of examples / verify-host calls dune - the set is no longer OCaml-free"
+          exit 1
+        fi
+        echo "make -n examples verify-host: no dune in any recipe"
+
+    - name: Build the examples with the port and verify their output
+      run: make examples verify-host
+
   amiga-verify:
     runs-on: ubuntu-latest
     container:
@@ -118,7 +127,7 @@ jobs:
       options: --user 0:0
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
 
     # The container runs as root over a checkout the runner owns, and git refuses
     # such a repository ("dubious ownership"): every `git ls-files` a gate counts
