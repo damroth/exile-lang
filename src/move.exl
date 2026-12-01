@@ -854,12 +854,16 @@ fn struct_owns_by_path(structs: *const Vec<StructSig>, path: *const Vec<str>) ->
 fn fields_own(structs: *const Vec<StructSig>, fields: *const Vec<FieldTy>) -> bool {
     let fl = fields.as_slice();
     for i in 0 as u32..fields.length() {
-        if field_owns(structs, fl[i].ty) { return true; }
+        if released_at_scope_end(structs, fl[i].ty) { return true; }
     }
     return false;
 }
 
-fn field_owns(structs: *const Vec<StructSig>, ft: *const Typ) -> bool {
+// What the end of a binding's scope releases - an `own` pointer, a struct with
+// something to release under it, an array whose elements are released - and so
+// what a field owns.  The drop pass registers exactly these, and the escape pass
+// holds a view of one to the scope that releases it (#434).
+pub fn released_at_scope_end(structs: *const Vec<StructSig>, ft: *const Typ) -> bool {
     return match *ft {
         Typ::TOwnPtr(_i) => true
         | Typ::TStruct(_p) => has_drop_deep(structs, ft)

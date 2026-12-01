@@ -1,0 +1,14 @@
+// #340: a call on the left of `&&` runs before what the right operand hoists runs only when the left operand does not decide.
+struct P { x: int }
+fn tick(n: int) -> int { println(n); return n; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn px(p: P) -> int { return p.x; }
+fn show(b: bool) { if b { println(100); } else { println(200); } }
+fn main() {
+    let r = tk(0, true) && px(P { x: tick(1) }) < 2;
+    show(r);
+}
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 100

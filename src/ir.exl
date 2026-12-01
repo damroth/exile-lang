@@ -187,7 +187,11 @@ pub enum TexprNode {
     | TArrayLit(Vec<*const Texpr>)
     | TArrayRepeat { value: *const Texpr, count: int }
     | TIndex { base: *const Texpr, index: *const Texpr }
-    | TIfExpr { cond: *const Texpr, then_val: *const Texpr, else_val: *const Texpr }
+    // `short_circuit` marks the value `if` the lift pass lowers `l && r` or `l || r` to
+    // (#340), so a pass that refuses what the right operand does can name the
+    // operator (#432): `||` puts the `true` its left operand decides in `then_val`,
+    // `&&` the `false` in `else_val`. A value `if` the user wrote is not one.
+    | TIfExpr { cond: *const Texpr, then_val: *const Texpr, else_val: *const Texpr, short_circuit: bool }
     | TSizeOf(*const Typ)
     | TBlock { stmts: Vec<Tstmt>, trailing: Option<*const Texpr> }
     // The folded base address of a rune, materialised as the

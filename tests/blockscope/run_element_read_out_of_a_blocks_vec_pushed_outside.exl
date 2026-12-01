@@ -1,0 +1,23 @@
+// an element read out of a Vec an `if` block declares is a copy: a Vec from outside may take it.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct W { v: Vec<int> }
+fn peek(w: *const W) -> int { return w.v.length() as int; }
+fn eat(w: W) -> int { return w.v.length() as int; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn mk(a: Allocator, n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+struct Hold { s: Slice<int>, n: int }
+fn put(out: *Vec<Slice<int>>, s: Slice<int>) { out.push(s); }
+fn set(h: *Hold, s: Slice<int>) { h.s = s; }
+fn copy_first(out: *Vec<Slice<int>>, l: *Vec<Slice<int>>) { out.push(l.as_slice()[0]); }
+fn main() {
+    let a = raw::make_c_allocator();
+    let o = mk(a, 7);
+    let mut out: Vec<Slice<int>> = Vec::with_capacity(a, 8);
+    if tk(1, true) { let mut inner: Vec<Slice<int>> = Vec::with_capacity(a, 8); inner.push(o.as_slice()); out.push(inner.as_slice()[0]); }
+    println(out.as_slice()[0][0]);
+}
+// answer: runs
+// answer: 1
+// answer: 7
+// answer: ledger-live 0

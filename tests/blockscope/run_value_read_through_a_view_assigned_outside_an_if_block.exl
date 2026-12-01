@@ -1,0 +1,18 @@
+// an element read through a view of an owner an `if` block declares is a copy: a binding from outside may take it.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct W { v: Vec<int> }
+fn peek(w: *const W) -> int { return w.v.length() as int; }
+fn eat(w: W) -> int { return w.v.length() as int; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn mk(a: Allocator, n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut n = 0;
+    if tk(1, true) { let mut z = mk(a, 5); z.push(9); let s = z.as_slice(); n = s[1]; }
+    println(n);
+}
+// answer: runs
+// answer: 1
+// answer: 9
+// answer: ledger-live 0

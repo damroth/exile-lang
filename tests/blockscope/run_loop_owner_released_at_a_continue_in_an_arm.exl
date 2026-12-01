@@ -1,0 +1,21 @@
+// a `continue` inside a match arm releases the owner its loop body declared before it jumps.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct W { v: Vec<int> }
+fn peek(w: *const W) -> int { return w.v.length() as int; }
+fn eat(w: W) -> int { return w.v.length() as int; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn mk(a: Allocator, n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut i = 0;
+    while i < 3 {
+        let w = mk(a, 5);
+        i = i + 1;
+        match i { 1 => { continue; } | _ => { println(w.length() as int); } }
+    }
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: ledger-live 0

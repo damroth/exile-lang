@@ -1,0 +1,14 @@
+// #340: a hoisting `&&` nested as the right operand of `||` runs only when the left operand does not decide.
+struct P { x: int }
+fn tick(n: int) -> int { println(n); return n; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn px(p: P) -> int { return p.x; }
+fn show(b: bool) { if b { println(100); } else { println(200); } }
+fn main() {
+    let r = tk(0, false) || (tk(1, false) && px(P { x: tick(2) }) < 5);
+    show(r);
+}
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 200

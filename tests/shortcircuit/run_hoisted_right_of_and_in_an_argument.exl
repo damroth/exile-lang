@@ -1,0 +1,12 @@
+// #340: a hoisting `&&` as a call's argument runs only when the left operand does not decide.
+struct P { x: int }
+fn tick(n: int) -> int { println(n); return n; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn px(p: P) -> int { return p.x; }
+fn show(b: bool) { if b { println(100); } else { println(200); } }
+fn main() {
+    show(tk(0, false) && px(P { x: tick(1) }) < 2);
+}
+// answer: runs
+// answer: 0
+// answer: 200

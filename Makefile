@@ -1170,7 +1170,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-blockscope selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1191,7 +1191,7 @@ EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port
   selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
   selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control \
-  selfhost-suite selfhost-shortcircuit
+  selfhost-suite selfhost-shortcircuit selfhost-blockscope
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -1868,7 +1868,7 @@ fuzz: $(EXILC_BIN) fuzz-partner
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 1
+FUZZ_WITNESS_SEED ?= 2
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -5594,7 +5594,10 @@ selfhost-pathwalk: $(EXILC_BIN)
 # The right operand runs only when the left one does not decide, whatever the
 # right operand hoists: a struct, tuple, enum or array literal, an array repeat,
 # a `match`, a value `if`, an `orelse`, each under `&&` and `||`, in a `let` and
-# in a `while` condition. Each fixture's answer is written by hand from what the
+# in a `while` condition; and after it: a call on the left, a hoisting operator
+# nested on the right, a hoisted form on the left, the operator under `!`, as a
+# guard, an argument, a returned value and a lambda's body. Each fixture's answer
+# is written by hand from what the
 # program does (tests/README.md): the port's C is the answer's byte for byte,
 # builds as clean C89 at -O2 under the warnings the compiler's own build keeps,
 # and runs to the answer's output.
@@ -5629,7 +5632,16 @@ SHORTCIRCUIT_FIXTURES := run_array_literal_right_of_and_in_a_let \
                          run_value_if_right_of_and_in_a_let \
                          run_value_if_right_of_and_in_a_while \
                          run_value_if_right_of_or_in_a_let \
-                         run_value_if_right_of_or_in_a_while
+                         run_value_if_right_of_or_in_a_while \
+                         run_call_on_the_left_runs_before_the_hoisted_right \
+                         run_hoisted_form_left_of_and \
+                         run_hoisted_right_of_and_in_a_guard \
+                         run_hoisted_right_of_and_in_a_lambdas_body \
+                         run_hoisted_right_of_and_in_a_return \
+                         run_hoisted_right_of_and_in_an_argument \
+                         run_hoisted_right_of_and_nested_right_of_and \
+                         run_hoisted_right_of_and_nested_right_of_or \
+                         run_hoisted_right_of_and_under_not
 .PHONY: selfhost-shortcircuit
 selfhost-shortcircuit: $(EXILC_BIN)
 	@$(CAPTURE) check shortcircuit || exit 1; \
@@ -5662,7 +5674,133 @@ selfhost-shortcircuit: $(EXILC_BIN)
 	rm -f $(C_OUT)/sc_p.c $(C_OUT)/sc_p.err $(C_OUT)/sc_run.txt $(HOST_OUT)/sc_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$n -lt 1 ]; then echo "selfhost-shortcircuit: no fixture - the operators would go unheld"; exit 1; fi; \
-	echo "selfhost-shortcircuit: clean ($$n fixtures: eight forms the lift pass hoists, as the right operand of && and of ||, in a let and in a while condition - none runs when the left operand decides)"
+	echo "selfhost-shortcircuit: clean ($$n fixtures: eight forms the lift pass hoists, as the right operand of && and of ||, in a let and in a while condition, and the operators nested, under !, beside a call or a hoisted form on the left, as a guard, an argument, a return and a lambda body - none runs when the left operand decides)"
+
+# ===== a block that stands where a value does is a scope (#74, #341, #431) =====
+#
+# A match arm's body, a guard and a branch of a value `if` the lift pass gave
+# statements - the lowered `&&` and `||` among them - and a `with` body release
+# what they declare at their end, once, inside the path that ran them; a jump in
+# an arm releases what its loop body declared. The rules that come with it hold
+# there too: a `defer` there may not read what the block releases (#83), an owner
+# it declares is moved on every branch or none (#411), a view of what a block
+# releases does not leave it, as its value or through an assignment (#174, #434),
+# and the right operand of `&&` or `||` consumes no owner (#432). Every row links
+# the ledger of tests/letview, which exits 3 on a block released twice or one it
+# never handed out:
+#   run_*     the answer by hand - the run's output, ending in `ledger-live 0` -
+#             the port's C the answer's byte for byte, clean C89 at -O2
+#   refuse_*  the port writes no C and refuses in the answer's line
+BLOCKSCOPE_FIXTURES := refuse_arm_owner_moved_on_one_branch \
+                       refuse_defer_in_a_with_body_reads_its_owner \
+                       refuse_defer_in_an_arm_reads_the_arms_owner \
+                       refuse_owner_consumed_in_a_hoisted_right_of_and \
+                       refuse_owner_consumed_in_a_hoisted_right_of_or \
+                       refuse_owner_consumed_right_of_and \
+                       refuse_owner_consumed_right_of_and_in_an_argument \
+                       refuse_owner_consumed_right_of_and_in_an_if_condition \
+                       refuse_owner_consumed_right_of_or \
+                       refuse_element_of_an_if_blocks_vec_of_views_pushed_outside \
+                       refuse_element_of_an_if_blocks_vec_of_views_returned_by_a_call \
+                       refuse_view_of_a_temporary_in_a_value_if_branch \
+                       refuse_view_of_an_if_blocks_owner_returned_by_a_call \
+                       refuse_view_of_a_loop_bodys_owner_assigned_outside \
+                       refuse_view_of_an_arm_blocks_owner_assigned_outside \
+                       refuse_view_of_an_arm_owner_as_the_arms_value \
+                       refuse_view_of_an_if_blocks_owner_assigned_outside \
+                       refuse_view_of_an_if_blocks_owner_pushed_into_an_outer_vec \
+                       refuse_view_of_an_if_blocks_owner_pushed_through_a_call \
+                       refuse_view_of_an_if_blocks_owner_stored_in_an_outer_field \
+                       refuse_view_of_an_if_blocks_owner_stored_through_a_call \
+                       run_arm_owner_moved_on_both_branches \
+                       run_arm_yields_its_own_owner \
+                       run_defer_in_a_with_body_consumes_its_owner \
+                       run_defer_in_an_arm_consumes_the_arms_owner \
+                       run_element_copied_out_of_a_blocks_vec_through_a_call \
+                       run_element_of_an_if_blocks_vec_of_outer_views_returned_by_a_call \
+                       run_element_read_out_of_a_blocks_vec_pushed_outside \
+                       run_hoisted_owner_in_a_guard \
+                       run_hoisted_owner_in_a_value_if_branch \
+                       run_hoisted_owner_in_an_arm_block \
+                       run_hoisted_owner_in_an_arm_value \
+                       run_hoisted_owner_right_of_and \
+                       run_hoisted_owner_right_of_and_in_a_while_condition \
+                       run_hoisted_owner_right_of_or \
+                       run_live_owner_released_at_a_let_else_return \
+                       run_loop_owner_released_at_a_break_in_an_arm \
+                       run_loop_owner_released_at_a_continue_in_an_arm \
+                       run_own_let_in_a_with_body \
+                       run_own_let_in_an_arm_statement_block \
+                       run_own_let_in_an_arm_value_block \
+                       run_owner_borrowed_right_of_and \
+                       run_owner_consumed_in_a_hoisted_left_of_and \
+                       run_owner_consumed_left_of_or \
+                       run_value_read_through_a_view_assigned_outside_an_if_block \
+                       run_value_read_through_a_view_of_an_arm_owner \
+                       run_view_of_an_arm_owner_read_in_the_arm \
+                       run_view_of_an_outer_owner_assigned_in_a_loop_body \
+                       run_view_of_an_outer_owner_assigned_in_an_arm_block \
+                       run_view_of_an_outer_owner_assigned_in_an_if_block \
+                       run_view_of_an_outer_owner_in_a_value_if_branch \
+                       run_view_of_an_outer_owner_pushed_into_an_outer_vec \
+                       run_view_of_an_outer_owner_pushed_through_a_call \
+                       run_view_of_an_outer_owner_returned_by_a_call \
+                       run_view_of_an_outer_owner_stored_in_an_outer_field \
+                       run_view_of_an_outer_owner_stored_through_a_call
+.PHONY: selfhost-blockscope
+selfhost-blockscope: $(EXILC_BIN)
+	@$(CAPTURE) check blockscope || exit 1; \
+	n=0; nr=0; nf=0; fail=0; \
+	mkdir -p $(C_OUT) $(HOST_OUT); \
+	rm -f $(HOST_OUT)/bs_ctl $(C_OUT)/bs_ctl.out; \
+	for s in tests/letview/ledger_stub.c tests/letview/ledger_control.c; do test -s $$s || { echo "selfhost-blockscope: MISSING/EMPTY $$s"; exit 1; }; done; \
+	cc -ansi -pedantic -Wall -Werror -o $(HOST_OUT)/bs_ctl tests/letview/ledger_control.c tests/letview/ledger_stub.c \
+	  || { echo "selfhost-blockscope: the ledger control does not build"; exit 1; }; \
+	$(HOST_OUT)/bs_ctl > $(C_OUT)/bs_ctl.out 2>&1; rc=$$?; \
+	{ [ $$rc -eq 3 ] && grep -q '^second free of a block$$' $(C_OUT)/bs_ctl.out; } \
+	  || { echo "selfhost-blockscope: the ledger does not see a block released twice (rc $$rc) - every row would read clean"; exit 1; }; \
+	for b in $(BLOCKSCOPE_FIXTURES); do \
+	  test -f tests/blockscope/$$b.exl || { echo "selfhost-blockscope: MISSING tests/blockscope/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/blockscope/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(BLOCKSCOPE_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-blockscope: $$b is not in BLOCKSCOPE_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(BLOCKSCOPE_FIXTURES); do \
+	  f=tests/blockscope/$$b.exl; exp=tests/blockscope/$$b.expected; ans=tests/blockscope/$$b.reference; \
+	  rm -f $(C_OUT)/bs_p.c $(C_OUT)/bs_p.err $(C_OUT)/bs_p.out $(HOST_OUT)/bs_p; \
+	  test -s $$exp || { echo "selfhost-blockscope: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-blockscope: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	  case "$$b" in \
+	  run_*) \
+	    test "`head -1 $$ans`" = runs || { echo "selfhost-blockscope: $$b - an answer that does not run"; fail=1; continue; }; \
+	    $(EXILC_BIN) --target c --c-out $(C_OUT)/bs_p.c $$f >/dev/null 2>$(C_OUT)/bs_p.err \
+	      || { echo "selfhost-blockscope: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/bs_p.err`"; fail=1; continue; }; \
+	    test -s $(C_OUT)/bs_p.c || { echo "selfhost-blockscope: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	    test "c `md5sum < $(C_OUT)/bs_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-blockscope: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	    cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/bs_p $(C_OUT)/bs_p.c tests/letview/ledger_stub.c $(SYS_HOST) \
+	      || { echo "selfhost-blockscope: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	    $(HOST_OUT)/bs_p > $(C_OUT)/bs_p.out 2>&1; rc=$$?; \
+	    if grep -q '^second free of a block$$\|^free of a block never handed out$$' $(C_OUT)/bs_p.out; then echo "selfhost-blockscope: $$b - `grep -m1 'free' $(C_OUT)/bs_p.out` (exit $$rc)"; fail=1; continue; fi; \
+	    test "`tail -1 $(C_OUT)/bs_p.out`" = "ledger-live 0" || { echo "selfhost-blockscope: $$b - the ledger ends `tail -1 $(C_OUT)/bs_p.out`, not ledger-live 0"; fail=1; continue; }; \
+	    cmp -s $(C_OUT)/bs_p.out $$exp || { echo "selfhost-blockscope: $$b - OUTPUT"; diff $$exp $(C_OUT)/bs_p.out | head -4; fail=1; continue; }; \
+	    tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-blockscope: $$b - .expected is not the answer's output"; fail=1; continue; }; \
+	    nr=$$((nr+1));; \
+	  refuse_*) \
+	    test "`head -1 $$ans`" = refuses || { echo "selfhost-blockscope: $$b - an answer that does not refuse"; fail=1; continue; }; \
+	    if $(EXILC_BIN) --target c --c-out $(C_OUT)/bs_p.c $$f >/dev/null 2>$(C_OUT)/bs_p.err; then echo "selfhost-blockscope: $$b - the port ACCEPTED it"; fail=1; continue; fi; \
+	    test ! -s $(C_OUT)/bs_p.c || { echo "selfhost-blockscope: $$b - the port refused it and wrote C"; fail=1; continue; }; \
+	    test "`grep -m1 'error:' $(C_OUT)/bs_p.err`" = "`sed -n 2p $$ans`" || { echo "selfhost-blockscope: $$b - refused with another line:"; echo "  want: `sed -n 2p $$ans`"; echo "  got:  `grep -m1 'error:' $(C_OUT)/bs_p.err`"; fail=1; continue; }; \
+	    tail -n +2 $$ans | cmp -s - $$exp || { echo "selfhost-blockscope: $$b - .expected is not the answer's line"; fail=1; continue; }; \
+	    nf=$$((nf+1));; \
+	  *) echo "selfhost-blockscope: $$b has no class prefix (run_, refuse_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/bs_p.c $(C_OUT)/bs_p.err $(C_OUT)/bs_p.out $(HOST_OUT)/bs_p $(HOST_OUT)/bs_ctl $(C_OUT)/bs_ctl.out; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	test $$nr -ge 35 -a $$nf -ge 21 || { echo "selfhost-blockscope: $$nr run_ rows and $$nf refuse_ rows passed - each context, each jump and each rule needs its row"; exit 1; }; \
+	echo "selfhost-blockscope: clean (the ledger sees a block released twice; $$nr run_ rows release each owner once, only on the path that ran - arms, guards, value-if branches, && and ||, with bodies, jumps in arms, a let-else return - and $$nf refuse_ rows keep a defer, a one-branch move, a view and a consume on an operand's right out of them)"
 
 # ===== associated types under a bound, read where they are written =====
 #

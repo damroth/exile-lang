@@ -1,0 +1,17 @@
+// an owner consumed in the left operand of `||`, which always runs.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct W { v: Vec<int> }
+fn peek(w: *const W) -> int { return w.v.length() as int; }
+fn eat(w: W) -> int { return w.v.length() as int; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn mk(a: Allocator, n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let v = mk(a, 5);
+    let r = take(v) > 0 || tk(1, true);
+    if r { println(100); } else { println(200); }
+}
+// answer: runs
+// answer: 100
+// answer: ledger-live 0

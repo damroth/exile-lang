@@ -1,0 +1,21 @@
+// an arm that yields the owner its block declared moves it out: it is released once, where the value goes.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct W { v: Vec<int> }
+fn peek(w: *const W) -> int { return w.v.length() as int; }
+fn eat(w: W) -> int { return w.v.length() as int; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn mk(a: Allocator, n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let k = 0;
+    let v = match k { 0 => { let w = mk(a, 5); w } | _ => mk(a, 6) };
+    println(v.length() as int);
+    let r = if tk(1, true) { take(mk(a, 7)) } else { 0 };
+    println(r);
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: ledger-live 0

@@ -1,0 +1,16 @@
+// #432: an owner consumed by a part hoisted out of the right operand of `&&`.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct W { v: Vec<int> }
+fn peek(w: *const W) -> int { return w.v.length() as int; }
+fn eat(w: W) -> int { return w.v.length() as int; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn mk(a: Allocator, n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let v = mk(a, 5);
+    let r = tk(1, false) && eat(W { v: v }) > 0;
+    if r { println(100); } else { println(200); }
+}
+// answer: refuses
+// answer: tests/blockscope/refuse_owner_consumed_in_a_hoisted_right_of_and.exl:12:26: error: 'v' is consumed in the right operand of `&&`, which runs only when the left operand is true - auto-drop is static (no runtime drop flags), so it would stay owned when the operand does not run; consume it outside the operator

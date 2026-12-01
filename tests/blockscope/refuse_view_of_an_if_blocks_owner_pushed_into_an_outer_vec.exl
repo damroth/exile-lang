@@ -1,0 +1,20 @@
+// #434: a view of an owner an `if` block declares, pushed into a Vec from outside it.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct W { v: Vec<int> }
+fn peek(w: *const W) -> int { return w.v.length() as int; }
+fn eat(w: W) -> int { return w.v.length() as int; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn mk(a: Allocator, n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+struct Hold { s: Slice<int>, n: int }
+fn put(out: *Vec<Slice<int>>, s: Slice<int>) { out.push(s); }
+fn set(h: *Hold, s: Slice<int>) { h.s = s; }
+fn copy_first(out: *Vec<Slice<int>>, l: *Vec<Slice<int>>) { out.push(l.as_slice()[0]); }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut out: Vec<Slice<int>> = Vec::with_capacity(a, 8);
+    if tk(1, true) { let z = mk(a, 5); out.push(z.as_slice()); }
+    println(out.as_slice()[0][0]);
+}
+// answer: refuses
+// answer: tests/blockscope/refuse_view_of_an_if_blocks_owner_pushed_into_an_outer_vec.exl:16:8: error: 'out' borrows 'z', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

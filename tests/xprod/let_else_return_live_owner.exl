@@ -1,7 +1,7 @@
 // let-else x a live owner: the else block's `return` leaves with an owner of the
-// function still live. The block is `let ... else`'s own, which both compilers
-// lower the same way - a `return` in an arm the user writes is the one that is
-// different.
+// function still live, and releases it there as any `return` does. The block is
+// `let ... else`'s own, walked as the scope it is (#341); the reference left it
+// unwalked, and the owner leaked on both early returns.
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 fn find(ok: bool) -> Option<int> { if ok { return Option::Some(7); } return Option::None; }
 fn run(ok: bool, early: bool) -> int {
@@ -11,3 +11,8 @@ fn run(ok: bool, early: bool) -> int {
     return k + v.length() as int;
 }
 fn main() { println(run(true, true)); println(run(false, true)); println(run(false, false)); }
+// answer: exit 0
+// answer: runs
+// answer: 8
+// answer: -1
+// answer: -2

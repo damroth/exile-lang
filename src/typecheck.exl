@@ -11342,7 +11342,7 @@ fn mk_if_expr_else(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const
     let tthen = block_value(a, ar, g, sc, env, expected, then_blk, "then", p);
     let telse = block_value(a, ar, g, sc, env, expected, eblk, "else", p);
     check_if_branches(a, ar, sc, tthen, telse, p);
-    return te_node(ar, TexprNode::TIfExpr { cond: tcond, then_val: tthen, else_val: telse }, tthen.ty, p);
+    return te_node(ar, TexprNode::TIfExpr { cond: tcond, then_val: tthen, else_val: telse, short_circuit: false }, tthen.ty, p);
 }
 // The reference's `branch_value_expr`: a branch yields a value only when it is
 // exactly one trailing expression.
@@ -13488,7 +13488,7 @@ fn walk_subs(a: Allocator, ar: *Arena, ctr: *u32, te: *const Texpr, prelude: *Ve
             te_node(ar, TexprNode::TNewEnum { ename_path: copy_strs(a, &ename_path), variant: variant, tag: tag, args: walk_fields(a, ar, ctr, &args, prelude), alloc: walk_opt(a, ar, ctr, alloc, prelude) }, te.ty, p)
         | TexprNode::TMatch { scrutinee, ename_path, arms } =>
             te_node(ar, TexprNode::TMatch { scrutinee: walk_expr(a, ar, ctr, false, scrutinee, prelude), ename_path: copy_strs(a, &ename_path), arms: walk_match_arms(a, ar, ctr, &arms) }, te.ty, p)
-        | TexprNode::TIfExpr { cond, then_val, else_val } => {
+        | TexprNode::TIfExpr { cond, then_val, else_val, short_circuit } => {
             // The branches are values (like match-arm bodies): walk each,
             // hoisting a block-shaped sub-expression into a `TBlock` in that
             // branch.  The oracle numbers the else branch's lifts before the
@@ -13496,7 +13496,7 @@ fn walk_subs(a: Allocator, ar: *Arena, ctr: *u32, te: *const Texpr, prelude: *Ve
             let wcond = walk_expr(a, ar, ctr, false, cond, prelude);
             let welse = walk_arm_body(a, ar, ctr, else_val);
             let wthen = walk_arm_body(a, ar, ctr, then_val);
-            te_node(ar, TexprNode::TIfExpr { cond: wcond, then_val: wthen, else_val: welse }, te.ty, p)
+            te_node(ar, TexprNode::TIfExpr { cond: wcond, then_val: wthen, else_val: welse, short_circuit: short_circuit }, te.ty, p)
         }
         | TexprNode::TBlock { stmts, trailing } => {
             // A block value (e.g. a statement-shaped match-arm body) lifts its
@@ -13524,8 +13524,8 @@ fn walk_binop(a: Allocator, ar: *Arena, ctr: *u32, te: *const Texpr, op: BinOp, 
     let right = te_node(ar, TexprNode::TBlock { stmts: lifts, trailing: Option::Some(wr) }, wr.ty, wr.pos);
     let is_and = match op { BinOp::And => true | _o => false };
     let decided = te_node(ar, TexprNode::TBoolLit(!is_and), te.ty, p);
-    return if is_and { te_node(ar, TexprNode::TIfExpr { cond: wl, then_val: right, else_val: decided }, te.ty, p) }
-           else { te_node(ar, TexprNode::TIfExpr { cond: wl, then_val: decided, else_val: right }, te.ty, p) };
+    return if is_and { te_node(ar, TexprNode::TIfExpr { cond: wl, then_val: right, else_val: decided, short_circuit: true }, te.ty, p) }
+           else { te_node(ar, TexprNode::TIfExpr { cond: wl, then_val: decided, else_val: right, short_circuit: true }, te.ty, p) };
 }
 fn walk_trailing(a: Allocator, ar: *Arena, ctr: *u32, tr: Option<*const Texpr>, into: *Vec<Tstmt>) -> Option<*const Texpr> {
     return match tr {
@@ -18501,7 +18501,7 @@ fn closure_sig_at_site(a: Allocator, ar: *Arena, sc: *const TyScope, s: *const L
     match *s.ls_lambda {
         Expr::Lambda { params, ret_ty, body, captures } => {
             let p = expr_pos(s.ls_lambda);
-            resolve_param_tys(a, ar, sc, &lam_to_params(a, &params), p);
+            let _ps = resolve_param_tys(a, ar, sc, &lam_to_params(a, &params), p);
             resolve_sig_ret(a, ar, sc, ret_ty, p);
         }
         | _o => {}

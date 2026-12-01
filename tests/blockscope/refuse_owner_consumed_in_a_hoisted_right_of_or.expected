@@ -1,0 +1,1 @@
+tests/blockscope/refuse_owner_consumed_in_a_hoisted_right_of_or.exl:12:25: error: 'v' is consumed in the right operand of `||`, which runs only when the left operand is false - auto-drop is static (no runtime drop flags), so it would stay owned when the operand does not run; consume it outside the operator

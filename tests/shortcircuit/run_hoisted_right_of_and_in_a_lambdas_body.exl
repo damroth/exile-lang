@@ -1,0 +1,15 @@
+// #340: a hoisting `&&` as a lambda's body runs only when the left operand does not decide.
+struct P { x: int }
+fn tick(n: int) -> int { println(n); return n; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn px(p: P) -> int { return p.x; }
+fn show(b: bool) { if b { println(100); } else { println(200); } }
+fn main() {
+    let f = |k: int| -> bool k > 5 && px(P { x: tick(k) }) < 9;
+    show(f(0));
+    show(f(7));
+}
+// answer: runs
+// answer: 200
+// answer: 7
+// answer: 100

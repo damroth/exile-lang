@@ -18,8 +18,12 @@
 # past the ladder's cap - 15-19 GB for the seed of 2026-10-23 - and is refreshed.
 # The time limit is the one the ratio held before the refresh: 0.12 of the old
 # seed's 328 s, 39.4 s.
+# Measured 2026-12-01 with the seed 252f8fde, once the compiler releases what its
+# own match arms and value blocks declare (#341): on tiny 35.8 s of CPU and
+# 957404 kB resident, on WSL 942360 kB. The resident limit stands about 15% above
+# that, so those leaks coming back - 1.65 GB - are caught.
 machine tiny-i5-11400
 seconds 40
 quiet_others_percent 25
-peak_rss_kb 1800000
+peak_rss_kb 1100000
 ladder_vm_kb 4194304

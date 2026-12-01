@@ -1,0 +1,1 @@
+tests/blockscope/refuse_element_of_an_if_blocks_vec_of_views_pushed_outside.exl:15:8: error: 'out' borrows 'z', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

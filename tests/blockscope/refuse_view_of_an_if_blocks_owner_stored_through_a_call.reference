@@ -1,0 +1,2 @@
+refuses
+tests/blockscope/refuse_view_of_an_if_blocks_owner_stored_through_a_call.exl:17:8: error: 'h' borrows 'z', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

@@ -814,31 +814,28 @@ fn check_array_of_own(ar: *Arena, gs: *GlueState, ty: *const Typ, pos: Pos) {
 }
 fn entry_for(structs: *const Vec<StructSig>, name: str, ty: *const Typ, pos: Pos) -> Option<DEntry> {
     let none_e: Option<DEntry> = Option::None;
+    if !released_at_scope_end(structs, ty) { return none_e; }
     return match *ty {
-        Typ::TStruct(path) => entry_for_struct(structs, name, ty, &path, pos)
+        Typ::TStruct(path) => entry_for_struct(structs, name, &path, pos)
         | Typ::TOwnPtr(inner) => {
             let np: Option<str> = Option::None;
             Option::Some(DEntry { den_name: name, den_status: DStatus::DLive,
                                   den_kind: DKind::DBareOwn { bo_pointee: inner, bo_prov: np }, den_pos: pos,
                                   den_loop: 0 as u32 })
         }
-        | Typ::TArray { elem, size } => entry_for_array(structs, name, elem, size, pos)
+        | Typ::TArray { elem, size } => entry_for_array(name, elem, size, pos)
         | _other => none_e
     };
 }
 // An array whose elements own something releases each of them at scope exit, as
 // the reference's `ArrayDrop` does - an array of arrays of them too (#178); an
-// array of anything else is not tracked.
-fn entry_for_array(structs: *const Vec<StructSig>, name: str, elem: *const Typ, size: int, pos: Pos) -> Option<DEntry> {
-    let none_e: Option<DEntry> = Option::None;
-    if !has_drop_deep(structs, elem) && !owns_its_elements(structs, elem) { return none_e; }
+// array of anything else is not tracked (`released_at_scope_end`).
+fn entry_for_array(name: str, elem: *const Typ, size: int, pos: Pos) -> Option<DEntry> {
     return Option::Some(DEntry { den_name: name, den_status: DStatus::DLive,
                                  den_kind: DKind::DArrayDrop { da_elem: elem, da_size: size }, den_pos: pos, den_loop: 0 });
 }
 
-fn entry_for_struct(structs: *const Vec<StructSig>, name: str, ty: *const Typ,
-                    path: *const Vec<str>, pos: Pos) -> Option<DEntry> {
-    if !has_drop_deep(structs, ty) { let x: Option<DEntry> = Option::None; return x; }
+fn entry_for_struct(structs: *const Vec<StructSig>, name: str, path: *const Vec<str>, pos: Pos) -> Option<DEntry> {
     let idx = find_struct_idx(structs, path);
     return Option::Some(DEntry { den_name: name, den_status: DStatus::DLive,
                                  den_kind: DKind::DStructDrop(idx), den_pos: pos, den_loop: 0 as u32 });
@@ -1471,6 +1468,7 @@ fn walk_stmts(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: All
 fn step(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, gs: *GlueState,
         st: Vec<DEntry>, s: *const Tstmt, out: *Vec<Tstmt>) -> Vec<DEntry> {
     let r = walk_stmt(structs, enums, a, ar, gs, &st, s, out);
+    short_ops_hold(structs, enums, a, ar, gs, &st, s);
     check_stmt_arms(structs, enums, a, ar, gs, &st, s);
     loops_in_stmt(structs, enums, a, ar, gs, &st, s);
     return r;
@@ -1947,220 +1945,201 @@ fn loop_split_fail(a: Allocator, ar: *Arena, gs: *GlueState, n: str, pos: Pos) {
     return;
 }
 
-// ---------- a `return` inside an expression the walk does not enter ----------
+// ---------- a value block is a scope ----------
 //
-// The walk visits statements; a match arm's block and a `with` body are
-// expressions, so a `return` inside one left the function with every owner still
-// live at that point allocated. Each such return is rewritten where it stands:
-// the owners live there - those live at the statement, less what the block
-// consumed on the way - are released before it, as walk_return releases them.
-// The block's own owners are not tracked here: an arm's are register #74's, held.
-// A value anywhere else - a condition, an argument, an assigned field or element -
-// reaches this pass already lifted into a `let`.
-//
-// Only a block the reference refuses to lower is rewritten (`lowered`): an arm
-// the user wrote, or a `with` body. The arm `let ... else` synthesises for its
-// else block is one the reference lowers, without these drops, and keeps its C.
-// A `defer` in such a block is held to the rule a `defer` in an `if` block is:
-// refused if it reads a live owner, and what it consumes is its own to release
-// at a `return` that runs it (register #130).
-fn rw_stmt_exprs(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
-                 gs: *GlueState, lowered: bool, st: *const Vec<DEntry>, s: *const Tstmt) -> Tstmt {
+// A block that stands where a value does - a match arm's body, a guard the lift
+// pass gave statements, a branch of a value `if` it gave statements (the lowered
+// `&&` and `||` among them), a `with` body - is a scope like a statement block:
+// what it declares is registered, a jump or a `return` in it releases what it
+// must, and what it still owns at its end is released there, once, inside the
+// path that ran it (#74, #341, #431). A temporary the lift pass hoisted into it
+// is one of its declarations. Its value is settled the way `walk_return` settles a
+// returned one: a bare local moves out, and anything else is computed into a
+// temporary before the releases, since it may read what they release. What the
+// block does to an owner from outside is still what `apply_expr` makes of the
+// whole statement, and `check_stmt_arms` holds its branches to one state.
+fn scope_stmt(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+              gs: *GlueState, st: *const Vec<DEntry>, s: *const Tstmt) -> Tstmt {
     return match *s {
         Tstmt::TLet { name, value, decl_ty, pos, is_view } =>
-            Tstmt::TLet { name: name, value: rw_expr(structs, enums, a, ar, gs, lowered, st, value), decl_ty: decl_ty, pos: pos, is_view: is_view }
+            Tstmt::TLet { name: name, value: scope_value(structs, enums, a, ar, gs, st, true, value), decl_ty: decl_ty, pos: pos, is_view: is_view }
+        | Tstmt::TLetTuple { names, value, pos, is_view } =>
+            Tstmt::TLetTuple { names: names, value: scope_value(structs, enums, a, ar, gs, st, true, value), pos: pos, is_view: is_view }
         | Tstmt::TAssign { path, value, pos } =>
-            Tstmt::TAssign { path: path, value: rw_expr(structs, enums, a, ar, gs, lowered, st, value), pos: pos }
-        | Tstmt::TExprStmt(e) => Tstmt::TExprStmt(rw_expr(structs, enums, a, ar, gs, lowered, st, e))
-        | Tstmt::TReturn { value, pos } => Tstmt::TReturn { value: rw_opt(structs, enums, a, ar, gs, lowered, st, value), pos: pos }
+            Tstmt::TAssign { path: path, value: scope_value(structs, enums, a, ar, gs, st, true, value), pos: pos }
+        | Tstmt::TAssignField { target, field, value, pos } =>
+            Tstmt::TAssignField { target: target, field: field, value: scope_value(structs, enums, a, ar, gs, st, true, value), pos: pos }
+        | Tstmt::TAssignIndex { base, index, value, pos } =>
+            Tstmt::TAssignIndex { base: base, index: index, value: scope_value(structs, enums, a, ar, gs, st, true, value), pos: pos }
+        | Tstmt::TAssignDeref { target, value, pos } =>
+            Tstmt::TAssignDeref { target: target, value: scope_value(structs, enums, a, ar, gs, st, true, value), pos: pos }
+        | Tstmt::TReturn { value, pos } => Tstmt::TReturn { value: scope_opt(structs, enums, a, ar, gs, st, true, value), pos: pos }
+        | Tstmt::TExprStmt(e) => Tstmt::TExprStmt(scope_value(structs, enums, a, ar, gs, st, false, e))
         | _o => *s
     };
 }
-fn rw_opt(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
-          gs: *GlueState, lowered: bool, st: *const Vec<DEntry>, v: Option<*const Texpr>) -> Option<*const Texpr> {
+fn scope_opt(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+             gs: *GlueState, st: *const Vec<DEntry>, yields: bool, v: Option<*const Texpr>) -> Option<*const Texpr> {
     return match v {
-        Option::Some(e) => Option::Some(rw_expr(structs, enums, a, ar, gs, lowered, st, e))
+        Option::Some(e) => Option::Some(scope_value(structs, enums, a, ar, gs, st, yields, e))
         | Option::None => Option::None
     };
 }
-fn rw_expr(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
-           gs: *GlueState, lowered: bool, st: *const Vec<DEntry>, e: *const Texpr) -> *const Texpr {
-    if !expr_needs_rw(e) { return e; }
+// The blocks of a value: its arms and their guards, run from the state the
+// scrutinee leaves; a value `if`'s branches, from the state the condition leaves;
+// a block itself. The lift pass hoisted a block from anywhere else. `yields` says
+// whether the value is taken - a `let`'s, an assignment's, a return's, a guard's -
+// or stands as a statement, as codegen reads it.
+fn scope_value(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+               gs: *GlueState, st: *const Vec<DEntry>, yields: bool, e: *const Texpr) -> *const Texpr {
     return match e.e {
         TexprNode::TMatch { scrutinee, ename_path, arms } => {
-            let st0 = apply_expr(structs, enums, a, ar, st, scrutinee);
-            let mut out: Vec<TmatchArm> = Vec::with_capacity(a, arms.length() + 1 as u32);
+            let st_arm = apply_expr(structs, enums, a, ar, st, scrutinee);
+            let mut out: Vec<TmatchArm> = Vec::with_capacity(a, arms.length() + 1);
             let al = arms.as_slice();
-            let mut i = 0 as u32;
-            while i < arms.length() {
-                out.push(TmatchArm { tpat: al[i].tpat, tguard: al[i].tguard,
-                                     tbody: rw_arm(structs, enums, a, ar, gs, lowered || !al[i].tdiverges, &st0, al[i].tbody),
+            for i in 0 as u32..arms.length() {
+                out.push(TmatchArm { tpat: al[i].tpat, tguard: scope_opt(structs, enums, a, ar, gs, &st_arm, true, al[i].tguard),
+                                     tbody: scope_value(structs, enums, a, ar, gs, &st_arm, yields, al[i].tbody),
                                      tdiverges: al[i].tdiverges, tarm_pos: al[i].tarm_pos });
-                i = i + 1 as u32;
             }
             d_te(ar, TexprNode::TMatch { scrutinee: scrutinee, ename_path: ename_path, arms: out }, e.ty, e.pos)
         }
-        | TexprNode::TBlock { stmts, trailing } => rw_arm(structs, enums, a, ar, gs, true, st, e)
-        | TexprNode::TIfExpr { cond, then_val, else_val } => {
+        | TexprNode::TIfExpr { cond, then_val, else_val, short_circuit } => {
             let st0 = apply_expr(structs, enums, a, ar, st, cond);
-            d_te(ar, TexprNode::TIfExpr { cond: cond, then_val: rw_expr(structs, enums, a, ar, gs, lowered, &st0, then_val),
-                                          else_val: rw_expr(structs, enums, a, ar, gs, lowered, &st0, else_val) }, e.ty, e.pos)
+            d_te(ar, TexprNode::TIfExpr { cond: cond, then_val: scope_value(structs, enums, a, ar, gs, &st0, yields, then_val),
+                                          else_val: scope_value(structs, enums, a, ar, gs, &st0, yields, else_val),
+                                          short_circuit: short_circuit }, e.ty, e.pos)
         }
+        | TexprNode::TBlock { stmts, trailing } => scope_block(structs, enums, a, ar, gs, st, yields, &stmts, trailing, e)
         | _o => e
     };
 }
-// An arm's body, or a `with` body: a block is walked statement by statement.
-fn rw_arm(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
-          gs: *GlueState, lowered: bool, st: *const Vec<DEntry>, e: *const Texpr) -> *const Texpr {
-    return match e.e {
-        TexprNode::TBlock { stmts, trailing } => {
-            let mut out: Vec<Tstmt> = Vec::with_capacity(a, stmts.length() + 4 as u32);
-            let st1 = rw_stmts(structs, enums, a, ar, gs, lowered, st, &stmts, &out);
-            d_te(ar, TexprNode::TBlock { stmts: out, trailing: rw_opt(structs, enums, a, ar, gs, lowered, &st1, trailing) }, e.ty, e.pos)
-        }
-        | _o => rw_expr(structs, enums, a, ar, gs, lowered, st, e)
-    };
-}
-fn entry_live(st: *const Vec<DEntry>, n: str) -> bool {
-    let sl = st.as_slice();
-    let mut i = 0 as u32;
-    while i < st.length() {
-        if str::eq(sl[i].den_name, n) { return match sl[i].den_status { DStatus::DLive => true | _o => false }; }
-        i = i + 1 as u32;
-    }
-    return false;
-}
-// The statements of such a block, with the state carried from one to the next;
-// returns the state at the block's end. A binding the block declares is not
-// registered, so nothing it owns is released - only what was live outside.
-fn rw_stmts(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
-            gs: *GlueState, lowered: bool, st: *const Vec<DEntry>, stmts: *const Vec<Tstmt>, out: *Vec<Tstmt>) -> Vec<DEntry> {
+// The walk `walk_stmts` gives a statement block, with the block's value read
+// before its own owners are released.
+fn scope_block(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+               gs: *GlueState, st: *const Vec<DEntry>, yields: bool, stmts: *const Vec<Tstmt>, trailing: Option<*const Texpr>,
+               blk: *const Texpr) -> *const Texpr {
     let mark = gs.gs_pending.length();
+    let baseline = names_of(a, st);
     let mut cur = copy_dentries(a, st);
+    let mut out: Vec<Tstmt> = Vec::with_capacity(a, stmts.length() + 4);
     let sl = stmts.as_slice();
-    let mut i = 0 as u32;
-    while i < stmts.length() {
-        cur = rw_one(structs, enums, a, ar, gs, lowered, &cur, &sl[i], out);
-        i = i + 1 as u32;
-    }
+    for i in 0 as u32..stmts.length() { cur = step(structs, enums, a, ar, gs, cur, &sl[i], &out); }
+    let ret = ends_in_return(&out);
+    cur = apply_block_defers(structs, enums, a, ar, &cur, stmts);
+    let tail = scope_opt(structs, enums, a, ar, gs, &cur, yields, trailing);
+    cur = settle_tail(structs, enums, a, ar, &cur, yields, tail);
+    let mut locals: Vec<DEntry> = Vec::with_capacity(a, cur.length() + 1);
+    let es = cur.as_slice();
+    for j in 0 as u32..cur.length() { if !name_in(&baseline, es[j].den_name) { locals.push(es[j]); } }
+    let mut drops: Vec<Tstmt> = Vec::with_capacity(a, 8);
+    if !ret { drops_for_live(a, ar, structs, enums, gs, &locals, &drops); }
+    let value = if drops.length() > 0 { tail_before(a, ar, yields, tail, &out) } else { tail };
+    push_all(&drops, &out);
     pending_restore(a, gs, mark);
-    return cur;
+    return d_te(ar, TexprNode::TBlock { stmts: out, trailing: value }, blk.ty, blk.pos);
 }
-fn rw_one(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
-          gs: *GlueState, lowered: bool, cur: *const Vec<DEntry>, s0: *const Tstmt, out: *Vec<Tstmt>) -> Vec<DEntry> {
-    let rs = rw_stmt_exprs(structs, enums, a, ar, gs, lowered, cur, s0);
-    return match rs {
-        Tstmt::TReturn { value, pos } => {
-            let st1 = match value {
-                Option::Some(v) => consume_rhs_var(structs, enums, a, ar, &apply_expr(structs, enums, a, ar, cur, v), v)
-                | Option::None => copy_dentries(a, cur)
-            };
-            let st_exit = mark_consumed(a, &st1, gs.gs_pending);
-            let mut drop_buf: Vec<Tstmt> = Vec::with_capacity(a, 8 as u32);
-            if lowered { drops_for_live(a, ar, structs, enums, gs, &st_exit, &drop_buf); }
-            if drop_buf.length() > 0 as u32 && ret_needs_temp(value) {
-                emit_ret_temp(a, ar, value, pos, &drop_buf, out);
-            } else {
-                push_all(&drop_buf, out);
-                out.push(Tstmt::TReturn { value: value, pos: pos });
-            }
-            st_exit
-        }
-        | Tstmt::TDefer { body, pos } => {
-            if lowered {
-                check_defer_reads(structs, enums, a, ar, gs, cur, &body, pos);
-                push_strs(&defer_consumes(structs, enums, a, ar, cur, &body), gs.gs_pending);
-            }
-            out.push(rs);
-            copy_dentries(a, cur)
-        }
-        | Tstmt::TIf { cond, then_body, else_body } => {
-            let st0 = apply_expr(structs, enums, a, ar, cur, cond);
-            let mut tb: Vec<Tstmt> = Vec::with_capacity(a, then_body.length() + 4 as u32);
-            let st_t = rw_stmts(structs, enums, a, ar, gs, lowered, &st0, &then_body, &tb);
-            let mut eb: Vec<Tstmt> = Vec::with_capacity(a, else_body.length() + 4 as u32);
-            let st_e = rw_stmts(structs, enums, a, ar, gs, lowered, &st0, &else_body, &eb);
-            out.push(Tstmt::TIf { cond: cond, then_body: tb, else_body: eb });
-            consumed_by_either(a, &st0, &st_t, &st_e)
-        }
-        | Tstmt::TWhile { cond, body, post } => {
-            let mut bb: Vec<Tstmt> = Vec::with_capacity(a, body.length() + 4 as u32);
-            let st_b = rw_stmts(structs, enums, a, ar, gs, lowered, cur, &body, &bb);
-            let mut pb: Vec<Tstmt> = Vec::with_capacity(a, post.length() + 4 as u32);
-            let st_p = rw_stmts(structs, enums, a, ar, gs, lowered, &st_b, &post, &pb);
-            out.push(Tstmt::TWhile { cond: cond, body: bb, post: pb });
-            consumed_by_either(a, cur, &st_b, &st_p)
-        }
-        | Tstmt::TSeal { body, pos } => {
-            let mut sb: Vec<Tstmt> = Vec::with_capacity(a, body.length() + 4 as u32);
-            let st_s = rw_stmts(structs, enums, a, ar, gs, lowered, cur, &body, &sb);
-            out.push(Tstmt::TSeal { body: sb, pos: pos });
-            st_s
-        }
-        | Tstmt::TLet { name, value, decl_ty, pos } => { out.push(rs); consume_rhs_var(structs, enums, a, ar, &apply_expr(structs, enums, a, ar, cur, value), value) }
-        | Tstmt::TAssign { path, value, pos } => { out.push(rs); consume_rhs_var(structs, enums, a, ar, &apply_expr(structs, enums, a, ar, cur, value), value) }
-        | Tstmt::TExprStmt(e) => { out.push(rs); apply_expr(structs, enums, a, ar, cur, e) }
-        | Tstmt::TAssignField { target, field, value, pos } => { out.push(rs); apply_expr(structs, enums, a, ar, cur, value) }
-        | Tstmt::TAssignIndex { base, index, value, pos } => { out.push(rs); apply_expr(structs, enums, a, ar, cur, value) }
-        | Tstmt::TAssignDeref { target, value, pos } => { out.push(rs); apply_expr(structs, enums, a, ar, cur, value) }
-        | _o => { out.push(rs); copy_dentries(a, cur) }
+// A value that is taken moves what it is: a bare local leaves with it, anything
+// else consumes what it takes. One that stands as a statement only consumes what
+// it takes, and a local it names is the block's to release.
+fn settle_tail(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+               st: *const Vec<DEntry>, yields: bool, tail: Option<*const Texpr>) -> Vec<DEntry> {
+    return match tail {
+        Option::Some(t) => settle_value(structs, enums, a, ar, st, yields, t)
+        | Option::None => copy_dentries(a, st)
     };
 }
-// An owner either branch may have consumed is not released by a later return:
-// a leak where the branches disagree, never a second free.
-fn consumed_by_either(a: Allocator, base: *const Vec<DEntry>, x: *const Vec<DEntry>, y: *const Vec<DEntry>) -> Vec<DEntry> {
-    let mut names: Vec<str> = Vec::with_capacity(a, 8 as u32);
-    let bl = base.as_slice();
-    let mut i = 0 as u32;
-    while i < base.length() {
-        let n = bl[i].den_name;
-        if entry_live(base, n) && (!entry_live(x, n) || !entry_live(y, n)) { names.push(n); }
-        i = i + 1 as u32;
+fn settle_value(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+                st: *const Vec<DEntry>, yields: bool, t: *const Texpr) -> Vec<DEntry> {
+    if !yields { return apply_expr(structs, enums, a, ar, st, t); }
+    return match t.e {
+        TexprNode::TVar(n) => consume_one(a, st, n)
+        | _o => consume_rhs_var(structs, enums, a, ar, &apply_expr(structs, enums, a, ar, st, t), t)
+    };
+}
+// The value, taken before the releases that follow it: a bare local is already
+// out of their reach and anything else is held in a temporary the block then
+// yields; a tail that stands as a statement runs as one.
+fn tail_before(a: Allocator, ar: *Arena, yields: bool, tail: Option<*const Texpr>, out: *Vec<Tstmt>) -> Option<*const Texpr> {
+    return match tail {
+        Option::Some(t) => value_before(a, ar, yields, t, out)
+        | Option::None => tail
+    };
+}
+fn value_before(a: Allocator, ar: *Arena, yields: bool, t: *const Texpr, out: *Vec<Tstmt>) -> Option<*const Texpr> {
+    if !yields { out.push(Tstmt::TExprStmt(t)); return Option::None; }
+    return match t.e {
+        TexprNode::TVar(_n) => Option::Some(t)
+        | _o => {
+            let tmp = mk_drop_tmp(a, ar, t.pos);
+            out.push(Tstmt::TLet { name: tmp, value: t, decl_ty: t.ty, pos: t.pos, is_view: false });
+            Option::Some(d_te(ar, TexprNode::TVar(tmp), t.ty, t.pos))
+        }
+    };
+}
+
+// ---------- the right operand of `&&` and `||` ----------
+//
+// `l && r` and `l || r` run `r` only when `l` does not decide, and auto-drop is
+// static: an owner `r` consumes would be consumed on one path and owned on the
+// other. Refused for the operator itself, whether nothing was hoisted out of `r`
+// or a part was - then it reaches this pass as the value `if` the lift pass
+// lowered it to, marked `short_circuit` (#432).
+fn short_ops_hold(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+                  gs: *GlueState, st: *const Vec<DEntry>, s: *const Tstmt) {
+    let names = live_names_of(a, st);
+    if names.length() == 0 { return; }
+    let mut es: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+    stmt_exprs_into(s, &es);
+    let el = es.as_slice();
+    for i in 0 as u32..es.length() { short_ops_in(structs, enums, a, ar, gs, &names, el[i]); }
+    return;
+}
+// Every operator of the expression; a block's own statements are held in their
+// turn, when the walk reaches them.
+fn short_ops_in(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+                gs: *GlueState, names: *const Vec<str>, e: *const Texpr) {
+    match e.e {
+        TexprNode::TBinOp(op, l, r) => { if is_short_op(op) { short_right_holds(structs, enums, a, ar, gs, names, op, r, e.pos); } }
+        | TexprNode::TIfExpr { cond, then_val, else_val, short_circuit } => {
+            if short_circuit {
+                let is_or = match then_val.e { TexprNode::TBoolLit(_b) => true | _o => false };
+                if is_or { short_right_holds(structs, enums, a, ar, gs, names, BinOp::Or, else_val, e.pos); }
+                else { short_right_holds(structs, enums, a, ar, gs, names, BinOp::And, then_val, e.pos); }
+            }
+        }
+        | _o => { }
     }
-    return mark_consumed(a, base, &names);
+    let mut kids: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+    texpr_kids_into(e, &kids);
+    let kl = kids.as_slice();
+    for i in 0 as u32..kids.length() { short_ops_in(structs, enums, a, ar, gs, names, kl[i]); }
+    return;
 }
-// What the rewrite looks for: a `return`, or a `defer` whose reads and consumes
-// the walk has to see.
-fn expr_needs_rw(e: *const Texpr) -> bool {
-    return match e.e {
-        TexprNode::TMatch { scrutinee, ename_path, arms } => arms_need_rw(&arms)
-        | TexprNode::TBlock { stmts, trailing } => stmts_need_rw(&stmts) || opt_needs_rw(trailing)
-        | TexprNode::TIfExpr { cond, then_val, else_val } => expr_needs_rw(cond) || expr_needs_rw(then_val) || expr_needs_rw(else_val)
-        | _o => false
-    };
+fn is_short_op(op: BinOp) -> bool {
+    return match op { BinOp::And => true | BinOp::Or => true | _o => false };
 }
-fn opt_needs_rw(v: Option<*const Texpr>) -> bool {
-    return match v { Option::Some(e) => expr_needs_rw(e) | Option::None => false };
+fn short_right_holds(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+                     gs: *GlueState, names: *const Vec<str>, op: BinOp, right: *const Texpr, pos: Pos) {
+    let res = states_by(structs, enums, a, ar, names, right);
+    if res.cr_consumed.length() > 0 { short_consume_fail(a, ar, gs, res.cr_consumed.as_slice()[0], op, pos); return; }
+    if res.cr_partial.length() > 0 { short_consume_fail(a, ar, gs, res.cr_partial.as_slice()[0], op, pos); }
+    return;
 }
-fn arms_need_rw(arms: *const Vec<TmatchArm>) -> bool {
-    let al = arms.as_slice();
-    let mut i = 0 as u32;
-    while i < arms.length() { if expr_needs_rw(al[i].tbody) { return true; } i = i + 1 as u32; }
-    return false;
-}
-fn stmts_need_rw(stmts: *const Vec<Tstmt>) -> bool {
-    let sl = stmts.as_slice();
-    let mut i = 0 as u32;
-    while i < stmts.length() { if stmt_needs_rw(&sl[i]) { return true; } i = i + 1 as u32; }
-    return false;
-}
-fn stmt_needs_rw(s: *const Tstmt) -> bool {
-    return match *s {
-        Tstmt::TReturn { value, pos } => true
-        | Tstmt::TDefer { body, pos } => true
-        | Tstmt::TIf { cond, then_body, else_body } => expr_needs_rw(cond) || stmts_need_rw(&then_body) || stmts_need_rw(&else_body)
-        | Tstmt::TWhile { cond, body, post } => stmts_need_rw(&body) || stmts_need_rw(&post)
-        | Tstmt::TSeal { body, pos } => stmts_need_rw(&body)
-        | Tstmt::TLet { name, value, decl_ty, pos } => expr_needs_rw(value)
-        | Tstmt::TAssign { path, value, pos } => expr_needs_rw(value)
-        | Tstmt::TExprStmt(e) => expr_needs_rw(e)
-        | _o => false
-    };
+fn short_consume_fail(a: Allocator, ar: *Arena, gs: *GlueState, n: str, op: BinOp, pos: Pos) {
+    let is_and = match op { BinOp::And => true | _o => false };
+    let mut sb = StringBuilder::with_capacity(a, 240);
+    sb.push_str("'"); sb.push_str(dp_disp(gs, n));
+    sb.push_str(if is_and { "' is consumed in the right operand of `&&`, which runs only when the left operand is true" }
+                else { "' is consumed in the right operand of `||`, which runs only when the left operand is false" });
+    sb.push_str(" - auto-drop is static (no runtime drop flags), so it would stay owned when the operand does not run; consume it outside the operator");
+    raise_dp(ar, gs, pos, str::from_slice(ar, sb.as_slice()));
+    return;
 }
 
 fn walk_stmt(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, gs: *GlueState,
              st: *const Vec<DEntry>, s0: *const Tstmt, out: *Vec<Tstmt>) -> Vec<DEntry> {
-    let rs = rw_stmt_exprs(structs, enums, a, ar, gs, false, st, s0);
+    let rs = scope_stmt(structs, enums, a, ar, gs, st, s0);
     let s: *const Tstmt = &rs;
     return match *s {
         Tstmt::TLet { name, value, pos, is_view } => walk_let(structs, enums, a, ar, gs, st, name, value, pos, is_view, s, out)
@@ -2204,6 +2183,18 @@ fn walk_stmt(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
     };
 }
 
+// A bare variable this pass does not track hands over nothing it can release: it
+// is a pattern's binding, which may own its payload or view the scrutinee's - an
+// iterator's element is a copy of what its container still holds (#314) - so a
+// `let` of it, or of its members, binds a view. Arms are walked as scopes since
+// #341, and a `for` body over a container is one.
+fn untracked_var(st: *const Vec<DEntry>, value: *const Texpr) -> bool {
+    return match value.e {
+        TexprNode::TVar(n) => entry_index(st, n) < 0
+        | _o => false
+    };
+}
+
 fn walk_apply_one(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
                   st: *const Vec<DEntry>, value: *const Texpr, s: *const Tstmt, out: *Vec<Tstmt>) -> Vec<DEntry> {
     let st1 = apply_expr(structs, enums, a, ar, st, value);
@@ -2237,7 +2228,7 @@ fn walk_let(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Alloc
     }
     check_array_of_own(ar, gs, value.ty, pos);
     // A view reads what its place still owns: it is not an owner to release.
-    if is_view { return st3; }
+    if is_view || untracked_var(st, value) { return st3; }
     match entry_for(structs, name, value.ty, pos) {
         Option::Some(e) => {
             let k2 = match e.den_kind {
@@ -2263,7 +2254,7 @@ fn walk_let_tuple(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a:
                   out: *Vec<Tstmt>) -> Vec<DEntry> {
     let cur = apply_expr(structs, enums, a, ar, st, value);
     out.push(*s);
-    if is_view { return cur; }
+    if is_view || untracked_var(st, value) { return cur; }
     // Both arms borrow `cur`: a value moved out of one arm only is refused (#411).
     return match *value.ty {
         Typ::TTuple(ts) => with_members(structs, a, gs, &cur, names, &ts, pos)
@@ -2558,38 +2549,43 @@ fn maybe_push_drop_temp(lets: *Vec<FieldTy>, name: str, decl_ty: *const Typ) {
     if is_drop_temp(name) && !drop_lets_has(lets, name) { lets.push(FieldTy { name: name, ty: decl_ty }); }
     return;
 }
-fn collect_drop_temps(stmts: *const Vec<Tstmt>, lets: *Vec<FieldTy>) {
-    let sl = stmts.as_slice();
-    let mut i = 0 as u32;
-    while i < stmts.length() {
-        match sl[i] {
-            Tstmt::TLet { name, value, decl_ty, pos } => { collect_drop_temps_expr(value, lets); maybe_push_drop_temp(lets, name, decl_ty); }
-            | Tstmt::TIf { cond, then_body, else_body } => { collect_drop_temps(&then_body, lets); collect_drop_temps(&else_body, lets); }
-            | Tstmt::TWhile { cond, body, post } => { collect_drop_temps(&body, lets); collect_drop_temps(&post, lets); }
-            | Tstmt::TDefer { body, pos } => collect_drop_temps(&body, lets)
-            | Tstmt::TSeal { body, pos } => collect_drop_temps(&body, lets)
-            | Tstmt::TAssign { path, value, pos } => collect_drop_temps_expr(value, lets)
-            | Tstmt::TExprStmt(e) => collect_drop_temps_expr(e, lets)
-            | Tstmt::TReturn { value, pos } => { match value { Option::Some(v) => collect_drop_temps_expr(v, lets) | Option::None => {} } }
-            | _o => {}
+fn collect_drop_temps(a: Allocator, stmts: *const Vec<Tstmt>, lets: *Vec<FieldTy>) {
+    collect_temps_in(a, stmts.as_slice(), lets);
+    return;
+}
+// Every statement's own expressions, then its name, then its bodies: the order
+// the temporaries are declared in.
+fn collect_temps_in(a: Allocator, stmts: Slice<Tstmt>, lets: *Vec<FieldTy>) {
+    for i in 0 as u32..stmts.len {
+        let s: *const Tstmt = &stmts[i];
+        let mut es: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+        stmt_exprs_into(s, &es);
+        let el = es.as_slice();
+        for j in 0 as u32..es.length() { collect_drop_temps_expr(a, el[j], lets); }
+        match *s {
+            Tstmt::TLet { name, value, decl_ty, pos } => { maybe_push_drop_temp(lets, name, decl_ty); }
+            | _o => { }
         }
-        i = i + 1 as u32;
+        for k in 0 as u32..nested_count(s) { collect_temps_in(a, nested(s, k).body, lets); }
     }
     return;
 }
-// The temps a return inside an arm or a `with` body gets live in that block.
-fn collect_drop_temps_expr(e: *const Texpr, lets: *Vec<FieldTy>) {
+// The temporaries of a value's blocks: an arm's guard and body, a value `if`'s
+// branches, a block's statements and its value.
+fn collect_drop_temps_expr(a: Allocator, e: *const Texpr, lets: *Vec<FieldTy>) {
     match e.e {
         TexprNode::TMatch { scrutinee, ename_path, arms } => {
             let al = arms.as_slice();
-            let mut i = 0 as u32;
-            while i < arms.length() { collect_drop_temps_expr(al[i].tbody, lets); i = i + 1 as u32; }
+            for i in 0 as u32..arms.length() {
+                match al[i].tguard { Option::Some(g) => { collect_drop_temps_expr(a, g, lets); } | Option::None => { } }
+                collect_drop_temps_expr(a, al[i].tbody, lets);
+            }
         }
         | TexprNode::TBlock { stmts, trailing } => {
-            collect_drop_temps(&stmts, lets);
-            match trailing { Option::Some(t) => collect_drop_temps_expr(t, lets) | Option::None => {} }
+            collect_temps_in(a, stmts.as_slice(), lets);
+            match trailing { Option::Some(t) => collect_drop_temps_expr(a, t, lets) | Option::None => {} }
         }
-        | TexprNode::TIfExpr { cond, then_val, else_val } => { collect_drop_temps_expr(then_val, lets); collect_drop_temps_expr(else_val, lets); }
+        | TexprNode::TIfExpr { cond, then_val, else_val } => { collect_drop_temps_expr(a, then_val, lets); collect_drop_temps_expr(a, else_val, lets); }
         | _o => {}
     }
     return;
@@ -2617,7 +2613,7 @@ fn rewrite_fn(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: All
     if !ends_in_return(&body_out) {
         drops_for_live(a, ar, structs, enums, gs, &survivors, &body_out);
     }
-    collect_drop_temps(&body_out, &f.tf_lets);
+    collect_drop_temps(a, &body_out, &f.tf_lets);
     f.tf_body = body_out;
     return;
 }

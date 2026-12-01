@@ -1,0 +1,2 @@
+refuses
+tests/blockscope/refuse_view_of_a_temporary_in_a_value_if_branch.exl:15:30: error: the value of this block borrows a temporary, which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

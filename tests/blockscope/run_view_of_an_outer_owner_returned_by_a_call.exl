@@ -1,0 +1,23 @@
+// a call returns a view of an owner from outside the `if` block, assigned there.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct W { v: Vec<int> }
+fn peek(w: *const W) -> int { return w.v.length() as int; }
+fn eat(w: W) -> int { return w.v.length() as int; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn mk(a: Allocator, n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn whole(v: *const Vec<int>) -> Slice<int> { return v.as_slice(); }
+fn firsts(v: *const Vec<Slice<int>>) -> Slice<int> { return v.as_slice()[0]; }
+fn pick(x: *const Vec<int>, y: *const Vec<int>) -> Slice<int> { return x.as_slice(); }
+fn main() {
+    let a = raw::make_c_allocator();
+    let o = mk(a, 1);
+    let mut s = o.as_slice();
+    if tk(1, true) { let z = mk(a, 5); s = whole(&o); println(z.length() as int); }
+    println(s.length() as int);
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: ledger-live 0

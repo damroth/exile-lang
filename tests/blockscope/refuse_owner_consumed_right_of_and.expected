@@ -1,0 +1,1 @@
+tests/blockscope/refuse_owner_consumed_right_of_and.exl:12:26: error: 'v' is consumed in the right operand of `&&`, which runs only when the left operand is true - auto-drop is static (no runtime drop flags), so it would stay owned when the operand does not run; consume it outside the operator

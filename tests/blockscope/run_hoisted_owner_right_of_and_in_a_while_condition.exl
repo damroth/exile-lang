@@ -1,0 +1,25 @@
+// a temporary hoisted out of the right operand of `&&` in a while condition is released each time the operand runs.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct W { v: Vec<int> }
+fn peek(w: *const W) -> int { return w.v.length() as int; }
+fn eat(w: W) -> int { return w.v.length() as int; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn mk(a: Allocator, n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut j0 = 0;
+    while j0 < 0 && peek(&W { v: mk(a, 5) }) > 0 { j0 = j0 + 1; }
+    println(j0);
+    let mut j1 = 0;
+    while j1 < 1 && peek(&W { v: mk(a, 5) }) > 0 { j1 = j1 + 1; }
+    println(j1);
+    let mut j3 = 0;
+    while j3 < 3 && peek(&W { v: mk(a, 5) }) > 0 { j3 = j3 + 1; }
+    println(j3);
+}
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 3
+// answer: ledger-live 0

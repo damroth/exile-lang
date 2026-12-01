@@ -98,6 +98,7 @@ SETS = {
     'heldinst':          tests('heldinst', 'pcv', cc='line', secs=10),
     'derefdot':          tests('derefdot', 'pcv', cc='line', secs=10),
     'shortcircuit':      tests('shortcircuit', 'pcv', cc='fixed'),
+    'blockscope':        tests('blockscope', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
     'owner-divergence':  tests('ownerdiv', 'ownerdiv', balance='tests/ownerdiv/alloc_balance_stub.c'),
     'loopexit':          tests('loopexit', 'loopexit'),
     'port-errors':       dict(dir='src/lex_errors', kind='firstline', ext='.reference', flags=['--emit-tokens']),
@@ -157,7 +158,7 @@ def script(src, run, **kw):
     kw.setdefault('dir', src)
     return dict(kind='script', script=run, src=src, **kw)
 SETS.update({
-    'xprod':              script('tests/xprod', HOSTRUN, ext='.reference', links=['{D}/{b}_stub.c', SYS_HOST]),
+    'xprod':              script('tests/xprod', HOSTRUN, ext='.reference', links=['{D}/{b}_stub.c', SYS_HOST], hand=True),
     'mono-modules':       script('tests/mono', HOSTRUN, ext='.reference', links=[SYS_HOST]),
     'port-lint':          script('tests/lint', LINT, ext='.lint', exclude='tier_*'),
     'port-lint-examples': script('examples', LINT, dir='tests/golden/lint', ext='.reference', exclude='error_*',
@@ -398,6 +399,12 @@ def says_nothing(s, text):
         return not text.strip()
     if s['kind'] == 'exitline':
         return len(lines) < 2 or not lines[1].strip()
+    if s['kind'] == 'script' and s.get('hand'):
+        # A set answered by hand (`xprod`): its status, its C, and `runs` with
+        # what the run prints, or why it did not build. A run that prints nothing
+        # says nothing; another script's answer is whole as its script made it.
+        rest = [l for l in lines[1:] if not re.fullmatch(r'c [0-9a-f]{32}', l)]
+        return not rest or rest == ['runs']
     if not lines or lines[0] not in CLASSES:
         return False
     rest = lines[1:]
@@ -646,7 +653,7 @@ def do_expect(name, wanted):
     if not after_tag():
         print('capture expect %s: before the tag the reference answers a fixture (capture.py write %s %s)' % (name, name, wanted[0]))
         return 1
-    if s['kind'] not in HAND_KINDS + ('dump',):
+    if s['kind'] not in HAND_KINDS + ('dump',) and not s.get('hand'):
         print('capture expect %s: no hand-written form yet - its answer holds facts other than an outcome, a line and C;'
               ' the round that adds a fixture here writes one (tests/README.md)' % name)
         return 1
@@ -1162,6 +1169,11 @@ def selftest_on(home, s):
 # each refusal in its own words. Each plant is (name, what it does, what it must
 # say); what it does returns its status and whether the capture is there.
 EXPECT_SET = dict(kind='refuses', dir='tests/eset', ext='.reference')
+# A script set with a hand-written form, as `xprod` has: the script stands in for
+# a host run, so the plant needs no compiler.
+EXPECT_SCRIPT_SET = dict(kind='script', dir='tests/eset', ext='.sref', keys='script.keys', hand=True,
+                         script='echo "exit 0"; echo "c 0123456789abcdef0123456789abcdef"; echo runs; echo 7\n')
+EXPECT_SCRIPT_TRAILER = '// answer: exit 0\n// answer: runs\n// answer: 7\n'
 EXPECT_TRAILER = '// answer: refuses\n// answer: tests/eset/a.exl:1:1: error: refused by the port\n'
 EXPECT_PORTS = {
     'port.sh': '#!/bin/sh\nfor a; do f=$a; done\necho "$f:1:1: error: refused by the port" >&2\nexit 1\n',
@@ -1196,6 +1208,14 @@ def expect_golden():
 def expect_trailer(trailer):
     open('tests/eset/a.exl', 'w').write('fn main() { println(1); }\n' + trailer)
 
+def expect_script(trailer):
+    expect_trailer(trailer)
+    rc = do_expect('_selftest_s', ['a'])
+    if rc != 0:
+        return rc
+    keyed = ' hand ' in open(keys_path(EXPECT_SCRIPT_SET)).read()
+    return do_check('_selftest_s')[0] if keyed else 1
+
 def expect_with(port, trailer):
     expect_trailer(trailer)
     os.environ['EXILC_BIN'] = os.path.abspath(port)
@@ -1213,6 +1233,9 @@ EXPECT_PLANTS = [
     ('a port that refuses in no words', (True, lambda: expect_with('mute.sh', '// answer: refuses\n'), 1, 'says nothing past its class', False)),
     ('expect before the tag', (False, lambda: do_expect('_selftest_e', ['a']), 1, 'before the tag the reference answers', False)),
     ('a set with no hand-written form', (True, lambda: do_expect('blockdefer', ['a']), 1, 'no hand-written form yet', False)),
+    ('a script set answered by hand', (True, lambda: expect_script(EXPECT_SCRIPT_TRAILER), 0, 'tests/eset/a.sref written', False)),
+    ('a script set the port answers otherwise', (True, lambda: expect_script(EXPECT_SCRIPT_TRAILER.replace('7', '8')), 1,
+                                                  'the port answers otherwise', False)),
     ('the port missing', (True, lambda: (os.environ.__setitem__('EXILC_BIN', 'no-port'), do_expect('_selftest_e', ['a']))[1], 1,
                           'MISSING port binary no-port', False)),
     ('--ref given', (True, lambda: main(['--ref', 'x', 'check', 'all']), 1, '--ref - the reference left the tree', False)),
@@ -1222,6 +1245,7 @@ def selftest_expect(home, tagged):
     bad = 0
     saved = os.environ.get('EXILC_BIN')
     SETS['_selftest_e'] = EXPECT_SET
+    SETS['_selftest_s'] = EXPECT_SCRIPT_SET
     SETS['_selftest_g'] = dict(SETS['golden-ir'])
     try:
         for name, (tag, act, rc_want, want, stands) in EXPECT_PLANTS:
@@ -1254,7 +1278,7 @@ def selftest_expect(home, tagged):
                 print('capture selftest: expect - %s: wanted %s "%s": %s' % (
                     name, 'a refusal' if rc_want else 'a pass', want, out.getvalue().strip() or 'nothing')); bad += 1
     finally:
-        del SETS['_selftest_e'], SETS['_selftest_g']
+        del SETS['_selftest_e'], SETS['_selftest_s'], SETS['_selftest_g']
         if saved is None:
             os.environ.pop('EXILC_BIN', None)
         else:

@@ -1,0 +1,32 @@
+// an owner a match arm's block declares, the match a statement is released at the end of its block, once each time the block runs, never when it does not.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct W { v: Vec<int> }
+fn peek(w: *const W) -> int { return w.v.length() as int; }
+fn eat(w: W) -> int { return w.v.length() as int; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn mk(a: Allocator, n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let k0 = if tk(0, false) { 0 } else { 1 };
+    match k0 { 0 => { let w0 = mk(a, 5); println(w0.length() as int); } | _ => { } }
+    let k1 = if tk(1, true) { 0 } else { 1 };
+    match k1 { 0 => { let w1 = mk(a, 5); println(w1.length() as int); } | _ => { } }
+    let mut i = 0;
+    while i < 3 {
+        let k3 = if tk(10 + i, true) { 0 } else { 1 };
+        match k3 { 0 => { let w3 = mk(a, 5); println(w3.length() as int); } | _ => { } }
+        i = i + 1;
+    }
+}
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 1
+// answer: 10
+// answer: 1
+// answer: 11
+// answer: 1
+// answer: 12
+// answer: 1
+// answer: ledger-live 0

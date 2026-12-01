@@ -35,6 +35,7 @@ use pos::*;
 use ast::*;
 use ir::*;
 use error::*;
+use move::*;
 
 // ===== The provenance lattice =====
 //
@@ -277,6 +278,10 @@ struct Esc {
     // last `::`, so a lookup compares whole paths only where the names agree.
     e_structs: *const Vec<StructSig>,
     e_stails: *const Vec<str>,
+    // In a block's own walk (#434), the owners the block releases: the only
+    // storage that is local there - everything older is the caller's, as a
+    // function's caller's storage is to it.  Empty in the function's walk.
+    e_block: *const Vec<str>,
 }
 
 fn err_node(ar: *Arena, pos: Pos, msg: str) -> *const CompileError {
@@ -881,7 +886,7 @@ fn arms_prov(a: Allocator, esc: *const Esc, live: *const Vec<Binding>, scrutinee
     return p;
 }
 fn prov_of_root(esc: *const Esc, live: *const Vec<Binding>, n: str) -> Prov {
-    if is_local_name(live, n) { return prov_local(); }
+    if local_here(esc, live, n) { return prov_local(); }
     let pi = param_index(esc, n);
     if pi >= 0 as int { return prov_param(pi as u32); }
     return prov_cs();
@@ -907,8 +912,27 @@ fn place_prov(a: Allocator, esc: *const Esc, live: *const Vec<Binding>, te: *con
         }
         | TexprNode::TDeref(sub) => is_of(a, esc, live, sub)
         | TexprNode::TVar(n) => if owned { owned_root(esc, live, n) } else { prov_of_root(esc, live, n) }
-        | _o => prov_local()
+        | _o => made_here(esc)
     };
+}
+// Storage local to the walk: every binding of the function in its own walk; in a
+// block's own walk only the owners that block releases (#434).
+fn local_here(esc: *const Esc, live: *const Vec<Binding>, n: str) -> bool {
+    if esc.e_block.length() > 0 { return names_have(esc.e_block, n); }
+    return is_local_name(live, n);
+}
+// An `own` binding used as a borrow points at a pointee this function releases,
+// so the borrow is as local as `&local` - a parameter's too; in a block's own
+// walk, only when the block is what releases it (#434).
+fn own_borrow_prov(esc: *const Esc, n: str) -> Prov {
+    if esc.e_block.length() > 0 && !names_have(esc.e_block, n) { return prov_cs(); }
+    return prov_local();
+}
+// A value that is no place is made in the function's frame; a block's own walk
+// holds only its released owners to the block.
+fn made_here(esc: *const Esc) -> Prov {
+    if esc.e_block.length() > 0 { return prov_cs(); }
+    return prov_local();
 }
 fn owned_root(esc: *const Esc, live: *const Vec<Binding>, n: str) -> Prov {
     let i = find_binding(live, n);
@@ -959,7 +983,7 @@ fn builtin_prov(a: Allocator, esc: *const Esc, live: *const Vec<Binding>,
 fn is_of(a: Allocator, esc: *const Esc, live: *const Vec<Binding>, te: *const Texpr) -> Prov {
     return match te.e {
         TexprNode::TVar(n) => {
-            if var_use_is_own_borrow(esc, live, n, te.ty) { prov_local() } else { is_of_var(esc, live, n) }
+            if var_use_is_own_borrow(esc, live, n, te.ty) { own_borrow_prov(esc, n) } else { is_of_var(esc, live, n) }
         }
         | TexprNode::TRef(sub) => prov_of_ref(a, esc, live, sub, false)
         | TexprNode::TStructLit { sname_path, fields, base } =>
@@ -1804,6 +1828,122 @@ pub fn esc_children(a: Allocator, te: *const Texpr, out: *Vec<*const Texpr>) {
     return;
 }
 
+// ===== A view does not outlive the block that releases its owner =====
+//
+// An owner a block declares is released at the block's end, so nothing that
+// outlives the block may borrow it: not the block's value, and not a binding from
+// outside the block that an assignment in it pointed there (#174, #434).  Checked
+// where the block ends, against the owners it releases - a view used inside the
+// block and gone with it is the ordinary case and stays.
+
+fn local_ty(esc: *const Esc, n: str) -> Option<*const Typ> {
+    let sl = esc.e_lets.as_slice();
+    for i in 0 as u32..esc.e_lets.length() { if str::eq(sl[i].name, n) { return Option::Some(sl[i].ty); } }
+    return Option::None;
+}
+// The owners a block declared - bound in its state and not in the one outside it -
+// that its end releases.  A pattern's binding is a view of the scrutinee.
+fn block_releases(a: Allocator, esc: *const Esc, outer: *const Vec<Binding>, inner: *const Vec<Binding>) -> Vec<str> {
+    let mut out: Vec<str> = Vec::with_capacity(a, 8);
+    let il = inner.as_slice();
+    for i in 0 as u32..inner.length() {
+        if !il[i].bpat && find_binding(outer, il[i].bname) < 0 {
+            match local_ty(esc, il[i].bname) {
+                Option::Some(t) => { if released_at_scope_end(esc.e_structs, t) { out.push(il[i].bname); } }
+                | Option::None => { }
+            }
+        }
+    }
+    return out;
+}
+// Where a block ends: its statements walked again as the block's own, where only
+// the owners it releases are local, from the state outside it taken as the
+// caller's.  What outlives the block and reaches one of them then - the block's
+// value, or a binding from outside the block - is read as a function's return is
+// read (`reaches_local`): through calls by their summaries, through what a
+// container holds, through what a field holds.  Named by the owner it reaches.
+fn block_keeps_views(a: Allocator, ar: *Arena, esc: *const Esc, outer: *const Vec<Binding>, inner: *const Vec<Binding>,
+                     body: *const Vec<Tstmt>, post: *const Vec<Tstmt>, vals: *const Vec<*const Texpr>, pos: Pos) {
+    if !esc.e_report { return; }
+    let rel = block_releases(a, esc, outer, inner);
+    if rel.length() == 0 { return; }
+    let mut holder = "";
+    if !block_leaks(a, ar, esc, outer, &rel, body, post, vals, &holder) { return; }
+    let rl = rel.as_slice();
+    let mut owner = rl[0];
+    if rel.length() > 1 {
+        for k in 0 as u32..rel.length() {
+            let mut one: Vec<str> = Vec::with_capacity(a, 8);
+            one.push(rl[k]);
+            let mut h1 = "";
+            if block_leaks(a, ar, esc, outer, &one, body, post, vals, &h1) { owner = rl[k]; break; }
+        }
+    }
+    let at = if str::eq(holder, "") { vals.as_slice()[0].pos } else { pos };
+    fail_view_leaves(a, ar, esc, at, holder, owner);
+    return;
+}
+// The block's own walk, silent; `holder` is set to the binding from outside that
+// reaches `rel`, "" for the block's value.
+fn block_leaks(a: Allocator, ar: *Arena, esc: *const Esc, outer: *const Vec<Binding>, rel: *const Vec<str>,
+               body: *const Vec<Tstmt>, post: *const Vec<Tstmt>, vals: *const Vec<*const Texpr>, holder: *str) -> bool {
+    let mut q_err: Option<*const CompileError> = Option::None;
+    let mut q_ret = prov_cs();
+    let mut q_hret = prov_cs();
+    let mut q_fret: Vec<Prov> = Vec::with_capacity(a, 8);
+    let mut q_eff: Vec<Prov> = Vec::with_capacity(a, 8);
+    let mut q_effk = 0 as u32;
+    let bq = Esc { e_sum: esc.e_sum, e_rows: esc.e_rows, e_fsum: esc.e_fsum, e_esum: esc.e_esum, e_pnames: esc.e_pnames, e_pown: esc.e_pown,
+                   e_report: false, e_err: &q_err, e_ret: &q_ret, e_hret: &q_hret, e_fret: &q_fret, e_eff: &q_eff, e_effk: &q_effk,
+                   e_lets: esc.e_lets, e_ftab: esc.e_ftab, e_srcnames: esc.e_srcnames, e_structs: esc.e_structs, e_stails: esc.e_stails,
+                   e_block: rel };
+    let mut st = as_callers(a, outer);
+    walk_stmts(a, ar, &bq, &st, body);
+    walk_stmts(a, ar, &bq, &st, post);
+    let vl = vals.as_slice();
+    for j in 0 as u32..vals.length() {
+        if reaches_local(a, &bq, &st, vl[j]) { *holder = ""; return true; }
+    }
+    // A store through a binding also lands in what it borrows (`store_under`), so
+    // the bindings it borrows from reach too; they were bound before it, and the
+    // latest one that reaches is the one that holds the view.
+    let sl = st.as_slice();
+    for k in 0 as u32..st.length() {
+        let i = st.length() - 1 - k;
+        let reaches = sl[i].bprov.pk == PROV_LOCAL || sl[i].belem.pk == PROV_LOCAL;
+        if reaches && find_binding(outer, sl[i].bname) >= 0 && !holds_no_address(esc, sl[i].bname) { *holder = sl[i].bname; return true; }
+    }
+    return false;
+}
+// The state outside a block, as the block's own walk starts from it: what each
+// binding is and holds is the caller's.
+fn as_callers(a: Allocator, outer: *const Vec<Binding>) -> Vec<Binding> {
+    let mut st = clone_state(a, outer);
+    for i in 0 as u32..st.length() {
+        with b in st[i] { b.bprov = prov_cs(); b.belem = prov_cs(); b.bstore = prov_cs(); b.bfid = 0; }
+    }
+    return st;
+}
+// A binding whose type cannot carry an address - a number, a bool, a struct of
+// them - holds a copy of what it read, never a view.
+fn holds_no_address(esc: *const Esc, n: str) -> bool {
+    return match local_ty(esc, n) {
+        Option::Some(t) => ret_typ_is_pure_value(esc, t)
+        | Option::None => false
+    };
+}
+// `holder` is the binding that outlives the block, "" for the block's value.
+fn fail_view_leaves(a: Allocator, ar: *Arena, esc: *const Esc, pos: Pos, holder: str, owner: str) {
+    let mut sb = StringBuilder::with_capacity(a, 256);
+    if str::eq(holder, "") { sb.push_str("the value of this block"); }
+    else { sb.push_str("'"); sb.push_str(src_name(esc.e_srcnames, holder)); sb.push_str("'"); }
+    if str_starts_with(owner, "__lift_") { sb.push_str(" borrows a temporary"); }
+    else { sb.push_str(" borrows '"); sb.push_str(src_name(esc.e_srcnames, owner)); sb.push_str("'"); }
+    sb.push_str(", which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)");
+    raise_esc(ar, esc, pos, str::from_slice(ar, sb.as_slice()));
+    return;
+}
+
 // ===== Branch merge =====
 //
 // prov: meet.  owners: INTERSECTION (only owners both branches agree on survive
@@ -2018,8 +2158,12 @@ fn walk_if(a: Allocator, ar: *Arena, esc: *const Esc, live: *Vec<Binding>,
     visit_value(a, ar, esc, live, cond);
     let mut s_then = clone_state(a, live);
     walk_stmts(a, ar, esc, &s_then, then_body);
+    let none_after: Vec<Tstmt> = Vec::with_capacity(a, 8);
+    let no_value: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+    block_keeps_views(a, ar, esc, live, &s_then, then_body, &none_after, &no_value, cond.pos);
     let mut s_else = clone_state(a, live);
     walk_stmts(a, ar, esc, &s_else, else_body);
+    block_keeps_views(a, ar, esc, live, &s_else, else_body, &none_after, &no_value, cond.pos);
     let merged = merge_states(a, esc, &s_then, &s_else);
     *live = merged;
     return;
@@ -2038,7 +2182,7 @@ fn settle_elems(a: Allocator, ar: *Arena, esc: *const Esc, live: *Vec<Binding>,
     let quiet = Esc { e_sum: esc.e_sum, e_rows: esc.e_rows, e_fsum: esc.e_fsum, e_pnames: esc.e_pnames, e_pown: esc.e_pown, e_report: false,
                       e_err: &quiet_err, e_ret: &quiet_ret, e_hret: &quiet_hret, e_fret: &quiet_fret, e_ftab: esc.e_ftab,
                       e_esum: esc.e_esum, e_eff: esc.e_eff, e_effk: esc.e_effk, e_lets: esc.e_lets,
-                      e_srcnames: esc.e_srcnames, e_structs: esc.e_structs, e_stails: esc.e_stails };
+                      e_srcnames: esc.e_srcnames, e_structs: esc.e_structs, e_stails: esc.e_stails, e_block: esc.e_block };
     let mut moved = true;
     let mut rounds = 0 as u32;
     while moved && rounds < 16 as u32 {
@@ -2133,8 +2277,11 @@ fn walk_while(a: Allocator, ar: *Arena, esc: *const Esc, live: *Vec<Binding>,
               cond: *const Texpr, body: *const Vec<Tstmt>, post: *const Vec<Tstmt>) {
     visit_value(a, ar, esc, live, cond);
     settle_elems(a, ar, esc, live, body, post);
+    let before = clone_state(a, live);
     walk_stmts(a, ar, esc, live, body);
     walk_stmts(a, ar, esc, live, post);
+    let no_value: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+    block_keeps_views(a, ar, esc, &before, live, body, post, &no_value, cond.pos);
     return;
 }
 // A `for` counter is a fresh CallerOrStatic binding scoped to the body; the
@@ -2214,6 +2361,9 @@ fn walk_stmt(a: Allocator, ar: *Arena, esc: *const Esc, live: *Vec<Binding>, s: 
         | Tstmt::TDefer { body, pos } => {
             let mut inner = clone_state(a, live);
             walk_stmts(a, ar, esc, &inner, &body);
+            let none_after: Vec<Tstmt> = Vec::with_capacity(a, 8);
+            let no_value: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+            block_keeps_views(a, ar, esc, live, &inner, &body, &none_after, &no_value, pos);
             absorb_elems(esc, live, &inner);
         }
         // A seal region is an inline, unconditional block - the escape rules
@@ -2226,6 +2376,9 @@ fn walk_stmt(a: Allocator, ar: *Arena, esc: *const Esc, live: *Vec<Binding>, s: 
         | Tstmt::TSeal { body, pos } => {
             let mut sinner = clone_state(a, live);
             walk_stmts(a, ar, esc, &sinner, &body);
+            let none_after: Vec<Tstmt> = Vec::with_capacity(a, 8);
+            let no_value: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+            block_keeps_views(a, ar, esc, live, &sinner, &body, &none_after, &no_value, pos);
             absorb_elems(esc, live, &sinner);
         }
         | _o => { }
@@ -2313,6 +2466,13 @@ fn walk_expr_for_sites(a: Allocator, ar: *Arena, esc: *const Esc, live: *Vec<Bin
         TexprNode::TBlock { stmts, trailing } => {
             let mut inner = clone_state(a, live);
             walk_stmts(a, ar, esc, &inner, &stmts);
+            let none_after: Vec<Tstmt> = Vec::with_capacity(a, 8);
+            let mut value: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+            match trailing {
+                Option::Some(t) => { value.push(t); }
+                | Option::None => { }
+            }
+            block_keeps_views(a, ar, esc, live, &inner, &stmts, &none_after, &value, te.pos);
             absorb_elems(esc, live, &inner);
         }
         | TexprNode::TMatch { scrutinee, ename_path, arms } => {
@@ -2364,11 +2524,12 @@ fn analyze_fn(a: Allocator, ar: *Arena, sum: *Vec<SumEntry>, rows: *const SumInd
     let mut pown: Vec<bool> = Vec::with_capacity(a, 8 as u32);
     load_params(a, tf, &pnames, &pown);
     let mut ftab: Vec<Prov> = Vec::with_capacity(a, 256 as u32);
+    let no_block: Vec<str> = Vec::with_capacity(a, 8);
     let esc = Esc { e_sum: sum, e_rows: rows, e_fsum: fsum, e_esum: esum, e_pnames: &pnames, e_pown: &pown, e_report: report,
                     e_err: err, e_ret: ret_is, e_hret: ret_hd, e_fret: fret, e_eff: eff, e_effk: effk,
                     e_lets: &tf.tf_lets,
                     e_ftab: &ftab, e_srcnames: &tf.tf_srcnames,
-                    e_structs: structs, e_stails: stails };
+                    e_structs: structs, e_stails: stails, e_block: &no_block };
     let mut live: Vec<Binding> = Vec::with_capacity(a, 8 as u32);
     walk_stmts(a, ar, &esc, &live, &tf.tf_body);
     return;
