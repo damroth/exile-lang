@@ -1,45 +1,80 @@
 # Exile by Example
 
-Exile, one feature at a time. Each section introduces a piece of the
-language with a short annotated program, then points to the full
-runnable version in [`examples/`](../examples/) — every example ships
-with its `.expected` reference output, so you can build it, run it, and
-diff. The path runs from "what is this" through setup, basic syntax, the
-type system, ADTs, generics, traits, modules, all the way to FFI and
-AmigaOS.
+Exile, one feature at a time. Each section shows a piece of the language
+in a short program and names its full version in
+[`examples/`](../examples/). Every example has its expected output
+beside it in a `.expected` file: `make verify-host` builds each one,
+runs it and compares. The sections run from setup and basic syntax
+through the type system, enums, generics, traits and modules to calling
+C, AmigaOS and the hardware itself.
 
-> Language status: the feature set as of **July 2026**. The capability
-> model in section 22 landed after the `v1.0.0` tag, which marked the
-> compiler self-hosting rather than a frozen language. Everything shown
-> below is implemented and pinned by a checked-in fixture, and most of
-> it also has a runnable example in [`examples/`](../examples/). Section
-> 22 is the exception: a store to `$DFF000` runs on no host, and the
-> chipset sits above what vamos emulates, so those fixtures live in
-> [`tests/`](../tests/) and are checked by the C they emit. What landed
-> when, and why, is recorded in [`CHANGELOG.md`](../CHANGELOG.md).
+> The document describes the language as the compiler in this tree
+> builds it. Section 22 is checked another way than the rest: a store to
+> `$DFF000` runs on no host, and the chipset is above what vamos
+> emulates, so its programs live in [`tests/`](../tests/) and are
+> checked by the C they emit. [`CHANGELOG.md`](../CHANGELOG.md) records
+> what changed in each release.
 
 ---
 
-## 1. What is exile-lang
+## 1. What exile is
 
-exile is a small programming language that compiles to **C89**, targeting
-**Amiga m68k** (Kickstart 1.3 / A500), but perfectly runnable on
-Linux/macOS for development and testing.
+exile is an experimental programming language for the Amiga. It has two
+aims: to make programming for that machine more comfortable than it is
+in C, and to have the compiler catch many of the typical mistakes of C
+programming. It also keeps the freedom of C where a program needs it:
+a plain pointer is an address, and the compiler checks it no more than
+a C compiler would.
 
-Flavour:
+All of the checking happens while the program is compiled. What the
+compiler emits is plain C89 with nothing added for the checks:
+`println("Hello, World!")` becomes six lines of C
+([section 3](#3-hello-world)), and a module that claims a hardware
+register compiles to the same C as one that does not
+([section 22](#22-owning-the-hardware---rune-ward-sigil-seal)).
 
-- **Rust-style** syntax (fn, let, braces, no parens around if/while).
-- **Zero GC** — explicit allocators (`new(a)`), `own *T` owned pointers
-  with compile-time auto-drop, cleanup via `defer`.
-- **ADTs + pattern matching** in the OCaml flavour, but with braces.
-- **Static traits** — `impl Trait for Type`, monomorphic dispatch, no `dyn`.
-- **First-class modules** (block + per-file, à la Rust).
-- **C FFI** designed for real AmigaOS ROM calls, but works just as well
-  with libc.
+The compiler stops at the C. The binary is made by a C compiler that is
+not part of exile: `m68k-amigaos-gcc` for an Amiga from the A500 with
+Kickstart 1.3 up, the host's `cc` for the machine you develop on.
+`./exilc` calls it for you, and one source builds for both.
 
-What's **not** there (and won't be in the near horizon): i64/u64, async,
-a lifetime/borrow checker (ownership is `own *T` plus move tracking —
-[sec 10](#10-pointers-and-memory-stack-vs-heap) — not lifetimes), GC.
+The language in short:
+
+- **Functions, `let` bindings and blocks in braces.** A binding is
+  assigned once unless it is declared `let mut`. A condition takes no
+  parentheses: `if x > 0 { ... }`.
+- **Structs, tuples, fixed-size arrays, and enums whose variants carry
+  data.** A `match` takes a value apart by its shape and has to cover
+  every variant; the compiler names the one an incomplete `match`
+  leaves out.
+- **Generics and traits, bound at compile time.** `impl Trait for Type`
+  gives a type its methods. A generic function is compiled once for each
+  type it is used with, so a call through a trait costs what a function
+  call costs.
+- **Memory with a named owner.** Heap memory comes from an allocator the
+  program passes in - `new(a) Point { x: 1, y: 2 }` - and the result is
+  an `own *T`, a pointer that owns its allocation. The compiler follows
+  the owner through moves and releases the memory where the owner's
+  scope ends. `defer` runs a statement at the end of a scope.
+- **Modules.** A module is a block or a file. A name it does not mark
+  `pub` is private to it.
+- **C and AmigaOS.** `extern fn` declares a C function, with C's own
+  types where the C side needs them. AmigaOS's library functions are
+  called the same way.
+- **Hardware by claim.** A module declares the address range it owns and
+  the width and direction of each register in it. The compiler refuses
+  every other access to that range, and the claim adds nothing to the
+  C.
+
+Two limits to know before you start:
+
+- Integer types are 8, 16 and 32 bits wide. There is no 64-bit
+  integer.
+- The compiler checks ownership: an `own *T` cannot be used after it
+  was moved or freed, and a function cannot return the address of its
+  own local. A plain pointer `*T` gets no such check. It is an address,
+  as in C, and the program has to keep what it points at alive
+  ([section 10](#10-pointers-and-memory-stack-vs-heap)).
 
 ---
 
@@ -48,27 +83,33 @@ a lifetime/borrow checker (ownership is `own *T` plus move tracking —
 ```sh
 git clone --recurse-submodules <repo-url>
 cd exile-lang
-make compiler     # ~90 s — builds ./exilc using nothing but cc
-make toolchain    # optional, ~30-60 min — Bebbo amiga-gcc for .adf-able binaries
+make compiler     # about 45 s, 1 GB of memory - builds ./exilc
+make toolchain    # optional, 30-60 min - the m68k cross-compiler
 ```
 
-exile is written in exile, and `seed/exilc.c` — the compiler's own C
-output — is committed, so building it needs no package manager and no
-language runtime: `cc` builds the seed, the seed compiles `src/*.exl`,
-and `cc` builds that into `./exilc`. Every `./exilc` below is that
-binary.
+The compiler is written in exile, so building it takes a compiler that
+already exists. The repository carries one as `seed/exilc.c`: the C the
+compiler emitted for its own source, which the project calls the seed
+(elsewhere the name is a bootstrap or stage-0 compiler).
+`make compiler` builds the seed with `cc`, has it compile `src/*.exl`
+to C, and builds that C into `./exilc`. It needs `make` and a C
+compiler. Every `./exilc` below is that binary.
 
-If you only want to write and run on the host (Linux/macOS), `make
-compiler` is enough. `make toolchain` is needed only when you want to
-produce m68k binaries.
+`make compiler` is all you need to write programs and run them on the
+machine you develop on. `make toolchain` builds the cross-compiler for
+Amiga binaries; until it is built, `--target amiga` stops with a line
+that names it.
 
-The same ladder, run one stage further, is also the proof that the
-compiler reproduces itself:
+To check that the compiler reproduces itself:
 
 ```sh
-make bootstrap-from-seed   # ~1.5 min - and the last two stages must
-                           # emit byte-identical C, or the build fails
+make bootstrap-from-seed   # about 1.5 min, needs python3 as well
 ```
+
+It compiles the compiler's source twice - with the compiler `make
+compiler` builds, then with the compiler that came out of that run -
+and fails, printing the difference, unless both runs emit the same C
+byte for byte.
 
 ---
 
@@ -82,73 +123,91 @@ fn main() {
 
 [examples/hello_world.exl](../examples/hello_world.exl)
 
-Build and run on the host:
+Build it for the host and run it:
 
 ```sh
 ./exilc --target host examples/hello_world.exl -o hello
 ./hello
 ```
 
-For Amiga (with the toolchain):
+For the Amiga, once the toolchain is built:
 
 ```sh
 ./exilc --target amiga examples/hello_world.exl -o hello
-# produces an m68k binary runnable under WinUAE / FS-UAE / vamos
+vamos hello        # or run it on an Amiga, emulated or real
 ```
 
-Or stop at the C and go no further:
+`--target c`, the default, stops at the C:
 
 ```sh
 ./exilc --target c examples/hello_world.exl
-# writes examples/hello_world.c — C89, next to the source
+# writes examples/hello_world.c, next to the source
 
 ./exilc --target c --c-out /tmp/hello.c examples/hello_world.exl
-# same C, at a path you choose
+# the same C, at a path you choose
 ```
 
-A few more build-surface flags: `--c-out <path>` writes the generated C
-alongside normal compilation, `--annotate` adds `file:line:col` markers
-above each function and above the statements of its blocks in the emitted
-C, and `--show-cc-warnings` passes the C compiler's warnings through.
-`exilc --help` lists every flag. `--emit-tokens` / `--emit-ast` /
-`--emit-typed-ir` (plus `--user-only` to skip prelude items) dump
-canonical compiler stages — the differential-testing harness for the
-self-host port. `--after-drop` extends `--emit-typed-ir`: it runs the
-move, escape and drop passes before dumping, so what you see is the
-drop-inserted IR - the automatic drop calls and the synthetic drop-glue
-functions - rather than the IR as the typechecker left it.
+This is the whole file:
 
-`--freestanding` emits C that does not use libc at all:
+```c
+#include <stdio.h>
+
+int main(void) {
+    printf("%s\n", "Hello, World!");
+    return 0;
+}
+```
+
+### The compiler's flags
+
+| flag | what it does |
+|---|---|
+| `--target c\|host\|amiga` | C only, a host binary through `cc`, or an Amiga binary through `m68k-amigaos-gcc` |
+| `-o <path>` | where the binary goes |
+| `--c-out <path>` | where the C goes; with `host` or `amiga` the C is kept there beside the binary |
+| `--link <file.c>` | a C file to link the binary with ([section 17](#17-ffi--interop-with-c)); may be given more than once |
+| `--profile core\|standard\|full` | the tier the program is held to ([section 20](#20-profile-and-the-tier-system)) |
+| `--annotate` | a `/* file:line:col */` comment above each function and statement of the C |
+| `--show-cc-warnings` | also prints the C compiler's warnings about names the program never uses |
+| `--freestanding` | C that links without libc (below) |
+| `--emit-tokens`, `--emit-ast`, `--emit-typed-ir` | prints one stage of the compiler and stops |
+
+With `--emit-typed-ir`, `--user-only` leaves the prelude's functions out
+and `--after-drop` prints the IR after the move, escape and drop passes,
+so the releases the compiler inserted are in it. `./exilc --help` prints
+the list.
+
+### Without libc - `--freestanding`
 
 ```sh
 ./exilc --target c --freestanding --c-out out.fs.c examples/freestanding_print.exl
 
-# the floor is defined by what the object still needs:
+# the object's undefined symbols are the definition of the floor:
 cc -ffreestanding -fno-stack-protector -fno-pic -I runtime -c out.fs.c -o out.o
-nm -u out.o        # only __ex_* helpers and the sys_* seam — no libc symbol
+nm -u out.o        # __ex_* helpers, and no libc symbol
 
-# link it against the freestanding runtime and run:
+# link it with the freestanding runtime and run it:
 cc -I runtime out.fs.c runtime/freestanding.c runtime/sys_host.c -o out
 ./out
 ```
 
-- `#include <stdio.h>` is gone. `print` / `strlen` / `mem_zero` route to
-  libc-free `__ex_*` helpers written over the `sys_write` seam, so the
-  object's undefined symbols are only those helpers plus `sys_*`. Any
-  libc symbol showing up in `nm -u` is a hard failure — that nm-clean
-  object *is* the definition of the freestanding floor.
-- The same program still compiles the ordinary libc way without the flag
-  and prints the same bytes: the flag changes the runtime floor, not the
-  semantics. `make verify-freestanding-<name>` checks both — nm-clean and
-  identical output.
-- This is the floor for bare-metal / kernel output. The `sys_*` seam has
-  two answers: `runtime/sys_host.c`, linked above so the program runs on
-  your machine, and `runtime/sys_bare.c` for the silicon - writes go to
-  the serial line, allocation is a static bump arena, and `seal` saves
-  the status register and raises the interrupt level to seven. Under
-  AmigaOS the same seam defers to exec's own nesting instead, because
-  writing SR behind a scheduler's back breaks it: one guarantee, two
-  things saved.
+- The C includes no header. `print`, `println`, `cstr_len` and
+  `mem_zero` become calls to `__ex_*` helpers in
+  `runtime/freestanding.c`, and a freestanding program reaches the
+  machine through five `sys_*` functions: `sys_write` under the
+  printing helpers, `sys_alloc` and `sys_free` under the collections,
+  `sys_seal_enter` and `sys_seal_exit` under a `seal`
+  ([section 22](#22-owning-the-hardware---rune-ward-sigil-seal)).
+- The flag changes what the program stands on, not what it means: built
+  without it, the same source prints the same bytes.
+  `make verify-freestanding-<name>` checks both for an example - the
+  object asks for `__ex_*` and `sys_*` symbols only, and the output is
+  the `.expected` file's.
+- The `sys_*` functions are written once for each floor:
+  `runtime/sys_host.c` for the machine you develop on,
+  `runtime/sys_amiga.c` for AmigaOS, and `runtime/sys_bare.c` for bare
+  hardware, where output goes to the serial port and memory comes from a
+  static arena.
 
 [examples/freestanding_print.exl](../examples/freestanding_print.exl)
 
@@ -237,6 +296,9 @@ fn main() {
 | `f32`/`f64` | IEEE 754 single / double precision (see below) |
 | `bool`      | `true`/`false`                       |
 | `str`       | string literal (immutable, C `char*`) |
+
+There is no 64-bit integer. `i64` and `u64` are reserved words for one,
+so a program cannot use them as names.
 
 ```rust
 fn main() {
@@ -3160,8 +3222,7 @@ path:
 5. Out into the world: `ffi` -> `ffi_libc` -> `ffi_opaque` -> `ffi_full` ->
    `ffi_callback` -> `ctypes` -> `allocator_demo` -> `amiga_hello`.
 
-For what has landed and why — release by release — see
-[`CHANGELOG.md`](../CHANGELOG.md); for what is deliberately absent,
-[sec 1](#1-what-is-exile-lang).
+[`CHANGELOG.md`](../CHANGELOG.md) records what each release changed;
+the language's limits are in [section 1](#1-what-exile-is).
 
 Good luck. Write for the 68k.
