@@ -1,0 +1,16 @@
+# The sources of the m68k-amigaos cross toolchain, each at one commit.
+# tools/amiga-gcc's Makefile clones the head of a branch when a project is
+# missing; tools/toolchain_sources.sh puts these commits there first, so every
+# build of the toolchain - `make toolchain` and the CI image - compiles the same
+# sources. To move a pin: the new commit, and a date on or before its own.
+#
+# project           branch   since       commit                                    url
+binutils            amiga    2026-03-23  a981b28ff237c537dc7c510ad8f9d714b79df051  https://franke.ms/git/bebbo/binutils-gdb
+gcc                 amiga6   2026-03-02  c583b4c2669503f687f2348f762fac22319a0ef3  https://franke.ms/git/bebbo/gcc
+libnix              master   2026-03-02  97fecdbd4236cd70c3ecdb4c3040597a14eee587  https://franke.ms/git/bebbo/libnix
+newlib-cygwin       amiga    2025-09-22  a0d1af217e02eb1a496578488e744065b49f0588  https://franke.ms/git/bebbo/newlib-cygwin
+amiga-netinclude    master   2025-05-23  b9a8d2cdd410dbb896a93bc9c64b253be436dd89  https://franke.ms/git/bebbo/amiga-netinclude
+sfdc                master   2024-06-27  0e9fa28272aab30f72f34b2d71c178d6ca88d9dd  https://franke.ms/git/bebbo/sfdc
+fd2sfd              master   2017-01-09  bd7e6dd24a87676fe48fcabdcacffb901cb5577c  https://github.com/adtools/fd2sfd
+fd2pragma           master   2019-06-03  8c0f352c348a3252f84170eab737919372562e82  https://github.com/adtools/fd2pragma
+aros-stuff          master   2023-04-25  c0a06b4ccd13f52d1518540aa88a450d70581458  https://franke.ms/git/bebbo/aros-stuff

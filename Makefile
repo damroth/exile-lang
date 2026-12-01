@@ -92,6 +92,7 @@ toolchain:
 		echo "tools/amiga-gcc submodule missing — run: git submodule update --init"; \
 		exit 1; \
 	fi
+	sh tools/toolchain_sources.sh tools/amiga-gcc
 	$(MAKE) -C tools/amiga-gcc min PREFIX=$(TOOLCHAIN_PREFIX)
 	@echo "toolchain ready: $(AMIGA_GCC)"
 

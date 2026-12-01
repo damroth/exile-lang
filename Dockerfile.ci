@@ -13,9 +13,15 @@ RUN apt-get update \
         lhasa \
  && rm -rf /var/lib/apt/lists/*
 COPY tools/amiga-gcc /src/amiga-gcc
-RUN cd /src/amiga-gcc && make min PREFIX=/opt/amiga-gcc
+# The toolchain's sources at the commits tools/toolchain-pins names: amiga-gcc's
+# own Makefile would clone the head of each branch, whatever it is that day.
+COPY tools/toolchain-pins tools/toolchain_sources.sh /src/
+RUN sh /src/toolchain_sources.sh /src/amiga-gcc /src/toolchain-pins \
+ && cd /src/amiga-gcc && make min PREFIX=/opt/amiga-gcc
 
-# ---------- Stage 2: vamos (amitools, gita HEAD) ----------
+# ---------- Stage 2: vamos (amitools and machine68k, each at one commit) ----------
+# PyPI's releases of the two do not fit each other, so both come from git, at
+# a named commit and not at the day's head.
 FROM debian:trixie-slim AS vamos-builder
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
@@ -26,9 +32,9 @@ RUN apt-get update \
 ENV PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/opt/pipx/bin
 RUN pipx install amitools \
  && pipx runpip amitools install --force-reinstall --no-deps \
-        git+https://github.com/cnvogelg/machine68k.git \
+        git+https://github.com/cnvogelg/machine68k.git@4cb01e8e72cbce2ac228bbb8a51c38f4396b4ef6 \
  && pipx runpip amitools install --force-reinstall --no-deps \
-        git+https://github.com/cnvogelg/amitools.git \
+        git+https://github.com/cnvogelg/amitools.git@f8cb58dceb4734c937f1be5161075ed900eb1de2 \
  && pipx runpip amitools install greenlet lhafile
 
 # ---------- Stage 3: final image ----------
