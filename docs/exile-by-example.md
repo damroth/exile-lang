@@ -2409,8 +2409,8 @@ The emitted code is identical regardless — this is pure lint to keep
 "bloat" in check on a 256K Amiga. A cost report that reads the m68k
 costs optimised C hides off the typed IR - like 32-bit mul/div lowering
 to libgcc soft calls, flagged where they sit inside loops - was the OCaml
-compiler's `--perf-report`; the compiler this release builds does not
-have it yet, and it comes back in a later release.
+compiler's `--perf-report`; the compiler written in exile does not have
+it yet, and it comes back in a later release.
 
 [examples/tier.exl](../examples/tier.exl)
 

@@ -189,10 +189,10 @@ host-%: examples/%.exl $(call stub_for,%) $(SYS_HOST) $(EXILC_BIN)
 host-multi_file: examples/multi_file/main.exl examples/multi_file/lib.exl $(SYS_HOST) $(EXILC_BIN)
 	$(EXILC_BIN) --target host --c-out $(C_OUT)/multi_file.c --link $(SYS_HOST) -o $(HOST_OUT)/multi_file $<
 
-# `selfhost` is the in-progress OCaml->Exile compiler port.  Its
-# entry point main.exl `use`s the dump/ir/ast/pos module chain and emits a
+# `selfhost` is the dump harness of the compiler's front end.  Its entry
+# point main.exl `use`s the dump/ir/ast/pos module chain and emits a
 # canonical AST dump + typed-IR dump for the bundled fixtures; verify diffs
-# that against examples/selfhost.expected (the OCaml oracle).
+# that against examples/selfhost.expected.
 host-selfhost: src/main.exl src/dump_ast.exl src/dump_type.exl src/dump_ir.exl src/dump_token.exl src/dump_util.exl src/ir.exl src/token.exl src/lexer.exl src/error.exl src/ast.exl src/pos.exl src/fixture.exl src/ir_fixture.exl src/token_fixture.exl $(SYS_HOST) $(EXILC_BIN)
 	$(EXILC_BIN) --target host --c-out $(C_OUT)/selfhost.c --link $(SYS_HOST) -o $(HOST_OUT)/selfhost $<
 
