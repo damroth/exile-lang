@@ -1,0 +1,12 @@
+// #340: a match in the right operand of `&&` in a while condition runs only when the left
+// operand does not decide.
+fn tick(n: int) -> int { println(n); return n; }
+fn main() {
+    let mut k = 0;
+    while k < 2 && (match tick(k) { 0 => true | 1 => true | _ => false }) { k = k + 1; }
+    println(100);
+}
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 100

@@ -1,0 +1,13 @@
+// #340: an orelse in the right operand of `&&` in a while condition runs only when the left
+// operand does not decide.
+fn tick(n: int) -> int { println(n); return n; }
+fn opt(n: int) -> Option<int> { return Option::Some(n); }
+fn main() {
+    let mut k = 0;
+    while k < 2 && (opt(tick(k)) orelse 9) < 2 { k = k + 1; }
+    println(100);
+}
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 100

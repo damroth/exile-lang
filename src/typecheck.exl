@@ -13460,8 +13460,7 @@ fn walk_subs(a: Allocator, ar: *Arena, ctr: *u32, te: *const Texpr, prelude: *Ve
         TexprNode::TNeg(s) => te_node(ar, TexprNode::TNeg(walk_expr(a, ar, ctr, false, s, prelude)), te.ty, p)
         | TexprNode::TBitNot(s) => te_node(ar, TexprNode::TBitNot(walk_expr(a, ar, ctr, false, s, prelude)), te.ty, p)
         | TexprNode::TNot(s) => te_node(ar, TexprNode::TNot(walk_expr(a, ar, ctr, false, s, prelude)), te.ty, p)
-        | TexprNode::TBinOp(op, l, r) =>
-            te_node(ar, TexprNode::TBinOp(op, walk_expr(a, ar, ctr, false, l, prelude), walk_expr(a, ar, ctr, false, r, prelude)), te.ty, p)
+        | TexprNode::TBinOp(op, l, r) => walk_binop(a, ar, ctr, te, op, l, r, prelude)
         | TexprNode::TCall { mangled, args } =>
             te_node(ar, TexprNode::TCall { mangled: mangled, args: walk_args(a, ar, ctr, &args, prelude) }, te.ty, p)
         | TexprNode::TBuiltinCall { name, args } =>
@@ -13508,6 +13507,25 @@ fn walk_subs(a: Allocator, ar: *Arena, ctr: *u32, te: *const Texpr, prelude: *Ve
         }
         | _other => te
     };
+}
+// `l && r` and `l || r` are decided by `l` alone where `l` decides, so what the
+// right operand hoists must not run then: with a prelude of its own the operator
+// is the value `if l { <prelude>; r } else { false }` (`||`: `if l { true } else
+// { <prelude>; r }`), whose branches keep their preludes. Without one it stays
+// the operator (#340).
+fn walk_binop(a: Allocator, ar: *Arena, ctr: *u32, te: *const Texpr, op: BinOp, l: *const Texpr, r: *const Texpr,
+              prelude: *Vec<Tstmt>) -> *const Texpr {
+    let p = te.pos;
+    let wl = walk_expr(a, ar, ctr, false, l, prelude);
+    if !is_logic_op(op) { return te_node(ar, TexprNode::TBinOp(op, wl, walk_expr(a, ar, ctr, false, r, prelude)), te.ty, p); }
+    let mut lifts: Vec<Tstmt> = Vec::with_capacity(a, 8);
+    let wr = walk_expr(a, ar, ctr, false, r, &lifts);
+    if lifts.length() == 0 { return te_node(ar, TexprNode::TBinOp(op, wl, wr), te.ty, p); }
+    let right = te_node(ar, TexprNode::TBlock { stmts: lifts, trailing: Option::Some(wr) }, wr.ty, wr.pos);
+    let is_and = match op { BinOp::And => true | _o => false };
+    let decided = te_node(ar, TexprNode::TBoolLit(!is_and), te.ty, p);
+    return if is_and { te_node(ar, TexprNode::TIfExpr { cond: wl, then_val: right, else_val: decided }, te.ty, p) }
+           else { te_node(ar, TexprNode::TIfExpr { cond: wl, then_val: decided, else_val: right }, te.ty, p) };
 }
 fn walk_trailing(a: Allocator, ar: *Arena, ctr: *u32, tr: Option<*const Texpr>, into: *Vec<Tstmt>) -> Option<*const Texpr> {
     return match tr {

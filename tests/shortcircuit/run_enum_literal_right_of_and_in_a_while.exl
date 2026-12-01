@@ -1,0 +1,14 @@
+// #340: an enum literal in the right operand of `&&` in a while condition runs only when the left
+// operand does not decide.
+fn tick(n: int) -> int { println(n); return n; }
+enum E { V(int) | W }
+fn ev(e: E) -> int { return match e { E::V(n) => n | E::W => 0 }; }
+fn main() {
+    let mut k = 0;
+    while k < 2 && ev(E::V(tick(k))) < 2 { k = k + 1; }
+    println(100);
+}
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 100

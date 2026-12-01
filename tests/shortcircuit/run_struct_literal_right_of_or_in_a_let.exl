@@ -1,0 +1,19 @@
+// #340: a struct literal in the right operand of `||` in a let runs only when the left
+// operand does not decide.
+fn tick(n: int) -> int { println(n); return n; }
+struct P { x: int }
+fn px(p: P) -> int { return p.x; }
+fn main() {
+    let c = tick(0) < 5;
+    let r = c || px(P { x: tick(1) }) < 2;
+    if r { println(100); } else { println(200); }
+    let c2 = tick(2) > 5;
+    let r2 = c2 || px(P { x: tick(3) }) < 2;
+    if r2 { println(100); } else { println(200); }
+}
+// answer: runs
+// answer: 0
+// answer: 100
+// answer: 2
+// answer: 3
+// answer: 200

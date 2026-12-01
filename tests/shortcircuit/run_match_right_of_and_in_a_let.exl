@@ -1,0 +1,17 @@
+// #340: a match in the right operand of `&&` in a let runs only when the left
+// operand does not decide.
+fn tick(n: int) -> int { println(n); return n; }
+fn main() {
+    let c = tick(0) > 5;
+    let r = c && (match tick(1) { 0 => true | 1 => true | _ => false });
+    if r { println(100); } else { println(200); }
+    let c2 = tick(2) < 5;
+    let r2 = c2 && (match tick(3) { 0 => true | 1 => true | _ => false });
+    if r2 { println(100); } else { println(200); }
+}
+// answer: runs
+// answer: 0
+// answer: 200
+// answer: 2
+// answer: 3
+// answer: 200

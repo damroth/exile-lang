@@ -97,6 +97,7 @@ SETS = {
     'declscope':         tests('declscope', 'pcv', cc='line'),
     'heldinst':          tests('heldinst', 'pcv', cc='line', secs=10),
     'derefdot':          tests('derefdot', 'pcv', cc='line', secs=10),
+    'shortcircuit':      tests('shortcircuit', 'pcv', cc='fixed'),
     'owner-divergence':  tests('ownerdiv', 'ownerdiv', balance='tests/ownerdiv/alloc_balance_stub.c'),
     'loopexit':          tests('loopexit', 'loopexit'),
     'port-errors':       dict(dir='src/lex_errors', kind='firstline', ext='.reference', flags=['--emit-tokens']),

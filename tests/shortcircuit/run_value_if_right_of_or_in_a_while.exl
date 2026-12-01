@@ -1,0 +1,11 @@
+// #340: a value if in the right operand of `||` in a while condition runs only when the left
+// operand does not decide.
+fn tick(n: int) -> int { println(n); return n; }
+fn main() {
+    let mut k = 0;
+    while k < 2 || (if tick(k) < 2 { true } else { false }) { k = k + 1; }
+    println(100);
+}
+// answer: runs
+// answer: 2
+// answer: 100

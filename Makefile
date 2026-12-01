@@ -1170,7 +1170,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1191,7 +1191,7 @@ EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port
   selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
   selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control \
-  selfhost-suite
+  selfhost-suite selfhost-shortcircuit
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -5588,6 +5588,81 @@ selfhost-pathwalk: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ] || [ $$nd -lt 1 ] || [ $$nl -lt 1 ] || [ $$nc -lt 1 ] || [ $$ns -lt 1 ]; then echo "selfhost-pathwalk: $$nr run_, $$nf refuse_, $$nd div_, $$nl divline_, $$nc divcc_ and $$ns split_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-pathwalk: clean ($$nr run_ fixtures whose C is the reference's byte for byte and runs to its output - a constant and a function, generic or not, bare or by a path, found in the module, a child, a parent's child or two levels up, the nearest of several winning and an item of the other kind passed, a bare value's constant before a fn, a bare call of a fn whose result is a fn pointer, a constant's initializer read by the constant walk past a nearer module's extern, a static method's head walked with the module fns, a prefix's own item before the use alias it declares, a pub use target by its absolute path; $$nf refuse_ fixtures the port refuses with the reference's line - a constant asked before an enum, no root constant for a missing module, an extern's fn pointer called where nothing else answers, a fn private to the module the walk found, a module's alias unseen from the root; $$nd div_ fixtures the port runs to its output where the reference refuses or prints another - a static method through a type a pub use brought in, where no prefix answers, a constant a pub use or a use m::* brought in, before a fn or an extern var of its name and in its module before the root's, a glob's name its file's beside an inline module of the file's name, a module's or the root's constant read before an extern const of its name, an enum's unit variant before another module's extern var of its name; $$nl divline_ fixtures the port refuses in its own line where the reference runs to its output - a pub use target its module answers relative to itself, of each kind it may name; $$nc divcc_ fixtures the reference refuses where the port writes the C its md5 pins, calling the scope's fn before an extern's fn pointer of its name, which cc refuses for a shared defect (#272); $$ns split_ fixtures each side refuses in its own words - a generic call of the scope's fn before an extern's fn pointer, a module's alias of a constant unseen from the root, a relative pub use target of a kind the reference refuses, one only a parent answers)"
+
+# ===== `&&` and `||` decided by their left operand (#340) =====
+#
+# The right operand runs only when the left one does not decide, whatever the
+# right operand hoists: a struct, tuple, enum or array literal, an array repeat,
+# a `match`, a value `if`, an `orelse`, each under `&&` and `||`, in a `let` and
+# in a `while` condition. Each fixture's answer is written by hand from what the
+# program does (tests/README.md): the port's C is the answer's byte for byte,
+# builds as clean C89 at -O2 under the warnings the compiler's own build keeps,
+# and runs to the answer's output.
+SHORTCIRCUIT_FIXTURES := run_array_literal_right_of_and_in_a_let \
+                         run_array_literal_right_of_and_in_a_while \
+                         run_array_literal_right_of_or_in_a_let \
+                         run_array_literal_right_of_or_in_a_while \
+                         run_array_repeat_right_of_and_in_a_let \
+                         run_array_repeat_right_of_and_in_a_while \
+                         run_array_repeat_right_of_or_in_a_let \
+                         run_array_repeat_right_of_or_in_a_while \
+                         run_enum_literal_right_of_and_in_a_let \
+                         run_enum_literal_right_of_and_in_a_while \
+                         run_enum_literal_right_of_or_in_a_let \
+                         run_enum_literal_right_of_or_in_a_while \
+                         run_match_right_of_and_in_a_let \
+                         run_match_right_of_and_in_a_while \
+                         run_match_right_of_or_in_a_let \
+                         run_match_right_of_or_in_a_while \
+                         run_orelse_right_of_and_in_a_let \
+                         run_orelse_right_of_and_in_a_while \
+                         run_orelse_right_of_or_in_a_let \
+                         run_orelse_right_of_or_in_a_while \
+                         run_struct_literal_right_of_and_in_a_let \
+                         run_struct_literal_right_of_and_in_a_while \
+                         run_struct_literal_right_of_or_in_a_let \
+                         run_struct_literal_right_of_or_in_a_while \
+                         run_tuple_literal_right_of_and_in_a_let \
+                         run_tuple_literal_right_of_and_in_a_while \
+                         run_tuple_literal_right_of_or_in_a_let \
+                         run_tuple_literal_right_of_or_in_a_while \
+                         run_value_if_right_of_and_in_a_let \
+                         run_value_if_right_of_and_in_a_while \
+                         run_value_if_right_of_or_in_a_let \
+                         run_value_if_right_of_or_in_a_while
+.PHONY: selfhost-shortcircuit
+selfhost-shortcircuit: $(EXILC_BIN)
+	@$(CAPTURE) check shortcircuit || exit 1; \
+	n=0; fail=0; \
+	for b in $(SHORTCIRCUIT_FIXTURES); do \
+	  test -f tests/shortcircuit/$$b.exl || { echo "selfhost-shortcircuit: MISSING tests/shortcircuit/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/shortcircuit/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(SHORTCIRCUIT_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-shortcircuit: $$b is not in SHORTCIRCUIT_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(SHORTCIRCUIT_FIXTURES); do \
+	  f=tests/shortcircuit/$$b.exl; exp=tests/shortcircuit/$$b.expected; ans=tests/shortcircuit/$$b.reference; \
+	  rm -f $(C_OUT)/sc_p.c $(C_OUT)/sc_p.err $(C_OUT)/sc_run.txt $(HOST_OUT)/sc_p; \
+	  case "$$b" in run_*) ;; *) echo "selfhost-shortcircuit: $$b has no class prefix (run_)"; fail=1; continue;; esac; \
+	  test -s $$exp || { echo "selfhost-shortcircuit: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-shortcircuit: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  test "`head -1 $$ans`" = runs || { echo "selfhost-shortcircuit: $$b - an answer that does not run"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	  $(EXILC_BIN) --target c --c-out $(C_OUT)/sc_p.c $$f >/dev/null 2>$(C_OUT)/sc_p.err \
+	    || { echo "selfhost-shortcircuit: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/sc_p.err`"; fail=1; continue; }; \
+	  test -s $(C_OUT)/sc_p.c || { echo "selfhost-shortcircuit: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	  test "c `md5sum < $(C_OUT)/sc_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-shortcircuit: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	  cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/sc_p $(C_OUT)/sc_p.c $(SYS_HOST) \
+	    || { echo "selfhost-shortcircuit: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	  $(HOST_OUT)/sc_p > $(C_OUT)/sc_run.txt 2>&1; \
+	  cmp -s $(C_OUT)/sc_run.txt $$exp || { echo "selfhost-shortcircuit: $$b - OUTPUT"; diff $$exp $(C_OUT)/sc_run.txt | head -4; fail=1; continue; }; \
+	  tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-shortcircuit: $$b - .expected is not the answer's output"; fail=1; }; \
+	done; \
+	rm -f $(C_OUT)/sc_p.c $(C_OUT)/sc_p.err $(C_OUT)/sc_run.txt $(HOST_OUT)/sc_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-shortcircuit: no fixture - the operators would go unheld"; exit 1; fi; \
+	echo "selfhost-shortcircuit: clean ($$n fixtures: eight forms the lift pass hoists, as the right operand of && and of ||, in a let and in a while condition - none runs when the left operand decides)"
 
 # ===== associated types under a bound, read where they are written =====
 #

@@ -1,0 +1,19 @@
+// #340: an enum literal in the right operand of `&&` in a let runs only when the left
+// operand does not decide.
+fn tick(n: int) -> int { println(n); return n; }
+enum E { V(int) | W }
+fn ev(e: E) -> int { return match e { E::V(n) => n | E::W => 0 }; }
+fn main() {
+    let c = tick(0) > 5;
+    let r = c && ev(E::V(tick(1))) < 2;
+    if r { println(100); } else { println(200); }
+    let c2 = tick(2) < 5;
+    let r2 = c2 && ev(E::V(tick(3))) < 2;
+    if r2 { println(100); } else { println(200); }
+}
+// answer: runs
+// answer: 0
+// answer: 200
+// answer: 2
+// answer: 3
+// answer: 200

@@ -1,0 +1,13 @@
+// #340: a struct literal in the right operand of `||` in a while condition runs only when the left
+// operand does not decide.
+fn tick(n: int) -> int { println(n); return n; }
+struct P { x: int }
+fn px(p: P) -> int { return p.x; }
+fn main() {
+    let mut k = 0;
+    while k < 2 || px(P { x: tick(k) }) < 2 { k = k + 1; }
+    println(100);
+}
+// answer: runs
+// answer: 2
+// answer: 100
