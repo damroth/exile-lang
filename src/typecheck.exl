@@ -1,4 +1,4 @@
-// Self-host port — `lib/typecheck.ml` (the type checker / elaborator).
+// typecheck - the type checker and elaborator.
 //
 // Staged port.  `check_program` lowers the parsed `Vec<Item>` into the
 // typed IR (`Tprogram`) that codegen consumes.  This is the critical-path
@@ -13653,7 +13653,7 @@ fn lift_stmts(a: Allocator, ar: *Arena, ctr: *u32, stmts: *const Vec<Tstmt>) -> 
 }
 
 
-// ===== Sibling shadowing — the scope pre-pass (mirrors lib/typecheck.ml) =====
+// ===== Sibling shadowing - the scope pre-pass, as the reference had it =====
 //
 // A `let` is visible only to the end of its enclosing block, so two DISJOINT
 // blocks may bind the same name — the shape a compiler is made of: one arm per
@@ -20360,7 +20360,7 @@ fn push_enum_path(a: Allocator, sigs: *Vec<EnumSig>, srcpath: *const Vec<str>, a
 // Declaration rank of a non-generic prelude struct (the order they are declared
 // in the oracle's prepended prelude), or -1 for anything else.  Used to emit
 // them ahead of the true generic mono instances in the struct index.
-// Emission rank = the oracle's PRELUDE DECLARATION order (lib/typecheck.ml:
+// Emission rank = the oracle's PRELUDE DECLARATION order (its prelude's
 // alloc_struct, arena_struct, sb_struct, string_struct).  The oracle prepends
 // the whole prelude and emits these in declaration order; the port demand-
 // registers them, so the rank restores that order.

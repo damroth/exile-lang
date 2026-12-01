@@ -1,0 +1,9 @@
+// #347: `return E::A` returns the enum's variant beside another module's extern
+// var `A` of an array type - a path's last segment names no extern var of
+// another module (#409).
+enum E { A | B(int) }
+mod raw { extern var A: [u16; 2]; }
+fn y() -> E { return E::A; }
+fn main() { match y() { E::A => println(1) | E::B(n) => println(n) } }
+// answer: runs
+// answer: 1

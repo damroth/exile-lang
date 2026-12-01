@@ -1,4 +1,4 @@
-// Self-host port — `lib/ir.ml` (data types).
+// ir - the typed intermediate representation's data types.
 //
 // The typed intermediate representation: what typecheck produces and
 // codegen consumes.  It mirrors `ast` but every expression node carries
@@ -1349,7 +1349,7 @@ fn collect_tstmt_vars(s: *const Tstmt, out: *Vec<str>) {
     return;
 }
 
-// A MIRROR of the reference's `stmt_exprs` (lib/drop.ml:91), not a model of it.
+// A MIRROR of the reference's `stmt_exprs`, not a model of it.
 // Two models were fitted to the observed behaviour and both died: reachability
 // (killed by `if/else` with the read in both branches, accepted), then
 // "each statement's own expressions" (killed by a read in an `if` or `while`

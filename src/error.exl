@@ -1,4 +1,4 @@
-// Self-host port — `lib/error.ml` (the compile-error type).
+// error - the compile-error type.
 //
 // OCaml raises `Compile_error {pos; msg}` from any depth and catches it
 // once at the top level.  Exile has no exceptions, so the error is a
@@ -87,7 +87,7 @@ pub fn alloc(ar: *Arena, p: Pos, msg: str) -> *const CompileError {
 
 impl Display for CompileError {
     // `<file>:<line>:<col>: error: <msg>` — byte-for-byte the first line
-    // the OCaml `show_error` prints (bin/main.ml). The reference's prelude is
+    // the OCaml compiler's `show_error` printed. The reference's prelude is
     // built with no source, every node of it at one position: a line of the
     // port's prelude source is named as that position.
     fn fmt(*const self, out: *StringBuilder) {

@@ -4,7 +4,7 @@
 // need (string literals, char payloads, `String` tokens), so it lives
 // in its own leaf module rather than being duplicated or forcing a
 // token-only driver to pull in the whole AST/IR dumper.  Mirrors the
-// `escape_string` / `\xHH` machinery in `lib/dump.ml`.
+// `escape_string` / `\xHH` machinery of the OCaml compiler's dumper.
 
 // `\xHH` lower-case hex byte, mirroring OCaml's `Printf.bprintf "\\x%02x"`.
 fn hex_digit(v: int) -> u8 {

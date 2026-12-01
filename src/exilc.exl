@@ -1,7 +1,7 @@
 // exilc — the self-hosted compiler driver.
 //
 // Stitches the pipeline the six corpus drivers exercised separately into one
-// argv-driven binary, matching the OCaml oracle's `bin/main.ml` flag surface.
+// argv-driven binary, with the flag surface the OCaml compiler's driver had.
 // This round covers the read-only emit modes and `--target c` transpile — the
 // flags the differential gates stand on — so the gate contract can migrate to
 // one binary without a byte moving.  `--target host` (the cc call over a

@@ -46,11 +46,11 @@ jobs:
 
   # ===== The seed bootstrap, on a runner with no OCaml =====
   #
-  # The other jobs run in the CI image, which still carries an opam switch
-  # nothing uses.  This one proves the claim the seed exists to make: a fresh
-  # clone builds a working exilc with nothing but a C compiler.  It deliberately
-  # runs on the PLAIN runner - no exile-lang-ci container, no opam switch - so
-  # the proof cannot quietly lean on a toolchain that happens to be lying around.
+  # The other jobs run in the CI image (Dockerfile.ci), which carries the cross
+  # toolchain and vamos.  This one proves the claim the seed exists to make: a
+  # fresh clone builds a working exilc with nothing but a C compiler.  It
+  # deliberately runs on the PLAIN runner - no exile-lang-ci container - so the
+  # proof cannot quietly lean on a toolchain that happens to be lying around.
   #
   # The absence check is not ceremony: if a future runner image ever ships OCaml,
   # this job would still pass while proving strictly less than it claims.  Better

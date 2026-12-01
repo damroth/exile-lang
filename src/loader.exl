@@ -1,4 +1,4 @@
-// Multi-file loader — port of `lib/loader.ml`.
+// loader - the multi-file loader.
 //
 // `load(entry_path)` walks the entry file's AST and resolves every `use`
 // item against sibling `.exl` files, producing a single flat `Vec<Item>`:

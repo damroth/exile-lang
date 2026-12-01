@@ -106,7 +106,7 @@ fn main() {
             match check_program(a, &ar, &prog) {
                 Result::Ok(tp) => {
                     let mut tprog = tp;
-                    // The same prefix bin/main.ml runs for `--after-drop`:
+                    // The same prefix the driver runs for `--after-drop`:
                     // Move.check, Escape.check, Drop.insert. This driver ran only
                     // the last one, so the gate built on it was comparing the
                     // oracle's three passes against the port's one - a shape the

@@ -5377,6 +5377,7 @@ selfhost-runeelem: $(EXILC_BIN)
 # root type of the name, or that only the module declares.
 .PHONY: selfhost-pathwalk
 PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum div_unit_variant_read_before_another_modules_extern_var_of_its_name \
+                     run_variant_returned_beside_a_modules_extern_var_of_its_name \
                      refuse_missing_module_does_not_reach_a_root_const \
                      run_const_in_a_child_module run_const_in_a_grandchild_module run_const_in_a_parents_child \
                      run_const_two_levels_up run_const_nearer_shadows_the_roots \

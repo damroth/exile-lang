@@ -1,5 +1,5 @@
-// Self-host port — `lib/codegen.ml` (+ the C-rendering utilities that live in
-// `lib/ir.ml`: mangle_typ / c_type_prefix / c_decl).
+// codegen - the typed IR to C89, with the C-rendering utilities beside it
+// (mangle_typ / c_type_prefix / c_decl).
 //
 // The final pass: typed-IR (post Move / Escape / Drop) -> C89 text.  This file
 // is filled in STAGE by stage, mirroring how typecheck was sub-staged:

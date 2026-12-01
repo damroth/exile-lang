@@ -1,4 +1,4 @@
-// Self-host port of lib/drop.ml — the unified auto-drop / own-lifecycle
+// drop - the unified auto-drop / own-lifecycle
 // pass.  Runs AFTER Move.check, BEFORE codegen; rewrites each user function
 // body to release every owned binding exactly once at scope exit (L1), drop
 // the old value before an overwriting assignment (L2), and resurrect a

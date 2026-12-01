@@ -1,4 +1,4 @@
-// Self-host port — `lib/parser.ml`.
+// parser - tokens to the syntax tree.
 //
 // Recursive-descent parser: `Vec<TokenPos>` -> `Program` (`Vec<Item>`).
 // The largest stage of the pipeline.  AST nodes live in the arena —

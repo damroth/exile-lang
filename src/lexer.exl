@@ -1,4 +1,4 @@
-// Self-host port — `lib/lexer.ml`.
+// lexer - the source's bytes to tokens.
 //
 // The first real processing stage: the source's bytes -> `Vec<TokenPos>`.  A
 // byte-at-a-time scanner over every byte the reader read, tracking line/col so
@@ -258,7 +258,7 @@ fn emit(toks: *Vec<TokenPos>, tok: Token, p: Pos) {
 // Static messages pass a `str` literal straight to `error::alloc`;
 // dynamic ones build the text in a StringBuilder (embedding the
 // offending byte / word like OCaml's `%c` / `%C` / `%s`) and intern it
-// into the arena.  Both mirror `lib/lexer.ml`'s `Error.failf` text
+// into the arena.  Both mirror the OCaml lexer's `Error.failf` text
 // byte-for-byte.
 fn mk_dyn(lx: *const Lexer, p: Pos, sb: *const StringBuilder) -> *const CompileError {
     return alloc(lx.ar, p, str::from_slice(lx.ar, sb.as_slice()));

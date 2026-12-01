@@ -1,4 +1,4 @@
-// Self-host port of lib/lint.ml — the tier-aware diagnostics pass.
+// lint - the tier-aware diagnostics pass.
 //
 // Runs after Drop, before codegen.  Unlike move / escape this pass produces
 // WARNINGS: every one is emitted (not first-wins), the ORDER is part of the

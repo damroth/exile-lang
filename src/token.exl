@@ -1,4 +1,4 @@
-// Self-host port — `lib/token.ml` (the token type).
+// token - the token type.
 //
 // The lexer's output alphabet and the parser's input alphabet — the
 // frozen lexer↔parser contract.  78 variants: keywords + punctuation

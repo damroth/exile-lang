@@ -1,4 +1,4 @@
-// Self-host port — `lib/pos.ml`.
+// pos - source positions.
 //
 // A source position: line, column, and the originating file.  This is
 // the leaf module every later stage shares — `use pos::*;` from token,

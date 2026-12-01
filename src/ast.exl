@@ -1,4 +1,4 @@
-// Self-host port — `lib/ast.ml`.
+// ast - the parser's output and typecheck's input.
 //
 // The abstract syntax tree: the frozen contract between the parser
 // (which builds it) and typecheck (which consumes it).  This is the

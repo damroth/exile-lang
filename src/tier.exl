@@ -1,4 +1,4 @@
-// Self-host port of lib/tier.ml - the three-level scale used in two related
+// tier - the three-level scale used in two related
 // contexts.
 //
 // As a TIER it classifies one item: mono fns and structs land at Core, generic fns

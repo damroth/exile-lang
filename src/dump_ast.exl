@@ -1,5 +1,5 @@
-// Self-host port — the `--emit-ast` / `--emit-typed-ir` dumpers of
-// `lib/dump.ml` (the token dumper lives in `dump_token`, shared
+// dump_ast - the `--emit-ast` / `--emit-typed-ir` dumpers
+// (the token dumper lives in `dump_token`, shared
 // escaping in `dump_util`).
 //
 // The canonical AST dump: one structural s-expression per top-level

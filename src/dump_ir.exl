@@ -1,4 +1,4 @@
-// Self-host port — the `--emit-typed-ir` dumper of `lib/dump.ml`.
+// dump_ir - the `--emit-typed-ir` dumper.
 // Split from the AST dumper so a parser-only / AST-only driver does not
 // drag in the IR generic instantiations.  Shares the literal + path
 // helpers and `render_type_ann` from `dump_ast`.
@@ -10,7 +10,7 @@ use dump_util::*;
 use dump_type::*;
 
 // =====================================================================
-// Typed IR dump — the `--emit-typed-ir` half of `lib/dump.ml`.
+// Typed IR dump - the `--emit-typed-ir` half of the dumpers.
 //
 // Runs post-typecheck and post-lift, so `TFor` / `TForEach` are gone:
 // their appearance in the dump is an internal-compiler-bug signal.

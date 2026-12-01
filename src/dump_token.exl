@@ -1,4 +1,4 @@
-// Self-host port — the `--emit-tokens` half of `lib/dump.ml`.
+// dump_token - the `--emit-tokens` dumper.
 //
 // Split out from the AST/IR dumper so a token-only driver (the lexer
 // corpus harness) pulls in just this stage, not the AST/IR renderers

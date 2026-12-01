@@ -32,15 +32,15 @@ RUN pipx install amitools \
  && pipx runpip amitools install greenlet lhafile
 
 # ---------- Stage 3: final image ----------
-FROM ocaml/opam:debian-ocaml-5.4
-
-USER root
+# What the jobs run: make, a C compiler, git, python3 (the gates' scripts, and
+# vamos, whose venv stage 2 built on the same Debian and Python), curl (the
+# release job), and the libraries amiga-gcc links. No OCaml.
+FROM debian:trixie-slim
 ENV DEBIAN_FRONTEND=noninteractive
-
-
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-        libgmp10 libmpfr6 libmpc3 python3 \
+        make gcc libc6-dev git python3 curl ca-certificates \
+        libgmp10 libmpfr6 libmpc3 \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=toolchain-builder /opt/amiga-gcc /opt/amiga-gcc
@@ -48,14 +48,6 @@ COPY --from=vamos-builder /opt/pipx /opt/pipx
 
 ENV PATH="/opt/amiga-gcc/bin:/opt/pipx/bin:${PATH}" \
     TOOLCHAIN_PREFIX=/opt/amiga-gcc \
-    EXILE_TOOLCHAIN=/opt/amiga-gcc \
-    OPAMROOT=/home/opam/.opam \
-    OPAMROOTISOK=1
-
-USER opam
-WORKDIR /home/opam
-
-RUN opam install dune.3.22.0 --yes \
- && opam clean --all-switches --download-cache --logs --repo-cache --yes
+    EXILE_TOOLCHAIN=/opt/amiga-gcc
 
 WORKDIR /workspace
