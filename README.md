@@ -1,3 +1,8 @@
+<!-- December: this block, the holly in the title and docs/assets/ go in January -->
+<p align="center">
+  <img src="docs/assets/december.svg" width="100%" alt="A retro computer in a Santa hat under a string of lights" />
+</p>
+
 <p align="center">
   <img src="https://github.com/damroth/exile-lang/actions/workflows/ci.yml/badge.svg?branch=master" />
   <img src="https://img.shields.io/badge/License-MIT-yellow.svg" />
@@ -6,7 +11,7 @@
 
 </p>
 
-# exile-lang
+# <img src="docs/assets/holly.svg" height="24" alt="" /> exile-lang
 
 A systems language for the Amiga - Rust-inspired syntax, compiled to C89.
 
