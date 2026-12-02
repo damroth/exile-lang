@@ -172,6 +172,7 @@ int main(void) {
 | `-o <path>` | where the binary goes |
 | `--c-out <path>` | where the C goes; with `host` or `amiga` the C is kept there beside the binary |
 | `--link <file.c>` | a C file to link the binary with ([section 17](#17-calling-c)); may be given more than once |
+| `--no-runtime` | links no runtime file: the `--link` files define the `sys_*` functions the program calls ([section 18](#18-allocators)) |
 | `--profile core\|standard\|full` | the tier the program is held to ([section 20](#20-profiles-and-tiers)) |
 | `--annotate` | a `/* file:line:col */` comment above each function and statement of the C |
 | `--show-cc-warnings` | also prints the C compiler's warnings about names the program never uses |
@@ -362,7 +363,8 @@ The operators are C's: arithmetic `+ - * / %`, comparisons
 `== != < > <= >=`, unary minus, the bitwise operators below, and `&&`
 and `||` on `bool`, whose right operand runs only when the left one
 does not decide. There is no `++` or `--` on a number; a counter is
-written `i = i + 1;`. `++` joins strings while the program compiles
+written `i = i + 1;`. Dividing by a zero the source fixes, `x / 0` or
+`x % Z` with `const Z: int = 0;`, is refused. `++` joins strings while the program compiles
 (below).
 
 ### Hexadecimal literals
@@ -899,8 +901,11 @@ fn main() {
 - In C an array is a struct around a C array, so it is copied when it
   is assigned, passed or returned. `sum` takes `&data`, a pointer, to
   read the array without copying it.
-- `a[i]` is not checked against `N`, as in C. `len(a)` is `N`, and the
-  C gets the number.
+- An index the program computes while it runs is not checked against
+  `N`, as in C. An index the source fixes - a literal, a constant,
+  `len(a)` or arithmetic on them - is checked while the program
+  compiles, and one past the array is refused (below). `len(a)` is `N`,
+  and the C gets the number.
 - `[a, b, c]` lists the elements. `[v; N]` computes `v` once and copies
   it into each of the `N` slots. A `v` that holds an owner
   ([section 10](#10-pointers-and-memory)) is refused
@@ -908,6 +913,20 @@ fn main() {
   table of empty slots.
 - An element is assigned only through a binding declared `let mut`.
 - An array can be a field of a struct.
+
+<!-- exile refuse output=next -->
+```rust
+const ROWS: int = 4;
+
+fn main() {
+    let data: [int; ROWS] = [10, 20, 30, 40];
+    println(data[ROWS]);
+}
+```
+
+```text
+error: index 4 out of array size 4
+```
 
 [examples/arrays.exl](../examples/arrays.exl)
 
@@ -971,9 +990,9 @@ what the pointer points at, as a C program does.
 `new(a) T { ... }` allocates a `T` through the allocator `a`
 ([section 18](#18-allocators)) and gives an `own *T`,
 a pointer that owns its allocation. `default_allocator()` is the
-allocator over C's `malloc` and `free`, in `runtime/sys_host.c`, so a
-program that uses it is built with that file linked:
-`./exilc --target host --link runtime/sys_host.c examples/heap.exl -o heap`.
+allocator over C's `malloc` and `free`, in `runtime/sys_host.c`, which
+`./exilc --target host` links into a program that uses it
+([section 18](#18-allocators)).
 
 <!-- exile run output=next -->
 ```rust
@@ -1181,8 +1200,10 @@ fn main() {
 
 An index that is a range gives a slice instead of an element:
 `a[lo..hi]` is `Slice { ptr: &a[lo], len: hi - lo }`, and `a[lo..=hi]`
-includes `hi`. It works on an array and on a slice, copies nothing, and
-checks no bounds.
+includes `hi`. It works on an array and on a slice and copies nothing.
+A bound computed while the program runs is not checked; an end the
+source fixes past an array's size is refused:
+`slice end 4 out of array size 3`.
 
 <!-- exile run output=next -->
 ```rust
@@ -2463,8 +2484,12 @@ free 8
 - `a.alloc()` takes its type from the annotation:
   `let p: own *int = a.alloc();`.
 - `default_allocator()` is the allocator over C's `malloc` and `free`,
-  written in `runtime/sys_host.c`. A program that uses it is built with
-  `--link runtime/sys_host.c`.
+  written in `runtime/sys_host.c`. `./exilc --target host` links that
+  file into a program that calls it, and `--target amiga` links
+  `runtime/sys_amiga.c`. The file is looked for in `$EXILE_RUNTIME`
+  when that is set; otherwise in `runtime/` of the working directory,
+  then in `runtime/` beside `exilc`. `--no-runtime` leaves the `sys_*`
+  functions to the files given with `--link`.
 
 An allocator can also come from C, as here from
 [examples/allocator_demo_stub.c](../examples/allocator_demo_stub.c):
@@ -3405,7 +3430,7 @@ the region and restore the interrupt state. On the host the program
 counts entries against exits and prints the balance when it ends:
 
 ```sh
-./exilc --target host --link runtime/sys_host.c -o seq tests/seal/exits.exl
+./exilc --target host -o seq tests/seal/exits.exl
 ./seq
 ```
 
