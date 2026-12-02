@@ -7112,16 +7112,18 @@ docs-capability-golden: $(EXILC_BIN)
 # C is clean C89 at -O2, a program's compiler warnings are the ones its marker
 # declares, and every link to `#anchor` names a heading of the document.
 #
-# docs-tutorial-control is the floor: twenty-two changes to a copy of the
+# docs-tutorial-control is the floor: twenty-three changes to a copy of the
 # document and its harnesses - an answer line, a refused program, a refusal that
 # compiles, a marker gone, an answer emptied, a harness gone, an exit code, a
 # warning, stale artefacts under a mute compiler, a part, a byte of C, a line of
 # C, an option, a `-->`, an orphan harness and C file, a document with no
 # program, an empty one, a block with no language, one in another, an output
-# block with none and a link to an anchor no heading has - each red for its own
-# reason. Every block opens with ```rust, ```c, ```sh or ```text.
+# block with none, a link to an anchor no heading has, and an empty
+# $EXILE_RUNTIME, under which the driver finds no runtime - each red for its
+# own reason. Every block opens with ```rust, ```c, ```sh or ```text. A `run`
+# program is built by `exilc --target host`, as the reader builds it.
 TUTORIAL_ARGS = --doc docs/exile-by-example.md --harness tests/tutorial --exilc $(EXILC_BIN) \
-                --sys-host $(SYS_HOST) --cc $(CC) --cflags "$(CC_QUIET)"
+                --cc $(CC) --cflags "$(CC_QUIET)"
 .PHONY: docs-tutorial docs-tutorial-control
 docs-tutorial: $(EXILC_BIN)
 	@python3 -I tools/tutorial/check.py $(TUTORIAL_ARGS) --out $(OUT)/tutorial

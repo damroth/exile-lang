@@ -1,7 +1,10 @@
 """The floor of docs-tutorial: each change below must turn the gate red, and
 red for its own reason - the line the gate prints, not its exit code alone.
 
-The control works on a copy of the document and of the harness directory. It
+The control works on a copy of the document and of the harness directory;
+one change is to the environment: an empty $EXILE_RUNTIME, where the driver
+then looks for its runtime alone, so a gate that did not build through
+`exilc --target host` would stay green. It
 first runs the gate on the unchanged copy, which must be green: a red baseline
 would make every red below say nothing. A change that no longer finds the text
 it changes is red in a line of its own, so the control cannot pass by changing
@@ -228,6 +231,7 @@ CASES = [
     ("t", "a ```rs block holding a program", p_other_language, "a block whose language is `rs`"),
     ("u", "an output block under output=next with no language", p_bare_output, "a block whose language is ``"),
     ("v", "a link to an anchor no heading has", p_broken_anchor, "a link to `#no-such-heading`"),
+    ("w", "a driver that finds no runtime ($EXILE_RUNTIME empty)", "ENV", "`exilc --target host` could not build it"),
 ]
 
 
@@ -237,7 +241,6 @@ def main():
     ap.add_argument("--exilc", required=True)
     ap.add_argument("--harness", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--sys-host", required=True)
     ap.add_argument("--cc", default="cc")
     ap.add_argument("--cflags", default="")
     a = ap.parse_args()
@@ -263,13 +266,13 @@ def main():
                 open(p, "w").write(t)
         return d, hd, original.replace("link=" + real_h + "/", "link=" + hd + "/")
 
-    def gate(d, hd, doc_text, exilc=None, out=None):
+    def gate(d, hd, doc_text, exilc=None, out=None, env=None):
         dp = os.path.join(d, os.path.basename(a.doc))
         open(dp, "w").write(doc_text)
         p = subprocess.run([sys.executable, "-I", CHECK, "--doc", dp, "--exilc", exilc or a.exilc,
                             "--harness", hd, "--out", out or os.path.join(d, "work"),
-                            "--sys-host", a.sys_host, "--cc", a.cc, "--cflags", a.cflags],
-                           capture_output=True, text=True)
+                            "--cc", a.cc, "--cflags", a.cflags],
+                           capture_output=True, text=True, env=env)
         return p.returncode, p.stdout + p.stderr
 
     d, hd, base = setup("baseline")
@@ -283,7 +286,14 @@ def main():
     reds = []
     for key, what, change, reason in CASES:
         d, hd, base = setup("p_" + key)
-        if change is None:
+        if change == "ENV":
+            # the driver looks for its runtime in $EXILE_RUNTIME alone when it is set
+            empty = os.path.join(d, "no-runtime")
+            os.makedirs(empty)
+            env = dict(os.environ)
+            env["EXILE_RUNTIME"] = empty
+            rc, out = gate(d, hd, base, env=env)
+        elif change is None:
             # a green run leaves its artefacts; a mute compiler on the same work directory
             work = os.path.join(d, "work")
             rc, out = gate(d, hd, base, out=work)

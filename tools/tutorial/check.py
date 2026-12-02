@@ -15,8 +15,10 @@ The first line is `exile KIND [NAME] [OPTION ...]`; the lines after it, up to
 a line that is `-->` alone, are the answer, written by hand from what the
 program does. The kinds:
 
-  run      a whole program: compiled, its C built clean, run; its output is
-           the answer and its exit code 0.
+  run      a whole program: its C held clean at -O2 as C89, then built by
+           `exilc --target host` as the reader builds it (the driver links
+           the runtime the program calls) and run; its output is the
+           answer and its exit code 0.
            output=next  the answer is the fenced block right below the program
                         (the one the reader sees); the comment holds none
            exit=N       the program exits with N
@@ -289,19 +291,29 @@ class Runner:
                 diags.append(l)
         return rc, diags
 
-    def build(self, cout, binary, links, amiga=False):
-        """The emitted C clean at -O2 as C89; then linked with the host floor."""
+    def clean(self, cout):
+        """The emitted C clean at -O2 as C89."""
         obj = cout[:-2] + ".o"
         rc, _, err = self.run([self.a.cc, "-O2", "-ansi", "-pedantic", "-Wall"] + self.cflags +
                               ["-Werror", "-I", "src", "-c", "-o", obj, cout])
         if rc != 0:
             return "the emitted C is not clean C89 at -O2: " + first(err)
-        if binary is None:
-            return None
-        rc, _, err = self.run([self.a.cc, "-o", binary, obj, self.a.sys_host] + links)
-        if rc != 0:
-            return "the C does not link: " + first(err)
         return None
+
+    def host_build(self, src, d, links, cout):
+        """The binary as the reader builds it: `exilc --target host`, which links
+        the runtime the program calls; its C is the C already held clean."""
+        binary = os.path.join(d, "prog")
+        hc = os.path.join(d, "host.c")
+        cmd = [self.a.exilc, "--target", "host", "--c-out", hc, "-o", binary]
+        for l in links:
+            cmd += ["--link", l]
+        rc, out, err = self.run(cmd + [src])
+        if rc != 0 or not os.path.exists(binary):
+            return "`exilc --target host` could not build it: " + first(err + "\n" + out), None
+        if not os.path.exists(hc) or open(hc).read() != open(cout).read():
+            return "the C `--target host` built is not the C `--target c` wrote", None
+        return None, binary
 
 
 def first(text):
@@ -384,8 +396,10 @@ def run_program(r, b, d, src, links, answer, exit_code, declared):
         return why, None
     if not os.path.exists(cout) or os.path.getsize(cout) == 0:
         return "the compiler emitted no C", None
-    binary = os.path.join(d, "prog")
-    why = r.build(cout, binary, links)
+    why = r.clean(cout)
+    if why:
+        return why, None
+    why, binary = r.host_build(src, d, links, cout)
     if why:
         return why, None
     rc, out, err = r.run([binary], timeout=10)
@@ -429,7 +443,7 @@ def c_program(r, b, d, src, answer, amiga):
     if not os.path.exists(cout) or os.path.getsize(cout) == 0:
         return "the compiler emitted no C", None
     if not amiga:
-        why = r.build(cout, None, [])
+        why = r.clean(cout)
         if why:
             return why, None
     miss = lines_in_order(answer, open(cout).read().split("\n"))
@@ -454,7 +468,6 @@ def main():
     ap.add_argument("--exilc", required=True)
     ap.add_argument("--harness", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--sys-host", required=True)
     ap.add_argument("--cc", default="cc")
     ap.add_argument("--cflags", default="")
     ap.add_argument("--gate", default="docs-tutorial")
