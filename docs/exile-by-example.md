@@ -2753,6 +2753,47 @@ fn main() {
 - Each adapter is a struct of the prelude (`Map<I, F>`, `Take<I>`, ...),
   and `Map { inner: v.iter(), f: ... }` builds one by hand.
 
+Over a `Vec` whose elements own memory, the closure gets each element
+as a view, as `for` does: it reads the element where it is, and moving
+it on is refused. A `map` that builds new values, `clone()` included,
+gives values the program owns.
+
+<!-- exile run output=next -->
+```rust
+fn main() {
+    let a = default_allocator();
+    let mut words: Vec<String> = Vec::with_capacity(a, 8 as u32);
+    words.push(String::with_str(a, "one"));
+    words.push(String::with_str(a, "three"));
+    let total = words.iter()
+        .map(|w: String| -> u32 w.length())
+        .fold(0 as u32, |acc: u32, n: u32| -> u32 acc + n);
+    println(total as int);
+}
+```
+
+```text
+8
+```
+
+`collect` of such views is refused, because the new `Vec` would hold the
+owners the first one holds:
+
+<!-- exile refuse output=next -->
+```rust
+fn main() {
+    let a = default_allocator();
+    let mut words: Vec<String> = Vec::with_capacity(a, 8 as u32);
+    words.push(String::with_str(a, "one"));
+    let copies: Vec<String> = words.iter().collect(a);
+    println(copies.length() as int);
+}
+```
+
+```text
+error: cannot collect views of what a collection still owns - the new collection would hold each owner the first one holds, and both would release it; collect what the elements hold that owns nothing, or build the owners the new collection needs
+```
+
 [examples/combinator_map.exl](../examples/combinator_map.exl),
 [examples/combinator_filter.exl](../examples/combinator_filter.exl),
 [examples/combinator_take_enumerate.exl](../examples/combinator_take_enumerate.exl),
