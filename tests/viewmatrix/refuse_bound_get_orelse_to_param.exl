@@ -1,0 +1,16 @@
+// #314 matrix, its edges: what `get` returns, defaulted, passed by value: the value the compiler hoists is named as what it is.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut w: Vec<TD> = Vec::with_capacity(a, 8);
+    w.push(TD { name: 1, ms: mkv(1) });
+    println(take(w.get(0 as u32) orelse TD { name: 0, ms: mkv(0) }));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_bound_get_orelse_to_param.exl:13:34: error: cannot move this value - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over

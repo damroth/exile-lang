@@ -1,0 +1,30 @@
+// #314 matrix, its edges: one pass of a for loop taking its elements apart leaves the elements whole: the next read sees them.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn count(w: *const Vec<Item>) -> int {
+    let mut n = 0;
+    for it in w.iter() { let Item::Trait(td) = it else { return 0; }; n = n + td.ms.length() as int; }
+    return n;
+}
+fn first(w: *const Vec<Item>) -> int {
+    for it in w.iter() { match it { Item::Trait(td) => { for x in td.ms.iter() { return x; } } | Item::Other(_o) => { } } }
+    return -1;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut w: Vec<Item> = Vec::with_capacity(a, 8);
+    w.push(Item::Trait(TD { name: 1, ms: mkv(7) }));
+    println(first(&w));
+    println(count(&w));
+    println(first(&w));
+}
+// answer: runs
+// answer: 7
+// answer: 1
+// answer: 7
+// answer: ledger-live 1

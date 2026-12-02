@@ -1,0 +1,25 @@
+// #314 matrix: var taken apart in for scope, its binding push.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn run(out: *Vec<TD>) -> int {
+    let it = mk(1);
+    let mut n = 0;
+    for _i in 0..1 {
+        let Item::Trait(td) = it else { return 0; };
+        out.push(td); n = n + 1;
+    }
+    return n;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut out: Vec<TD> = Vec::with_capacity(a, 8);
+    println(run(&out));
+}
+// answer: runs
+// answer: 1
+// answer: ledger-live 0

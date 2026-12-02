@@ -1,0 +1,22 @@
+// #314 matrix, its edges: an iterator whose next builds each element hands over owners: each is released once, at the end of the body.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+struct Gen { k: int }
+impl Iterator for Gen {
+    type Item = Item;
+    fn next(*self) -> Option<Item> { if self.k >= 2 { return Option::None; } self.k = self.k + 1; return Option::Some(mk(self.k)); }
+}
+fn main() {
+    let g = Gen { k: 0 };
+    let mut n = 0;
+    for it in g { let Item::Trait(td) = it else { continue; }; n = n + td.ms.length() as int; }
+    println(n);
+}
+// answer: runs
+// answer: 2
+// answer: ledger-live 0

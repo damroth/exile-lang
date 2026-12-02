@@ -1,0 +1,13 @@
+// #314 matrix, its edges: a Vec of `c_void` by value, built by a call and passed to a generic fn, is refused where it is bound (the line `refdefect`'s `id(*p)` row reached before R8).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn id<Q>(q: Q) -> Q { return q; }
+fn mkvoid(a: Allocator) -> Vec<c_void> { return Vec::with_capacity(a, 8); }
+fn main() { let a = raw::make_c_allocator(); let _v = id(mkvoid(a)); }
+// answer: refuses
+// answer: tests/viewmatrix/refuse_bound_c_void_vec_built_by_a_call_to_a_generic.exl:11:50: error: 'c_void' has no values — only `*c_void` is usable as a type

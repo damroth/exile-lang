@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_bound_for_element_to_param.exl:13:38: error: cannot move this `for` element - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over

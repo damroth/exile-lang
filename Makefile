@@ -1171,7 +1171,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-blockscope selfhost-arrayrepeat selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1192,7 +1192,7 @@ EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port
   selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
   selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control \
-  selfhost-suite selfhost-shortcircuit selfhost-blockscope selfhost-arrayrepeat docs-tutorial
+  selfhost-suite selfhost-shortcircuit selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -5887,6 +5887,324 @@ selfhost-arrayrepeat: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	test $$nr -ge 12 -a $$nf -ge 12 ||{ echo "selfhost-arrayrepeat: $$nr run_ rows and $$nf refuse_ rows passed - each place of a repeat and each type that holds an owner needs its row"; exit 1; }; \
 	echo "selfhost-arrayrepeat: clean ($$nr run_ rows run the element once and keep a table of empty slots, $$nf refuse_ rows keep an element that owns or holds an owner in a payload or a tuple, and a repeat of no slots, out)"
+
+# ===== A value read out of what something else owns is a view (#314) =====
+#
+# Round A of #128's family: a `for` element and an accessor's result are views,
+# read by what the callee's body returns, and a view moved into a parameter or a
+# push is refused. A matrix of seven scrutinees - a by-value local, a field and
+# an element of one, a call's result (owners' sources), `Vec::get`'s result, a
+# `for` element, `*p` (views) - taken apart in eight scopes - a function body,
+# `if`, `while`, `for`, a match arm, `with` (a let-else), a value `if`'s branch
+# and a guard (a match arm) - its binding read, moved into a parameter, pushed,
+# returned; and the rule's edges: a producing iterator, `map` and `take`, a trait
+# method through a bound, an accessor in another module, the `for` face of #314,
+# a value that is an owner on one branch and a view on the other, a tree freed
+# through its own boxes, a view's scalars pushed, one name a view in one arm and
+# an owner in another. Each answer is written by hand, the ledger's count of
+# live blocks in it - a view is released by nobody, and what holds it releases
+# no payload yet (#128), so a leak is part of an answer until round C:
+#   run_*     the port's C the answer's byte for byte, clean C89 at -O2, its run
+#             under the ledger the answer's output, no block released twice
+#   refuse_*  the port writes no C and refuses in the answer's line
+VIEWMATRIX_FIXTURES := refuse_bound_c_void_vec_built_by_a_call_to_a_generic \
+                       refuse_bound_deref_to_param \
+                       refuse_bound_for_element_to_param \
+                       refuse_bound_get_orelse_to_param \
+                       refuse_bound_slice_element_pushed \
+                       refuse_bound_view_call_pushed \
+                       refuse_bound_view_call_stored_in_a_field \
+                       refuse_bound_view_call_to_param \
+                       refuse_bound_view_method_to_param \
+                       refuse_deref_arm_param \
+                       refuse_deref_arm_push \
+                       refuse_deref_fn_param \
+                       refuse_deref_fn_push \
+                       refuse_deref_for_param \
+                       refuse_deref_for_push \
+                       refuse_deref_guard_param \
+                       refuse_deref_guard_push \
+                       refuse_deref_if_param \
+                       refuse_deref_if_push \
+                       refuse_deref_valueif_param \
+                       refuse_deref_valueif_push \
+                       refuse_deref_while_param \
+                       refuse_deref_while_push \
+                       refuse_deref_with_param \
+                       refuse_deref_with_push \
+                       refuse_for_arm_param \
+                       refuse_for_arm_push \
+                       refuse_for_fn_param \
+                       refuse_for_fn_push \
+                       refuse_for_for_param \
+                       refuse_for_for_push \
+                       refuse_for_guard_param \
+                       refuse_for_guard_push \
+                       refuse_for_if_param \
+                       refuse_for_if_push \
+                       refuse_for_valueif_param \
+                       refuse_for_valueif_push \
+                       refuse_for_while_param \
+                       refuse_for_while_push \
+                       refuse_for_with_param \
+                       refuse_for_with_push \
+                       refuse_get_arm_param \
+                       refuse_get_arm_push \
+                       refuse_get_fn_param \
+                       refuse_get_fn_push \
+                       refuse_get_for_param \
+                       refuse_get_for_push \
+                       refuse_get_guard_param \
+                       refuse_get_guard_push \
+                       refuse_get_if_param \
+                       refuse_get_if_push \
+                       refuse_get_valueif_param \
+                       refuse_get_valueif_push \
+                       refuse_get_while_param \
+                       refuse_get_while_push \
+                       refuse_get_with_param \
+                       refuse_get_with_push \
+                       run_bound_accessor_in_another_module \
+                       run_bound_for_one_pass_then_read \
+                       run_bound_map_building_closure \
+                       run_bound_map_of_owners_through_the_prelude \
+                       run_bound_name_bound_as_view_and_as_owner \
+                       run_bound_owner_on_one_branch_view_on_the_other \
+                       run_bound_producing_iterator \
+                       run_bound_struct_around_a_view_returned \
+                       run_bound_take_passes_views_on \
+                       run_bound_trait_accessor_through_a_bound \
+                       run_bound_tree_freed_through_its_own_boxes \
+                       run_bound_view_scalars_pushed \
+                       run_call_arm_param \
+                       run_call_arm_push \
+                       run_call_arm_read \
+                       run_call_arm_return \
+                       run_call_fn_param \
+                       run_call_fn_push \
+                       run_call_fn_read \
+                       run_call_fn_return \
+                       run_call_for_param \
+                       run_call_for_push \
+                       run_call_for_read \
+                       run_call_for_return \
+                       run_call_guard_param \
+                       run_call_guard_push \
+                       run_call_guard_read \
+                       run_call_guard_return \
+                       run_call_if_param \
+                       run_call_if_push \
+                       run_call_if_read \
+                       run_call_if_return \
+                       run_call_valueif_param \
+                       run_call_valueif_push \
+                       run_call_valueif_read \
+                       run_call_valueif_return \
+                       run_call_while_param \
+                       run_call_while_push \
+                       run_call_while_read \
+                       run_call_while_return \
+                       run_call_with_param \
+                       run_call_with_push \
+                       run_call_with_read \
+                       run_call_with_return \
+                       run_deref_arm_read \
+                       run_deref_arm_return \
+                       run_deref_fn_read \
+                       run_deref_fn_return \
+                       run_deref_for_read \
+                       run_deref_for_return \
+                       run_deref_guard_read \
+                       run_deref_guard_return \
+                       run_deref_if_read \
+                       run_deref_if_return \
+                       run_deref_valueif_read \
+                       run_deref_valueif_return \
+                       run_deref_while_read \
+                       run_deref_while_return \
+                       run_deref_with_read \
+                       run_deref_with_return \
+                       run_element_arm_param \
+                       run_element_arm_push \
+                       run_element_arm_read \
+                       run_element_arm_return \
+                       run_element_fn_param \
+                       run_element_fn_push \
+                       run_element_fn_read \
+                       run_element_fn_return \
+                       run_element_for_param \
+                       run_element_for_push \
+                       run_element_for_read \
+                       run_element_for_return \
+                       run_element_guard_param \
+                       run_element_guard_push \
+                       run_element_guard_read \
+                       run_element_guard_return \
+                       run_element_if_param \
+                       run_element_if_push \
+                       run_element_if_read \
+                       run_element_if_return \
+                       run_element_valueif_param \
+                       run_element_valueif_push \
+                       run_element_valueif_read \
+                       run_element_valueif_return \
+                       run_element_while_param \
+                       run_element_while_push \
+                       run_element_while_read \
+                       run_element_while_return \
+                       run_element_with_param \
+                       run_element_with_push \
+                       run_element_with_read \
+                       run_element_with_return \
+                       run_field_arm_param \
+                       run_field_arm_push \
+                       run_field_arm_read \
+                       run_field_arm_return \
+                       run_field_fn_param \
+                       run_field_fn_push \
+                       run_field_fn_read \
+                       run_field_fn_return \
+                       run_field_for_param \
+                       run_field_for_push \
+                       run_field_for_read \
+                       run_field_for_return \
+                       run_field_guard_param \
+                       run_field_guard_push \
+                       run_field_guard_read \
+                       run_field_guard_return \
+                       run_field_if_param \
+                       run_field_if_push \
+                       run_field_if_read \
+                       run_field_if_return \
+                       run_field_valueif_param \
+                       run_field_valueif_push \
+                       run_field_valueif_read \
+                       run_field_valueif_return \
+                       run_field_while_param \
+                       run_field_while_push \
+                       run_field_while_read \
+                       run_field_while_return \
+                       run_field_with_param \
+                       run_field_with_push \
+                       run_field_with_read \
+                       run_field_with_return \
+                       run_for_arm_read \
+                       run_for_arm_return \
+                       run_for_fn_read \
+                       run_for_fn_return \
+                       run_for_for_read \
+                       run_for_for_return \
+                       run_for_guard_read \
+                       run_for_guard_return \
+                       run_for_if_read \
+                       run_for_if_return \
+                       run_for_valueif_read \
+                       run_for_valueif_return \
+                       run_for_while_read \
+                       run_for_while_return \
+                       run_for_with_read \
+                       run_for_with_return \
+                       run_get_arm_read \
+                       run_get_arm_return \
+                       run_get_fn_read \
+                       run_get_fn_return \
+                       run_get_for_read \
+                       run_get_for_return \
+                       run_get_guard_read \
+                       run_get_guard_return \
+                       run_get_if_read \
+                       run_get_if_return \
+                       run_get_valueif_read \
+                       run_get_valueif_return \
+                       run_get_while_read \
+                       run_get_while_return \
+                       run_get_with_read \
+                       run_get_with_return \
+                       run_var_arm_param \
+                       run_var_arm_push \
+                       run_var_arm_read \
+                       run_var_arm_return \
+                       run_var_fn_param \
+                       run_var_fn_push \
+                       run_var_fn_read \
+                       run_var_fn_return \
+                       run_var_for_param \
+                       run_var_for_push \
+                       run_var_for_read \
+                       run_var_for_return \
+                       run_var_guard_param \
+                       run_var_guard_push \
+                       run_var_guard_read \
+                       run_var_guard_return \
+                       run_var_if_param \
+                       run_var_if_push \
+                       run_var_if_read \
+                       run_var_if_return \
+                       run_var_valueif_param \
+                       run_var_valueif_push \
+                       run_var_valueif_read \
+                       run_var_valueif_return \
+                       run_var_while_param \
+                       run_var_while_push \
+                       run_var_while_read \
+                       run_var_while_return \
+                       run_var_with_param \
+                       run_var_with_push \
+                       run_var_with_read \
+                       run_var_with_return
+.PHONY: selfhost-viewmatrix
+selfhost-viewmatrix: $(EXILC_BIN)
+	@$(CAPTURE) check viewmatrix || exit 1; \
+	n=0; nr=0; nf=0; fail=0; \
+	mkdir -p $(C_OUT) $(HOST_OUT); \
+	rm -f $(HOST_OUT)/vm_ctl $(C_OUT)/vm_ctl.out; \
+	for s in tests/letview/ledger_stub.c tests/letview/ledger_control.c; do test -s $$s || { echo "selfhost-viewmatrix: MISSING/EMPTY $$s"; exit 1; }; done; \
+	cc -ansi -pedantic -Wall -Werror -o $(HOST_OUT)/vm_ctl tests/letview/ledger_control.c tests/letview/ledger_stub.c \
+	  || { echo "selfhost-viewmatrix: the ledger control does not build"; exit 1; }; \
+	$(HOST_OUT)/vm_ctl > $(C_OUT)/vm_ctl.out 2>&1; rc=$$?; \
+	{ [ $$rc -eq 3 ] && grep -q '^second free of a block$$' $(C_OUT)/vm_ctl.out; } \
+	  || { echo "selfhost-viewmatrix: the ledger does not see a block released twice (rc $$rc) - every row would read clean"; exit 1; }; \
+	for b in $(VIEWMATRIX_FIXTURES); do \
+	  test -f tests/viewmatrix/$$b.exl || { echo "selfhost-viewmatrix: MISSING tests/viewmatrix/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/viewmatrix/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(VIEWMATRIX_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-viewmatrix: $$b is not in VIEWMATRIX_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(VIEWMATRIX_FIXTURES); do \
+	  f=tests/viewmatrix/$$b.exl; exp=tests/viewmatrix/$$b.expected; ans=tests/viewmatrix/$$b.reference; \
+	  rm -f $(C_OUT)/vm_p.c $(C_OUT)/vm_p.err $(C_OUT)/vm_p.out $(HOST_OUT)/vm_p; \
+	  test -s $$exp || { echo "selfhost-viewmatrix: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-viewmatrix: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	  case "$$b" in \
+	  run_*) \
+	    test "`head -1 $$ans`" = runs || { echo "selfhost-viewmatrix: $$b - an answer that does not run"; fail=1; continue; }; \
+	    $(EXILC_BIN) --target c --c-out $(C_OUT)/vm_p.c $$f >/dev/null 2>$(C_OUT)/vm_p.err \
+	      || { echo "selfhost-viewmatrix: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/vm_p.err`"; fail=1; continue; }; \
+	    test -s $(C_OUT)/vm_p.c || { echo "selfhost-viewmatrix: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	    test "c `md5sum < $(C_OUT)/vm_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-viewmatrix: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	    cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/vm_p $(C_OUT)/vm_p.c tests/letview/ledger_stub.c $(SYS_HOST) \
+	      || { echo "selfhost-viewmatrix: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	    $(HOST_OUT)/vm_p > $(C_OUT)/vm_p.out 2>&1; rc=$$?; \
+	    if grep -q '^second free of a block$$\|^free of a block never handed out$$' $(C_OUT)/vm_p.out; then echo "selfhost-viewmatrix: $$b - `grep -m1 'free' $(C_OUT)/vm_p.out` (exit $$rc)"; fail=1; continue; fi; \
+	    cmp -s $(C_OUT)/vm_p.out $$exp || { echo "selfhost-viewmatrix: $$b - OUTPUT"; diff $$exp $(C_OUT)/vm_p.out | head -4; fail=1; continue; }; \
+	    tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-viewmatrix: $$b - .expected is not the answer's output"; fail=1; continue; }; \
+	    nr=$$((nr+1));; \
+	  refuse_*) \
+	    test "`head -1 $$ans`" = refuses || { echo "selfhost-viewmatrix: $$b - an answer that does not refuse"; fail=1; continue; }; \
+	    if $(EXILC_BIN) --target c --c-out $(C_OUT)/vm_p.c $$f >/dev/null 2>$(C_OUT)/vm_p.err; then echo "selfhost-viewmatrix: $$b - the port ACCEPTED it"; fail=1; continue; fi; \
+	    test ! -s $(C_OUT)/vm_p.c || { echo "selfhost-viewmatrix: $$b - the port refused it and wrote C"; fail=1; continue; }; \
+	    test "`grep -m1 'error:' $(C_OUT)/vm_p.err`" = "`sed -n 2p $$ans`" || { echo "selfhost-viewmatrix: $$b - refused with another line:"; echo "  want: `sed -n 2p $$ans`"; echo "  got:  `grep -m1 'error:' $(C_OUT)/vm_p.err`"; fail=1; continue; }; \
+	    tail -n +2 $$ans | cmp -s - $$exp || { echo "selfhost-viewmatrix: $$b - .expected is not the answer's line"; fail=1; continue; }; \
+	    nf=$$((nf+1));; \
+	  *) echo "selfhost-viewmatrix: $$b has no class prefix (run_, refuse_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/vm_p.c $(C_OUT)/vm_p.err $(C_OUT)/vm_p.out $(HOST_OUT)/vm_p $(HOST_OUT)/vm_ctl $(C_OUT)/vm_ctl.out; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	test $$nr -ge 188 -a $$nf -ge 57 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
+	echo "selfhost-viewmatrix: clean (the ledger sees a block released twice; $$nr run_ rows release each owner once and no view, $$nf refuse_ rows keep a view out of a parameter and a push)"
 
 # ===== associated types under a bound, read where they are written =====
 #

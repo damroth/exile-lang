@@ -1,0 +1,24 @@
+// #314 matrix, its edges: an accessor in another module is read by its body as one in this module is.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+mod store {
+    pub struct SD { name: int, ms: Vec<int> }
+    pub enum Entry { Trait(SD) | Other(int) }
+    pub fn first(w: *const Vec<Entry>) -> Option<Entry> { return w.get(0 as u32); }
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut w: Vec<store::Entry> = Vec::with_capacity(a, 8);
+    w.push(store::Entry::Trait(store::SD { name: 1, ms: mkv(1) }));
+    let Option::Some(it) = store::first(&w) else { return; };
+    let store::Entry::Trait(sd) = it else { return; };
+    println(sd.ms.length() as int);
+}
+// answer: runs
+// answer: 1
+// answer: ledger-live 1

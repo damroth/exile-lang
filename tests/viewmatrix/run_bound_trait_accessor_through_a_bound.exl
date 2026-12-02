@@ -1,0 +1,28 @@
+// #314 matrix, its edges: a trait method called through a bound is read by its instance's body: a view, taken apart twice without a second release.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+trait Bag { fn first(*const self) -> Option<Item>; }
+struct Shelf { w: Vec<Item> }
+impl Bag for Shelf { fn first(*const self) -> Option<Item> { return self.w.get(0 as u32); } }
+fn peek<B: Bag>(b: *const B) -> int {
+    let Option::Some(it) = b.first() else { return 0; };
+    let Item::Trait(td) = it else { return 0; };
+    return td.ms.length() as int;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let w: Vec<Item> = Vec::with_capacity(a, 8);
+    let mut s = Shelf { w: w };
+    s.w.push(mk(1));
+    println(peek(&s));
+    println(peek(&s));
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: ledger-live 1

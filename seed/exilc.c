@@ -137,7 +137,7 @@ struct ex_Vec_ir__ModuleEntry { struct ir__ModuleEntry *ptr; unsigned long count
 struct ex_Vec_ir__ConstDef { struct ir__ConstDef *ptr; unsigned long count; unsigned long cap; struct ex_Allocator alloc; };
 struct ex_Vec_ir__RuneGlobal { struct ir__RuneGlobal *ptr; unsigned long count; unsigned long cap; struct ex_Allocator alloc; };
 struct ex_Vec_ir__TupleSite { struct ir__TupleSite *ptr; unsigned long count; unsigned long cap; struct ex_Allocator alloc; };
-struct ir__Tprogram { struct ex_Vec_ir__Tfunc tp_funcs; struct ex_Vec_ir__Tfunc tp_pfree; struct ex_Vec_ir__Tfunc tp_pmeth; unsigned long tp_free_end; struct ex_Vec_ir__StructDeclEntry tp_struct_decls; struct ex_Vec_ir__StructSig tp_struct_index; struct ex_Vec_ir__EnumSig tp_enum_index; struct ex_Vec_ir__GlobalEntry tp_global; struct ex_Vec_ir__ModuleEntry tp_modules; int tp_uses_heap; int tp_uses_string_h; int tp_uses_default_allocator; struct ex_Vec_ir__FieldTy tp_tuple_types; struct ex_Vec_ir__FieldTy tp_fnptr_types; struct ex_Vec_str tp_c_includes; struct ex_Vec_ir__FieldTy tp_ext_consts; struct ex_Vec_ir__FieldTy tp_ext_vars; struct ex_Vec_ir__FieldTy tp_array_types; struct ex_Vec_ir__ConstDef tp_consts; struct ex_Vec_ir__RuneGlobal tp_runes; struct ex_Vec_ir__TupleSite tp_tuple_sites; struct ex_Option_pos__Pos tp_main_method; };
+struct ir__Tprogram { struct ex_Vec_ir__Tfunc tp_funcs; struct ex_Vec_ir__Tfunc tp_pfree; struct ex_Vec_ir__Tfunc tp_pmeth; unsigned long tp_free_end; struct ex_Vec_ir__StructDeclEntry tp_struct_decls; struct ex_Vec_ir__StructSig tp_struct_index; struct ex_Vec_ir__EnumSig tp_enum_index; struct ex_Vec_ir__GlobalEntry tp_global; struct ex_Vec_ir__ModuleEntry tp_modules; int tp_uses_heap; int tp_uses_string_h; int tp_uses_default_allocator; struct ex_Vec_ir__FieldTy tp_tuple_types; struct ex_Vec_ir__FieldTy tp_fnptr_types; struct ex_Vec_str tp_c_includes; struct ex_Vec_ir__FieldTy tp_ext_consts; struct ex_Vec_ir__FieldTy tp_ext_vars; struct ex_Vec_ir__FieldTy tp_array_types; struct ex_Vec_ir__ConstDef tp_consts; struct ex_Vec_ir__RuneGlobal tp_runes; struct ex_Vec_ir__TupleSite tp_tuple_sites; struct ex_Option_pos__Pos tp_main_method; struct ex_Vec_str tp_view_fns; };
 struct ir__TupleSite { const struct ir__Typ *ts_ty; struct pos__Pos ts_pos; };
 struct ir__JoinedPath { const struct ex_Vec_str *segs; unsigned long seg; unsigned long at; };
 struct ir__SortedNames { struct ex_Vec_str names; };
@@ -193,6 +193,8 @@ struct typecheck__Witness { int w_found; struct ex_Vec_cptr_typecheck__Cpat w_pa
 struct typecheck__CapSubst { const struct ex_Vec_str *cs_caps; const struct ex_Vec_str *cs_brn; const struct ex_Vec_typecheck__LiftedLambda *cs_lifted; const struct ex_Vec_str *cs_modpath; const struct ex_Vec_str *cs_owner; };
 struct typecheck__LeBind { const char *lb_field; const char *lb_name; const char *lb_local; const struct ir__Typ *lb_ty; };
 struct typecheck__VariantPat { struct ex_Vec_str vp_tname; const char *vp_variant; struct ast__PatBinds vp_binds; struct pos__Pos vp_pos; };
+struct typecheck__ViewScan { const struct ex_Vec_ir__StructSig *vs_structs; const struct ex_Vec_ir__EnumSig *vs_enums; const struct ex_Vec_str *vs_fns; struct ex_Vec_ir__StrPair *vs_local; struct ex_Vec_str *vs_views; struct ex_Vec_str *vs_view_lets; struct ex_Vec_cptr_ir__Texpr *vs_rets; };
+struct typecheck__FnViews { struct ex_Vec_str fv_names; struct ex_Vec_str fv_lets; };
 struct typecheck__AtomMember { const char *am_ward; const char *am_field; unsigned long am_gid; };
 struct typecheck__AtomHit { unsigned long ah_gid; const char *ah_ward; const char *ah_field; unsigned long ah_region; struct pos__Pos ah_pos; };
 struct typecheck__AtomCtx { const struct ex_Vec_typecheck__AtomMember *ac_members; const struct ex_Vec_typecheck__WardSite *ac_sites; unsigned long *ac_rctr; struct ex_Vec_typecheck__AtomHit *ac_hits; };
@@ -219,7 +221,7 @@ struct ex_Vec_typecheck__IntConst { struct typecheck__IntConst *ptr; unsigned lo
 struct ex_Vec_typecheck__CVal { struct typecheck__CVal *ptr; unsigned long count; unsigned long cap; struct ex_Allocator alloc; };
 struct ex_Vec_bool { int *ptr; unsigned long count; unsigned long cap; struct ex_Allocator alloc; };
 struct typecheck__ConstEval { struct ex_Vec_typecheck__ConstEntry ce_entries; struct ex_Vec_typecheck__IntConst ce_rows; struct ex_Vec_cptr_ir__Typ ce_types; struct ex_Vec_typecheck__CVal ce_vals; struct ex_Vec_bool ce_done; struct ex_Vec_bool ce_busy; };
-struct move__Mv { int mv_report; struct ex_Option_cptr_error__CompileError *mv_err; const struct ex_Vec_ir__StrPair *mv_srcnames; };
+struct move__Mv { int mv_report; struct ex_Option_cptr_error__CompileError *mv_err; const struct ex_Vec_ir__StrPair *mv_srcnames; const struct ex_Vec_str *mv_views; const struct ex_Vec_str *mv_view_lets; const struct ex_Vec_str *mv_view_fns; const struct ex_Vec_cptr_ir__Texpr *mv_tails; };
 enum move__MoveState_tag { move__MoveState_Live, move__MoveState_Consumed, move__MoveState_PartialMoved };
 struct move__MoveState { enum move__MoveState_tag tag; union { struct { struct pos__Pos _0; } Consumed; struct { struct pos__Pos _0; } PartialMoved; } data; };
 struct move__MoveBinding { const char *mb_name; struct move__MoveState mb_state; };
@@ -233,7 +235,7 @@ struct escape__Esc { struct ex_Vec_escape__SumEntry *e_sum; const struct escape_
 struct ex_Vec_i32 { long *ptr; unsigned long count; unsigned long cap; struct ex_Allocator alloc; };
 struct escape__SumIndex { struct ir__SortedNames names; struct ex_Vec_i32 rows; };
 struct ex_Vec_u32 { unsigned long *ptr; unsigned long count; unsigned long cap; struct ex_Allocator alloc; };
-struct drop__GlueState { struct ex_Option_cptr_error__CompileError *gs_err; struct ex_Vec_ir__StrPair *gs_srcnames; struct ex_Vec_str gs_keys; struct ex_Vec_str gs_names; struct ex_Vec_cptr_ir__Typ gs_meta; struct ex_Vec_u32 gs_kind; unsigned long *gs_loopdepth; struct ex_Vec_str *gs_pending; };
+struct drop__GlueState { struct ex_Option_cptr_error__CompileError *gs_err; struct ex_Vec_ir__StrPair *gs_srcnames; struct ex_Vec_str gs_keys; struct ex_Vec_str gs_names; struct ex_Vec_cptr_ir__Typ gs_meta; struct ex_Vec_u32 gs_kind; unsigned long *gs_loopdepth; struct ex_Vec_str *gs_pending; const struct ex_Vec_str *gs_view_lets; };
 enum drop__DStatus_tag { drop__DStatus_DLive, drop__DStatus_DConsumed, drop__DStatus_DPartial };
 struct drop__DStatus { enum drop__DStatus_tag tag; };
 enum drop__DKind_tag { drop__DKind_DStructDrop, drop__DKind_DArrayDrop, drop__DKind_DBareOwn };
@@ -312,6 +314,10 @@ struct ex_Slice_str { const char * *ptr; unsigned long len; };
 struct ex_Slice_ir__TmatchArm { const struct ir__TmatchArm *ptr; unsigned long len; };
 struct ex_Slice_cptr_ir__Texpr { const struct ir__Texpr * *ptr; unsigned long len; };
 struct ex_Slice_ir__TexprField { const struct ir__TexprField *ptr; unsigned long len; };
+struct ex_Slice_ir__StructSig { const struct ir__StructSig *ptr; unsigned long len; };
+struct ex_Slice_ir__FieldTy { const struct ir__FieldTy *ptr; unsigned long len; };
+struct ex_Slice_ir__EnumSig { const struct ir__EnumSig *ptr; unsigned long len; };
+struct ex_Slice_ir__VariantSig { const struct ir__VariantSig *ptr; unsigned long len; };
 struct ex_Slice_cptr_ast__TypeAnn { const struct ast__TypeAnn * *ptr; unsigned long len; };
 struct ex_Slice_cptr_ast__Expr { const struct ast__Expr * *ptr; unsigned long len; };
 struct ex_Slice_ast__FieldDef { const struct ast__FieldDef *ptr; unsigned long len; };
@@ -335,7 +341,6 @@ struct ex_Slice_typecheck__VisEntry { const struct typecheck__VisEntry *ptr; uns
 struct ex_Slice_typecheck__EnumTP { const struct typecheck__EnumTP *ptr; unsigned long len; };
 struct ex_Slice_typecheck__AssocBind { const struct typecheck__AssocBind *ptr; unsigned long len; };
 struct ex_Slice_typecheck__TypeAlias { const struct typecheck__TypeAlias *ptr; unsigned long len; };
-struct ex_Slice_ir__FieldTy { const struct ir__FieldTy *ptr; unsigned long len; };
 struct ex_Slice_typecheck__GlobalFn { const struct typecheck__GlobalFn *ptr; unsigned long len; };
 struct ex_Slice_typecheck__FnSig { const struct typecheck__FnSig *ptr; unsigned long len; };
 struct ex_VecIter_ir__StrPair { const struct ir__StrPair *data; unsigned long len; unsigned long pos; };
@@ -371,6 +376,8 @@ struct ex_Slice_ast__Func { const struct ast__Func *ptr; unsigned long len; };
 struct ex_Slice_typecheck__LambdaSite { const struct typecheck__LambdaSite *ptr; unsigned long len; };
 struct ex_Slice_typecheck__LeBind { const struct typecheck__LeBind *ptr; unsigned long len; };
 struct ex_Slice_ir__StrPair { const struct ir__StrPair *ptr; unsigned long len; };
+struct ex_VecIter_cptr_ir__Texpr { const struct ir__Texpr * *data; unsigned long len; unsigned long pos; };
+struct ex_VecIter_ir__Tfunc { const struct ir__Tfunc *data; unsigned long len; unsigned long pos; };
 struct ex_VecIter_typecheck__LeBind { const struct typecheck__LeBind *data; unsigned long len; unsigned long pos; };
 struct ex_Slice_typecheck__TopRune { const struct typecheck__TopRune *ptr; unsigned long len; };
 struct ex_Slice_ast__WardField { const struct ast__WardField *ptr; unsigned long len; };
@@ -394,15 +401,10 @@ struct ex_Slice_ast__Capture { const struct ast__Capture *ptr; unsigned long len
 struct ex_VecIter_ast__Capture { const struct ast__Capture *data; unsigned long len; unsigned long pos; };
 struct ex_Slice_typecheck__FnRet { const struct typecheck__FnRet *ptr; unsigned long len; };
 struct ex_VecIter_typecheck__LambdaSite { const struct typecheck__LambdaSite *data; unsigned long len; unsigned long pos; };
-struct ex_Slice_ir__VariantSig { const struct ir__VariantSig *ptr; unsigned long len; };
 struct ex_Slice_ir__Tfunc { const struct ir__Tfunc *ptr; unsigned long len; };
-struct ex_VecIter_ir__Tfunc { const struct ir__Tfunc *data; unsigned long len; unsigned long pos; };
 struct ex_VecIter_ir__FieldTy { const struct ir__FieldTy *data; unsigned long len; unsigned long pos; };
-struct ex_Slice_ir__StructSig { const struct ir__StructSig *ptr; unsigned long len; };
 struct ex_VecIter_typecheck__StructField { const struct typecheck__StructField *data; unsigned long len; unsigned long pos; };
 struct ex_VecIter_typecheck__EnumFieldE { const struct typecheck__EnumFieldE *data; unsigned long len; unsigned long pos; };
-struct ex_VecIter_cptr_ir__Texpr { const struct ir__Texpr * *data; unsigned long len; unsigned long pos; };
-struct ex_Slice_ir__EnumSig { const struct ir__EnumSig *ptr; unsigned long len; };
 struct ex_Slice_typecheck__PreludeMethod { const struct typecheck__PreludeMethod *ptr; unsigned long len; };
 struct ex_Slice_typecheck__DeclPos { const struct typecheck__DeclPos *ptr; unsigned long len; };
 struct ex_VecIter_u32 { const unsigned long *data; unsigned long len; unsigned long pos; };
@@ -419,6 +421,7 @@ struct ex_VecIter_cptr_ast__Expr { const struct ast__Expr * *data; unsigned long
 struct ex_Slice_typecheck__GenJob { const struct typecheck__GenJob *ptr; unsigned long len; };
 struct ex_Slice_move__MoveBinding { const struct move__MoveBinding *ptr; unsigned long len; };
 struct ex_Slice_move__OwnSlot { const struct move__OwnSlot *ptr; unsigned long len; };
+struct ex_VecIter_ir__TmatchArm { const struct ir__TmatchArm *data; unsigned long len; unsigned long pos; };
 struct ex_Slice_escape__Binding { const struct escape__Binding *ptr; unsigned long len; };
 struct ex_Slice_escape__Prov { const struct escape__Prov *ptr; unsigned long len; };
 struct ex_Slice_escape__SumEntry { const struct escape__SumEntry *ptr; unsigned long len; };
@@ -435,6 +438,8 @@ struct ex_Slice_lint__LWarn { const struct lint__LWarn *ptr; unsigned long len; 
 struct ex_Slice_pos__Pos { const struct pos__Pos *ptr; unsigned long len; };
 struct ex_VecIter_ir__TupleSite { const struct ir__TupleSite *data; unsigned long len; unsigned long pos; };
 struct ex_Slice_ir__TupleSite { const struct ir__TupleSite *ptr; unsigned long len; };
+struct ex_VecIter_ir__TFieldPat { const struct ir__TFieldPat *data; unsigned long len; unsigned long pos; };
+struct ex_VecIter_ir__Tpattern { const struct ir__Tpattern *data; unsigned long len; unsigned long pos; };
 struct ex_VecIter_typecheck__IntConst { const struct typecheck__IntConst *data; unsigned long len; unsigned long pos; };
 struct ex_Slice_typecheck__CVal { const struct typecheck__CVal *ptr; unsigned long len; };
 struct ex_Slice_typecheck__WardSite { const struct typecheck__WardSite *ptr; unsigned long len; };
@@ -464,6 +469,8 @@ enum typecheck__FnAt_tag { typecheck__FnAt_Declared, typecheck__FnAt_Aliased };
 struct typecheck__FnAt { enum typecheck__FnAt_tag tag; union { struct { struct ex_Vec_str _0; } Declared; struct { struct typecheck__GlobalFn _0; } Aliased; } data; };
 enum typecheck__Cpat_tag { typecheck__Cpat_CWild, typecheck__Cpat_CCon };
 struct typecheck__Cpat { enum typecheck__Cpat_tag tag; union { struct { long ctag; struct ex_Vec_cptr_typecheck__Cpat cargs; } CCon; } data; };
+enum typecheck__Yield_tag { typecheck__Yield_Nothing, typecheck__Yield_Owner, typecheck__Yield_View };
+struct typecheck__Yield { enum typecheck__Yield_tag tag; };
 enum typecheck__PolyGrowth_tag { typecheck__PolyGrowth_NoGrowth, typecheck__PolyGrowth_HeldByValue, typecheck__PolyGrowth_Reported };
 struct typecheck__PolyGrowth { enum typecheck__PolyGrowth_tag tag; };
 enum typecheck__CVal_tag { typecheck__CVal_CInt, typecheck__CVal_CBool, typecheck__CVal_CExpr, typecheck__CVal_CNone };
@@ -519,6 +526,8 @@ enum ex_Option_ast__Pattern_tag { ex_Option_ast__Pattern_None, ex_Option_ast__Pa
 struct ex_Option_ast__Pattern { enum ex_Option_ast__Pattern_tag tag; union { struct { struct ast__Pattern _0; } Some; } data; };
 enum ex_Option_ast__FieldPat_tag { ex_Option_ast__FieldPat_None, ex_Option_ast__FieldPat_Some };
 struct ex_Option_ast__FieldPat { enum ex_Option_ast__FieldPat_tag tag; union { struct { struct ast__FieldPat _0; } Some; } data; };
+enum ex_Option_ir__Tfunc_tag { ex_Option_ir__Tfunc_None, ex_Option_ir__Tfunc_Some };
+struct ex_Option_ir__Tfunc { enum ex_Option_ir__Tfunc_tag tag; union { struct { struct ir__Tfunc _0; } Some; } data; };
 enum ex_Option_typecheck__LeBind_tag { ex_Option_typecheck__LeBind_None, ex_Option_typecheck__LeBind_Some };
 struct ex_Option_typecheck__LeBind { enum ex_Option_typecheck__LeBind_tag tag; union { struct { struct typecheck__LeBind _0; } Some; } data; };
 enum ex_Option_ast__Item_tag { ex_Option_ast__Item_None, ex_Option_ast__Item_Some };
@@ -535,8 +544,6 @@ enum ex_Option_ast__Capture_tag { ex_Option_ast__Capture_None, ex_Option_ast__Ca
 struct ex_Option_ast__Capture { enum ex_Option_ast__Capture_tag tag; union { struct { struct ast__Capture _0; } Some; } data; };
 enum ex_Option_typecheck__LambdaSite_tag { ex_Option_typecheck__LambdaSite_None, ex_Option_typecheck__LambdaSite_Some };
 struct ex_Option_typecheck__LambdaSite { enum ex_Option_typecheck__LambdaSite_tag tag; union { struct { struct typecheck__LambdaSite _0; } Some; } data; };
-enum ex_Option_ir__Tfunc_tag { ex_Option_ir__Tfunc_None, ex_Option_ir__Tfunc_Some };
-struct ex_Option_ir__Tfunc { enum ex_Option_ir__Tfunc_tag tag; union { struct { struct ir__Tfunc _0; } Some; } data; };
 enum ex_Option_ir__FieldTy_tag { ex_Option_ir__FieldTy_None, ex_Option_ir__FieldTy_Some };
 struct ex_Option_ir__FieldTy { enum ex_Option_ir__FieldTy_tag tag; union { struct { struct ir__FieldTy _0; } Some; } data; };
 enum ex_Option_typecheck__StructField_tag { ex_Option_typecheck__StructField_None, ex_Option_typecheck__StructField_Some };
@@ -555,10 +562,16 @@ enum ex_Option_ast__WardField_tag { ex_Option_ast__WardField_None, ex_Option_ast
 struct ex_Option_ast__WardField { enum ex_Option_ast__WardField_tag tag; union { struct { struct ast__WardField _0; } Some; } data; };
 enum ex_Option_ast__Param_tag { ex_Option_ast__Param_None, ex_Option_ast__Param_Some };
 struct ex_Option_ast__Param { enum ex_Option_ast__Param_tag tag; union { struct { struct ast__Param _0; } Some; } data; };
+enum ex_Option_ir__TmatchArm_tag { ex_Option_ir__TmatchArm_None, ex_Option_ir__TmatchArm_Some };
+struct ex_Option_ir__TmatchArm { enum ex_Option_ir__TmatchArm_tag tag; union { struct { struct ir__TmatchArm _0; } Some; } data; };
 enum ex_Option_ir__ConstDef_tag { ex_Option_ir__ConstDef_None, ex_Option_ir__ConstDef_Some };
 struct ex_Option_ir__ConstDef { enum ex_Option_ir__ConstDef_tag tag; union { struct { struct ir__ConstDef _0; } Some; } data; };
 enum ex_Option_ir__TupleSite_tag { ex_Option_ir__TupleSite_None, ex_Option_ir__TupleSite_Some };
 struct ex_Option_ir__TupleSite { enum ex_Option_ir__TupleSite_tag tag; union { struct { struct ir__TupleSite _0; } Some; } data; };
+enum ex_Option_ir__TFieldPat_tag { ex_Option_ir__TFieldPat_None, ex_Option_ir__TFieldPat_Some };
+struct ex_Option_ir__TFieldPat { enum ex_Option_ir__TFieldPat_tag tag; union { struct { struct ir__TFieldPat _0; } Some; } data; };
+enum ex_Option_ir__Tpattern_tag { ex_Option_ir__Tpattern_None, ex_Option_ir__Tpattern_Some };
+struct ex_Option_ir__Tpattern { enum ex_Option_ir__Tpattern_tag tag; union { struct { struct ir__Tpattern _0; } Some; } data; };
 enum ex_Option_typecheck__IntConst_tag { ex_Option_typecheck__IntConst_None, ex_Option_typecheck__IntConst_Some };
 struct ex_Option_typecheck__IntConst { enum ex_Option_typecheck__IntConst_tag tag; union { struct { struct typecheck__IntConst _0; } Some; } data; };
 struct ex_tup2_bool_i32 { int _0; long _1; };
@@ -694,6 +707,16 @@ static int ir__stmt_jumps_to_loop(const struct ir__Tstmt *s, int continues);
 static int ir__own_jumps_to_loop(const struct ir__Tstmt *s, int continues);
 int ir__expr_jumps_to_loop(const struct ir__Texpr *te, int continues);
 static int ir__arms_jump_to_loop(const struct ex_Vec_ir__TmatchArm *arms, int continues);
+int ir__is_affine_typ(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *t);
+int ir__has_drop_deep(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *t);
+static int ir__struct_owns_by_path(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_str *path);
+static int ir__fields_own(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__FieldTy *fields);
+int ir__released_at_scope_end(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *ft);
+int ir__owns_its_elements(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *t);
+int ir__holds_owner(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ir__Typ *t);
+static int ir__struct_fields_hold(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_str *path);
+static int ir__payloads_hold(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_str *path);
+static int ir__fields_hold(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_ir__FieldTy *fields);
 static struct parser__Parser parser__new_parser(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Slice_token__TokenPos toks, unsigned long n);
 static int parser__is_err(const struct parser__Parser *s);
 static void parser__fail(struct parser__Parser *s, struct pos__Pos p, const char *msg);
@@ -888,7 +911,7 @@ static struct ast__Stmt parser__stmt_match(struct parser__Parser *s);
 static struct ast__Stmt parser__stmt_general(struct parser__Parser *s);
 static struct ast__Stmt parser__stmt_assign_target(struct parser__Parser *s, const struct ast__Expr *e, const struct ast__Expr *value, struct pos__Pos pos);
 static struct ast__Stmt parser__mk_assign_path1(struct parser__Parser *s, const char *name, const struct ast__Expr *value, struct pos__Pos pos);
-static struct ast__Stmt parser__mk_assign_enumpath(struct parser__Parser *s, struct ex_Vec_str tname, const char *variant, const struct ast__Expr *value, struct pos__Pos pos);
+static struct ast__Stmt parser__mk_assign_enumpath(struct parser__Parser *s, const struct ex_Vec_str *tname, const char *variant, const struct ast__Expr *value, struct pos__Pos pos);
 static struct ast__Stmt parser__mk_assign_field(struct parser__Parser *_s, const struct ast__Expr *target, const char *field, const struct ast__Expr *value, struct pos__Pos pos);
 static struct ast__Stmt parser__mk_assign_index(struct parser__Parser *_s, const struct ast__Expr *base, const struct ast__Expr *index, const struct ast__Expr *value, struct pos__Pos pos);
 static struct ast__Stmt parser__mk_assign_deref(struct parser__Parser *_s, const struct ast__Expr *target, const struct ast__Expr *value, struct pos__Pos pos);
@@ -1076,8 +1099,8 @@ static int typecheck__tc_starts_with(const char *s, const char *pre);
 static int typecheck__is_builtin_struct(const char *name);
 static int typecheck__struct_known(const struct typecheck__TyScope *sc, const char *last);
 static int typecheck__name_in_tail(const struct ex_Vec_str *xs, const char *name, unsigned long depth);
-static void typecheck__collect_type_defs(const struct ex_Vec_ast__Item *items, struct ex_Vec_ast__TypeAliasDecl *out);
-static void typecheck__collect_one_type_def(const struct ast__Item *it, struct ex_Vec_ast__TypeAliasDecl *out);
+static void typecheck__collect_type_defs(struct ex_Allocator a, const struct ex_Vec_ast__Item *items, struct ex_Vec_ast__TypeAliasDecl *out);
+static void typecheck__collect_one_type_def(struct ex_Allocator a, const struct ast__Item *it, struct ex_Vec_ast__TypeAliasDecl *out);
 static long typecheck__tydef_idx(const struct typecheck__TyScope *sc, const char *name);
 static const struct ir__Typ *typecheck__expand_type_alias(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, unsigned long ti, const char *name, const struct ex_Vec_cptr_ast__TypeAnn *args, struct pos__Pos p);
 static struct ex_Vec_typecheck__TVarBind typecheck__binds_without(struct ex_Allocator a, const struct ex_Vec_typecheck__TVarBind *binds, const struct ex_Vec_str *names);
@@ -1934,6 +1957,13 @@ static int typecheck__arms_hand_over_owners(struct ex_Allocator a, const struct 
 static int typecheck__owns_nothing(const struct ex_Vec_ir__FieldTy *env, const struct ex_Vec_ir__StrPair *local, const char *n);
 static const char *typecheck__owns_nothing_mark(void);
 static void typecheck__bind_local(struct ex_Vec_ir__FieldTy *env, struct ir__FieldTy b, int owns);
+static int typecheck__reads_a_box(const struct ir__Texpr *e);
+static int typecheck__returns_a_value(struct ex_Option_cptr_ir__Typ ret);
+static int typecheck__returns_a_view(struct ex_Allocator a, const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_str *set, const struct ir__Tfunc *tf);
+static int typecheck__grow_view_fns(struct ex_Allocator a, const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_ir__Tfunc *fl, struct ex_Vec_str *set);
+struct ex_Vec_str typecheck__view_fns(struct ex_Allocator a, const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_ir__Tfunc *funcs, const struct ex_Vec_ir__Tfunc *pfree, const struct ex_Vec_ir__Tfunc *pmeth);
+struct typecheck__FnViews typecheck__fn_views(struct ex_Allocator a, const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_str *set, const struct ex_Vec_ir__Tstmt *body);
+int typecheck__is_view_let(const struct ex_Vec_str *lets, const char *n);
 static const char *typecheck__owns_tag(int owns);
 static struct ex_Vec_ir__StrPair typecheck__copy_pairs(struct ex_Allocator a, const struct ex_Vec_ir__StrPair *src);
 static struct ex_Vec_ir__StrPair typecheck__with_pattern(struct ex_Allocator a, const struct ex_Vec_ir__StrPair *local, const struct ir__Tpattern *p, int is_view);
@@ -2430,6 +2460,7 @@ static struct ex_Vec_ast__Stmt typecheck__dv_tail(struct ex_Allocator a, const s
 static struct ex_Vec_ast__Param typecheck__dv_self_params(struct ex_Allocator a, struct ex_Arena *ar, const struct ast__TypeAnn *target, int has_other);
 static struct ast__Func typecheck__eq_default_ne(struct ex_Allocator a, struct ex_Arena *ar, const struct ast__TypeAnn *target);
 static int typecheck__needs_eq_default(const struct ast__ImplBlock *ib, int builtin_eq);
+static struct ast__Func typecheck__copy_func(struct ex_Allocator a, const struct ast__Func *f);
 static struct ast__ImplBlock typecheck__with_eq_default(struct ex_Allocator a, struct ex_Arena *ar, const struct ast__ImplBlock *ib);
 static void typecheck__push_with_eq_default(struct ex_Allocator a, struct ex_Arena *ar, const struct ast__ImplBlock *ib, const struct ast__Item *it, int builtin_eq, struct ex_Vec_ast__Item *out);
 static struct ex_Vec_ast__Item typecheck__eq_defaults_in(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items, int builtin_eq);
@@ -2852,7 +2883,6 @@ static void move__raise_mv(struct ex_Arena *ar, const struct move__Mv *mv, struc
 struct move__MoveState move__mb_state_of(const struct ex_Vec_move__MoveBinding *live, const char *name);
 int move__mb_is_tracked(const struct ex_Vec_move__MoveBinding *live, const char *name);
 struct ex_Vec_move__MoveBinding move__set_consumed(struct ex_Allocator a, const struct ex_Vec_move__MoveBinding *live, const char *name, struct pos__Pos pos);
-int move__is_affine_typ(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *t);
 static struct ex_Vec_move__MoveBinding move__seed_live(struct ex_Allocator a, const struct ex_Vec_str *names);
 static struct move__MoveState move__merge_two(struct move__MoveState sa, struct move__MoveState sb);
 static struct ex_Vec_move__MoveBinding move__merge_states(struct ex_Allocator a, const struct ex_Vec_move__MoveBinding *s1, const struct ex_Vec_move__MoveBinding *s2);
@@ -2870,6 +2900,7 @@ static void move__fail_use_after_partial(struct ex_Allocator a, struct ex_Arena 
 static int move__free_tail_is_var(const char *name, const struct ex_Vec_cptr_ir__Texpr *args);
 static void move__check_reads(struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *te);
 static int move__path_in_list(const struct ex_Vec_ex_Vec_str *v, const struct ex_Vec_str *p);
+static struct ex_Vec_str move__path_copy(struct ex_Allocator a, const struct ex_Vec_str *p);
 static int move__enum_owns(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, const struct ex_Vec_ex_Vec_str *visited, const struct ex_Vec_str *p);
 static int move__pointee_owns_go(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, const struct ex_Vec_ex_Vec_str *visited, const struct ir__Typ *t);
 static int move__pointee_owns(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, const struct ir__Typ *t);
@@ -2905,17 +2936,16 @@ static void move__scrutinee_root(const struct ir__Texpr *te, struct ex_Vec_str *
 static struct ex_Vec_move__MoveBinding move__mark_root(struct ex_Allocator a, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *scrutinee);
 static struct ex_Vec_move__MoveBinding move__put_state(struct ex_Allocator a, const struct ex_Vec_move__MoveBinding *live, const char *name, struct move__MoveState st);
 static int move__borrowed_hop_ty(const struct ir__Texpr *inner);
-int move__has_drop_deep(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *t);
-static int move__struct_owns_by_path(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_str *path);
-static int move__fields_own(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__FieldTy *fields);
-int move__released_at_scope_end(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *ft);
-int move__owns_its_elements(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *t);
-int move__holds_owner(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ir__Typ *t);
-static int move__struct_fields_hold(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_str *path);
-static int move__payloads_hold(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_str *path);
-static int move__fields_hold(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_ir__FieldTy *fields);
 static void move__fail_move_out_of_field(struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, struct pos__Pos pos, const struct ir__Typ *ty);
+static struct ex_Vec_move__MoveBinding move__consume_named(struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *te, const char *n);
+static int move__moves_here(const struct move__Mv *mv, const struct ir__Texpr *te);
+static const char *move__unnamed_view(const struct move__Mv *mv, const struct ir__Texpr *te);
+static const char *move__view_named(struct ex_Arena *ar, const struct move__Mv *mv, const char *n);
+static int move__minted_as(const char *n, const char *prefix);
+static int move__is_view_of(const struct move__Mv *mv, const char *n);
+static void move__fail_view_moved(struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, struct pos__Pos pos, const char *what);
 static struct ex_Vec_move__MoveBinding move__consume_var(const struct ex_Vec_ir__StructSig *structs, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *te);
+static struct ex_Vec_move__MoveBinding move__consume_unnamed(const struct ex_Vec_ir__StructSig *structs, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *te);
 static struct ex_Vec_move__MoveBinding move__consume_tails(const struct ex_Vec_ir__StructSig *structs, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *te);
 static void move__refuse_move_out_of_field(const struct ex_Vec_ir__StructSig *structs, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ir__Texpr *te);
 static void move__refuse_move_out_of_element(const struct ex_Vec_ir__StructSig *structs, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ir__Texpr *te);
@@ -2938,15 +2968,18 @@ static struct ex_Vec_move__MoveBinding move__walk_non_defer(const struct ex_Vec_
 static struct ex_Vec_move__MoveBinding move__walk_defer_body(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, struct ex_Option_cptr_ir__Typ ret_ty, struct ex_Vec_move__MoveBinding acc, const struct ir__Tstmt *s);
 static struct ex_Vec_move__MoveBinding move__walk_stmt_e(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, struct ex_Option_cptr_ir__Typ ret_ty, const struct ex_Vec_move__MoveBinding *live, const struct ir__Tstmt *s);
 static struct ex_Vec_move__MoveBinding move__walk_let_e(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const char *name, const struct ir__Texpr *value);
-static struct ex_Vec_move__MoveBinding move__walk_let_tuple_e(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const struct ex_Vec_str *names, const struct ir__Texpr *value);
+static struct ex_Vec_move__MoveBinding move__walk_view_let(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const char *name, const struct ir__Texpr *value);
+static struct ex_Vec_move__MoveBinding move__walk_let_tuple_e(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *lmv, const struct ex_Vec_move__MoveBinding *live, const struct ex_Vec_str *names, const struct ir__Texpr *value);
 static void move__push_member_bindings(const struct ex_Vec_ir__StructSig *structs, struct ex_Vec_move__MoveBinding *acc, const struct ex_Vec_str *names, const struct ex_Vec_cptr_ir__Typ *tys);
 static struct ex_Vec_move__MoveBinding move__walk_assign_e(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const struct ex_Vec_str *path, const struct ir__Texpr *value);
-static struct ex_Vec_move__MoveBinding move__ret_consume(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, struct ex_Option_cptr_ir__Typ ret_ty, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *v);
+static struct ex_Vec_move__MoveBinding move__ret_consume(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *rmv, struct ex_Option_cptr_ir__Typ ret_ty, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *v);
+static struct ex_Vec_move__MoveBinding move__walk_carrying(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *lmv, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *value);
+static void move__tail_exprs(const struct ir__Texpr *e, struct ex_Vec_cptr_ir__Texpr *out);
 struct move__ConsumeResult move__states_by(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *names, const struct ir__Texpr *te);
 struct move__ConsumeResult move__moved_by(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *names, const struct ir__Texpr *te);
 static struct move__ConsumeResult move__silent_states(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *names, const struct ir__Texpr *te, int moved);
 static struct move__ConsumeResult move__consume_result(struct ex_Allocator a, const struct ex_Vec_move__MoveBinding *after);
-static void move__check_fn(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const struct ir__Tfunc *tf);
+static void move__check_fn(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const struct ex_Vec_str *vfns, const struct ir__Tfunc *tf);
 struct ex_Option_cptr_error__CompileError move__check(struct ex_Allocator a, struct ex_Arena *ar, const struct ir__Tprogram *tp);
 static int move__any_affine(const struct ex_Vec_ir__StructSig *structs);
 static struct escape__Prov escape__prov_of_kind(long k);
@@ -3811,6 +3844,22 @@ static const struct ast__Expr *typecheck__CapSubst__lambda(const struct typechec
 static const struct ast__Expr *typecheck__CapSubst__closure_lit(const struct typecheck__CapSubst *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *bound, const struct typecheck__LiftedLambda *ll, struct pos__Pos p);
 static struct ex_Vec_ast__Stmt typecheck__CapSubst__stmts(const struct typecheck__CapSubst *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *bound, const struct ex_Vec_ast__Stmt *stmts);
 static struct ast__Stmt typecheck__CapSubst__stmt(const struct typecheck__CapSubst *self, struct ex_Allocator a, struct ex_Arena *ar, struct ex_Vec_str *b, const struct ast__Stmt *s);
+struct typecheck__Yield typecheck__Yield__join(const struct typecheck__Yield *self, struct typecheck__Yield y);
+static int typecheck__ViewScan__tagged_view(const struct typecheck__ViewScan *self, const char *n);
+int typecheck__ViewScan__views(const struct typecheck__ViewScan *self, const struct ir__Texpr *e);
+static struct typecheck__Yield typecheck__ViewScan__yield_of(const struct typecheck__ViewScan *self, const struct ir__Texpr *e);
+static struct typecheck__Yield typecheck__ViewScan__joined(const struct typecheck__ViewScan *self, const struct ir__Texpr *x, const struct ir__Texpr *y);
+static struct typecheck__Yield typecheck__ViewScan__fields_yield(const struct typecheck__ViewScan *self, const struct ex_Vec_ir__TexprField *fs);
+static struct typecheck__Yield typecheck__ViewScan__struct_yield(const struct typecheck__ViewScan *self, const struct ex_Vec_ir__TexprField *fs, struct ex_Option_cptr_ir__Texpr base);
+static struct typecheck__Yield typecheck__ViewScan__exprs_yield(const struct typecheck__ViewScan *self, const struct ex_Vec_cptr_ir__Texpr *es);
+static struct typecheck__Yield typecheck__ViewScan__arms_yield(const struct typecheck__ViewScan *self, const struct ex_Vec_ir__TmatchArm *arms);
+void typecheck__ViewScan__scan_body(const struct typecheck__ViewScan *self, struct ex_Allocator a, struct ex_Slice_ir__Tstmt stmts);
+static void typecheck__ViewScan__scan_stmt(const struct typecheck__ViewScan *self, struct ex_Allocator a, const struct ir__Tstmt *s);
+static void typecheck__ViewScan__scan_expr(const struct typecheck__ViewScan *self, struct ex_Allocator a, const struct ir__Texpr *e);
+static void typecheck__ViewScan__scan_match(const struct typecheck__ViewScan *self, struct ex_Allocator a, const struct ir__Texpr *scrutinee, const struct ex_Vec_ir__TmatchArm *arms);
+static void typecheck__ViewScan__note(const struct typecheck__ViewScan *self, const char *n, int is_view, const struct ir__Texpr *value);
+static void typecheck__ViewScan__note_let(const struct typecheck__ViewScan *self, const char *n, int is_view, const struct ir__Texpr *value);
+static void typecheck__ViewScan__note_pattern(const struct typecheck__ViewScan *self, const struct ir__Tpattern *p, int viewed, int boxed);
 int typecheck__WardFieldEntry__is_of(const struct typecheck__WardFieldEntry *self, const struct ex_Vec_str *path);
 const struct ir__Typ *typecheck__WardFieldEntry__elem_ty(const struct typecheck__WardFieldEntry *self, struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, struct pos__Pos p);
 long typecheck__TyScope__lifted_lambda(const struct typecheck__TyScope *self, const struct ast__Expr *e);
@@ -3906,6 +3955,14 @@ struct ex_Slice_ir__TexprField Vec__as_slice_ir__TexprField(const struct ex_Vec_
 unsigned long Vec__length_ir__TexprField(const struct ex_Vec_ir__TexprField *self);
 void Vec__push_cptr_ir__Texpr(struct ex_Vec_cptr_ir__Texpr *self, const struct ir__Texpr *x);
 unsigned long Vec__length_ir__Tstmt(const struct ex_Vec_ir__Tstmt *self);
+struct ex_Slice_ir__StructSig Vec__as_slice_ir__StructSig(const struct ex_Vec_ir__StructSig *self);
+unsigned long Vec__length_ir__StructSig(const struct ex_Vec_ir__StructSig *self);
+struct ex_Slice_ir__FieldTy Vec__as_slice_ir__FieldTy(const struct ex_Vec_ir__FieldTy *self);
+unsigned long Vec__length_ir__FieldTy(const struct ex_Vec_ir__FieldTy *self);
+struct ex_Slice_ir__EnumSig Vec__as_slice_ir__EnumSig(const struct ex_Vec_ir__EnumSig *self);
+unsigned long Vec__length_ir__EnumSig(const struct ex_Vec_ir__EnumSig *self);
+struct ex_Slice_ir__VariantSig Vec__as_slice_ir__VariantSig(const struct ex_Vec_ir__VariantSig *self);
+unsigned long Vec__length_ir__VariantSig(const struct ex_Vec_ir__VariantSig *self);
 struct ast__TypeAnn *Arena__alloc_borrowed_ast__TypeAnn(struct ex_Arena *self);
 struct ex_Vec_cptr_ast__TypeAnn Vec__with_capacity_cptr_ast__TypeAnn(struct ex_Allocator a, unsigned long hint);
 void Vec__push_cptr_ast__TypeAnn(struct ex_Vec_cptr_ast__TypeAnn *self, const struct ast__TypeAnn *x);
@@ -4004,8 +4061,6 @@ unsigned long Vec__length_typecheck__AssocBind(const struct ex_Vec_typecheck__As
 struct ex_Slice_typecheck__TypeAlias Vec__as_slice_typecheck__TypeAlias(const struct ex_Vec_typecheck__TypeAlias *self);
 unsigned long Vec__length_typecheck__TypeAlias(const struct ex_Vec_typecheck__TypeAlias *self);
 struct ir__Texpr *Arena__alloc_borrowed_ir__Texpr(struct ex_Arena *self);
-unsigned long Vec__length_ir__FieldTy(const struct ex_Vec_ir__FieldTy *self);
-struct ex_Slice_ir__FieldTy Vec__as_slice_ir__FieldTy(const struct ex_Vec_ir__FieldTy *self);
 struct ex_Slice_typecheck__GlobalFn Vec__as_slice_typecheck__GlobalFn(const struct ex_Vec_typecheck__GlobalFn *self);
 unsigned long Vec__length_typecheck__GlobalFn(const struct ex_Vec_typecheck__GlobalFn *self);
 unsigned long Vec__length_typecheck__FnSig(const struct ex_Vec_typecheck__FnSig *self);
@@ -4108,6 +4163,10 @@ unsigned long Vec__length_typecheck__LeBind(const struct ex_Vec_typecheck__LeBin
 struct ex_Slice_typecheck__LeBind Vec__as_slice_typecheck__LeBind(const struct ex_Vec_typecheck__LeBind *self);
 struct ex_Slice_ir__StrPair Vec__as_slice_ir__StrPair(const struct ex_Vec_ir__StrPair *self);
 unsigned long Vec__length_ir__StrPair(const struct ex_Vec_ir__StrPair *self);
+struct ex_VecIter_cptr_ir__Texpr Vec__iter_cptr_ir__Texpr(const struct ex_Vec_cptr_ir__Texpr *self);
+struct ex_Option_cptr_ir__Texpr VecIter__next_cptr_ir__Texpr(struct ex_VecIter_cptr_ir__Texpr *self);
+struct ex_VecIter_ir__Tfunc Vec__iter_ir__Tfunc(const struct ex_Vec_ir__Tfunc *self);
+struct ex_Option_ir__Tfunc VecIter__next_ir__Tfunc(struct ex_VecIter_ir__Tfunc *self);
 void Vec__push_ir__StrPair(struct ex_Vec_ir__StrPair *self, struct ir__StrPair x);
 struct ex_VecIter_typecheck__LeBind Vec__iter_typecheck__LeBind(const struct ex_Vec_typecheck__LeBind *self);
 struct ex_Option_typecheck__LeBind VecIter__next_typecheck__LeBind(struct ex_VecIter_typecheck__LeBind *self);
@@ -4193,27 +4252,17 @@ struct ex_Vec_typecheck__GlobalFn Vec__with_capacity_typecheck__GlobalFn(struct 
 void Vec__push_ir__StructSig(struct ex_Vec_ir__StructSig *self, struct ir__StructSig x);
 struct ex_Vec_ir__VariantSig Vec__with_capacity_ir__VariantSig(struct ex_Allocator a, unsigned long hint);
 void Vec__push_ir__EnumSig(struct ex_Vec_ir__EnumSig *self, struct ir__EnumSig x);
-struct ex_Slice_ir__VariantSig Vec__as_slice_ir__VariantSig(const struct ex_Vec_ir__VariantSig *self);
-unsigned long Vec__length_ir__VariantSig(const struct ex_Vec_ir__VariantSig *self);
 void Vec__push_ir__VariantSig(struct ex_Vec_ir__VariantSig *self, struct ir__VariantSig x);
 struct ex_Slice_ir__Tfunc Vec__as_slice_ir__Tfunc(const struct ex_Vec_ir__Tfunc *self);
 unsigned long Vec__length_ir__Tfunc(const struct ex_Vec_ir__Tfunc *self);
-struct ex_VecIter_ir__Tfunc Vec__iter_ir__Tfunc(const struct ex_Vec_ir__Tfunc *self);
-struct ex_Option_ir__Tfunc VecIter__next_ir__Tfunc(struct ex_VecIter_ir__Tfunc *self);
 struct ex_VecIter_ir__FieldTy Vec__iter_ir__FieldTy(const struct ex_Vec_ir__FieldTy *self);
 struct ex_Option_ir__FieldTy VecIter__next_ir__FieldTy(struct ex_VecIter_ir__FieldTy *self);
-struct ex_Slice_ir__StructSig Vec__as_slice_ir__StructSig(const struct ex_Vec_ir__StructSig *self);
-unsigned long Vec__length_ir__StructSig(const struct ex_Vec_ir__StructSig *self);
 struct ex_VecIter_typecheck__StructField Vec__iter_typecheck__StructField(const struct ex_Vec_typecheck__StructField *self);
 struct ex_Option_typecheck__StructField VecIter__next_typecheck__StructField(struct ex_VecIter_typecheck__StructField *self);
 struct ex_VecIter_typecheck__EnumFieldE Vec__iter_typecheck__EnumFieldE(const struct ex_Vec_typecheck__EnumFieldE *self);
 struct ex_Option_typecheck__EnumFieldE VecIter__next_typecheck__EnumFieldE(struct ex_VecIter_typecheck__EnumFieldE *self);
-struct ex_VecIter_cptr_ir__Texpr Vec__iter_cptr_ir__Texpr(const struct ex_Vec_cptr_ir__Texpr *self);
-struct ex_Option_cptr_ir__Texpr VecIter__next_cptr_ir__Texpr(struct ex_VecIter_cptr_ir__Texpr *self);
 struct ex_Vec_ir__StructSig Vec__with_capacity_ir__StructSig(struct ex_Allocator a, unsigned long hint);
 struct ex_Vec_ir__EnumSig Vec__with_capacity_ir__EnumSig(struct ex_Allocator a, unsigned long hint);
-struct ex_Slice_ir__EnumSig Vec__as_slice_ir__EnumSig(const struct ex_Vec_ir__EnumSig *self);
-unsigned long Vec__length_ir__EnumSig(const struct ex_Vec_ir__EnumSig *self);
 struct ex_Vec_typecheck__PreludeMethod Vec__with_capacity_typecheck__PreludeMethod(struct ex_Allocator a, unsigned long hint);
 void Vec__push_typecheck__PreludeMethod(struct ex_Vec_typecheck__PreludeMethod *self, struct typecheck__PreludeMethod x);
 struct ex_Slice_typecheck__PreludeMethod Vec__as_slice_typecheck__PreludeMethod(const struct ex_Vec_typecheck__PreludeMethod *self);
@@ -4292,6 +4341,8 @@ struct ex_Vec_move__OwnSlot Vec__with_capacity_move__OwnSlot(struct ex_Allocator
 struct ex_Slice_move__OwnSlot Vec__as_slice_move__OwnSlot(const struct ex_Vec_move__OwnSlot *self);
 unsigned long Vec__length_move__OwnSlot(const struct ex_Vec_move__OwnSlot *self);
 void Vec__push_move__OwnSlot(struct ex_Vec_move__OwnSlot *self, struct move__OwnSlot x);
+struct ex_VecIter_ir__TmatchArm Vec__iter_ir__TmatchArm(const struct ex_Vec_ir__TmatchArm *self);
+struct ex_Option_ir__TmatchArm VecIter__next_ir__TmatchArm(struct ex_VecIter_ir__TmatchArm *self);
 struct ex_Slice_escape__Binding Vec__as_slice_escape__Binding(const struct ex_Vec_escape__Binding *self);
 unsigned long Vec__length_escape__Binding(const struct ex_Vec_escape__Binding *self);
 void Vec__push_escape__Binding(struct ex_Vec_escape__Binding *self, struct escape__Binding x);
@@ -4346,6 +4397,10 @@ struct ex_VecIter_ir__TupleSite Vec__iter_ir__TupleSite(const struct ex_Vec_ir__
 struct ex_Option_ir__TupleSite VecIter__next_ir__TupleSite(struct ex_VecIter_ir__TupleSite *self);
 struct ex_Slice_ir__TupleSite Vec__as_slice_ir__TupleSite(const struct ex_Vec_ir__TupleSite *self);
 unsigned long Vec__length_ir__TupleSite(const struct ex_Vec_ir__TupleSite *self);
+struct ex_VecIter_ir__TFieldPat Vec__iter_ir__TFieldPat(const struct ex_Vec_ir__TFieldPat *self);
+struct ex_Option_ir__TFieldPat VecIter__next_ir__TFieldPat(struct ex_VecIter_ir__TFieldPat *self);
+struct ex_VecIter_ir__Tpattern Vec__iter_ir__Tpattern(const struct ex_Vec_ir__Tpattern *self);
+struct ex_Option_ir__Tpattern VecIter__next_ir__Tpattern(struct ex_VecIter_ir__Tpattern *self);
 void Vec__push_typecheck__LambdaSite(struct ex_Vec_typecheck__LambdaSite *self, struct typecheck__LambdaSite x);
 struct ex_Vec_typecheck__ConstEntry Vec__with_capacity_typecheck__ConstEntry(struct ex_Allocator a, unsigned long hint);
 struct ex_Vec_typecheck__CVal Vec__with_capacity_typecheck__CVal(struct ex_Allocator a, unsigned long hint);
@@ -4489,8 +4544,7 @@ static void __drop_vec_35(struct ex_Vec_ir__Tfunc *__v);
 static void __drop_vec_36(struct ex_Vec_escape__Binding *__v);
 static void __drop_vec_37(struct ex_Vec_move__ConsumeResult *__v);
 static void __drop_vec_38(struct ex_Vec_ex_Vec_ir__Tstmt *__v);
-static void __drop_vec_39(struct ex_Vec_ir__Tpattern *__v);
-static void __drop_vec_40(struct ex_Vec_ir__VariantSig *__v);
+static void __drop_vec_39(struct ex_Vec_ir__VariantSig *__v);
 
 
 static struct ex_Allocator exile_default_allocator(void) {
@@ -6430,7 +6484,7 @@ static const char *ir__typ_names_join(struct ex_Allocator a, struct ex_Arena *ar
     struct ex_StringBuilder sb;
     struct ex_Slice_cptr_ir__Typ sl;
     unsigned long i;
-    const char *__drop_ret_446_5;
+    const char *__drop_ret_450_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     sl = Vec__as_slice_cptr_ir__Typ(ts);
     i = ((unsigned long)0);
@@ -6441,16 +6495,16 @@ static const char *ir__typ_names_join(struct ex_Allocator a, struct ex_Arena *ar
         StringBuilder__push_str(&sb, ir__typ_name(a, ar, sl.ptr[i]));
         i = i + ((unsigned long)1);
     }
-    __drop_ret_446_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_450_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_446_5;
+    return __drop_ret_450_5;
 }
 
 static const char *ir__path_join_cg(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *p) {
     struct ex_StringBuilder sb;
     struct ex_Slice_str sl;
     unsigned long i;
-    const char *__drop_ret_457_5;
+    const char *__drop_ret_461_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     sl = Vec__as_slice_str(p);
     i = ((unsigned long)0);
@@ -6461,39 +6515,39 @@ static const char *ir__path_join_cg(struct ex_Allocator a, struct ex_Arena *ar, 
         StringBuilder__push_str(&sb, sl.ptr[i]);
         i = i + ((unsigned long)1);
     }
-    __drop_ret_457_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_461_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_457_5;
+    return __drop_ret_461_5;
 }
 
 static const char *ir__typ_name_app(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *p, const struct ex_Vec_cptr_ir__Typ *args) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_465_5;
+    const char *__drop_ret_469_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     StringBuilder__push_str(&sb, ir__path_join_cg(a, ar, p));
     StringBuilder__push_str(&sb, "<");
     StringBuilder__push_str(&sb, ir__typ_names_join(a, ar, args, ", "));
     StringBuilder__push_str(&sb, ">");
-    __drop_ret_465_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_469_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_465_5;
+    return __drop_ret_469_5;
 }
 
 static const char *ir__typ_name_pfx(struct ex_Allocator a, struct ex_Arena *ar, const char *pfx, const struct ir__Typ *inner) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_471_5;
+    const char *__drop_ret_475_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     StringBuilder__push_str(&sb, pfx);
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, inner));
-    __drop_ret_471_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_475_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_471_5;
+    return __drop_ret_475_5;
 }
 
 static const char *ir__typ_name_rune(struct ex_Allocator a, struct ex_Arena *ar, const struct ir__Typ *elem, struct ast__Direction dir) {
     struct ex_StringBuilder sb;
     const char *__lift_0;
-    const char *__drop_ret_483_5;
+    const char *__drop_ret_487_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     {
         struct ast__Direction __m;
@@ -6521,28 +6575,28 @@ static const char *ir__typ_name_rune(struct ex_Allocator a, struct ex_Arena *ar,
     StringBuilder__push_str(&sb, "rune<");
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, elem));
     StringBuilder__push_str(&sb, ">");
-    __drop_ret_483_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_487_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_483_5;
+    return __drop_ret_487_5;
 }
 
 static const char *ir__typ_name_arr(struct ex_Allocator a, struct ex_Arena *ar, const struct ir__Typ *elem, long size) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_492_5;
+    const char *__drop_ret_496_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     StringBuilder__push_str(&sb, "[");
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, elem));
     StringBuilder__push_str(&sb, "; ");
     dump_util__push_decimal(&sb, size);
     StringBuilder__push_str(&sb, "]");
-    __drop_ret_492_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_496_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_492_5;
+    return __drop_ret_496_5;
 }
 
 static const char *ir__typ_name_fnptr(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_cptr_ir__Typ *params, struct ex_Option_cptr_ir__Typ ret) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_503_5;
+    const char *__drop_ret_507_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     StringBuilder__push_str(&sb, "fn(");
     StringBuilder__push_str(&sb, ir__typ_names_join(a, ar, params, ", "));
@@ -6565,44 +6619,44 @@ static const char *ir__typ_name_fnptr(struct ex_Allocator a, struct ex_Arena *ar
             }
         }
     }
-    __drop_ret_503_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_507_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_503_5;
+    return __drop_ret_507_5;
 }
 
 static const char *ir__typ_name_proj(struct ex_Allocator a, struct ex_Arena *ar, const struct ir__Typ *head, const char *assoc) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_510_5;
+    const char *__drop_ret_514_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, head));
     StringBuilder__push_str(&sb, "::");
     StringBuilder__push_str(&sb, assoc);
-    __drop_ret_510_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_514_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_510_5;
+    return __drop_ret_514_5;
 }
 
 static const char *ir__typ_name_tuple(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_cptr_ir__Typ *ts) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_517_5;
+    const char *__drop_ret_521_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     StringBuilder__push_str(&sb, "(");
     StringBuilder__push_str(&sb, ir__typ_names_join(a, ar, ts, ", "));
     StringBuilder__push_str(&sb, ")");
-    __drop_ret_517_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_521_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_517_5;
+    return __drop_ret_521_5;
 }
 
 static const char *ir__typ_name_chip(struct ex_Allocator a, struct ex_Arena *ar, const struct ir__Typ *inner) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_525_5;
+    const char *__drop_ret_529_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     StringBuilder__push_str(&sb, "chip ");
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, inner));
-    __drop_ret_525_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_529_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_525_5;
+    return __drop_ret_529_5;
 }
 
 const char *ir__typ_name(struct ex_Allocator a, struct ex_Arena *ar, const struct ir__Typ *t) {
@@ -9700,6 +9754,280 @@ static int ir__arms_jump_to_loop(const struct ex_Vec_ir__TmatchArm *arms, int co
     __fv16 = ((unsigned long)0);
     for (; __fv16 < __fe16; __fv16 = __fv16 + 1) {
         if (ir__expr_jumps_to_loop(al.ptr[__fv16].tbody, continues)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int ir__is_affine_typ(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *t) {
+    struct ex_Slice_ir__StructSig sl;
+    unsigned long i;
+    int found;
+    int result;
+    struct ex_Slice_ir__FieldTy fs;
+    unsigned long j;
+    {
+        int __exile_ret;
+        {
+            struct ir__Typ __m;
+            __m = *t;
+            switch (__m.tag) {
+            case ir__Typ_TOwnPtr:
+                {
+                    __exile_ret = 1;
+                    break;
+                }
+            case ir__Typ_TStruct:
+                {
+                    struct ex_Vec_str path = __m.data.TStruct._0;
+                    sl = Vec__as_slice_ir__StructSig(structs);
+                    i = ((unsigned long)0);
+                    found = 0;
+                    result = 0;
+                    while (i < Vec__length_ir__StructSig(structs)) {
+                        if (!found && ir__path_eq(&sl.ptr[i].sname_path, &path)) {
+                            found = 1;
+                            if (sl.ptr[i].ss_is_move) {
+                                result = 1;
+                            } else {
+                                fs = Vec__as_slice_ir__FieldTy(&sl.ptr[i].sfields_ty);
+                                j = ((unsigned long)0);
+                                while (j < Vec__length_ir__FieldTy(&sl.ptr[i].sfields_ty)) {
+                                    if (ir__is_affine_typ(structs, fs.ptr[j].ty)) {
+                                        result = 1;
+                                    }
+                                    j = j + ((unsigned long)1);
+                                }
+                            }
+                        }
+                        i = i + ((unsigned long)1);
+                    }
+                    __exile_ret = result;
+                    break;
+                }
+            case ir__Typ_TArray:
+                {
+                    __exile_ret = ir__owns_its_elements(structs, t);
+                    break;
+                }
+            default:
+                {
+                    __exile_ret = 0;
+                    break;
+                }
+            }
+        }
+        return __exile_ret;
+    }
+}
+
+int ir__has_drop_deep(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *t) {
+    {
+        int __exile_ret;
+        {
+            struct ir__Typ __m;
+            __m = *t;
+            switch (__m.tag) {
+            case ir__Typ_TStruct:
+                {
+                    struct ex_Vec_str path = __m.data.TStruct._0;
+                    __exile_ret = ir__struct_owns_by_path(structs, &path);
+                    break;
+                }
+            default:
+                {
+                    __exile_ret = 0;
+                    break;
+                }
+            }
+        }
+        return __exile_ret;
+    }
+}
+
+static int ir__struct_owns_by_path(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_str *path) {
+    struct ex_Slice_ir__StructSig sl;
+    unsigned long __fv17;
+    unsigned long __fe17;
+    sl = Vec__as_slice_ir__StructSig(structs);
+    __fe17 = Vec__length_ir__StructSig(structs);
+    __fv17 = ((unsigned long)0);
+    for (; __fv17 < __fe17; __fv17 = __fv17 + 1) {
+        if (ir__path_eq(&sl.ptr[__fv17].sname_path, path)) {
+            return ir__fields_own(structs, &sl.ptr[__fv17].sfields_ty);
+        }
+    }
+    return 0;
+}
+
+static int ir__fields_own(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__FieldTy *fields) {
+    struct ex_Slice_ir__FieldTy fl;
+    unsigned long __fv18;
+    unsigned long __fe18;
+    fl = Vec__as_slice_ir__FieldTy(fields);
+    __fe18 = Vec__length_ir__FieldTy(fields);
+    __fv18 = ((unsigned long)0);
+    for (; __fv18 < __fe18; __fv18 = __fv18 + 1) {
+        if (ir__released_at_scope_end(structs, fl.ptr[__fv18].ty)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int ir__released_at_scope_end(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *ft) {
+    {
+        int __exile_ret;
+        {
+            struct ir__Typ __m;
+            __m = *ft;
+            switch (__m.tag) {
+            case ir__Typ_TOwnPtr:
+                {
+                    __exile_ret = 1;
+                    break;
+                }
+            case ir__Typ_TStruct:
+                {
+                    __exile_ret = ir__has_drop_deep(structs, ft);
+                    break;
+                }
+            case ir__Typ_TArray:
+                {
+                    __exile_ret = ir__owns_its_elements(structs, ft);
+                    break;
+                }
+            default:
+                {
+                    __exile_ret = 0;
+                    break;
+                }
+            }
+        }
+        return __exile_ret;
+    }
+}
+
+int ir__owns_its_elements(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *t) {
+    {
+        int __exile_ret;
+        {
+            struct ir__Typ __m;
+            __m = *t;
+            switch (__m.tag) {
+            case ir__Typ_TArray:
+                {
+                    const struct ir__Typ *elem = __m.data.TArray.elem;
+                    __exile_ret = ir__has_drop_deep(structs, elem) || ir__owns_its_elements(structs, elem);
+                    break;
+                }
+            default:
+                {
+                    __exile_ret = 0;
+                    break;
+                }
+            }
+        }
+        return __exile_ret;
+    }
+}
+
+int ir__holds_owner(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ir__Typ *t) {
+    if (ir__released_at_scope_end(structs, t)) {
+        return 1;
+    }
+    {
+        int __exile_ret;
+        {
+            struct ir__Typ __m;
+            __m = *t;
+            switch (__m.tag) {
+            case ir__Typ_TStruct:
+                {
+                    struct ex_Vec_str p = __m.data.TStruct._0;
+                    __exile_ret = ir__struct_fields_hold(structs, enums, &p);
+                    break;
+                }
+            case ir__Typ_TEnum:
+                {
+                    struct ex_Vec_str p = __m.data.TEnum._0;
+                    __exile_ret = ir__payloads_hold(structs, enums, &p);
+                    break;
+                }
+            case ir__Typ_TEnumApp:
+                {
+                    struct ex_Vec_str path = __m.data.TEnumApp.path;
+                    __exile_ret = ir__payloads_hold(structs, enums, &path);
+                    break;
+                }
+            case ir__Typ_TArray:
+                {
+                    const struct ir__Typ *elem = __m.data.TArray.elem;
+                    __exile_ret = ir__holds_owner(structs, enums, elem);
+                    break;
+                }
+            default:
+                {
+                    __exile_ret = 0;
+                    break;
+                }
+            }
+        }
+        return __exile_ret;
+    }
+}
+
+static int ir__struct_fields_hold(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_str *path) {
+    struct ex_Slice_ir__StructSig sl;
+    unsigned long __fv19;
+    unsigned long __fe19;
+    sl = Vec__as_slice_ir__StructSig(structs);
+    __fe19 = Vec__length_ir__StructSig(structs);
+    __fv19 = ((unsigned long)0);
+    for (; __fv19 < __fe19; __fv19 = __fv19 + 1) {
+        if (ir__path_eq(&sl.ptr[__fv19].sname_path, path)) {
+            return ir__fields_hold(structs, enums, &sl.ptr[__fv19].sfields_ty);
+        }
+    }
+    return 0;
+}
+
+static int ir__payloads_hold(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_str *path) {
+    struct ex_Slice_ir__EnumSig el;
+    unsigned long __fv20;
+    unsigned long __fe20;
+    struct ex_Slice_ir__VariantSig vl;
+    unsigned long __fv21;
+    unsigned long __fe21;
+    el = Vec__as_slice_ir__EnumSig(enums);
+    __fe20 = Vec__length_ir__EnumSig(enums);
+    __fv20 = ((unsigned long)0);
+    for (; __fv20 < __fe20; __fv20 = __fv20 + 1) {
+        if (ir__path_eq(&el.ptr[__fv20].ename_path, path)) {
+            vl = Vec__as_slice_ir__VariantSig(&el.ptr[__fv20].evariants);
+            __fe21 = Vec__length_ir__VariantSig(&el.ptr[__fv20].evariants);
+            __fv21 = ((unsigned long)0);
+            for (; __fv21 < __fe21; __fv21 = __fv21 + 1) {
+                if (ir__fields_hold(structs, enums, &vl.ptr[__fv21].vsfields)) {
+                    return 1;
+                }
+            }
+            return 0;
+        }
+    }
+    return 0;
+}
+
+static int ir__fields_hold(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_ir__FieldTy *fields) {
+    struct ex_Slice_ir__FieldTy fl;
+    unsigned long __fv22;
+    unsigned long __fe22;
+    fl = Vec__as_slice_ir__FieldTy(fields);
+    __fe22 = Vec__length_ir__FieldTy(fields);
+    __fv22 = ((unsigned long)0);
+    for (; __fv22 < __fe22; __fv22 = __fv22 + 1) {
+        if (ir__holds_owner(structs, enums, fl.ptr[__fv22].ty)) {
             return 1;
         }
     }
@@ -15144,7 +15472,7 @@ static struct ast__Stmt parser__stmt_assign_target(struct parser__Parser *s, con
                     struct ex_Vec_str tname = __m.data.EnumLit.tname;
                     const char *variant = __m.data.EnumLit.variant;
                     struct pos__Pos pos = __m.data.EnumLit.pos;
-                    __exile_ret = parser__mk_assign_enumpath(s, tname, variant, value, pos);
+                    __exile_ret = parser__mk_assign_enumpath(s, &tname, variant, value, pos);
                     break;
                 }
             default:
@@ -15173,25 +15501,26 @@ static struct ast__Stmt parser__mk_assign_path1(struct parser__Parser *s, const 
     }
 }
 
-static struct ast__Stmt parser__mk_assign_enumpath(struct parser__Parser *s, struct ex_Vec_str tname, const char *variant, const struct ast__Expr *value, struct pos__Pos pos) {
+static struct ast__Stmt parser__mk_assign_enumpath(struct parser__Parser *s, const struct ex_Vec_str *tname, const char *variant, const struct ast__Expr *value, struct pos__Pos pos) {
     struct ex_Vec_str path;
     struct ex_Slice_str ts;
     unsigned long i;
-    struct ast__Stmt __drop_ret_2132_5;
     path = Vec__with_capacity_str(s->a, ((unsigned long)8));
-    ts = Vec__as_slice_str(&tname);
+    ts = Vec__as_slice_str(tname);
     i = ((unsigned long)0);
-    while (i < Vec__length_str(&tname)) {
+    while (i < Vec__length_str(tname)) {
         Vec__push_str(&path, ts.ptr[i]);
         i = i + ((unsigned long)1);
     }
     Vec__push_str(&path, variant);
-    __drop_ret_2132_5.tag = ast__Stmt_Assign;
-    __drop_ret_2132_5.data.Assign.path = path;
-    __drop_ret_2132_5.data.Assign.value = value;
-    __drop_ret_2132_5.data.Assign.pos = pos;
-    (tname.alloc.free_fn)(tname.alloc.state, ((void *)(tname.ptr)), tname.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_2132_5;
+    {
+        struct ast__Stmt __exile_ret;
+        __exile_ret.tag = ast__Stmt_Assign;
+        __exile_ret.data.Assign.path = path;
+        __exile_ret.data.Assign.value = value;
+        __exile_ret.data.Assign.pos = pos;
+        return __exile_ret;
+    }
 }
 
 static struct ast__Stmt parser__mk_assign_field(struct parser__Parser *_s, const struct ast__Expr *target, const char *field, const struct ast__Expr *value, struct pos__Pos pos) {
@@ -16955,21 +17284,21 @@ static void parser__parse_view_cases(struct parser__Parser *s, struct ex_Vec_ast
 static void parser__refuse_repeated_case(struct parser__Parser *s, const struct ex_Vec_ast__ViewCase *cases, const char *vname, struct pos__Pos p) {
     struct ex_Slice_ast__ViewCase csl;
     unsigned long rep;
-    unsigned long __fv17;
-    unsigned long __fe17;
-    unsigned long __fv18;
-    unsigned long __fe18;
+    unsigned long __fv23;
+    unsigned long __fe23;
+    unsigned long __fv24;
+    unsigned long __fe24;
     struct ex_StringBuilder sb;
     csl = Vec__as_slice_ast__ViewCase(cases);
     rep = Vec__length_ast__ViewCase(cases);
-    __fe17 = Vec__length_ast__ViewCase(cases);
-    __fv17 = ((unsigned long)0);
-    for (; __fv17 < __fe17; __fv17 = __fv17 + 1) {
-        __fe18 = Vec__length_ast__ViewCase(cases);
-        __fv18 = __fv17 + ((unsigned long)1);
-        for (; __fv18 < __fe18; __fv18 = __fv18 + 1) {
-            if (rep == Vec__length_ast__ViewCase(cases) && str__eq(csl.ptr[__fv17].vcname, csl.ptr[__fv18].vcname)) {
-                rep = __fv17;
+    __fe23 = Vec__length_ast__ViewCase(cases);
+    __fv23 = ((unsigned long)0);
+    for (; __fv23 < __fe23; __fv23 = __fv23 + 1) {
+        __fe24 = Vec__length_ast__ViewCase(cases);
+        __fv24 = __fv23 + ((unsigned long)1);
+        for (; __fv24 < __fe24; __fv24 = __fv24 + 1) {
+            if (rep == Vec__length_ast__ViewCase(cases) && str__eq(csl.ptr[__fv23].vcname, csl.ptr[__fv24].vcname)) {
+                rep = __fv23;
             }
         }
     }
@@ -19666,13 +19995,13 @@ static void typecheck__check_pub_uses(struct ex_Allocator a, struct ex_Arena *ar
 
 static void typecheck__collect_type_alias_names(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *modpath, struct ex_Vec_str *out) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv19;
-    unsigned long __fe19;
+    unsigned long __fv25;
+    unsigned long __fe25;
     sl = Vec__as_slice_ast__Item(items);
-    __fe19 = Vec__length_ast__Item(items);
-    __fv19 = ((unsigned long)0);
-    for (; __fv19 < __fe19; __fv19 = __fv19 + 1) {
-        typecheck__collect_type_alias_one(a, ar, &(sl.ptr[__fv19]), modpath, out);
+    __fe25 = Vec__length_ast__Item(items);
+    __fv25 = ((unsigned long)0);
+    for (; __fv25 < __fe25; __fv25 = __fv25 + 1) {
+        typecheck__collect_type_alias_one(a, ar, &(sl.ptr[__fv25]), modpath, out);
     }
 }
 
@@ -19706,13 +20035,13 @@ static void typecheck__collect_type_alias_one(struct ex_Allocator a, struct ex_A
 
 static void typecheck__check_pub_uses_in(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__GlobalFn *g, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *modpath, const struct ex_Vec_str *tads) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv20;
-    unsigned long __fe20;
+    unsigned long __fv26;
+    unsigned long __fe26;
     sl = Vec__as_slice_ast__Item(items);
-    __fe20 = Vec__length_ast__Item(items);
-    __fv20 = ((unsigned long)0);
-    for (; __fv20 < __fe20; __fv20 = __fv20 + 1) {
-        typecheck__check_pub_use_one(a, ar, sc, g, &(sl.ptr[__fv20]), modpath, tads);
+    __fe26 = Vec__length_ast__Item(items);
+    __fv26 = ((unsigned long)0);
+    for (; __fv26 < __fe26; __fv26 = __fv26 + 1) {
+        typecheck__check_pub_use_one(a, ar, sc, g, &(sl.ptr[__fv26]), modpath, tads);
     }
     return;
 }
@@ -19901,8 +20230,8 @@ static int typecheck__ends_with(const char *s, const char *suf) {
     unsigned long k;
     struct ex_Slice_u8 sb;
     struct ex_Slice_u8 fb;
-    unsigned long __fv21;
-    unsigned long __fe21;
+    unsigned long __fv27;
+    unsigned long __fe27;
     n = str__length(s);
     k = str__length(suf);
     if (k > n) {
@@ -19910,10 +20239,10 @@ static int typecheck__ends_with(const char *s, const char *suf) {
     }
     sb = str__as_bytes(s);
     fb = str__as_bytes(suf);
-    __fe21 = k;
-    __fv21 = ((unsigned long)0);
-    for (; __fv21 < __fe21; __fv21 = __fv21 + 1) {
-        if (sb.ptr[n - k + __fv21] != fb.ptr[__fv21]) {
+    __fe27 = k;
+    __fv27 = ((unsigned long)0);
+    for (; __fv27 < __fe27; __fv27 = __fv27 + 1) {
+        if (sb.ptr[n - k + __fv27] != fb.ptr[__fv27]) {
             return 0;
         }
     }
@@ -19924,20 +20253,20 @@ static struct ex_Vec_cptr_ir__Typ typecheck__mono_args_of(struct ex_Allocator a,
     struct ex_Slice_ex_Vec_str ps;
     struct ex_Slice_ex_Vec_cptr_ir__Typ xs;
     const char *last;
-    unsigned long __fv22;
-    unsigned long __fe22;
+    unsigned long __fv28;
+    unsigned long __fe28;
     const char *el;
     int near;
     ps = Vec__as_slice_ex_Vec_str(paths);
     xs = Vec__as_slice_ex_Vec_cptr_ir__Typ(args);
     last = typecheck__path_last(path);
-    __fe22 = Vec__length_ex_Vec_str(paths);
-    __fv22 = ((unsigned long)0);
-    for (; __fv22 < __fe22; __fv22 = __fv22 + 1) {
-        el = typecheck__path_last(&(ps.ptr[__fv22]));
+    __fe28 = Vec__length_ex_Vec_str(paths);
+    __fv28 = ((unsigned long)0);
+    for (; __fv28 < __fe28; __fv28 = __fv28 + 1) {
+        el = typecheck__path_last(&(ps.ptr[__fv28]));
         near = typecheck__ends_with(el, last) || typecheck__ends_with(last, el);
-        if (near && Vec__length_cptr_ir__Typ(&(xs.ptr[__fv22])) > ((unsigned long)0) && ir__path_eq(&(ps.ptr[__fv22]), path)) {
-            return typecheck__copy_typs(a, &(xs.ptr[__fv22]));
+        if (near && Vec__length_cptr_ir__Typ(&(xs.ptr[__fv28])) > ((unsigned long)0) && ir__path_eq(&(ps.ptr[__fv28]), path)) {
+            return typecheck__copy_typs(a, &(xs.ptr[__fv28]));
         }
     }
     return Vec__with_capacity_cptr_ir__Typ(a, ((unsigned long)8));
@@ -19945,18 +20274,18 @@ static struct ex_Vec_cptr_ir__Typ typecheck__mono_args_of(struct ex_Allocator a,
 
 static struct ex_Vec_cptr_ir__Typ typecheck__inst_args_of(struct ex_Allocator a, const struct typecheck__TyScope *sc, const struct ex_Vec_str *path) {
     struct ex_Vec_cptr_ir__Typ out;
-    struct ex_VecIter_cptr_ir__Typ __it23;
+    struct ex_VecIter_cptr_ir__Typ __it29;
     struct ex_Vec_cptr_ir__Typ __lift_0;
     out = typecheck__mono_args_of(a, sc->sc_mono_structs, sc->sc_mono_sargs, path);
     __lift_0 = typecheck__mono_args_of(a, sc->sc_mono_enums, sc->sc_mono_eargs, path);
-    __it23 = Vec__iter_cptr_ir__Typ(&__lift_0);
+    __it29 = Vec__iter_cptr_ir__Typ(&__lift_0);
     while (1) {
         {
             struct ex_Option_cptr_ir__Typ __m;
-            __m = VecIter__next_cptr_ir__Typ(&__it23);
+            __m = VecIter__next_cptr_ir__Typ(&__it29);
             if (__m.tag == ex_Option_cptr_ir__Typ_Some) {
-                const struct ir__Typ *__fv23 = __m.data.Some._0;
-                Vec__push_cptr_ir__Typ(&out, __fv23);
+                const struct ir__Typ *__fv29 = __m.data.Some._0;
+                Vec__push_cptr_ir__Typ(&out, __fv29);
             }
             else {
                 break;
@@ -20389,27 +20718,27 @@ static struct ex_Option_cptr_ir__Typ typecheck__struct_field_ty(const struct typ
 static long typecheck__iconst_find(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__IntConst *rows, const struct ex_Vec_str *modpath, const struct ex_Vec_str *init, const char *last) {
     unsigned long n;
     struct ex_Slice_typecheck__IntConst sl;
-    unsigned long __fv24;
-    unsigned long __fe24;
+    unsigned long __fv30;
+    unsigned long __fe30;
     const char *want;
-    unsigned long __fv25;
-    unsigned long __fe25;
+    unsigned long __fv31;
+    unsigned long __fe31;
     struct ex_Vec_str __lift_0;
     struct ex_Vec_str __lift_1;
     long __drop_ret_1000_97;
     n = Vec__length_str(modpath);
     sl = Vec__as_slice_typecheck__IntConst(rows);
-    __fe24 = n;
-    __fv24 = ((unsigned long)0);
-    for (; __fv24 <= __fe24; __fv24 = __fv24 + 1) {
-        __lift_0 = typecheck__path_prefix(a, modpath, n - __fv24);
+    __fe30 = n;
+    __fv30 = ((unsigned long)0);
+    for (; __fv30 <= __fe30; __fv30 = __fv30 + 1) {
+        __lift_0 = typecheck__path_prefix(a, modpath, n - __fv30);
         __lift_1 = typecheck__path_concat(a, &__lift_0, init);
         want = typecheck__join_colons(a, ar, &__lift_1, last);
-        __fe25 = Vec__length_typecheck__IntConst(rows);
-        __fv25 = ((unsigned long)0);
-        for (; __fv25 < __fe25; __fv25 = __fv25 + 1) {
-            if (str__eq(sl.ptr[__fv25].ic_path, want) && (!(sl.ptr[__fv25].ic_alias) || Vec__length_str(init) == ((unsigned long)0))) {
-                __drop_ret_1000_97 = ((long)__fv25);
+        __fe31 = Vec__length_typecheck__IntConst(rows);
+        __fv31 = ((unsigned long)0);
+        for (; __fv31 < __fe31; __fv31 = __fv31 + 1) {
+            if (str__eq(sl.ptr[__fv31].ic_path, want) && (!(sl.ptr[__fv31].ic_alias) || Vec__length_str(init) == ((unsigned long)0))) {
+                __drop_ret_1000_97 = ((long)__fv31);
                 (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(const char *))));
                 (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
                 return __drop_ret_1000_97;
@@ -20900,19 +21229,20 @@ static int typecheck__name_in_tail(const struct ex_Vec_str *xs, const char *name
     return 0;
 }
 
-static void typecheck__collect_type_defs(const struct ex_Vec_ast__Item *items, struct ex_Vec_ast__TypeAliasDecl *out) {
+static void typecheck__collect_type_defs(struct ex_Allocator a, const struct ex_Vec_ast__Item *items, struct ex_Vec_ast__TypeAliasDecl *out) {
     struct ex_Slice_ast__Item sl;
     unsigned long i;
     sl = Vec__as_slice_ast__Item(items);
     i = ((unsigned long)0);
     while (i < Vec__length_ast__Item(items)) {
-        typecheck__collect_one_type_def(&(sl.ptr[i]), out);
+        typecheck__collect_one_type_def(a, &(sl.ptr[i]), out);
         i = i + ((unsigned long)1);
     }
     return;
 }
 
-static void typecheck__collect_one_type_def(const struct ast__Item *it, struct ex_Vec_ast__TypeAliasDecl *out) {
+static void typecheck__collect_one_type_def(struct ex_Allocator a, const struct ast__Item *it, struct ex_Vec_ast__TypeAliasDecl *out) {
+    struct ast__TypeAliasDecl __lift_0;
     {
         struct ast__Item __m;
         __m = *it;
@@ -20920,7 +21250,12 @@ static void typecheck__collect_one_type_def(const struct ast__Item *it, struct e
         case ast__Item_TypeAlias:
             {
                 struct ast__TypeAliasDecl ta = __m.data.TypeAlias._0;
-                Vec__push_ast__TypeAliasDecl(out, ta);
+                __lift_0.taname = ta.taname;
+                __lift_0.tatparams = typecheck__copy_strs(a, &ta.tatparams);
+                __lift_0.tatarget = ta.tatarget;
+                __lift_0.tais_pub = ta.tais_pub;
+                __lift_0.tapos = ta.tapos;
+                Vec__push_ast__TypeAliasDecl(out, __lift_0);
                 break;
             }
         default:
@@ -20954,8 +21289,8 @@ static const struct ir__Typ *typecheck__expand_type_alias(struct ex_Allocator a,
     struct typecheck__TyScope inner;
     const struct ir__Typ *body;
     struct ex_Vec_typecheck__TVarBind binds;
-    const struct ir__Typ *__drop_ret_1262_36;
-    const struct ir__Typ *__drop_ret_1280_5;
+    const struct ir__Typ *__drop_ret_1266_36;
+    const struct ir__Typ *__drop_ret_1284_5;
     if (typecheck__name_in_tail(sc->sc_tyvisited, name, *sc->sc_tydepth)) {
         return typecheck__alias_cycle(a, ar, sc, name, p);
     }
@@ -20963,9 +21298,9 @@ static const struct ir__Typ *typecheck__expand_type_alias(struct ex_Allocator a,
     resolved = typecheck__resolve_sig_args(a, ar, sc, args, p);
     expected = Vec__length_str(&sl.ptr[ti].tatparams);
     if (expected != Vec__length_cptr_ast__TypeAnn(args)) {
-        __drop_ret_1262_36 = typecheck__alias_arity(a, ar, sc, name, expected, Vec__length_cptr_ast__TypeAnn(args), p);
+        __drop_ret_1266_36 = typecheck__alias_arity(a, ar, sc, name, expected, Vec__length_cptr_ast__TypeAnn(args), p);
         (resolved.alloc.free_fn)(resolved.alloc.state, ((void *)(resolved.ptr)), resolved.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-        return __drop_ret_1262_36;
+        return __drop_ret_1266_36;
     }
     Vec__push_str(sc->sc_tyvisited, name);
     *sc->sc_tydepth = *sc->sc_tydepth + ((unsigned long)1);
@@ -20976,25 +21311,25 @@ static const struct ir__Typ *typecheck__expand_type_alias(struct ex_Allocator a,
     *sc->sc_tydepth = *sc->sc_tydepth - ((unsigned long)1);
     binds = Vec__with_capacity_typecheck__TVarBind(a, ((unsigned long)8));
     typecheck__bind_alias_params(&sl.ptr[ti].tatparams, &resolved, &binds);
-    __drop_ret_1280_5 = typecheck__subst_typ_reg(a, ar, sc, &binds, body);
+    __drop_ret_1284_5 = typecheck__subst_typ_reg(a, ar, sc, &binds, body);
     (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
     (kept.alloc.free_fn)(kept.alloc.state, ((void *)(kept.ptr)), kept.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
     (resolved.alloc.free_fn)(resolved.alloc.state, ((void *)(resolved.ptr)), resolved.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_1280_5;
+    return __drop_ret_1284_5;
 }
 
 static struct ex_Vec_typecheck__TVarBind typecheck__binds_without(struct ex_Allocator a, const struct ex_Vec_typecheck__TVarBind *binds, const struct ex_Vec_str *names) {
     struct ex_Vec_typecheck__TVarBind out;
     struct ex_Slice_typecheck__TVarBind sl;
-    unsigned long __fv26;
-    unsigned long __fe26;
+    unsigned long __fv32;
+    unsigned long __fe32;
     out = Vec__with_capacity_typecheck__TVarBind(a, 8);
     sl = Vec__as_slice_typecheck__TVarBind(binds);
-    __fe26 = Vec__length_typecheck__TVarBind(binds);
-    __fv26 = ((unsigned long)0);
-    for (; __fv26 < __fe26; __fv26 = __fv26 + 1) {
-        if (!(typecheck__name_in(names, sl.ptr[__fv26].tvb_name))) {
-            Vec__push_typecheck__TVarBind(&out, sl.ptr[__fv26]);
+    __fe32 = Vec__length_typecheck__TVarBind(binds);
+    __fv32 = ((unsigned long)0);
+    for (; __fv32 < __fe32; __fv32 = __fv32 + 1) {
+        if (!(typecheck__name_in(names, sl.ptr[__fv32].tvb_name))) {
+            Vec__push_typecheck__TVarBind(&out, sl.ptr[__fv32]);
         }
     }
     return out;
@@ -21037,22 +21372,22 @@ static void typecheck__bind_alias_params(const struct ex_Vec_str *tparams, const
 static const struct ir__Typ *typecheck__alias_cycle(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *name, struct pos__Pos p) {
     struct ex_StringBuilder sb;
     struct ir__Typ __lift_0;
-    const struct ir__Typ *__drop_ret_1307_5;
+    const struct ir__Typ *__drop_ret_1311_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)80));
     StringBuilder__push_str(&sb, "type alias cycle through '");
     StringBuilder__push_str(&sb, name);
     StringBuilder__push_str(&sb, "' — alias resolution would loop");
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
     __lift_0.tag = ir__Typ_TCVoid;
-    __drop_ret_1307_5 = ir__ty_node(ar, __lift_0);
+    __drop_ret_1311_5 = ir__ty_node(ar, __lift_0);
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_1307_5;
+    return __drop_ret_1311_5;
 }
 
 static const struct ir__Typ *typecheck__alias_arity(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *name, unsigned long expected, unsigned long got, struct pos__Pos p) {
     struct ex_StringBuilder sb;
     struct ir__Typ __lift_0;
-    const struct ir__Typ *__drop_ret_1315_5;
+    const struct ir__Typ *__drop_ret_1319_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)80));
     StringBuilder__push_str(&sb, "type alias '");
     StringBuilder__push_str(&sb, name);
@@ -21062,9 +21397,9 @@ static const struct ir__Typ *typecheck__alias_arity(struct ex_Allocator a, struc
     StringBuilder__push_int(&sb, ((long)got));
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
     __lift_0.tag = ir__Typ_TCVoid;
-    __drop_ret_1315_5 = ir__ty_node(ar, __lift_0);
+    __drop_ret_1319_5 = ir__ty_node(ar, __lift_0);
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_1315_5;
+    return __drop_ret_1319_5;
 }
 
 static void typecheck__unknown_type(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *path, int generic, struct pos__Pos p) {
@@ -21214,22 +21549,22 @@ static const struct ir__Typ *typecheck__subst_typ(struct ex_Allocator a, struct 
 static const struct ir__Typ *typecheck__subst_kids(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__TVarBind *binds, const struct ir__Typ *t) {
     long n;
     struct ex_Vec_cptr_ir__Typ kids;
-    long __fv27;
-    long __fe27;
-    const struct ir__Typ *__drop_ret_1384_5;
+    long __fv33;
+    long __fe33;
+    const struct ir__Typ *__drop_ret_1388_5;
     n = ir__Typ__kid_count(t);
     if (n == 0) {
         return t;
     }
     kids = Vec__with_capacity_cptr_ir__Typ(a, 8);
-    __fe27 = n;
-    __fv27 = 0;
-    for (; __fv27 < __fe27; __fv27 = __fv27 + 1) {
-        Vec__push_cptr_ir__Typ(&kids, typecheck__subst_typ(a, ar, binds, ir__Typ__kid(t, __fv27)));
+    __fe33 = n;
+    __fv33 = 0;
+    for (; __fv33 < __fe33; __fv33 = __fv33 + 1) {
+        Vec__push_cptr_ir__Typ(&kids, typecheck__subst_typ(a, ar, binds, ir__Typ__kid(t, __fv33)));
     }
-    __drop_ret_1384_5 = ir__Typ__with_kids(t, a, ar, &kids);
+    __drop_ret_1388_5 = ir__Typ__with_kids(t, a, ar, &kids);
     (kids.alloc.free_fn)(kids.alloc.state, ((void *)(kids.ptr)), kids.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_1384_5;
+    return __drop_ret_1388_5;
 }
 
 static struct ex_Vec_cptr_ir__Typ typecheck__subst_typs_reg(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__TVarBind *binds, const struct ex_Vec_cptr_ir__Typ *args, struct ex_Vec_ex_Vec_str *prog) {
@@ -21254,7 +21589,7 @@ static const struct ir__Typ *typecheck__subst_app_reg(struct ex_Allocator a, str
     struct ex_Vec_typecheck__TVarBind binds2;
     struct ir__Typ __lift_0;
     struct ir__Typ __lift_1;
-    const struct ir__Typ *__drop_ret_1416_5;
+    const struct ir__Typ *__drop_ret_1420_5;
     rargs = typecheck__subst_typs_reg(a, ar, sc, binds, args, prog);
     if (typecheck__tys_have_tvar(&rargs)) {
         __lift_0.tag = ir__Typ_TStructApp;
@@ -21272,9 +21607,9 @@ static const struct ir__Typ *typecheck__subst_app_reg(struct ex_Allocator a, str
     }
     __lift_1.tag = ir__Typ_TStruct;
     __lift_1.data.TStruct._0 = ipath;
-    __drop_ret_1416_5 = ir__ty_node(ar, __lift_1);
+    __drop_ret_1420_5 = ir__ty_node(ar, __lift_1);
     (rargs.alloc.free_fn)(rargs.alloc.state, ((void *)(rargs.ptr)), rargs.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_1416_5;
+    return __drop_ret_1420_5;
 }
 
 static int typecheck__inst_has_efields(const struct ex_Vec_typecheck__EnumFieldE *efields, const struct ex_Vec_str *ipath) {
@@ -21299,7 +21634,7 @@ static const struct ir__Typ *typecheck__subst_enum_app_reg(struct ex_Allocator a
     const char *whole;
     struct ir__Typ __lift_0;
     struct ir__Typ __lift_1;
-    const struct ir__Typ *__drop_ret_1447_5;
+    const struct ir__Typ *__drop_ret_1451_5;
     rargs = typecheck__subst_typs_reg(a, ar, sc, binds, args, prog);
     if (typecheck__tys_have_tvar(&rargs)) {
         __lift_0.tag = ir__Typ_TEnumApp;
@@ -21320,18 +21655,18 @@ static const struct ir__Typ *typecheck__subst_enum_app_reg(struct ex_Allocator a
     }
     __lift_1.tag = ir__Typ_TEnum;
     __lift_1.data.TEnum._0 = ipath;
-    __drop_ret_1447_5 = ir__ty_node(ar, __lift_1);
+    __drop_ret_1451_5 = ir__ty_node(ar, __lift_1);
     (rargs.alloc.free_fn)(rargs.alloc.state, ((void *)(rargs.ptr)), rargs.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_1447_5;
+    return __drop_ret_1451_5;
 }
 
 static const struct ir__Typ *typecheck__subst_typ_reg(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__TVarBind *binds, const struct ir__Typ *t) {
     struct ex_Vec_ex_Vec_str prog;
-    const struct ir__Typ *__drop_ret_1451_5;
+    const struct ir__Typ *__drop_ret_1455_5;
     prog = Vec__with_capacity_ex_Vec_str(a, ((unsigned long)8));
-    __drop_ret_1451_5 = typecheck__subst_typ_reg_p(a, ar, sc, binds, t, &prog);
+    __drop_ret_1455_5 = typecheck__subst_typ_reg_p(a, ar, sc, binds, t, &prog);
     __drop_vec_2(&prog);
-    return __drop_ret_1451_5;
+    return __drop_ret_1455_5;
 }
 
 static const struct ir__Typ *typecheck__subst_typ_reg_p(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__TVarBind *binds, const struct ir__Typ *t, struct ex_Vec_ex_Vec_str *prog) {
@@ -21392,22 +21727,22 @@ static const struct ir__Typ *typecheck__subst_typ_reg_p(struct ex_Allocator a, s
 static const struct ir__Typ *typecheck__subst_kids_reg_p(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__TVarBind *binds, const struct ir__Typ *t, struct ex_Vec_ex_Vec_str *prog) {
     long n;
     struct ex_Vec_cptr_ir__Typ kids;
-    long __fv28;
-    long __fe28;
-    const struct ir__Typ *__drop_ret_1466_5;
+    long __fv34;
+    long __fe34;
+    const struct ir__Typ *__drop_ret_1470_5;
     n = ir__Typ__kid_count(t);
     if (n == 0) {
         return t;
     }
     kids = Vec__with_capacity_cptr_ir__Typ(a, 8);
-    __fe28 = n;
-    __fv28 = 0;
-    for (; __fv28 < __fe28; __fv28 = __fv28 + 1) {
-        Vec__push_cptr_ir__Typ(&kids, typecheck__subst_typ_reg_p(a, ar, sc, binds, ir__Typ__kid(t, __fv28), prog));
+    __fe34 = n;
+    __fv34 = 0;
+    for (; __fv34 < __fe34; __fv34 = __fv34 + 1) {
+        Vec__push_cptr_ir__Typ(&kids, typecheck__subst_typ_reg_p(a, ar, sc, binds, ir__Typ__kid(t, __fv34), prog));
     }
-    __drop_ret_1466_5 = ir__Typ__with_kids(t, a, ar, &kids);
+    __drop_ret_1470_5 = ir__Typ__with_kids(t, a, ar, &kids);
     (kids.alloc.free_fn)(kids.alloc.state, ((void *)(kids.ptr)), kids.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_1466_5;
+    return __drop_ret_1470_5;
 }
 
 static void typecheck__unify_plain(const struct ir__Typ *decl, const struct ir__Typ *act, struct ex_Vec_typecheck__TVarBind *out) {
@@ -21581,17 +21916,17 @@ static void typecheck__unify_plain_rune_elem(const struct ir__Typ *decl, const s
 static void typecheck__unify_plain_all(const struct ex_Vec_cptr_ir__Typ *dts, const struct ex_Vec_cptr_ir__Typ *ats, struct ex_Vec_typecheck__TVarBind *out) {
     struct ex_Slice_cptr_ir__Typ dsl;
     struct ex_Slice_cptr_ir__Typ asl;
-    unsigned long __fv29;
-    unsigned long __fe29;
+    unsigned long __fv35;
+    unsigned long __fe35;
     if (Vec__length_cptr_ir__Typ(dts) != Vec__length_cptr_ir__Typ(ats)) {
         return;
     }
     dsl = Vec__as_slice_cptr_ir__Typ(dts);
     asl = Vec__as_slice_cptr_ir__Typ(ats);
-    __fe29 = Vec__length_cptr_ir__Typ(dts);
-    __fv29 = ((unsigned long)0);
-    for (; __fv29 < __fe29; __fv29 = __fv29 + 1) {
-        typecheck__unify_plain(dsl.ptr[__fv29], asl.ptr[__fv29], out);
+    __fe35 = Vec__length_cptr_ir__Typ(dts);
+    __fv35 = ((unsigned long)0);
+    for (; __fv35 < __fe35; __fv35 = __fv35 + 1) {
+        typecheck__unify_plain(dsl.ptr[__fv35], asl.ptr[__fv35], out);
     }
 }
 
@@ -21901,16 +22236,16 @@ static void typecheck__register_mono_struct_args(struct ex_Allocator a, struct e
 
 static struct ex_Vec_cptr_ir__Typ typecheck__copy_typs(struct ex_Allocator a, const struct ex_Vec_cptr_ir__Typ *src) {
     struct ex_Vec_cptr_ir__Typ out;
-    struct ex_VecIter_cptr_ir__Typ __it30;
+    struct ex_VecIter_cptr_ir__Typ __it36;
     out = Vec__with_capacity_cptr_ir__Typ(a, 8);
-    __it30 = Vec__iter_cptr_ir__Typ(src);
+    __it36 = Vec__iter_cptr_ir__Typ(src);
     while (1) {
         {
             struct ex_Option_cptr_ir__Typ __m;
-            __m = VecIter__next_cptr_ir__Typ(&__it30);
+            __m = VecIter__next_cptr_ir__Typ(&__it36);
             if (__m.tag == ex_Option_cptr_ir__Typ_Some) {
-                const struct ir__Typ *__fv30 = __m.data.Some._0;
-                Vec__push_cptr_ir__Typ(&out, __fv30);
+                const struct ir__Typ *__fv36 = __m.data.Some._0;
+                Vec__push_cptr_ir__Typ(&out, __fv36);
             }
             else {
                 break;
@@ -21928,8 +22263,8 @@ static void typecheck__register_mono_enum_args(struct ex_Allocator a, struct ex_
 
 static void typecheck__refuse_declared_instance(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *ipath, const struct ex_Vec_cptr_ir__Typ *args) {
     struct ex_Slice_typecheck__VisEntry vs;
-    unsigned long __fv31;
-    unsigned long __fe31;
+    unsigned long __fv37;
+    unsigned long __fe37;
     const char *inst;
     const char *what;
     struct ir__Typ __lift_0;
@@ -21938,17 +22273,17 @@ static void typecheck__refuse_declared_instance(struct ex_Allocator a, struct ex
         return;
     }
     vs = Vec__as_slice_typecheck__VisEntry(sc->sc_vis);
-    __fe31 = Vec__length_typecheck__VisEntry(sc->sc_vis);
-    __fv31 = ((unsigned long)0);
-    for (; __fv31 < __fe31; __fv31 = __fv31 + 1) {
-        if (!(str__eq(vs.ptr[__fv31].ve_kind, "mod")) && ir__path_eq(&vs.ptr[__fv31].ve_path, ipath)) {
+    __fe37 = Vec__length_typecheck__VisEntry(sc->sc_vis);
+    __fv37 = ((unsigned long)0);
+    for (; __fv37 < __fe37; __fv37 = __fv37 + 1) {
+        if (!(str__eq(vs.ptr[__fv37].ve_kind, "mod")) && ir__path_eq(&vs.ptr[__fv37].ve_path, ipath)) {
             __lift_0.tag = ir__Typ_TStructApp;
             __lift_0.data.TStructApp.path = typecheck__inst_skeleton_path(a, ar, ipath, args);
             __lift_0.data.TStructApp.args = typecheck__copy_typs(a, args);
             inst = ir__typ_name(a, ar, typecheck__source_typ(a, ar, sc, ir__ty_node(ar, __lift_0)));
-            what = typecheck__msg2(a, ar, vs.ptr[__fv31].ve_kind, " '", typecheck__path_join_or_root(a, ar, ipath));
+            what = typecheck__msg2(a, ar, vs.ptr[__fv37].ve_kind, " '", typecheck__path_join_or_root(a, ar, ipath));
             __lift_1.tag = ex_Option_cptr_error__CompileError_Some;
-            __lift_1.data.Some._0 = typecheck__mk_err(ar, vs.ptr[__fv31].ve_pos, typecheck__msg3(a, ar, what, "' takes the name of the instance '", inst, "' - pick a different name", ""));
+            __lift_1.data.Some._0 = typecheck__mk_err(ar, vs.ptr[__fv37].ve_pos, typecheck__msg3(a, ar, what, "' takes the name of the instance '", inst, "' - pick a different name", ""));
             *sc->sc_err = __lift_1;
             return;
         }
@@ -21958,8 +22293,8 @@ static void typecheck__refuse_declared_instance(struct ex_Allocator a, struct ex
 static const struct ir__Typ *typecheck__source_typ(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ir__Typ *t) {
     struct ex_Vec_cptr_ir__Typ __lift_0;
     struct ex_Vec_cptr_ir__Typ __lift_1;
-    const struct ir__Typ *__drop_ret_1625_28;
-    const struct ir__Typ *__drop_ret_1626_28;
+    const struct ir__Typ *__drop_ret_1629_28;
+    const struct ir__Typ *__drop_ret_1630_28;
     {
         const struct ir__Typ * __exile_ret;
         {
@@ -21970,18 +22305,18 @@ static const struct ir__Typ *typecheck__source_typ(struct ex_Allocator a, struct
                 {
                     struct ex_Vec_str p = __m.data.TStruct._0;
                     __lift_0 = typecheck__mono_args_of(a, sc->sc_mono_structs, sc->sc_mono_sargs, &p);
-                    __drop_ret_1625_28 = typecheck__source_inst(a, ar, sc, t, &p, &__lift_0);
+                    __drop_ret_1629_28 = typecheck__source_inst(a, ar, sc, t, &p, &__lift_0);
                     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-                    __exile_ret = __drop_ret_1625_28;
+                    __exile_ret = __drop_ret_1629_28;
                     break;
                 }
             case ir__Typ_TEnum:
                 {
                     struct ex_Vec_str p = __m.data.TEnum._0;
                     __lift_1 = typecheck__mono_args_of(a, sc->sc_mono_enums, sc->sc_mono_eargs, &p);
-                    __drop_ret_1626_28 = typecheck__source_inst(a, ar, sc, t, &p, &__lift_1);
+                    __drop_ret_1630_28 = typecheck__source_inst(a, ar, sc, t, &p, &__lift_1);
                     (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-                    __exile_ret = __drop_ret_1626_28;
+                    __exile_ret = __drop_ret_1630_28;
                     break;
                 }
             default:
@@ -22009,22 +22344,22 @@ static const struct ir__Typ *typecheck__source_inst(struct ex_Allocator a, struc
 static const struct ir__Typ *typecheck__source_kids(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ir__Typ *t) {
     long n;
     struct ex_Vec_cptr_ir__Typ kids;
-    long __fv32;
-    long __fe32;
-    const struct ir__Typ *__drop_ret_1639_5;
+    long __fv38;
+    long __fe38;
+    const struct ir__Typ *__drop_ret_1643_5;
     n = ir__Typ__kid_count(t);
     if (n == 0) {
         return t;
     }
     kids = Vec__with_capacity_cptr_ir__Typ(a, 8);
-    __fe32 = n;
-    __fv32 = 0;
-    for (; __fv32 < __fe32; __fv32 = __fv32 + 1) {
-        Vec__push_cptr_ir__Typ(&kids, typecheck__source_typ(a, ar, sc, ir__Typ__kid(t, __fv32)));
+    __fe38 = n;
+    __fv38 = 0;
+    for (; __fv38 < __fe38; __fv38 = __fv38 + 1) {
+        Vec__push_cptr_ir__Typ(&kids, typecheck__source_typ(a, ar, sc, ir__Typ__kid(t, __fv38)));
     }
-    __drop_ret_1639_5 = ir__Typ__with_kids(t, a, ar, &kids);
+    __drop_ret_1643_5 = ir__Typ__with_kids(t, a, ar, &kids);
     (kids.alloc.free_fn)(kids.alloc.state, ((void *)(kids.ptr)), kids.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_1639_5;
+    return __drop_ret_1643_5;
 }
 
 static struct ex_Vec_typecheck__TVarBind typecheck__enum_instance_binds(struct ex_Allocator a, const struct ex_Vec_typecheck__EnumTP *etps, const char *name, const struct ex_Vec_cptr_ir__Typ *args) {
@@ -22136,12 +22471,12 @@ static void typecheck__register_enum_instance_fields_p(struct ex_Allocator a, st
 }
 
 static void typecheck__refresh_enum_instances(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc) {
-    long __fv33;
-    long __fe33;
-    __fe33 = ((long)(Vec__length_ex_Vec_str(sc->sc_mono_enums)));
-    __fv33 = 0;
-    for (; __fv33 < __fe33; __fv33 = __fv33 + 1) {
-        typecheck__refresh_enum_instance(a, ar, sc, ((unsigned long)__fv33));
+    long __fv39;
+    long __fe39;
+    __fe39 = ((long)(Vec__length_ex_Vec_str(sc->sc_mono_enums)));
+    __fv39 = 0;
+    for (; __fv39 < __fe39; __fv39 = __fv39 + 1) {
+        typecheck__refresh_enum_instance(a, ar, sc, ((unsigned long)__fv39));
     }
 }
 
@@ -22245,43 +22580,43 @@ static void typecheck__register_user_struct_fields(struct ex_Allocator a, struct
 static const struct ir__Typ *typecheck__project_assoc(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ir__Typ *bound_ty, const char *assoc, struct pos__Pos p) {
     struct ex_Vec_str inst_path;
     struct ex_Slice_typecheck__AssocBind sl;
-    unsigned long __fv34;
-    unsigned long __fe34;
+    unsigned long __fv40;
+    unsigned long __fe40;
     struct ex_Vec_typecheck__TVarBind binds;
     struct typecheck__TyScope cscope0;
     struct typecheck__TyScope cscope;
     struct ex_Vec_str __lift_0;
     struct ir__Typ __lift_1;
-    const struct ir__Typ *__drop_ret_1802_17;
-    const struct ir__Typ *__drop_ret_1810_5;
+    const struct ir__Typ *__drop_ret_1806_17;
+    const struct ir__Typ *__drop_ret_1814_5;
     inst_path = typecheck__recv_base_path(a, bound_ty);
     sl = Vec__as_slice_typecheck__AssocBind(sc->sc_assoc);
-    __fe34 = Vec__length_typecheck__AssocBind(sc->sc_assoc);
-    __fv34 = ((unsigned long)0);
-    for (; __fv34 < __fe34; __fv34 = __fv34 + 1) {
-        if (str__eq(sl.ptr[__fv34].ab_name, assoc)) {
-            if (typecheck__trait_target_matches(a, ar, sc, &sl.ptr[__fv34].ab_target, &inst_path)) {
+    __fe40 = Vec__length_typecheck__AssocBind(sc->sc_assoc);
+    __fv40 = ((unsigned long)0);
+    for (; __fv40 < __fe40; __fv40 = __fv40 + 1) {
+        if (str__eq(sl.ptr[__fv40].ab_name, assoc)) {
+            if (typecheck__trait_target_matches(a, ar, sc, &sl.ptr[__fv40].ab_target, &inst_path)) {
                 binds = Vec__with_capacity_typecheck__TVarBind(a, 8);
-                if (Vec__length_str(&sl.ptr[__fv34].ab_tparams) > 0) {
-                    __lift_0 = typecheck__decl_tparams(a, sc, typecheck__mu_joined(a, ar, &sl.ptr[__fv34].ab_target));
-                    typecheck__bind_recv_tparams(a, ar, sc, &sl.ptr[__fv34].ab_target, &inst_path, &__lift_0, &binds);
+                if (Vec__length_str(&sl.ptr[__fv40].ab_tparams) > 0) {
+                    __lift_0 = typecheck__decl_tparams(a, sc, typecheck__mu_joined(a, ar, &sl.ptr[__fv40].ab_target));
+                    typecheck__bind_recv_tparams(a, ar, sc, &sl.ptr[__fv40].ab_target, &inst_path, &__lift_0, &binds);
                     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
                 }
-                cscope0 = typecheck__scope_with_tbinds(sc, &sl.ptr[__fv34].ab_tparams, &binds);
-                cscope = typecheck__scope_with_prelude(&cscope0, sl.ptr[__fv34].ab_prelude);
-                __drop_ret_1802_17 = typecheck__resolve_sig_ty(a, ar, &cscope, sl.ptr[__fv34].ab_ty, p);
+                cscope0 = typecheck__scope_with_tbinds(sc, &sl.ptr[__fv40].ab_tparams, &binds);
+                cscope = typecheck__scope_with_prelude(&cscope0, sl.ptr[__fv40].ab_prelude);
+                __drop_ret_1806_17 = typecheck__resolve_sig_ty(a, ar, &cscope, sl.ptr[__fv40].ab_ty, p);
                 (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
                 (inst_path.alloc.free_fn)(inst_path.alloc.state, ((void *)(inst_path.ptr)), inst_path.cap * ((unsigned long)(sizeof(const char *))));
-                return __drop_ret_1802_17;
+                return __drop_ret_1806_17;
             }
         }
     }
     __lift_1.tag = ir__Typ_TAssocProj;
     __lift_1.data.TAssocProj.head = bound_ty;
     __lift_1.data.TAssocProj.assoc = assoc;
-    __drop_ret_1810_5 = ir__ty_node(ar, __lift_1);
+    __drop_ret_1814_5 = ir__ty_node(ar, __lift_1);
     (inst_path.alloc.free_fn)(inst_path.alloc.state, ((void *)(inst_path.ptr)), inst_path.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_1810_5;
+    return __drop_ret_1814_5;
 }
 
 static long typecheck__declared_tparam_count(const struct typecheck__TyScope *sc, const char *name, int is_enum) {
@@ -22339,15 +22674,15 @@ static void typecheck__check_generic_arity(struct ex_Allocator a, struct ex_Aren
 
 static struct ex_Vec_str typecheck__scope_lookup_ty(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *names, const struct ex_Vec_str *modpath, const struct ex_Vec_str *path) {
     unsigned long n;
-    unsigned long __fv35;
-    unsigned long __fe35;
+    unsigned long __fv41;
+    unsigned long __fe41;
     struct ex_Vec_str q;
     struct ex_Vec_str __lift_0;
     n = Vec__length_str(modpath);
-    __fe35 = n;
-    __fv35 = ((unsigned long)0);
-    for (; __fv35 <= __fe35; __fv35 = __fv35 + 1) {
-        __lift_0 = typecheck__path_prefix(a, modpath, n - __fv35);
+    __fe41 = n;
+    __fv41 = ((unsigned long)0);
+    for (; __fv41 <= __fe41; __fv41 = __fv41 + 1) {
+        __lift_0 = typecheck__path_prefix(a, modpath, n - __fv41);
         q = typecheck__path_concat(a, &__lift_0, path);
         if (typecheck__name_in(names, typecheck__mu_joined(a, ar, &q))) {
             (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
@@ -22361,17 +22696,17 @@ static struct ex_Vec_str typecheck__scope_lookup_ty(struct ex_Allocator a, struc
 
 static struct ex_Vec_str typecheck__scope_lookup_ty_in(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *names, const struct ex_Vec_str *path) {
     unsigned long n;
-    unsigned long __fv36;
-    unsigned long __fe36;
+    unsigned long __fv42;
+    unsigned long __fe42;
     struct ex_Vec_str pre;
     struct ex_Vec_str q;
     long ti;
-    struct ex_Vec_str __drop_ret_1888_22;
+    struct ex_Vec_str __drop_ret_1892_22;
     n = Vec__length_str(sc->sc_modpath);
-    __fe36 = n;
-    __fv36 = ((unsigned long)0);
-    for (; __fv36 <= __fe36; __fv36 = __fv36 + 1) {
-        pre = typecheck__path_prefix(a, sc->sc_modpath, n - __fv36);
+    __fe42 = n;
+    __fv42 = ((unsigned long)0);
+    for (; __fv42 <= __fe42; __fv42 = __fv42 + 1) {
+        pre = typecheck__path_prefix(a, sc->sc_modpath, n - __fv42);
         q = typecheck__path_concat(a, &pre, path);
         if (typecheck__name_in(names, typecheck__mu_joined(a, ar, &q))) {
             (pre.alloc.free_fn)(pre.alloc.state, ((void *)(pre.ptr)), pre.cap * ((unsigned long)(sizeof(const char *))));
@@ -22383,10 +22718,10 @@ static struct ex_Vec_str typecheck__scope_lookup_ty_in(struct ex_Allocator a, st
             ti = -1;
         }
         if (ti >= 0) {
-            __drop_ret_1888_22 = typecheck__copy_strs(a, &(Vec__as_slice_typecheck__TypeAlias(sc->sc_taliases)).ptr[((unsigned long)ti)].ta_path);
+            __drop_ret_1892_22 = typecheck__copy_strs(a, &(Vec__as_slice_typecheck__TypeAlias(sc->sc_taliases)).ptr[((unsigned long)ti)].ta_path);
             (q.alloc.free_fn)(q.alloc.state, ((void *)(q.ptr)), q.cap * ((unsigned long)(sizeof(const char *))));
             (pre.alloc.free_fn)(pre.alloc.state, ((void *)(pre.ptr)), pre.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_1888_22;
+            return __drop_ret_1892_22;
         }
         (q.alloc.free_fn)(q.alloc.state, ((void *)(q.ptr)), q.cap * ((unsigned long)(sizeof(const char *))));
         (pre.alloc.free_fn)(pre.alloc.state, ((void *)(pre.ptr)), pre.cap * ((unsigned long)(sizeof(const char *))));
@@ -22397,15 +22732,15 @@ static struct ex_Vec_str typecheck__scope_lookup_ty_in(struct ex_Allocator a, st
 static long typecheck__talias_at(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *names, const struct ex_Vec_str *pre, const char *name) {
     const char *key;
     struct ex_Slice_typecheck__TypeAlias sl;
-    unsigned long __fv37;
-    unsigned long __fe37;
+    unsigned long __fv43;
+    unsigned long __fe43;
     key = typecheck__mu_joined(a, ar, pre);
     sl = Vec__as_slice_typecheck__TypeAlias(sc->sc_taliases);
-    __fe37 = Vec__length_typecheck__TypeAlias(sc->sc_taliases);
-    __fv37 = ((unsigned long)0);
-    for (; __fv37 < __fe37; __fv37 = __fv37 + 1) {
-        if (str__eq(sl.ptr[__fv37].ta_name, name) && str__eq(sl.ptr[__fv37].ta_scope, key) && typecheck__name_in(names, typecheck__mu_joined(a, ar, &sl.ptr[__fv37].ta_path))) {
-            return ((long)__fv37);
+    __fe43 = Vec__length_typecheck__TypeAlias(sc->sc_taliases);
+    __fv43 = ((unsigned long)0);
+    for (; __fv43 < __fe43; __fv43 = __fv43 + 1) {
+        if (str__eq(sl.ptr[__fv43].ta_name, name) && str__eq(sl.ptr[__fv43].ta_scope, key) && typecheck__name_in(names, typecheck__mu_joined(a, ar, &sl.ptr[__fv43].ta_path))) {
+            return ((long)__fv43);
         }
     }
     return -1;
@@ -22446,21 +22781,21 @@ static const struct ir__Typ *typecheck__resolve_named_ty(struct ex_Allocator a, 
     struct ir__Typ __lift_13;
     struct ir__Typ __lift_14;
     struct ir__Typ __lift_15;
-    const struct ir__Typ *__drop_ret_1949_55;
-    const struct ir__Typ *__drop_ret_1960_36;
-    const struct ir__Typ *__drop_ret_1961_34;
-    const struct ir__Typ *__drop_ret_1962_43;
-    const struct ir__Typ *__drop_ret_1979_25;
-    const struct ir__Typ *__drop_ret_1980_29;
-    const struct ir__Typ *__drop_ret_1981_23;
-    const struct ir__Typ *__drop_ret_1982_31;
-    const struct ir__Typ *__drop_ret_1987_9;
-    struct ex_Vec_str __drop_old_2003_21;
-    struct ex_Vec_str __drop_old_2004_19;
-    const struct ir__Typ *__drop_ret_2009_22;
-    const struct ir__Typ *__drop_ret_2010_9;
-    const struct ir__Typ *__drop_ret_2029_9;
-    const struct ir__Typ *__drop_ret_2050_5;
+    const struct ir__Typ *__drop_ret_1953_55;
+    const struct ir__Typ *__drop_ret_1964_36;
+    const struct ir__Typ *__drop_ret_1965_34;
+    const struct ir__Typ *__drop_ret_1966_43;
+    const struct ir__Typ *__drop_ret_1983_25;
+    const struct ir__Typ *__drop_ret_1984_29;
+    const struct ir__Typ *__drop_ret_1985_23;
+    const struct ir__Typ *__drop_ret_1986_31;
+    const struct ir__Typ *__drop_ret_1991_9;
+    struct ex_Vec_str __drop_old_2007_21;
+    struct ex_Vec_str __drop_old_2008_19;
+    const struct ir__Typ *__drop_ret_2013_22;
+    const struct ir__Typ *__drop_ret_2014_9;
+    const struct ir__Typ *__drop_ret_2033_9;
+    const struct ir__Typ *__drop_ret_2054_5;
     plen = Vec__length_str(path);
     psl = Vec__as_slice_str(path);
     last = psl.ptr[plen - ((unsigned long)1)];
@@ -22505,10 +22840,10 @@ static const struct ir__Typ *typecheck__resolve_named_ty(struct ex_Allocator a, 
     if (plen == ((unsigned long)2) && nargs == ((unsigned long)0) && Vec__length_str(&spath) == ((unsigned long)0) && Vec__length_str(&epath) == ((unsigned long)0)) {
         head = psl.ptr[((unsigned long)0)];
         if (str__eq(head, "Self") && typecheck__has_self_ty(sc)) {
-            __drop_ret_1949_55 = typecheck__project_assoc(a, ar, sc, typecheck__voidable_ty(ar, sc->sc_self), last, p);
+            __drop_ret_1953_55 = typecheck__project_assoc(a, ar, sc, typecheck__voidable_ty(ar, sc->sc_self), last, p);
             (epath.alloc.free_fn)(epath.alloc.state, ((void *)(epath.ptr)), epath.cap * ((unsigned long)(sizeof(const char *))));
             (spath.alloc.free_fn)(spath.alloc.state, ((void *)(spath.ptr)), spath.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_1949_55;
+            return __drop_ret_1953_55;
         }
         if (str__eq(head, "Self") && typecheck__TyScope__hides(sc, "Self")) {
             typecheck__free_fn_self_err(ar, sc, p);
@@ -22519,16 +22854,16 @@ static const struct ir__Typ *typecheck__resolve_named_ty(struct ex_Allocator a, 
             __lift_4.tag = ir__Typ_TAssocProj;
             __lift_4.data.TAssocProj.head = ir__ty_node(ar, __lift_3);
             __lift_4.data.TAssocProj.assoc = last;
-            __drop_ret_1960_36 = ir__ty_node(ar, __lift_4);
+            __drop_ret_1964_36 = ir__ty_node(ar, __lift_4);
             (epath.alloc.free_fn)(epath.alloc.state, ((void *)(epath.ptr)), epath.cap * ((unsigned long)(sizeof(const char *))));
             (spath.alloc.free_fn)(spath.alloc.state, ((void *)(spath.ptr)), spath.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_1960_36;
+            return __drop_ret_1964_36;
         }
         if (typecheck__has_tbind(sc, head)) {
-            __drop_ret_1961_34 = typecheck__project_assoc(a, ar, sc, typecheck__get_tbind(ar, sc, head), last, p);
+            __drop_ret_1965_34 = typecheck__project_assoc(a, ar, sc, typecheck__get_tbind(ar, sc, head), last, p);
             (epath.alloc.free_fn)(epath.alloc.state, ((void *)(epath.ptr)), epath.cap * ((unsigned long)(sizeof(const char *))));
             (spath.alloc.free_fn)(spath.alloc.state, ((void *)(spath.ptr)), spath.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_1961_34;
+            return __drop_ret_1965_34;
         }
         if (typecheck__name_in(sc->sc_tparams, head)) {
             __lift_5.tag = ir__Typ_TVar;
@@ -22536,10 +22871,10 @@ static const struct ir__Typ *typecheck__resolve_named_ty(struct ex_Allocator a, 
             __lift_6.tag = ir__Typ_TAssocProj;
             __lift_6.data.TAssocProj.head = ir__ty_node(ar, __lift_5);
             __lift_6.data.TAssocProj.assoc = last;
-            __drop_ret_1962_43 = ir__ty_node(ar, __lift_6);
+            __drop_ret_1966_43 = ir__ty_node(ar, __lift_6);
             (epath.alloc.free_fn)(epath.alloc.state, ((void *)(epath.ptr)), epath.cap * ((unsigned long)(sizeof(const char *))));
             (spath.alloc.free_fn)(spath.alloc.state, ((void *)(spath.ptr)), spath.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_1962_43;
+            return __drop_ret_1966_43;
         }
     }
     whole = typecheck__mu_joined(a, ar, path);
@@ -22551,34 +22886,34 @@ static const struct ir__Typ *typecheck__resolve_named_ty(struct ex_Allocator a, 
         if (hit_struct) {
             __lift_7.tag = ir__Typ_TStruct;
             __lift_7.data.TStruct._0 = typecheck__copy_strs(a, &spath);
-            __drop_ret_1979_25 = ir__ty_node(ar, __lift_7);
+            __drop_ret_1983_25 = ir__ty_node(ar, __lift_7);
             (epath.alloc.free_fn)(epath.alloc.state, ((void *)(epath.ptr)), epath.cap * ((unsigned long)(sizeof(const char *))));
             (spath.alloc.free_fn)(spath.alloc.state, ((void *)(spath.ptr)), spath.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_1979_25;
+            return __drop_ret_1983_25;
         }
         if (builtin_struct) {
             __lift_8.tag = ir__Typ_TStruct;
             __lift_8.data.TStruct._0 = typecheck__copy_strs(a, path);
-            __drop_ret_1980_29 = ir__ty_node(ar, __lift_8);
+            __drop_ret_1984_29 = ir__ty_node(ar, __lift_8);
             (epath.alloc.free_fn)(epath.alloc.state, ((void *)(epath.ptr)), epath.cap * ((unsigned long)(sizeof(const char *))));
             (spath.alloc.free_fn)(spath.alloc.state, ((void *)(spath.ptr)), spath.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_1980_29;
+            return __drop_ret_1984_29;
         }
         if (hit_enum) {
             __lift_9.tag = ir__Typ_TEnum;
             __lift_9.data.TEnum._0 = typecheck__copy_strs(a, &epath);
-            __drop_ret_1981_23 = ir__ty_node(ar, __lift_9);
+            __drop_ret_1985_23 = ir__ty_node(ar, __lift_9);
             (epath.alloc.free_fn)(epath.alloc.state, ((void *)(epath.ptr)), epath.cap * ((unsigned long)(sizeof(const char *))));
             (spath.alloc.free_fn)(spath.alloc.state, ((void *)(spath.ptr)), spath.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_1981_23;
+            return __drop_ret_1985_23;
         }
         if (hit_prelude_enum) {
             __lift_10.tag = ir__Typ_TEnum;
             __lift_10.data.TEnum._0 = typecheck__copy_strs(a, path);
-            __drop_ret_1982_31 = ir__ty_node(ar, __lift_10);
+            __drop_ret_1986_31 = ir__ty_node(ar, __lift_10);
             (epath.alloc.free_fn)(epath.alloc.state, ((void *)(epath.ptr)), epath.cap * ((unsigned long)(sizeof(const char *))));
             (spath.alloc.free_fn)(spath.alloc.state, ((void *)(spath.ptr)), spath.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_1982_31;
+            return __drop_ret_1986_31;
         }
     }
     is_enum = hit_enum || hit_prelude_enum;
@@ -22586,10 +22921,10 @@ static const struct ir__Typ *typecheck__resolve_named_ty(struct ex_Allocator a, 
         typecheck__unknown_type(a, ar, sc, path, 0, p);
         __lift_11.tag = ir__Typ_TStruct;
         __lift_11.data.TStruct._0 = typecheck__copy_strs(a, path);
-        __drop_ret_1987_9 = ir__ty_node(ar, __lift_11);
+        __drop_ret_1991_9 = ir__ty_node(ar, __lift_11);
         (epath.alloc.free_fn)(epath.alloc.state, ((void *)(epath.ptr)), epath.cap * ((unsigned long)(sizeof(const char *))));
         (spath.alloc.free_fn)(spath.alloc.state, ((void *)(spath.ptr)), spath.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_1987_9;
+        return __drop_ret_1991_9;
     }
     resolved = typecheck__resolve_sig_args(a, ar, sc, args, p);
     if (!hit_struct && !builtin_struct && !is_enum) {
@@ -22607,36 +22942,36 @@ static const struct ir__Typ *typecheck__resolve_named_ty(struct ex_Allocator a, 
     typecheck__check_generic_arity(a, ar, sc, &decl, is_enum, nargs, p);
     gpath = typecheck__copy_strs(a, path);
     if (hit_struct) {
-        __drop_old_2003_21 = typecheck__copy_strs(a, &spath);
+        __drop_old_2007_21 = typecheck__copy_strs(a, &spath);
         (gpath.alloc.free_fn)(gpath.alloc.state, ((void *)(gpath.ptr)), gpath.cap * ((unsigned long)(sizeof(const char *))));
-        gpath = __drop_old_2003_21;
+        gpath = __drop_old_2007_21;
     }
     if (hit_enum) {
-        __drop_old_2004_19 = typecheck__copy_strs(a, &epath);
+        __drop_old_2008_19 = typecheck__copy_strs(a, &epath);
         (gpath.alloc.free_fn)(gpath.alloc.state, ((void *)(gpath.ptr)), gpath.cap * ((unsigned long)(sizeof(const char *))));
-        gpath = __drop_old_2004_19;
+        gpath = __drop_old_2008_19;
     }
     if (typecheck__tys_have_tvar(&resolved)) {
         if (is_enum) {
             __lift_12.tag = ir__Typ_TEnumApp;
             __lift_12.data.TEnumApp.path = typecheck__copy_strs(a, &gpath);
             __lift_12.data.TEnumApp.args = resolved;
-            __drop_ret_2009_22 = ir__ty_node(ar, __lift_12);
+            __drop_ret_2013_22 = ir__ty_node(ar, __lift_12);
             (gpath.alloc.free_fn)(gpath.alloc.state, ((void *)(gpath.ptr)), gpath.cap * ((unsigned long)(sizeof(const char *))));
             (decl.alloc.free_fn)(decl.alloc.state, ((void *)(decl.ptr)), decl.cap * ((unsigned long)(sizeof(const char *))));
             (epath.alloc.free_fn)(epath.alloc.state, ((void *)(epath.ptr)), epath.cap * ((unsigned long)(sizeof(const char *))));
             (spath.alloc.free_fn)(spath.alloc.state, ((void *)(spath.ptr)), spath.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_2009_22;
+            return __drop_ret_2013_22;
         }
         __lift_13.tag = ir__Typ_TStructApp;
         __lift_13.data.TStructApp.path = typecheck__copy_strs(a, &gpath);
         __lift_13.data.TStructApp.args = resolved;
-        __drop_ret_2010_9 = ir__ty_node(ar, __lift_13);
+        __drop_ret_2014_9 = ir__ty_node(ar, __lift_13);
         (gpath.alloc.free_fn)(gpath.alloc.state, ((void *)(gpath.ptr)), gpath.cap * ((unsigned long)(sizeof(const char *))));
         (decl.alloc.free_fn)(decl.alloc.state, ((void *)(decl.ptr)), decl.cap * ((unsigned long)(sizeof(const char *))));
         (epath.alloc.free_fn)(epath.alloc.state, ((void *)(epath.ptr)), epath.cap * ((unsigned long)(sizeof(const char *))));
         (spath.alloc.free_fn)(spath.alloc.state, ((void *)(spath.ptr)), spath.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_2010_9;
+        return __drop_ret_2014_9;
     }
     ipath = typecheck__instance_path(a, ar, &gpath, &resolved);
     if (is_enum) {
@@ -22648,13 +22983,13 @@ static const struct ir__Typ *typecheck__resolve_named_ty(struct ex_Allocator a, 
         typecheck__register_mono_enum_args(a, ar, sc, &ipath, &resolved);
         __lift_14.tag = ir__Typ_TEnum;
         __lift_14.data.TEnum._0 = ipath;
-        __drop_ret_2029_9 = ir__ty_node(ar, __lift_14);
+        __drop_ret_2033_9 = ir__ty_node(ar, __lift_14);
         (gpath.alloc.free_fn)(gpath.alloc.state, ((void *)(gpath.ptr)), gpath.cap * ((unsigned long)(sizeof(const char *))));
         (decl.alloc.free_fn)(decl.alloc.state, ((void *)(decl.ptr)), decl.cap * ((unsigned long)(sizeof(const char *))));
         (resolved.alloc.free_fn)(resolved.alloc.state, ((void *)(resolved.ptr)), resolved.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
         (epath.alloc.free_fn)(epath.alloc.state, ((void *)(epath.ptr)), epath.cap * ((unsigned long)(sizeof(const char *))));
         (spath.alloc.free_fn)(spath.alloc.state, ((void *)(spath.ptr)), spath.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_2029_9;
+        return __drop_ret_2033_9;
     }
     if (builtin_struct) {
         typecheck__register_prelude_struct_fields(a, ar, sc, last, &resolved, &ipath);
@@ -22663,13 +22998,13 @@ static const struct ir__Typ *typecheck__resolve_named_ty(struct ex_Allocator a, 
     typecheck__register_mono_struct_args(a, ar, sc, &ipath, &resolved);
     __lift_15.tag = ir__Typ_TStruct;
     __lift_15.data.TStruct._0 = ipath;
-    __drop_ret_2050_5 = ir__ty_node(ar, __lift_15);
+    __drop_ret_2054_5 = ir__ty_node(ar, __lift_15);
     (gpath.alloc.free_fn)(gpath.alloc.state, ((void *)(gpath.ptr)), gpath.cap * ((unsigned long)(sizeof(const char *))));
     (decl.alloc.free_fn)(decl.alloc.state, ((void *)(decl.ptr)), decl.cap * ((unsigned long)(sizeof(const char *))));
     (resolved.alloc.free_fn)(resolved.alloc.state, ((void *)(resolved.ptr)), resolved.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
     (epath.alloc.free_fn)(epath.alloc.state, ((void *)(epath.ptr)), epath.cap * ((unsigned long)(sizeof(const char *))));
     (spath.alloc.free_fn)(spath.alloc.state, ((void *)(spath.ptr)), spath.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_2050_5;
+    return __drop_ret_2054_5;
 }
 
 static void typecheck__prelude_struct_tparams(const char *name, struct ex_Vec_str *out) {
@@ -22752,7 +23087,7 @@ static long typecheck__checked_array_size(struct ex_Allocator a, struct ex_Arena
 
 static long typecheck__const_size(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ast__Expr *e) {
     struct ex_Vec_str root;
-    long __drop_ret_2096_5;
+    long __drop_ret_2100_5;
     root = typecheck__empty_strs(a);
     {
         struct ast__Expr __m;
@@ -22761,19 +23096,19 @@ static long typecheck__const_size(struct ex_Allocator a, struct ex_Arena *ar, co
         case ast__Expr_IntLit:
             {
                 long n = __m.data.IntLit._0;
-                __drop_ret_2096_5 = n;
+                __drop_ret_2100_5 = n;
                 break;
             }
         case ast__Expr_Neg:
             {
                 const struct ast__Expr *x = __m.data.Neg._0;
-                __drop_ret_2096_5 = typecheck__wrap63(-(typecheck__const_size(a, ar, sc, x)));
+                __drop_ret_2100_5 = typecheck__wrap63(-(typecheck__const_size(a, ar, sc, x)));
                 break;
             }
         case ast__Expr_BitNot:
             {
                 const struct ast__Expr *x = __m.data.BitNot._0;
-                __drop_ret_2096_5 = ~(typecheck__const_size(a, ar, sc, x));
+                __drop_ret_2100_5 = ~(typecheck__const_size(a, ar, sc, x));
                 break;
             }
         case ast__Expr_BinOp:
@@ -22782,14 +23117,14 @@ static long typecheck__const_size(struct ex_Allocator a, struct ex_Arena *ar, co
                 const struct ast__Expr *l = __m.data.BinOp._1;
                 const struct ast__Expr *r = __m.data.BinOp._2;
                 struct pos__Pos q = __m.data.BinOp._3;
-                __drop_ret_2096_5 = typecheck__size_binop(a, ar, sc, op, l, r, q);
+                __drop_ret_2100_5 = typecheck__size_binop(a, ar, sc, op, l, r, q);
                 break;
             }
         case ast__Expr_Var:
             {
                 const char *n = __m.data.Var._0;
                 struct pos__Pos q = __m.data.Var._1;
-                __drop_ret_2096_5 = typecheck__size_named(a, ar, sc, &root, n, q);
+                __drop_ret_2100_5 = typecheck__size_named(a, ar, sc, &root, n, q);
                 break;
             }
         case ast__Expr_EnumLit:
@@ -22804,12 +23139,12 @@ static long typecheck__const_size(struct ex_Allocator a, struct ex_Arena *ar, co
                     if (__m.tag == ast__EnumLitArgs_EATuple) {
                         struct ex_Vec_cptr_ast__Expr xs = __m.data.EATuple._0;
                         if (Vec__length_cptr_ast__Expr(&xs) == ((unsigned long)0) && Vec__length_str(&tname) > ((unsigned long)0)) {
-                            __drop_ret_2096_5 = typecheck__size_named(a, ar, sc, &tname, variant, pos);
+                            __drop_ret_2100_5 = typecheck__size_named(a, ar, sc, &tname, variant, pos);
                             goto __mdone2;
                         }
                     }
                     {
-                        __drop_ret_2096_5 = typecheck__size_not_constant(ar, sc, pos);
+                        __drop_ret_2100_5 = typecheck__size_not_constant(ar, sc, pos);
                         goto __mdone2;
                     }
                     __mdone2: ;
@@ -22818,13 +23153,13 @@ static long typecheck__const_size(struct ex_Allocator a, struct ex_Arena *ar, co
             }
         default:
             {
-                __drop_ret_2096_5 = typecheck__size_not_constant(ar, sc, ast__expr_pos(e));
+                __drop_ret_2100_5 = typecheck__size_not_constant(ar, sc, ast__expr_pos(e));
                 break;
             }
         }
     }
     (root.alloc.free_fn)(root.alloc.state, ((void *)(root.ptr)), root.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_2096_5;
+    return __drop_ret_2100_5;
 }
 
 static long typecheck__size_not_constant(struct ex_Arena *ar, const struct typecheck__TyScope *sc, struct pos__Pos p) {
@@ -22857,8 +23192,8 @@ static long typecheck__size_named(struct ex_Allocator a, struct ex_Arena *ar, co
     const struct typecheck__IntConst *r;
     struct ex_StringBuilder cb;
     struct ex_StringBuilder sb;
-    long __drop_ret_2136_9;
-    long __drop_ret_2142_5;
+    long __drop_ret_2140_9;
+    long __drop_ret_2146_5;
     bare = Vec__length_str(init) == ((unsigned long)0);
     row = typecheck__iconst_find(a, ar, sc->sc_iconsts, sc->sc_sizemod, init, last);
     if (row >= 0) {
@@ -22875,9 +23210,9 @@ static long typecheck__size_named(struct ex_Allocator a, struct ex_Arena *ar, co
         }
         StringBuilder__push_str(&cb, "is not a known integer at exile time (a bool const, or a `sizeof`/`as`-based value that folds to a C expression)");
         typecheck__tc_fail(ar, sc, q, str__from_slice(ar, StringBuilder__as_slice(&cb)));
-        __drop_ret_2136_9 = 1;
+        __drop_ret_2140_9 = 1;
         (cb.alloc.free_fn)(cb.alloc.state, ((void *)(cb.buf)), cb.cap * ((unsigned long)(sizeof(unsigned char))));
-        return __drop_ret_2136_9;
+        return __drop_ret_2140_9;
     }
     sb = StringBuilder__with_capacity(a, 72);
     StringBuilder__push_str(&sb, "array size must be an integer literal or `const`");
@@ -22887,9 +23222,9 @@ static long typecheck__size_named(struct ex_Allocator a, struct ex_Arena *ar, co
         StringBuilder__push_str(&sb, "'");
     }
     typecheck__tc_fail(ar, sc, q, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_2142_5 = 1;
+    __drop_ret_2146_5 = 1;
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_2142_5;
+    return __drop_ret_2146_5;
 }
 
 static const struct ir__Typ *typecheck__resolve_sig_ty(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ast__TypeAnn *ann, struct pos__Pos p) {
@@ -23010,14 +23345,14 @@ static const struct ir__Typ *typecheck__resolve_fnptr_ty(struct ex_Allocator a, 
 static struct ex_Vec_cptr_ir__Typ typecheck__resolve_param_tys(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ast__Param *params, struct pos__Pos p) {
     struct ex_Vec_cptr_ir__Typ out;
     struct ex_Slice_ast__Param sl;
-    unsigned long __fv38;
-    unsigned long __fe38;
+    unsigned long __fv44;
+    unsigned long __fe44;
     out = Vec__with_capacity_cptr_ir__Typ(a, 8);
     sl = Vec__as_slice_ast__Param(params);
-    __fe38 = Vec__length_ast__Param(params);
-    __fv38 = ((unsigned long)0);
-    for (; __fv38 < __fe38; __fv38 = __fv38 + 1) {
-        Vec__push_cptr_ir__Typ(&out, typecheck__resolve_sig_ty(a, ar, sc, sl.ptr[__fv38].pty, p));
+    __fe44 = Vec__length_ast__Param(params);
+    __fv44 = ((unsigned long)0);
+    for (; __fv44 < __fe44; __fv44 = __fv44 + 1) {
+        Vec__push_cptr_ir__Typ(&out, typecheck__resolve_sig_ty(a, ar, sc, sl.ptr[__fv44].pty, p));
     }
     return out;
 }
@@ -23123,7 +23458,7 @@ static const char *typecheck__path_display(struct ex_Allocator a, struct ex_Aren
     struct ex_StringBuilder sb;
     struct ex_Slice_str sl;
     unsigned long i;
-    const char *__drop_ret_2244_5;
+    const char *__drop_ret_2248_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     sl = Vec__as_slice_str(path);
     i = ((unsigned long)0);
@@ -23134,35 +23469,35 @@ static const char *typecheck__path_display(struct ex_Allocator a, struct ex_Aren
         StringBuilder__push_str(&sb, sl.ptr[i]);
         i = i + ((unsigned long)1);
     }
-    __drop_ret_2244_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_2248_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_2244_5;
+    return __drop_ret_2248_5;
 }
 
 static const char *typecheck__msg2(struct ex_Allocator a, struct ex_Arena *ar, const char *pre, const char *x, const char *post) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_2249_5;
+    const char *__drop_ret_2253_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)64));
     StringBuilder__push_str(&sb, pre);
     StringBuilder__push_str(&sb, x);
     StringBuilder__push_str(&sb, post);
-    __drop_ret_2249_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_2253_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_2249_5;
+    return __drop_ret_2253_5;
 }
 
 static const char *typecheck__msg3(struct ex_Allocator a, struct ex_Arena *ar, const char *pre, const char *x, const char *mid, const char *y, const char *post) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_2254_5;
+    const char *__drop_ret_2258_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)80));
     StringBuilder__push_str(&sb, pre);
     StringBuilder__push_str(&sb, x);
     StringBuilder__push_str(&sb, mid);
     StringBuilder__push_str(&sb, y);
     StringBuilder__push_str(&sb, post);
-    __drop_ret_2254_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_2258_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_2254_5;
+    return __drop_ret_2258_5;
 }
 
 static const struct ir__Texpr *typecheck__defer_expr(struct ex_Arena *ar, struct pos__Pos p) {
@@ -23258,27 +23593,27 @@ static const struct ir__Typ *typecheck__int_lit_ty(struct ex_Arena *ar, struct e
 
 static struct ex_Option_typecheck__GlobalFn typecheck__global_lookup_by_mangled(const struct ex_Vec_typecheck__GlobalFn *g, const char *mangled) {
     struct ex_Slice_typecheck__GlobalFn sl;
-    unsigned long __fv39;
-    unsigned long __fe39;
+    unsigned long __fv45;
+    unsigned long __fe45;
     struct ex_Option_typecheck__GlobalFn none;
     struct typecheck__GlobalFn __lift_0;
     sl = Vec__as_slice_typecheck__GlobalFn(g);
-    __fe39 = Vec__length_typecheck__GlobalFn(g);
-    __fv39 = ((unsigned long)0);
-    for (; __fv39 < __fe39; __fv39 = __fv39 + 1) {
-        if (str__eq(sl.ptr[__fv39].mangled, mangled)) {
-            __lift_0.name = sl.ptr[__fv39].name;
-            __lift_0.mangled = sl.ptr[__fv39].mangled;
-            __lift_0.gf_emit = sl.ptr[__fv39].gf_emit;
-            __lift_0.ret = sl.ptr[__fv39].ret;
-            __lift_0.is_const = sl.ptr[__fv39].is_const;
-            __lift_0.is_top = sl.ptr[__fv39].is_top;
-            __lift_0.gf_variadic = sl.ptr[__fv39].gf_variadic;
-            __lift_0.gf_pub = sl.ptr[__fv39].gf_pub;
-            __lift_0.gf_view = sl.ptr[__fv39].gf_view;
-            __lift_0.gf_reach = sl.ptr[__fv39].gf_reach;
-            __lift_0.gf_alias = sl.ptr[__fv39].gf_alias;
-            __lift_0.gf_home = sl.ptr[__fv39].gf_home;
+    __fe45 = Vec__length_typecheck__GlobalFn(g);
+    __fv45 = ((unsigned long)0);
+    for (; __fv45 < __fe45; __fv45 = __fv45 + 1) {
+        if (str__eq(sl.ptr[__fv45].mangled, mangled)) {
+            __lift_0.name = sl.ptr[__fv45].name;
+            __lift_0.mangled = sl.ptr[__fv45].mangled;
+            __lift_0.gf_emit = sl.ptr[__fv45].gf_emit;
+            __lift_0.ret = sl.ptr[__fv45].ret;
+            __lift_0.is_const = sl.ptr[__fv45].is_const;
+            __lift_0.is_top = sl.ptr[__fv45].is_top;
+            __lift_0.gf_variadic = sl.ptr[__fv45].gf_variadic;
+            __lift_0.gf_pub = sl.ptr[__fv45].gf_pub;
+            __lift_0.gf_view = sl.ptr[__fv45].gf_view;
+            __lift_0.gf_reach = sl.ptr[__fv45].gf_reach;
+            __lift_0.gf_alias = sl.ptr[__fv45].gf_alias;
+            __lift_0.gf_home = sl.ptr[__fv45].gf_home;
             {
                 struct ex_Option_typecheck__GlobalFn __exile_ret;
                 __exile_ret.tag = ex_Option_typecheck__GlobalFn_Some;
@@ -23296,7 +23631,7 @@ static const char *typecheck__mangle_path(struct ex_Allocator a, struct ex_Arena
     unsigned long n;
     struct ex_Slice_str sl;
     unsigned long i;
-    const char *__drop_ret_2363_5;
+    const char *__drop_ret_2367_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     if (Vec__length_str(path) == ((unsigned long)0)) {
         StringBuilder__push_str(&sb, "ex_");
@@ -23312,9 +23647,9 @@ static const char *typecheck__mangle_path(struct ex_Allocator a, struct ex_Arena
         }
         StringBuilder__push_str(&sb, name);
     }
-    __drop_ret_2363_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_2367_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_2363_5;
+    return __drop_ret_2367_5;
 }
 
 static struct ex_Vec_cptr_ir__Typ typecheck__copy_typ_vec(struct ex_Allocator a, const struct ex_Vec_cptr_ir__Typ *src) {
@@ -23444,17 +23779,17 @@ static struct ex_Option_typecheck__GlobalFn typecheck__none_gf(void) {
 
 static struct ex_Option_typecheck__GlobalFn typecheck__alias_at(const struct ex_Vec_typecheck__GlobalFn *g, const char *key, const char *name, int want_const) {
     struct ex_Slice_typecheck__GlobalFn sl;
-    unsigned long __fv40;
-    unsigned long __fe40;
+    unsigned long __fv46;
+    unsigned long __fe46;
     sl = Vec__as_slice_typecheck__GlobalFn(g);
-    __fe40 = Vec__length_typecheck__GlobalFn(g);
-    __fv40 = ((unsigned long)0);
-    for (; __fv40 < __fe40; __fv40 = __fv40 + 1) {
-        if (typecheck__alias_in(sl.ptr[__fv40].gf_alias, key) && str__eq(sl.ptr[__fv40].name, name) && sl.ptr[__fv40].is_const == want_const) {
+    __fe46 = Vec__length_typecheck__GlobalFn(g);
+    __fv46 = ((unsigned long)0);
+    for (; __fv46 < __fe46; __fv46 = __fv46 + 1) {
+        if (typecheck__alias_in(sl.ptr[__fv46].gf_alias, key) && str__eq(sl.ptr[__fv46].name, name) && sl.ptr[__fv46].is_const == want_const) {
             {
                 struct ex_Option_typecheck__GlobalFn __exile_ret;
                 __exile_ret.tag = ex_Option_typecheck__GlobalFn_Some;
-                __exile_ret.data.Some._0 = sl.ptr[__fv40];
+                __exile_ret.data.Some._0 = sl.ptr[__fv46];
                 return __exile_ret;
             }
         }
@@ -23519,23 +23854,23 @@ static int typecheck__is_item_gf(struct ex_Option_str o) {
 
 static struct ex_Option_ex_Vec_str typecheck__fn_module(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_str *init, const char *last) {
     unsigned long n;
-    unsigned long __fv41;
-    unsigned long __fe41;
+    unsigned long __fv47;
+    unsigned long __fe47;
     struct ex_Vec_str mp;
     struct ex_Option_ex_Vec_str none;
     struct ex_Vec_str __lift_0;
-    struct ex_Option_ex_Vec_str __drop_ret_2465_53;
+    struct ex_Option_ex_Vec_str __drop_ret_2469_53;
     n = Vec__length_str(sc->sc_modpath);
-    __fe41 = n;
-    __fv41 = ((unsigned long)0);
-    for (; __fv41 <= __fe41; __fv41 = __fv41 + 1) {
-        __lift_0 = typecheck__path_prefix(a, sc->sc_modpath, n - __fv41);
+    __fe47 = n;
+    __fv47 = ((unsigned long)0);
+    for (; __fv47 <= __fe47; __fv47 = __fv47 + 1) {
+        __lift_0 = typecheck__path_prefix(a, sc->sc_modpath, n - __fv47);
         mp = typecheck__path_concat(a, &__lift_0, init);
         if (typecheck__is_some_gf(typecheck__fn_in(a, ar, g, &mp, last))) {
-            __drop_ret_2465_53.tag = ex_Option_ex_Vec_str_Some;
-            __drop_ret_2465_53.data.Some._0 = mp;
+            __drop_ret_2469_53.tag = ex_Option_ex_Vec_str_Some;
+            __drop_ret_2469_53.data.Some._0 = mp;
             (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_2465_53;
+            return __drop_ret_2469_53;
         }
         (mp.alloc.free_fn)(mp.alloc.state, ((void *)(mp.ptr)), mp.cap * ((unsigned long)(sizeof(const char *))));
         (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
@@ -23546,18 +23881,18 @@ static struct ex_Option_ex_Vec_str typecheck__fn_module(struct ex_Allocator a, s
 
 static struct ex_Option_typecheck__FnAt typecheck__fn_at(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const char *name) {
     unsigned long n;
-    unsigned long __fv42;
-    unsigned long __fe42;
+    unsigned long __fv48;
+    unsigned long __fe48;
     struct ex_Vec_str pre;
     struct ex_Option_typecheck__GlobalFn al;
     struct ex_Option_typecheck__FnAt none;
     struct typecheck__FnAt __lift_0;
-    struct ex_Option_typecheck__FnAt __drop_ret_2480_29;
+    struct ex_Option_typecheck__FnAt __drop_ret_2484_29;
     n = Vec__length_str(sc->sc_modpath);
-    __fe42 = n;
-    __fv42 = ((unsigned long)0);
-    for (; __fv42 <= __fe42; __fv42 = __fv42 + 1) {
-        pre = typecheck__path_prefix(a, sc->sc_modpath, n - __fv42);
+    __fe48 = n;
+    __fv48 = ((unsigned long)0);
+    for (; __fv48 <= __fe48; __fv48 = __fv48 + 1) {
+        pre = typecheck__path_prefix(a, sc->sc_modpath, n - __fv48);
         if (typecheck__is_some_gf(typecheck__fn_in(a, ar, g, &pre, name))) {
             __lift_0.tag = typecheck__FnAt_Declared;
             __lift_0.data.Declared._0 = pre;
@@ -23570,9 +23905,9 @@ static struct ex_Option_typecheck__FnAt typecheck__fn_at(struct ex_Allocator a, 
         }
         al = typecheck__alias_at(g, typecheck__mu_joined(a, ar, &pre), name, 0);
         if (typecheck__is_some_gf(al)) {
-            __drop_ret_2480_29 = typecheck__aliased(al);
+            __drop_ret_2484_29 = typecheck__aliased(al);
             (pre.alloc.free_fn)(pre.alloc.state, ((void *)(pre.ptr)), pre.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_2480_29;
+            return __drop_ret_2484_29;
         }
         (pre.alloc.free_fn)(pre.alloc.state, ((void *)(pre.ptr)), pre.cap * ((unsigned long)(sizeof(const char *))));
     }
@@ -23627,18 +23962,18 @@ static struct ex_Option_typecheck__GlobalFn typecheck__fn_in(struct ex_Allocator
 
 static struct ex_Option_typecheck__GlobalFn typecheck__top_fn(const struct ex_Vec_typecheck__GlobalFn *g, const char *name) {
     struct ex_Slice_typecheck__GlobalFn sl;
-    unsigned long __fv43;
-    unsigned long __fe43;
+    unsigned long __fv49;
+    unsigned long __fe49;
     struct ex_Option_typecheck__GlobalFn none;
     sl = Vec__as_slice_typecheck__GlobalFn(g);
-    __fe43 = Vec__length_typecheck__GlobalFn(g);
-    __fv43 = ((unsigned long)0);
-    for (; __fv43 < __fe43; __fv43 = __fv43 + 1) {
-        if (sl.ptr[__fv43].is_top && !(sl.ptr[__fv43].is_const) && typecheck__is_item_gf(sl.ptr[__fv43].gf_alias) && str__eq(sl.ptr[__fv43].name, name)) {
+    __fe49 = Vec__length_typecheck__GlobalFn(g);
+    __fv49 = ((unsigned long)0);
+    for (; __fv49 < __fe49; __fv49 = __fv49 + 1) {
+        if (sl.ptr[__fv49].is_top && !(sl.ptr[__fv49].is_const) && typecheck__is_item_gf(sl.ptr[__fv49].gf_alias) && str__eq(sl.ptr[__fv49].name, name)) {
             {
                 struct ex_Option_typecheck__GlobalFn __exile_ret;
                 __exile_ret.tag = ex_Option_typecheck__GlobalFn_Some;
-                __exile_ret.data.Some._0 = sl.ptr[__fv43];
+                __exile_ret.data.Some._0 = sl.ptr[__fv49];
                 return __exile_ret;
             }
         }
@@ -23679,17 +24014,17 @@ static const struct ir__Texpr *typecheck__undefined_var(struct ex_Allocator a, s
 
 static const char *typecheck__sc_src_name_any(const struct typecheck__TyScope *sc, const char *n) {
     const char *out;
-    struct ex_VecIter_ir__StrPair __it44;
+    struct ex_VecIter_ir__StrPair __it50;
     out = n;
-    __it44 = Vec__iter_ir__StrPair(sc->sc_srcnames);
+    __it50 = Vec__iter_ir__StrPair(sc->sc_srcnames);
     while (1) {
         {
             struct ex_Option_ir__StrPair __m;
-            __m = VecIter__next_ir__StrPair(&__it44);
+            __m = VecIter__next_ir__StrPair(&__it50);
             if (__m.tag == ex_Option_ir__StrPair_Some) {
-                struct ir__StrPair __fv44 = __m.data.Some._0;
-                if (str__eq(__fv44.a, n)) {
-                    out = __fv44.b;
+                struct ir__StrPair __fv50 = __m.data.Some._0;
+                if (str__eq(__fv50.a, n)) {
+                    out = __fv50.b;
                 } else {
                     out = out;
                 }
@@ -23720,20 +24055,20 @@ static const struct ir__Texpr *typecheck__var_global_node(struct ex_Allocator a,
 
 static void typecheck__note_generic_value(struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *mangled, const struct ir__Typ *t, struct pos__Pos p) {
     struct ex_Slice_typecheck__GenFn gs;
-    long __fv45;
-    long __fe45;
+    long __fv51;
+    long __fe51;
     struct ir__Typ __lift_0;
     struct ir__TupleSite __lift_1;
     if (!(typecheck__ty_has_tvar(t))) {
         return;
     }
     gs = Vec__as_slice_typecheck__GenFn(sc->sc_genfns);
-    __fe45 = ((long)(Vec__length_typecheck__GenFn(sc->sc_genfns)));
-    __fv45 = 0;
-    for (; __fv45 < __fe45; __fv45 = __fv45 + 1) {
-        if (str__eq(gs.ptr[((unsigned long)__fv45)].gn_mangled, mangled)) {
+    __fe51 = ((long)(Vec__length_typecheck__GenFn(sc->sc_genfns)));
+    __fv51 = 0;
+    for (; __fv51 < __fe51; __fv51 = __fv51 + 1) {
+        if (str__eq(gs.ptr[((unsigned long)__fv51)].gn_mangled, mangled)) {
             __lift_0.tag = ir__Typ_TVar;
-            __lift_0.data.TVar._0 = typecheck__first_tparam_held(&gs.ptr[((unsigned long)__fv45)].gn_tparams, t);
+            __lift_0.data.TVar._0 = typecheck__first_tparam_held(&gs.ptr[((unsigned long)__fv51)].gn_tparams, t);
             __lift_1.ts_ty = ir__ty_node(ar, __lift_0);
             __lift_1.ts_pos = p;
             Vec__push_ir__TupleSite(sc->sc_tuples, __lift_1);
@@ -23743,17 +24078,17 @@ static void typecheck__note_generic_value(struct ex_Arena *ar, const struct type
 
 static const char *typecheck__first_tparam_held(const struct ex_Vec_str *tps, const struct ir__Typ *t) {
     const char *out;
-    struct ex_VecIter_str __it46;
+    struct ex_VecIter_str __it52;
     out = "";
-    __it46 = Vec__iter_str(tps);
+    __it52 = Vec__iter_str(tps);
     while (1) {
         {
             struct ex_Option_str __m;
-            __m = VecIter__next_str(&__it46);
+            __m = VecIter__next_str(&__it52);
             if (__m.tag == ex_Option_str_Some) {
-                const char *__fv46 = __m.data.Some._0;
-                if (str__eq(out, "") && typecheck__names_tvar(t, __fv46)) {
-                    out = __fv46;
+                const char *__fv52 = __m.data.Some._0;
+                if (str__eq(out, "") && typecheck__names_tvar(t, __fv52)) {
+                    out = __fv52;
                 } else {
                     out = out;
                 }
@@ -24058,15 +24393,15 @@ static struct ex_Option_str typecheck__extract_type_name(struct ex_Allocator a, 
 static const struct ir__Texpr *typecheck__mk_concat_str(struct ex_Allocator a, struct ex_Arena *ar, const char *l, const char *r, struct pos__Pos p) {
     struct ex_StringBuilder sb;
     struct ir__TexprNode __lift_0;
-    const struct ir__Texpr *__drop_ret_2653_5;
+    const struct ir__Texpr *__drop_ret_2657_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     StringBuilder__push_str(&sb, l);
     StringBuilder__push_str(&sb, r);
     __lift_0.tag = ir__TexprNode_TStringLit;
     __lift_0.data.TStringLit._0 = str__from_slice(ar, StringBuilder__as_slice(&sb));
-    __drop_ret_2653_5 = typecheck__te_node(ar, __lift_0, typecheck__t_str(ar), p);
+    __drop_ret_2657_5 = typecheck__te_node(ar, __lift_0, typecheck__t_str(ar), p);
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_2653_5;
+    return __drop_ret_2657_5;
 }
 
 static const struct ir__Texpr *typecheck__fold_concat_r(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *l, const struct ir__Texpr *r2, struct pos__Pos p) {
@@ -24121,7 +24456,7 @@ static const struct ir__Texpr *typecheck__fold_concat(struct ex_Allocator a, str
 
 static const struct ir__Texpr *typecheck__bad_concat(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *side, const struct ir__Texpr *t) {
     struct ex_StringBuilder sb;
-    const struct ir__Texpr *__drop_ret_2676_5;
+    const struct ir__Texpr *__drop_ret_2680_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)128));
     StringBuilder__push_str(&sb, "'++' requires a compile-time string literal on both sides; got ");
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, t->ty));
@@ -24129,9 +24464,9 @@ static const struct ir__Texpr *typecheck__bad_concat(struct ex_Allocator a, stru
     StringBuilder__push_str(&sb, side);
     StringBuilder__push_str(&sb, " (for runtime concat use an Allocator method)");
     typecheck__tc_fail(ar, sc, t->pos, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_2676_5 = typecheck__defer_expr(ar, t->pos);
+    __drop_ret_2680_5 = typecheck__defer_expr(ar, t->pos);
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_2676_5;
+    return __drop_ret_2680_5;
 }
 
 static int typecheck__is_concat(struct ast__BinOp op) {
@@ -24688,7 +25023,7 @@ static int typecheck__is_logic_op(struct ast__BinOp op) {
 
 static int typecheck__need_int_operands(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, struct ast__BinOp op, const struct ir__Typ *lt, const struct ir__Typ *rt, struct pos__Pos p) {
     struct ex_StringBuilder sb;
-    int __drop_ret_2772_5;
+    int __drop_ret_2776_5;
     if (typecheck__is_int_like_ty(lt) && typecheck__is_int_like_ty(rt)) {
         return 1;
     }
@@ -24700,9 +25035,9 @@ static int typecheck__need_int_operands(struct ex_Allocator a, struct ex_Arena *
     StringBuilder__push_str(&sb, " and ");
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, rt));
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_2772_5 = 0;
+    __drop_ret_2776_5 = 0;
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_2772_5;
+    return __drop_ret_2776_5;
 }
 
 static void typecheck__promote_int_widen(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, struct ast__BinOp op, const struct ir__Typ *lt, const struct ir__Typ *rt, struct pos__Pos p) {
@@ -25035,15 +25370,15 @@ static struct typecheck__ImplReg typecheck__mk_impl_reg(const char *trait_name, 
 
 static void typecheck__build_impl_regs(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *fstructs, const struct ex_Vec_str *fenums, const struct ex_Vec_typecheck__MethodInfo *methods, const struct ex_Vec_ast__Item *items, const struct ex_Vec_ast__Item *prelude_items, struct ex_Vec_typecheck__ImplReg *out) {
     struct ex_Slice_typecheck__MethodInfo sl;
-    unsigned long __fv47;
-    unsigned long __fe47;
+    unsigned long __fv53;
+    unsigned long __fe53;
     struct ex_Vec_str empty;
     sl = Vec__as_slice_typecheck__MethodInfo(methods);
-    __fe47 = Vec__length_typecheck__MethodInfo(methods);
-    __fv47 = ((unsigned long)0);
-    for (; __fv47 < __fe47; __fv47 = __fv47 + 1) {
-        if (!(str__eq(sl.ptr[__fv47].mi_trait, ""))) {
-            Vec__push_typecheck__ImplReg(out, typecheck__mk_impl_reg(sl.ptr[__fv47].mi_trait, typecheck__copy_strs(a, &sl.ptr[__fv47].mi_path), 1));
+    __fe53 = Vec__length_typecheck__MethodInfo(methods);
+    __fv53 = ((unsigned long)0);
+    for (; __fv53 < __fe53; __fv53 = __fv53 + 1) {
+        if (!(str__eq(sl.ptr[__fv53].mi_trait, ""))) {
+            Vec__push_typecheck__ImplReg(out, typecheck__mk_impl_reg(sl.ptr[__fv53].mi_trait, typecheck__copy_strs(a, &sl.ptr[__fv53].mi_path), 1));
         }
     }
     empty = typecheck__empty_strs(a);
@@ -25054,15 +25389,15 @@ static void typecheck__build_impl_regs(struct ex_Allocator a, struct ex_Arena *a
 
 static void typecheck__prelude_impl_regs(struct ex_Allocator a, const struct ex_Vec_ast__Item *items, const struct ex_Vec_ast__Item *prelude_items, struct ex_Vec_typecheck__ImplReg *out) {
     struct ex_Slice_ast__Item pl;
-    unsigned long __fv48;
-    unsigned long __fe48;
+    unsigned long __fv54;
+    unsigned long __fe54;
     pl = Vec__as_slice_ast__Item(prelude_items);
-    __fe48 = Vec__length_ast__Item(prelude_items);
-    __fv48 = ((unsigned long)0);
-    for (; __fv48 < __fe48; __fv48 = __fv48 + 1) {
+    __fe54 = Vec__length_ast__Item(prelude_items);
+    __fv54 = ((unsigned long)0);
+    for (; __fv54 < __fe54; __fv54 = __fv54 + 1) {
         {
             struct ast__Item __m;
-            __m = pl.ptr[__fv48];
+            __m = pl.ptr[__fv54];
             switch (__m.tag) {
             case ast__Item_Impl:
                 {
@@ -25097,16 +25432,16 @@ static void typecheck__push_block_impl_reg(struct ex_Allocator a, struct ex_Aren
 
 static void typecheck__collect_impl_regs_blocks(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *fstructs, const struct ex_Vec_str *fenums, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *modpath, struct ex_Vec_typecheck__ImplReg *out) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv49;
-    unsigned long __fe49;
+    unsigned long __fv55;
+    unsigned long __fe55;
     struct ex_Vec_str __lift_0;
     sl = Vec__as_slice_ast__Item(items);
-    __fe49 = Vec__length_ast__Item(items);
-    __fv49 = ((unsigned long)0);
-    for (; __fv49 < __fe49; __fv49 = __fv49 + 1) {
+    __fe55 = Vec__length_ast__Item(items);
+    __fv55 = ((unsigned long)0);
+    for (; __fv55 < __fe55; __fv55 = __fv55 + 1) {
         {
             struct ast__Item __m;
-            __m = sl.ptr[__fv49];
+            __m = sl.ptr[__fv55];
             switch (__m.tag) {
             case ast__Item_Impl:
                 {
@@ -25143,13 +25478,13 @@ static int typecheck__trait_target_matches(struct ex_Allocator a, struct ex_Aren
 
 static int typecheck__type_impls_trait(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *trait_name, const struct ex_Vec_str *path, int bound) {
     struct ex_Slice_typecheck__ImplReg sl;
-    unsigned long __fv50;
-    unsigned long __fe50;
+    unsigned long __fv56;
+    unsigned long __fe56;
     sl = Vec__as_slice_typecheck__ImplReg(sc->sc_impls);
-    __fe50 = Vec__length_typecheck__ImplReg(sc->sc_impls);
-    __fv50 = ((unsigned long)0);
-    for (; __fv50 < __fe50; __fv50 = __fv50 + 1) {
-        if (str__eq(sl.ptr[__fv50].irg_trait, trait_name) && (sl.ptr[__fv50].irg_bound || !bound) && typecheck__trait_target_matches(a, ar, sc, &sl.ptr[__fv50].irg_target, path)) {
+    __fe56 = Vec__length_typecheck__ImplReg(sc->sc_impls);
+    __fv56 = ((unsigned long)0);
+    for (; __fv56 < __fe56; __fv56 = __fv56 + 1) {
+        if (str__eq(sl.ptr[__fv56].irg_trait, trait_name) && (sl.ptr[__fv56].irg_bound || !bound) && typecheck__trait_target_matches(a, ar, sc, &sl.ptr[__fv56].irg_target, path)) {
             return 1;
         }
     }
@@ -25340,7 +25675,7 @@ static const struct ir__Texpr *typecheck__eq_through_generic_impl(struct ex_Allo
     struct ex_Vec_cptr_ast__Expr args;
     const struct ir__Texpr *call;
     struct ir__TexprNode __lift_0;
-    const struct ir__Texpr *__drop_ret_3071_24;
+    const struct ir__Texpr *__drop_ret_3075_24;
     inst_path = typecheck__recv_base_path(a, l2->ty);
     binds = Vec__with_capacity_typecheck__TVarBind(a, ((unsigned long)8));
     typecheck__bind_recv_tparams(a, ar, sc, &(Vec__as_slice_typecheck__MethodInfo(sc->sc_methods)).ptr[midx].mi_path, &inst_path, &(Vec__as_slice_typecheck__MethodInfo(sc->sc_methods)).ptr[midx].mi_tparams, &binds);
@@ -25352,12 +25687,12 @@ static const struct ir__Texpr *typecheck__eq_through_generic_impl(struct ex_Allo
     if (typecheck__is_not_eq(op)) {
         __lift_0.tag = ir__TexprNode_TNot;
         __lift_0.data.TNot._0 = call;
-        __drop_ret_3071_24 = typecheck__te_node(ar, __lift_0, typecheck__t_bool(ar), p);
+        __drop_ret_3075_24 = typecheck__te_node(ar, __lift_0, typecheck__t_bool(ar), p);
         (args.alloc.free_fn)(args.alloc.state, ((void *)(args.ptr)), args.cap * ((unsigned long)(sizeof(const struct ast__Expr *))));
         (targs.alloc.free_fn)(targs.alloc.state, ((void *)(targs.ptr)), targs.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
         (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
         (inst_path.alloc.free_fn)(inst_path.alloc.state, ((void *)(inst_path.ptr)), inst_path.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_3071_24;
+        return __drop_ret_3075_24;
     }
     (args.alloc.free_fn)(args.alloc.state, ((void *)(args.ptr)), args.cap * ((unsigned long)(sizeof(const struct ast__Expr *))));
     (targs.alloc.free_fn)(targs.alloc.state, ((void *)(targs.ptr)), targs.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
@@ -25392,7 +25727,7 @@ static int typecheck__is_not_eq(struct ast__BinOp op) {
 static const struct ir__Texpr *typecheck__no_eq_impl(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, struct ast__BinOp op, const struct ir__Typ *t, struct pos__Pos p) {
     const char *tn;
     struct ex_StringBuilder sb;
-    const struct ir__Texpr *__drop_ret_3083_5;
+    const struct ir__Texpr *__drop_ret_3087_5;
     tn = ir__typ_name(a, ar, t);
     sb = StringBuilder__with_capacity(a, ((unsigned long)160));
     StringBuilder__push_str(&sb, "type '");
@@ -25403,9 +25738,9 @@ static const struct ir__Texpr *typecheck__no_eq_impl(struct ex_Allocator a, stru
     StringBuilder__push_str(&sb, tn);
     StringBuilder__push_str(&sb, "` to define content equality)");
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_3083_5 = typecheck__defer_expr(ar, p);
+    __drop_ret_3087_5 = typecheck__defer_expr(ar, p);
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_3083_5;
+    return __drop_ret_3087_5;
 }
 
 static const struct ir__Texpr *typecheck__finish_binop(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, struct ast__BinOp op, const struct ir__Texpr *l2, const struct ir__Texpr *r2, const struct ast__Expr *rexpr, struct pos__Pos p) {
@@ -25415,10 +25750,10 @@ static const struct ir__Texpr *typecheck__finish_binop(struct ex_Allocator a, st
     const char *disp;
     const struct ir__Typ *ty;
     struct ir__TexprNode __lift_0;
-    const struct ir__Texpr *__drop_ret_3091_43;
-    const struct ir__Texpr *__drop_ret_3101_13;
-    const struct ir__Texpr *__drop_ret_3104_13;
-    const struct ir__Texpr *__drop_ret_3106_9;
+    const struct ir__Texpr *__drop_ret_3095_43;
+    const struct ir__Texpr *__drop_ret_3105_13;
+    const struct ir__Texpr *__drop_ret_3108_13;
+    const struct ir__Texpr *__drop_ret_3110_9;
     if (typecheck__is_concat(op)) {
         return typecheck__fold_concat(a, ar, sc, l2, r2, p);
     }
@@ -25428,9 +25763,9 @@ static const struct ir__Texpr *typecheck__finish_binop(struct ex_Allocator a, st
     if (typecheck__is_eq_op(op) && ir__typ_eq(typecheck__strip_chip(l2->ty), typecheck__strip_chip(r2->ty)) && typecheck__is_aggregate_ty(typecheck__strip_chip(l2->ty))) {
         apath = typecheck__aggregate_path(a, typecheck__strip_chip(l2->ty));
         if (!(typecheck__impls_eq(a, ar, sc, &apath))) {
-            __drop_ret_3091_43 = typecheck__no_eq_impl(a, ar, sc, op, typecheck__strip_chip(l2->ty), p);
+            __drop_ret_3095_43 = typecheck__no_eq_impl(a, ar, sc, op, typecheck__strip_chip(l2->ty), p);
             (apath.alloc.free_fn)(apath.alloc.state, ((void *)(apath.ptr)), apath.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_3091_43;
+            return __drop_ret_3095_43;
         }
         midx = typecheck__find_method_idx(a, ar, sc, &apath, "eq");
         has_eq = midx >= ((long)0);
@@ -25441,18 +25776,18 @@ static const struct ir__Texpr *typecheck__finish_binop(struct ex_Allocator a, st
                 disp = typecheck__method_disp(a, ar, &apath, "eq");
             }
             typecheck__chip_self_refused(a, ar, sc, disp, p);
-            __drop_ret_3101_13 = typecheck__defer_expr(ar, p);
+            __drop_ret_3105_13 = typecheck__defer_expr(ar, p);
             (apath.alloc.free_fn)(apath.alloc.state, ((void *)(apath.ptr)), apath.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_3101_13;
+            return __drop_ret_3105_13;
         }
         if (has_eq && (Vec__as_slice_typecheck__MethodInfo(sc->sc_methods)).ptr[((unsigned long)midx)].mi_struct_gen) {
-            __drop_ret_3104_13 = typecheck__eq_through_generic_impl(a, ar, sc, op, ((unsigned long)midx), l2, r2, rexpr, p);
+            __drop_ret_3108_13 = typecheck__eq_through_generic_impl(a, ar, sc, op, ((unsigned long)midx), l2, r2, rexpr, p);
             (apath.alloc.free_fn)(apath.alloc.state, ((void *)(apath.ptr)), apath.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_3104_13;
+            return __drop_ret_3108_13;
         }
-        __drop_ret_3106_9 = typecheck__mk_eq_call(a, ar, op, &apath, l2, r2, p);
+        __drop_ret_3110_9 = typecheck__mk_eq_call(a, ar, op, &apath, l2, r2, p);
         (apath.alloc.free_fn)(apath.alloc.state, ((void *)(apath.ptr)), apath.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_3106_9;
+        return __drop_ret_3110_9;
     }
     typecheck__check_binop_tys(a, ar, sc, op, l2, r2, rexpr, p);
     ty = typecheck__binop_result_ty(ar, op, l2, r2);
@@ -25928,14 +26263,14 @@ static void typecheck__check_arg_ty(struct ex_Allocator a, struct ex_Arena *ar, 
 
 static const char *typecheck__method_disp(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *mpath, const char *name) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_3380_5;
+    const char *__drop_ret_3384_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)48));
     StringBuilder__push_str(&sb, typecheck__path_last(mpath));
     StringBuilder__push_str(&sb, "::");
     StringBuilder__push_str(&sb, name);
-    __drop_ret_3380_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_3384_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_3380_5;
+    return __drop_ret_3384_5;
 }
 
 static void typecheck__check_gen_call_arity(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *aname, const struct ex_Vec_cptr_ast__TypeAnn *anns, unsigned long skip, const struct ex_Vec_cptr_ir__Texpr *targs, struct pos__Pos p) {
@@ -26298,11 +26633,11 @@ static const struct ir__Texpr *typecheck__unknown_fn(struct ex_Allocator a, stru
 
 static const struct ir__Texpr *typecheck__unknown_fn_after_args(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, const char *name, const struct ex_Vec_cptr_ast__Expr *args, struct pos__Pos p) {
     struct ex_Vec_cptr_ir__Texpr _discard;
-    const struct ir__Texpr *__drop_ret_3640_5;
+    const struct ir__Texpr *__drop_ret_3644_5;
     _discard = typecheck__elab_args(a, ar, g, sc, env, args);
-    __drop_ret_3640_5 = typecheck__unknown_fn(a, ar, sc, name, p);
+    __drop_ret_3644_5 = typecheck__unknown_fn(a, ar, sc, name, p);
     (_discard.alloc.free_fn)(_discard.alloc.state, ((void *)(_discard.ptr)), _discard.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
-    return __drop_ret_3640_5;
+    return __drop_ret_3644_5;
 }
 
 static const struct ir__Texpr *typecheck__elab_bare_call(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, struct ex_Option_cptr_ir__Typ expected, const char *name, const struct ex_Vec_cptr_ast__Expr *args, struct pos__Pos p, int allow_void) {
@@ -26485,20 +26820,20 @@ static const struct ir__Texpr *typecheck__mk_enum_lit_node(struct ex_Allocator a
 static struct ex_Vec_ir__TexprField typecheck__enum_tuple_args(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, const struct ex_Vec_str *epath, const char *variant, const struct ex_Vec_cptr_ast__Expr *args) {
     struct ex_Vec_ir__TexprField out;
     struct ex_Slice_cptr_ast__Expr sl;
-    unsigned long __fv51;
-    unsigned long __fe51;
+    unsigned long __fv57;
+    unsigned long __fe57;
     const char *fname;
     struct ex_Option_cptr_ir__Typ exp;
     struct ir__TexprField __lift_0;
     out = Vec__with_capacity_ir__TexprField(a, 8);
     sl = Vec__as_slice_cptr_ast__Expr(args);
-    __fe51 = Vec__length_cptr_ast__Expr(args);
-    __fv51 = ((unsigned long)0);
-    for (; __fv51 < __fe51; __fv51 = __fv51 + 1) {
-        fname = typecheck__tuple_field_name(a, ar, __fv51);
+    __fe57 = Vec__length_cptr_ast__Expr(args);
+    __fv57 = ((unsigned long)0);
+    for (; __fv57 < __fe57; __fv57 = __fv57 + 1) {
+        fname = typecheck__tuple_field_name(a, ar, __fv57);
         exp = typecheck__enum_field_ty(sc->sc_efields, epath, variant, fname);
         __lift_0.name = fname;
-        __lift_0.value = typecheck__loan_into(a, ar, sc, typecheck__elab_expr(a, ar, g, sc, env, typecheck__none_ty(), sl.ptr[__fv51]), exp);
+        __lift_0.value = typecheck__loan_into(a, ar, sc, typecheck__elab_expr(a, ar, g, sc, env, typecheck__none_ty(), sl.ptr[__fv57]), exp);
         Vec__push_ir__TexprField(&out, __lift_0);
     }
     return out;
@@ -26506,20 +26841,20 @@ static struct ex_Vec_ir__TexprField typecheck__enum_tuple_args(struct ex_Allocat
 
 static struct ex_Vec_ir__TexprField typecheck__enum_struct_args(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, const struct ex_Vec_str *epath, const char *variant, const struct ex_Vec_ast__Field *fields) {
     struct ex_Vec_ir__TexprField out;
-    struct ex_VecIter_ast__Field __it52;
+    struct ex_VecIter_ast__Field __it58;
     struct ex_Option_cptr_ir__Typ exp;
     struct ir__TexprField __lift_0;
     out = Vec__with_capacity_ir__TexprField(a, 8);
-    __it52 = Vec__iter_ast__Field(fields);
+    __it58 = Vec__iter_ast__Field(fields);
     while (1) {
         {
             struct ex_Option_ast__Field __m;
-            __m = VecIter__next_ast__Field(&__it52);
+            __m = VecIter__next_ast__Field(&__it58);
             if (__m.tag == ex_Option_ast__Field_Some) {
-                struct ast__Field __fv52 = __m.data.Some._0;
-                exp = typecheck__enum_field_ty(sc->sc_efields, epath, variant, __fv52.name);
-                __lift_0.name = __fv52.name;
-                __lift_0.value = typecheck__loan_into(a, ar, sc, typecheck__elab_expr(a, ar, g, sc, env, typecheck__none_ty(), __fv52.value), exp);
+                struct ast__Field __fv58 = __m.data.Some._0;
+                exp = typecheck__enum_field_ty(sc->sc_efields, epath, variant, __fv58.name);
+                __lift_0.name = __fv58.name;
+                __lift_0.value = typecheck__loan_into(a, ar, sc, typecheck__elab_expr(a, ar, g, sc, env, typecheck__none_ty(), __fv58.value), exp);
                 Vec__push_ir__TexprField(&out, __lift_0);
             }
             else {
@@ -26664,7 +26999,7 @@ static const struct ir__Texpr *typecheck__mk_static_gen_method_call(struct ex_Al
     struct ir__Typ __lift_2;
     struct ir__Typ __lift_3;
     struct ir__TexprNode __lift_4;
-    const struct ir__Texpr *__drop_ret_3866_5;
+    const struct ir__Texpr *__drop_ret_3870_5;
     sl = Vec__as_slice_typecheck__MethodInfo(sc->sc_methods);
     base = sl.ptr[midx].mi_mangled;
     binds = Vec__with_capacity_typecheck__TVarBind(a, ((unsigned long)8));
@@ -26729,11 +27064,11 @@ static const struct ir__Texpr *typecheck__mk_static_gen_method_call(struct ex_Al
     __lift_4.tag = ir__TexprNode_TCall;
     __lift_4.data.TCall.mangled = inst;
     __lift_4.data.TCall.args = sargs;
-    __drop_ret_3866_5 = typecheck__te_node(ar, __lift_4, typecheck__ret_or_void(ar, cret), p);
+    __drop_ret_3870_5 = typecheck__te_node(ar, __lift_4, typecheck__ret_or_void(ar, cret), p);
     (oargs.alloc.free_fn)(oargs.alloc.state, ((void *)(oargs.ptr)), oargs.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
     (no_binds.alloc.free_fn)(no_binds.alloc.state, ((void *)(no_binds.ptr)), no_binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
     (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
-    return __drop_ret_3866_5;
+    return __drop_ret_3870_5;
 }
 
 static const struct ir__Texpr *typecheck__mk_static_method_call(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, struct ex_Option_cptr_ir__Typ expected, long midx, const struct ex_Vec_cptr_ast__Expr *args, struct pos__Pos p, int allow_void, const char *wdisp) {
@@ -26745,8 +27080,8 @@ static const struct ir__Texpr *typecheck__mk_static_method_call(struct ex_Alloca
     const char *sdisp;
     struct ex_Slice_cptr_ast__Expr rs;
     struct ex_Slice_cptr_ir__Texpr ts;
-    unsigned long __fv53;
-    unsigned long __fe53;
+    unsigned long __fv59;
+    unsigned long __fe59;
     struct ir__Typ __lift_0;
     struct ir__TexprNode __lift_1;
     sl = Vec__as_slice_typecheck__MethodInfo(sc->sc_methods);
@@ -26768,18 +27103,18 @@ static const struct ir__Texpr *typecheck__mk_static_method_call(struct ex_Alloca
     typecheck__check_arity(a, ar, sc, "function", sdisp, typecheck__meth_param_count(sc, mm, &sl.ptr[((unsigned long)midx)].mi_params), Vec__length_cptr_ast__Expr(args), 0, p);
     rs = Vec__as_slice_cptr_ast__Expr(args);
     ts = Vec__as_slice_cptr_ir__Texpr(&targs);
-    __fe53 = Vec__length_cptr_ast__Expr(args);
-    __fv53 = ((unsigned long)0);
-    for (; __fv53 < __fe53; __fv53 = __fv53 + 1) {
-        if (__fv53 < Vec__length_cptr_ir__Texpr(&targs)) {
+    __fe59 = Vec__length_cptr_ast__Expr(args);
+    __fv59 = ((unsigned long)0);
+    for (; __fv59 < __fe59; __fv59 = __fv59 + 1) {
+        if (__fv59 < Vec__length_cptr_ir__Texpr(&targs)) {
             {
                 struct ex_Option_cptr_ir__Typ __m;
-                __m = typecheck__meth_param_ty(a, ar, sc, mm, &sl.ptr[((unsigned long)midx)].mi_params, &sl.ptr[((unsigned long)midx)].mi_sigmod, sl.ptr[((unsigned long)midx)].mi_prelude, sself, __fv53, p);
+                __m = typecheck__meth_param_ty(a, ar, sc, mm, &sl.ptr[((unsigned long)midx)].mi_params, &sl.ptr[((unsigned long)midx)].mi_sigmod, sl.ptr[((unsigned long)midx)].mi_prelude, sself, __fv59, p);
                 switch (__m.tag) {
                 case ex_Option_cptr_ir__Typ_Some:
                     {
                         const struct ir__Typ *pt = __m.data.Some._0;
-                        typecheck__check_slot_arg(a, ar, sc, sdisp, __fv53, pt, rs.ptr[__fv53], ts.ptr[__fv53]->ty, p);
+                        typecheck__check_slot_arg(a, ar, sc, sdisp, __fv59, pt, rs.ptr[__fv59], ts.ptr[__fv59]->ty, p);
                         break;
                     }
                 case ex_Option_cptr_ir__Typ_None:
@@ -26891,16 +27226,16 @@ static struct pos__Pos typecheck__origin_of(struct pos__Pos p) {
 
 static int typecheck__binds_within_mono_limit(struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__TVarBind *binds, struct pos__Pos origin) {
     int over;
-    struct ex_VecIter_typecheck__TVarBind __it54;
+    struct ex_VecIter_typecheck__TVarBind __it60;
     over = 0;
-    __it54 = Vec__iter_typecheck__TVarBind(binds);
+    __it60 = Vec__iter_typecheck__TVarBind(binds);
     while (1) {
         {
             struct ex_Option_typecheck__TVarBind __m;
-            __m = VecIter__next_typecheck__TVarBind(&__it54);
+            __m = VecIter__next_typecheck__TVarBind(&__it60);
             if (__m.tag == ex_Option_typecheck__TVarBind_Some) {
-                struct typecheck__TVarBind __fv54 = __m.data.Some._0;
-                over = over || ir__Typ__nodes_over(__fv54.tvb_ty, 10000);
+                struct typecheck__TVarBind __fv60 = __m.data.Some._0;
+                over = over || ir__Typ__nodes_over(__fv60.tvb_ty, 10000);
             }
             else {
                 break;
@@ -26997,9 +27332,9 @@ static const struct ir__Texpr *typecheck__elab_qualified_call(struct ex_Allocato
     struct ex_Vec_str mp;
     long gfi;
     struct ex_Vec_str __lift_0;
-    const struct ir__Texpr *__drop_ret_4024_71;
-    const struct ir__Texpr *__drop_ret_4026_26;
-    const struct ir__Texpr *__drop_ret_4027_5;
+    const struct ir__Texpr *__drop_ret_4028_71;
+    const struct ir__Texpr *__drop_ret_4030_26;
+    const struct ir__Texpr *__drop_ret_4031_5;
     __lift_0 = typecheck__path_push(a, init, last);
     qdisp = typecheck__path_display(a, ar, &__lift_0);
     {
@@ -27014,18 +27349,18 @@ static const struct ir__Texpr *typecheck__elab_qualified_call(struct ex_Allocato
             }
         default:
             {
-                __drop_ret_4024_71 = typecheck__unknown_fn_after_args(a, ar, g, sc, env, qdisp, args, p);
+                __drop_ret_4028_71 = typecheck__unknown_fn_after_args(a, ar, g, sc, env, qdisp, args, p);
                 (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-                return __drop_ret_4024_71;
+                return __drop_ret_4028_71;
             }
         }
     }
     gfi = typecheck__gen_fn_lookup_in(sc->sc_genfns, last, &mp);
     if (gfi >= ((long)0)) {
-        __drop_ret_4026_26 = typecheck__elab_gen_call(a, ar, g, sc, env, gfi, typecheck__none_ty(), args, p, qdisp, 1, allow_void);
+        __drop_ret_4030_26 = typecheck__elab_gen_call(a, ar, g, sc, env, gfi, typecheck__none_ty(), args, p, qdisp, 1, allow_void);
         (mp.alloc.free_fn)(mp.alloc.state, ((void *)(mp.ptr)), mp.cap * ((unsigned long)(sizeof(const char *))));
         (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_4026_26;
+        return __drop_ret_4030_26;
     }
     {
         struct ex_Option_typecheck__GlobalFn __m;
@@ -27034,20 +27369,20 @@ static const struct ir__Texpr *typecheck__elab_qualified_call(struct ex_Allocato
         case ex_Option_typecheck__GlobalFn_Some:
             {
                 struct typecheck__GlobalFn gf = __m.data.Some._0;
-                __drop_ret_4027_5 = typecheck__call_or_defer(a, ar, g, sc, env, gf, qdisp, args, p, allow_void, &mp, 1);
+                __drop_ret_4031_5 = typecheck__call_or_defer(a, ar, g, sc, env, gf, qdisp, args, p, allow_void, &mp, 1);
                 break;
             }
         case ex_Option_typecheck__GlobalFn_None:
         default:
             {
-                __drop_ret_4027_5 = typecheck__unknown_fn_after_args(a, ar, g, sc, env, qdisp, args, p);
+                __drop_ret_4031_5 = typecheck__unknown_fn_after_args(a, ar, g, sc, env, qdisp, args, p);
                 break;
             }
         }
     }
     (mp.alloc.free_fn)(mp.alloc.state, ((void *)(mp.ptr)), mp.cap * ((unsigned long)(sizeof(const char *))));
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_4027_5;
+    return __drop_ret_4031_5;
 }
 
 static void typecheck__check_tparams_bound(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *tparams, const struct ex_Vec_typecheck__TVarBind *binds, struct pos__Pos p) {
@@ -27082,14 +27417,14 @@ static void typecheck__check_tparams_bound(struct ex_Allocator a, struct ex_Aren
 static void typecheck__check_bound_conformance(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ast__TraitBound *tbounds, const struct ex_Vec_typecheck__TVarBind *binds, const struct typecheck__TyScope *dsc, const struct ex_Vec_str *tparams, const char *fname, struct pos__Pos p) {
     struct ex_Slice_ast__TraitBound bsl;
     int said;
-    unsigned long __fv55;
-    unsigned long __fe55;
+    unsigned long __fv61;
+    unsigned long __fe61;
     bsl = Vec__as_slice_ast__TraitBound(tbounds);
     said = 0;
-    __fe55 = Vec__length_ast__TraitBound(tbounds);
-    __fv55 = ((unsigned long)0);
-    for (; __fv55 < __fe55; __fv55 = __fv55 + 1) {
-        said = said || typecheck__check_one_bound(a, ar, sc, &(bsl.ptr[__fv55]), binds, dsc, tparams, fname, p);
+    __fe61 = Vec__length_ast__TraitBound(tbounds);
+    __fv61 = ((unsigned long)0);
+    for (; __fv61 < __fe61; __fv61 = __fv61 + 1) {
+        said = said || typecheck__check_one_bound(a, ar, sc, &(bsl.ptr[__fv61]), binds, dsc, tparams, fname, p);
     }
     return;
 }
@@ -27124,25 +27459,25 @@ static int typecheck__bound_assoc_fails(struct ex_Allocator a, struct ex_Arena *
     struct ex_Vec_str head;
     struct typecheck__TyScope esc;
     int said;
-    struct ex_VecIter_ast__FieldDef __it56;
-    int __drop_ret_4090_100;
+    struct ex_VecIter_ast__FieldDef __it62;
+    int __drop_ret_4094_100;
     tname = typecheck__path_last(&b->traits);
     head = typecheck__typ_head_path_of(a, t);
     if (Vec__length_ast__FieldDef(&b->assoc) == 0 || Vec__length_str(&head) == 0 || !(typecheck__impl_binds_assoc(a, ar, sc, tname, &head))) {
-        __drop_ret_4090_100 = 0;
+        __drop_ret_4094_100 = 0;
         (head.alloc.free_fn)(head.alloc.state, ((void *)(head.ptr)), head.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_4090_100;
+        return __drop_ret_4094_100;
     }
     esc = typecheck__scope_with_tbinds(dsc, tparams, binds);
     said = 0;
-    __it56 = Vec__iter_ast__FieldDef(&b->assoc);
+    __it62 = Vec__iter_ast__FieldDef(&b->assoc);
     while (1) {
         {
             struct ex_Option_ast__FieldDef __m;
-            __m = VecIter__next_ast__FieldDef(&__it56);
+            __m = VecIter__next_ast__FieldDef(&__it62);
             if (__m.tag == ex_Option_ast__FieldDef_Some) {
-                struct ast__FieldDef __fv56 = __m.data.Some._0;
-                said = said || typecheck__assoc_differs(a, ar, sc, &esc, b, t, tname, &head, __fv56, fname, p);
+                struct ast__FieldDef __fv62 = __m.data.Some._0;
+                said = said || typecheck__assoc_differs(a, ar, sc, &esc, b, t, tname, &head, __fv62, fname, p);
             }
             else {
                 break;
@@ -27155,13 +27490,13 @@ static int typecheck__bound_assoc_fails(struct ex_Allocator a, struct ex_Arena *
 
 static int typecheck__impl_binds_assoc(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *tname, const struct ex_Vec_str *head) {
     struct ex_Slice_typecheck__AssocBind sl;
-    unsigned long __fv57;
-    unsigned long __fe57;
+    unsigned long __fv63;
+    unsigned long __fe63;
     sl = Vec__as_slice_typecheck__AssocBind(sc->sc_assoc);
-    __fe57 = Vec__length_typecheck__AssocBind(sc->sc_assoc);
-    __fv57 = ((unsigned long)0);
-    for (; __fv57 < __fe57; __fv57 = __fv57 + 1) {
-        if (str__eq(sl.ptr[__fv57].ab_trait, tname) && typecheck__trait_target_matches(a, ar, sc, &sl.ptr[__fv57].ab_target, head)) {
+    __fe63 = Vec__length_typecheck__AssocBind(sc->sc_assoc);
+    __fv63 = ((unsigned long)0);
+    for (; __fv63 < __fe63; __fv63 = __fv63 + 1) {
+        if (str__eq(sl.ptr[__fv63].ab_trait, tname) && typecheck__trait_target_matches(a, ar, sc, &sl.ptr[__fv63].ab_target, head)) {
             return 1;
         }
     }
@@ -27172,7 +27507,7 @@ static int typecheck__assoc_differs(struct ex_Allocator a, struct ex_Arena *ar, 
     const struct ir__Typ *want;
     const struct ir__Typ *have;
     struct ex_StringBuilder sb;
-    int __drop_ret_4117_5;
+    int __drop_ret_4121_5;
     want = typecheck__resolve_sig_ty(a, ar, esc, fd.ty, p);
     {
         struct ex_Option_cptr_ir__Typ __m;
@@ -27216,34 +27551,34 @@ static int typecheck__assoc_differs(struct ex_Allocator a, struct ex_Arena *ar, 
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, have));
     StringBuilder__push_str(&sb, "'");
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_4117_5 = 1;
+    __drop_ret_4121_5 = 1;
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_4117_5;
+    return __drop_ret_4121_5;
 }
 
 static struct ex_Option_cptr_ir__Typ typecheck__impl_assoc_of(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *tname, const struct ex_Vec_str *head, const char *an, struct pos__Pos p) {
     struct ex_Slice_typecheck__AssocBind sl;
-    unsigned long __fv58;
-    unsigned long __fe58;
+    unsigned long __fv64;
+    unsigned long __fe64;
     struct ex_Vec_typecheck__TVarBind binds;
     struct typecheck__TyScope isc;
     struct typecheck__TyScope __lift_0;
-    struct ex_Option_cptr_ir__Typ __drop_ret_4129_13;
+    struct ex_Option_cptr_ir__Typ __drop_ret_4133_13;
     sl = Vec__as_slice_typecheck__AssocBind(sc->sc_assoc);
-    __fe58 = Vec__length_typecheck__AssocBind(sc->sc_assoc);
-    __fv58 = ((unsigned long)0);
-    for (; __fv58 < __fe58; __fv58 = __fv58 + 1) {
-        if (str__eq(sl.ptr[__fv58].ab_name, an) && str__eq(sl.ptr[__fv58].ab_trait, tname) && typecheck__trait_target_matches(a, ar, sc, &sl.ptr[__fv58].ab_target, head)) {
+    __fe64 = Vec__length_typecheck__AssocBind(sc->sc_assoc);
+    __fv64 = ((unsigned long)0);
+    for (; __fv64 < __fe64; __fv64 = __fv64 + 1) {
+        if (str__eq(sl.ptr[__fv64].ab_name, an) && str__eq(sl.ptr[__fv64].ab_trait, tname) && typecheck__trait_target_matches(a, ar, sc, &sl.ptr[__fv64].ab_target, head)) {
             binds = Vec__with_capacity_typecheck__TVarBind(a, 8);
-            if (Vec__length_str(&sl.ptr[__fv58].ab_tparams) > 0) {
-                typecheck__bind_recv_tparams(a, ar, sc, &sl.ptr[__fv58].ab_target, head, &sl.ptr[__fv58].ab_tparams, &binds);
+            if (Vec__length_str(&sl.ptr[__fv64].ab_tparams) > 0) {
+                typecheck__bind_recv_tparams(a, ar, sc, &sl.ptr[__fv64].ab_target, head, &sl.ptr[__fv64].ab_tparams, &binds);
             }
-            __lift_0 = typecheck__decl_scope(sc, &sl.ptr[__fv58].ab_modpath, sl.ptr[__fv58].ab_prelude);
-            isc = typecheck__scope_with_tbinds(&__lift_0, &sl.ptr[__fv58].ab_tparams, &binds);
-            __drop_ret_4129_13.tag = ex_Option_cptr_ir__Typ_Some;
-            __drop_ret_4129_13.data.Some._0 = typecheck__resolve_sig_ty(a, ar, &isc, sl.ptr[__fv58].ab_ty, p);
+            __lift_0 = typecheck__decl_scope(sc, &sl.ptr[__fv64].ab_modpath, sl.ptr[__fv64].ab_prelude);
+            isc = typecheck__scope_with_tbinds(&__lift_0, &sl.ptr[__fv64].ab_tparams, &binds);
+            __drop_ret_4133_13.tag = ex_Option_cptr_ir__Typ_Some;
+            __drop_ret_4133_13.data.Some._0 = typecheck__resolve_sig_ty(a, ar, &isc, sl.ptr[__fv64].ab_ty, p);
             (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
-            return __drop_ret_4129_13;
+            return __drop_ret_4133_13;
         }
     }
     {
@@ -27265,17 +27600,17 @@ static int typecheck__bound_fails(struct ex_Allocator a, struct ex_Arena *ar, co
 
 static int typecheck__ty_impls_named(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ir__Typ *t, const char *trait_name) {
     struct ex_Vec_str head;
-    int __drop_ret_4144_29;
-    int __drop_ret_4145_5;
+    int __drop_ret_4148_29;
+    int __drop_ret_4149_5;
     head = typecheck__typ_head_path_of(a, t);
     if (Vec__length_str(&head) == 0) {
-        __drop_ret_4144_29 = 0;
+        __drop_ret_4148_29 = 0;
         (head.alloc.free_fn)(head.alloc.state, ((void *)(head.ptr)), head.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_4144_29;
+        return __drop_ret_4148_29;
     }
-    __drop_ret_4145_5 = typecheck__type_impls_trait(a, ar, sc, trait_name, &head, 1);
+    __drop_ret_4149_5 = typecheck__type_impls_trait(a, ar, sc, trait_name, &head, 1);
     (head.alloc.free_fn)(head.alloc.state, ((void *)(head.ptr)), head.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_4145_5;
+    return __drop_ret_4149_5;
 }
 
 static void typecheck__bound_not_implemented(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ir__Typ *t, const char *trait_name, const char *tparam, const char *fname, struct pos__Pos p) {
@@ -27475,7 +27810,7 @@ static const struct ir__Texpr *typecheck__elab_gen_call(struct ex_Allocator a, s
     struct typecheck__TyScope icscope;
     struct ex_Option_cptr_ir__Typ iret;
     struct ir__TexprNode __lift_0;
-    const struct ir__Texpr *__drop_ret_4283_5;
+    const struct ir__Texpr *__drop_ret_4287_5;
     gsl = Vec__as_slice_typecheck__GenFn(sc->sc_genfns);
     gi = gsl.ptr[((unsigned long)gfidx)].gn_idx;
     base = gsl.ptr[((unsigned long)gfidx)].gn_mangled;
@@ -27504,11 +27839,11 @@ static const struct ir__Texpr *typecheck__elab_gen_call(struct ex_Allocator a, s
     __lift_0.tag = ir__TexprNode_TCall;
     __lift_0.data.TCall.mangled = inst;
     __lift_0.data.TCall.args = targs;
-    __drop_ret_4283_5 = typecheck__te_node(ar, __lift_0, typecheck__ret_or_void(ar, iret), p);
+    __drop_ret_4287_5 = typecheck__te_node(ar, __lift_0, typecheck__ret_or_void(ar, iret), p);
     (oargs.alloc.free_fn)(oargs.alloc.state, ((void *)(oargs.ptr)), oargs.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
     (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
     (no_binds.alloc.free_fn)(no_binds.alloc.state, ((void *)(no_binds.ptr)), no_binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
-    return __drop_ret_4283_5;
+    return __drop_ret_4287_5;
 }
 
 static const struct ir__Typ *typecheck__t_u8(struct ex_Arena *ar) {
@@ -27638,7 +27973,7 @@ static void typecheck__register_vec_slice_views(struct ex_Allocator a, struct ex
     struct ex_Vec_str __lift_0;
     struct ex_Vec_str __lift_1;
     int __lift_2;
-    int __drop_ret_4389_43;
+    int __drop_ret_4393_43;
     n = Vec__length_ex_Vec_str(mono_structs);
     elems = Vec__with_capacity_cptr_ir__Typ(a, ((unsigned long)8));
     i = ((unsigned long)0);
@@ -27648,10 +27983,10 @@ static void typecheck__register_vec_slice_views(struct ex_Allocator a, struct ex
         if (Vec__length_cptr_ir__Typ(&(sal.ptr[i])) == ((unsigned long)1)) {
             __lift_0 = typecheck__inst_skeleton_path(a, ar, &(msl.ptr[i]), &(sal.ptr[i]));
             __lift_1 = typecheck__one_path(a, "Vec");
-            __drop_ret_4389_43 = ir__path_eq(&__lift_0, &__lift_1);
+            __drop_ret_4393_43 = ir__path_eq(&__lift_0, &__lift_1);
             (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(const char *))));
             (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-            __lift_2 = __drop_ret_4389_43;
+            __lift_2 = __drop_ret_4393_43;
         } else {
             __lift_2 = 0;
         }
@@ -27693,7 +28028,7 @@ static const struct ir__Typ *typecheck__register_slice_u8(struct ex_Allocator a,
     struct ex_Vec_str skel;
     struct ex_Vec_str ipath;
     struct ir__Typ __lift_0;
-    const struct ir__Typ *__drop_ret_4427_5;
+    const struct ir__Typ *__drop_ret_4431_5;
     args = Vec__with_capacity_cptr_ir__Typ(a, ((unsigned long)8));
     Vec__push_cptr_ir__Typ(&args, typecheck__t_u8(ar));
     skel = Vec__with_capacity_str(a, ((unsigned long)8));
@@ -27703,11 +28038,11 @@ static const struct ir__Typ *typecheck__register_slice_u8(struct ex_Allocator a,
     typecheck__register_prelude_struct_fields(a, ar, sc, "Slice", &args, &ipath);
     __lift_0.tag = ir__Typ_TStruct;
     __lift_0.data.TStruct._0 = typecheck__copy_strs(a, &ipath);
-    __drop_ret_4427_5 = ir__ty_node(ar, __lift_0);
+    __drop_ret_4431_5 = ir__ty_node(ar, __lift_0);
     (ipath.alloc.free_fn)(ipath.alloc.state, ((void *)(ipath.ptr)), ipath.cap * ((unsigned long)(sizeof(const char *))));
     (skel.alloc.free_fn)(skel.alloc.state, ((void *)(skel.ptr)), skel.cap * ((unsigned long)(sizeof(const char *))));
     (args.alloc.free_fn)(args.alloc.state, ((void *)(args.ptr)), args.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_4427_5;
+    return __drop_ret_4431_5;
 }
 
 static const struct ir__Typ *typecheck__str_method_ret(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *method) {
@@ -27753,8 +28088,8 @@ static void typecheck__check_str_call(struct ex_Allocator a, struct ex_Arena *ar
     const char *disp;
     struct ex_Slice_cptr_ir__Texpr tsl;
     struct ex_Slice_cptr_ast__Expr rsl;
-    unsigned long __fv59;
-    unsigned long __fe59;
+    unsigned long __fv65;
+    unsigned long __fe65;
     struct ex_Vec_str __lift_0;
     __lift_0 = typecheck__one_path(a, "str");
     idx = typecheck__find_method_idx(a, ar, sc, &__lift_0, method);
@@ -27768,17 +28103,17 @@ static void typecheck__check_str_call(struct ex_Allocator a, struct ex_Arena *ar
     typecheck__check_arity(a, ar, sc, "function", disp, Vec__length_cptr_ast__TypeAnn(&sl.ptr[((unsigned long)idx)].mi_params), Vec__length_cptr_ir__Texpr(targs), 0, p);
     tsl = Vec__as_slice_cptr_ir__Texpr(targs);
     rsl = Vec__as_slice_cptr_ast__Expr(raw);
-    __fe59 = Vec__length_cptr_ir__Texpr(targs);
-    __fv59 = ((unsigned long)0);
-    for (; __fv59 < __fe59; __fv59 = __fv59 + 1) {
+    __fe65 = Vec__length_cptr_ir__Texpr(targs);
+    __fv65 = ((unsigned long)0);
+    for (; __fv65 < __fe65; __fv65 = __fv65 + 1) {
         {
             struct ex_Option_cptr_ir__Typ __m;
-            __m = typecheck__meth_param_ty(a, ar, sc, sl.ptr[((unsigned long)idx)].mi_mangled, &sl.ptr[((unsigned long)idx)].mi_params, &sl.ptr[((unsigned long)idx)].mi_sigmod, 1, typecheck__none_ty(), __fv59, p);
+            __m = typecheck__meth_param_ty(a, ar, sc, sl.ptr[((unsigned long)idx)].mi_mangled, &sl.ptr[((unsigned long)idx)].mi_params, &sl.ptr[((unsigned long)idx)].mi_sigmod, 1, typecheck__none_ty(), __fv65, p);
             switch (__m.tag) {
             case ex_Option_cptr_ir__Typ_Some:
                 {
                     const struct ir__Typ *pt = __m.data.Some._0;
-                    typecheck__check_slot_arg(a, ar, sc, disp, __fv59, pt, rsl.ptr[__fv59], tsl.ptr[__fv59]->ty, p);
+                    typecheck__check_slot_arg(a, ar, sc, disp, __fv65, pt, rsl.ptr[__fv65], tsl.ptr[__fv65]->ty, p);
                     break;
                 }
             case ex_Option_cptr_ir__Typ_None:
@@ -27794,11 +28129,11 @@ static void typecheck__check_str_call(struct ex_Allocator a, struct ex_Arena *ar
 
 static int typecheck__is_debug_ty(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *path) {
     struct ex_Vec_cptr_ir__Typ args;
-    int __drop_ret_4496_5;
+    int __drop_ret_4500_5;
     args = typecheck__inst_args_of(a, sc, path);
-    __drop_ret_4496_5 = typecheck__mark_hit(a, ar, sc->sc_dbg, path, &args);
+    __drop_ret_4500_5 = typecheck__mark_hit(a, ar, sc->sc_dbg, path, &args);
     (args.alloc.free_fn)(args.alloc.state, ((void *)(args.ptr)), args.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_4496_5;
+    return __drop_ret_4500_5;
 }
 
 static void typecheck__print_reject(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *pre, const struct ir__Typ *t, const char *post, struct pos__Pos p) {
@@ -28233,13 +28568,13 @@ static const struct ir__Texpr *typecheck__elab_call(struct ex_Allocator a, struc
     struct ir__Typ __lift_10;
     struct ir__TexprNode __lift_11;
     struct ast__Expr __lift_12;
-    const struct ir__Texpr *__drop_ret_4658_13;
-    const struct ir__Texpr *__drop_ret_4675_13;
-    const struct ir__Texpr *__drop_ret_4677_47;
-    const struct ir__Texpr *__drop_ret_4680_13;
-    const struct ir__Texpr *__drop_ret_4682_9;
-    const struct ir__Texpr *__drop_ret_4694_17;
-    const struct ir__Texpr *__drop_ret_4730_9;
+    const struct ir__Texpr *__drop_ret_4662_13;
+    const struct ir__Texpr *__drop_ret_4679_13;
+    const struct ir__Texpr *__drop_ret_4681_47;
+    const struct ir__Texpr *__drop_ret_4684_13;
+    const struct ir__Texpr *__drop_ret_4686_9;
+    const struct ir__Texpr *__drop_ret_4698_17;
+    const struct ir__Texpr *__drop_ret_4734_9;
     if (Vec__length_str(callee) != ((unsigned long)1)) {
         last = typecheck__path_last(callee);
         init = typecheck__path_init(a, callee);
@@ -28267,9 +28602,9 @@ static const struct ir__Texpr *typecheck__elab_call(struct ex_Allocator a, struc
             __lift_1 = 0;
         }
         if (__lift_1) {
-            __drop_ret_4658_13 = typecheck__elab_str_call(a, ar, g, sc, env, last, args, p);
+            __drop_ret_4662_13 = typecheck__elab_str_call(a, ar, g, sc, env, last, args, p);
             (init.alloc.free_fn)(init.alloc.state, ((void *)(init.ptr)), init.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_4658_13;
+            return __drop_ret_4662_13;
         }
         qinit = typecheck__qualify_in_scope(a, ar, sc, sc->sc_fenums, &init);
         tag = typecheck__variant_tag(sc->sc_etags, &qinit, last);
@@ -28277,29 +28612,29 @@ static const struct ir__Texpr *typecheck__elab_call(struct ex_Allocator a, struc
             tflds = typecheck__enum_tuple_args(a, ar, g, sc, env, &qinit, last, args);
             inst = typecheck__enum_instance_path(a, ar, sc, expected, &qinit, last, &tflds, p);
             typecheck__check_variant_tuple_args(a, ar, sc, &qinit, last, args, &tflds, p);
-            __drop_ret_4675_13 = typecheck__mk_enum_lit_node(a, ar, &inst, last, tag, tflds, p);
+            __drop_ret_4679_13 = typecheck__mk_enum_lit_node(a, ar, &inst, last, tag, tflds, p);
             (inst.alloc.free_fn)(inst.alloc.state, ((void *)(inst.ptr)), inst.cap * ((unsigned long)(sizeof(const char *))));
             (qinit.alloc.free_fn)(qinit.alloc.state, ((void *)(qinit.ptr)), qinit.cap * ((unsigned long)(sizeof(const char *))));
             (init.alloc.free_fn)(init.alloc.state, ((void *)(init.ptr)), init.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_4675_13;
+            return __drop_ret_4679_13;
         }
         if (typecheck__is_known_enum(a, ar, sc, &qinit)) {
-            __drop_ret_4677_47 = typecheck__no_such_variant(a, ar, sc, &qinit, last, p);
+            __drop_ret_4681_47 = typecheck__no_such_variant(a, ar, sc, &qinit, last, p);
             (qinit.alloc.free_fn)(qinit.alloc.state, ((void *)(qinit.ptr)), qinit.cap * ((unsigned long)(sizeof(const char *))));
             (init.alloc.free_fn)(init.alloc.state, ((void *)(init.ptr)), init.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_4677_47;
+            return __drop_ret_4681_47;
         }
         midx = typecheck__static_method_in_scope(a, ar, g, sc, &init, last);
         if (midx >= 0) {
-            __drop_ret_4680_13 = typecheck__mk_static_method_call(a, ar, g, sc, env, expected, midx, args, p, allow_void, typecheck__path_display(a, ar, callee));
+            __drop_ret_4684_13 = typecheck__mk_static_method_call(a, ar, g, sc, env, expected, midx, args, p, allow_void, typecheck__path_display(a, ar, callee));
             (qinit.alloc.free_fn)(qinit.alloc.state, ((void *)(qinit.ptr)), qinit.cap * ((unsigned long)(sizeof(const char *))));
             (init.alloc.free_fn)(init.alloc.state, ((void *)(init.ptr)), init.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_4680_13;
+            return __drop_ret_4684_13;
         }
-        __drop_ret_4682_9 = typecheck__elab_qualified_call(a, ar, g, sc, env, &init, last, args, p, allow_void);
+        __drop_ret_4686_9 = typecheck__elab_qualified_call(a, ar, g, sc, env, &init, last, args, p, allow_void);
         (qinit.alloc.free_fn)(qinit.alloc.state, ((void *)(qinit.ptr)), qinit.cap * ((unsigned long)(sizeof(const char *))));
         (init.alloc.free_fn)(init.alloc.state, ((void *)(init.ptr)), init.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_4682_9;
+        return __drop_ret_4686_9;
     }
     {
         struct ex_Option_str __m;
@@ -28325,9 +28660,9 @@ static const struct ir__Texpr *typecheck__elab_call(struct ex_Allocator a, struc
             tsl = Vec__as_slice_cptr_ir__Texpr(&targs);
             if (typecheck__display_dispatch_target(a, ar, sc, tsl.ptr[((unsigned long)0)]->ty)) {
                 asl = Vec__as_slice_cptr_ast__Expr(args);
-                __drop_ret_4694_17 = typecheck__elab_display_println(a, ar, g, sc, env, expected, name, asl.ptr[((unsigned long)0)], p);
+                __drop_ret_4698_17 = typecheck__elab_display_println(a, ar, g, sc, env, expected, name, asl.ptr[((unsigned long)0)], p);
                 (targs.alloc.free_fn)(targs.alloc.state, ((void *)(targs.ptr)), targs.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
-                return __drop_ret_4694_17;
+                return __drop_ret_4698_17;
             }
         }
         typecheck__check_printable(a, ar, sc, name, &targs, p);
@@ -28383,9 +28718,9 @@ static const struct ir__Texpr *typecheck__elab_call(struct ex_Allocator a, struc
         __lift_9.data.TBuiltinCall.args = no_args;
         __lift_10.tag = ir__Typ_TStruct;
         __lift_10.data.TStruct._0 = typecheck__allocator_path(a);
-        __drop_ret_4730_9 = typecheck__te_node(ar, __lift_9, ir__ty_node(ar, __lift_10), p);
+        __drop_ret_4734_9 = typecheck__te_node(ar, __lift_9, ir__ty_node(ar, __lift_10), p);
         (__lift_8.alloc.free_fn)(__lift_8.alloc.state, ((void *)(__lift_8.ptr)), __lift_8.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_4730_9;
+        return __drop_ret_4734_9;
     }
     if (str__eq(name, "free")) {
         fr_args = typecheck__elab_args(a, ar, g, sc, env, args);
@@ -28409,25 +28744,25 @@ static const struct ir__Texpr *typecheck__elab_call(struct ex_Allocator a, struc
 
 static long typecheck__static_method_in_scope(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_str *init, const char *last) {
     unsigned long n;
-    unsigned long __fv60;
-    unsigned long __fe60;
+    unsigned long __fv66;
+    unsigned long __fe66;
     struct ex_Vec_str mp;
     long midx;
     struct ex_Vec_str __lift_0;
     struct ex_Vec_str __lift_1;
-    long __drop_ret_4761_53;
-    long __drop_ret_4765_5;
+    long __drop_ret_4765_53;
+    long __drop_ret_4769_5;
     n = Vec__length_str(sc->sc_modpath);
-    __fe60 = n;
-    __fv60 = ((unsigned long)0);
-    for (; __fv60 <= __fe60; __fv60 = __fv60 + 1) {
-        __lift_0 = typecheck__path_prefix(a, sc->sc_modpath, n - __fv60);
+    __fe66 = n;
+    __fv66 = ((unsigned long)0);
+    for (; __fv66 <= __fe66; __fv66 = __fv66 + 1) {
+        __lift_0 = typecheck__path_prefix(a, sc->sc_modpath, n - __fv66);
         mp = typecheck__path_concat(a, &__lift_0, init);
         if (typecheck__is_some_gf(typecheck__fn_in(a, ar, g, &mp, last))) {
-            __drop_ret_4761_53 = -1;
+            __drop_ret_4765_53 = -1;
             (mp.alloc.free_fn)(mp.alloc.state, ((void *)(mp.ptr)), mp.cap * ((unsigned long)(sizeof(const char *))));
             (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_4761_53;
+            return __drop_ret_4765_53;
         }
         midx = typecheck__find_method_idx(a, ar, sc, &mp, last);
         if (midx >= 0) {
@@ -28439,9 +28774,9 @@ static long typecheck__static_method_in_scope(struct ex_Allocator a, struct ex_A
         (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
     }
     __lift_1 = typecheck__qualify_type_path(a, ar, sc, init);
-    __drop_ret_4765_5 = typecheck__find_method_idx(a, ar, sc, &__lift_1, last);
+    __drop_ret_4769_5 = typecheck__find_method_idx(a, ar, sc, &__lift_1, last);
     (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_4765_5;
+    return __drop_ret_4769_5;
 }
 
 static int typecheck__is_fnptr_ty(const struct ir__Typ *t) {
@@ -28494,7 +28829,7 @@ static int typecheck__env_is_fnptr(const struct ex_Vec_ir__FieldTy *env, const c
 
 static int typecheck__env_has_call_method(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, const char *name) {
     struct ex_Vec_str __lift_0;
-    int __drop_ret_4783_28;
+    int __drop_ret_4787_28;
     {
         int __exile_ret;
         {
@@ -28505,9 +28840,9 @@ static int typecheck__env_has_call_method(struct ex_Allocator a, struct ex_Arena
                 {
                     const struct ir__Typ *t = __m.data.Some._0;
                     __lift_0 = typecheck__value_type_path(a, t);
-                    __drop_ret_4783_28 = typecheck__type_impls_fn_trait(a, ar, sc, &__lift_0);
+                    __drop_ret_4787_28 = typecheck__type_impls_fn_trait(a, ar, sc, &__lift_0);
                     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-                    __exile_ret = __drop_ret_4783_28;
+                    __exile_ret = __drop_ret_4787_28;
                     break;
                 }
             case ex_Option_cptr_ir__Typ_None:
@@ -28827,7 +29162,7 @@ static struct ex_Option_cptr_ir__Typ typecheck__meth_param_ty(struct ex_Allocato
     struct typecheck__TyScope modsc;
     struct typecheck__TyScope bare;
     struct typecheck__TyScope msc;
-    struct ex_Option_cptr_ir__Typ __drop_ret_4970_5;
+    struct ex_Option_cptr_ir__Typ __drop_ret_4974_5;
     none.tag = ex_Option_cptr_ir__Typ_None;
     si = typecheck__sig_index(sc, mangled);
     if (si >= ((long)0)) {
@@ -28849,11 +29184,11 @@ static struct ex_Option_cptr_ir__Typ typecheck__meth_param_ty(struct ex_Allocato
     modsc = typecheck__decl_scope(sc, mpath, prelude);
     bare = typecheck__scope_with_tparams_binds(&modsc, &no_tp, &no_binds);
     msc = typecheck__scope_with_self(&bare, self_ty);
-    __drop_ret_4970_5.tag = ex_Option_cptr_ir__Typ_Some;
-    __drop_ret_4970_5.data.Some._0 = typecheck__resolve_sig_ty(a, ar, &msc, (Vec__as_slice_cptr_ast__TypeAnn(mparams)).ptr[k], pos);
+    __drop_ret_4974_5.tag = ex_Option_cptr_ir__Typ_Some;
+    __drop_ret_4974_5.data.Some._0 = typecheck__resolve_sig_ty(a, ar, &msc, (Vec__as_slice_cptr_ast__TypeAnn(mparams)).ptr[k], pos);
     (no_binds.alloc.free_fn)(no_binds.alloc.state, ((void *)(no_binds.ptr)), no_binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
     (no_tp.alloc.free_fn)(no_tp.alloc.state, ((void *)(no_tp.ptr)), no_tp.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_4970_5;
+    return __drop_ret_4974_5;
 }
 
 static const struct ir__Texpr *typecheck__meth_autoref(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *mangled, const struct ex_Vec_cptr_ast__TypeAnn *mparams, const struct ex_Vec_str *mpath, int prelude, struct ex_Option_cptr_ir__Typ self_ty, unsigned long i, const struct ir__Texpr *targ, struct pos__Pos pos) {
@@ -29200,16 +29535,16 @@ static void typecheck__unify_nested(struct ex_Allocator a, struct ex_Arena *ar, 
 
 static void typecheck__unify_nested_kids(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ir__Typ *skel, const struct ir__Typ *inst, struct ex_Vec_typecheck__TVarBind *out, struct ex_Vec_ex_Vec_str *seen) {
     long n;
-    long __fv61;
-    long __fe61;
+    long __fv67;
+    long __fe67;
     n = ir__Typ__kid_count(skel);
     if (n != ir__Typ__kid_count(inst)) {
         return;
     }
-    __fe61 = n;
-    __fv61 = 0;
-    for (; __fv61 < __fe61; __fv61 = __fv61 + 1) {
-        typecheck__unify_nested(a, ar, sc, ir__Typ__kid(skel, __fv61), ir__Typ__kid(inst, __fv61), out, seen);
+    __fe67 = n;
+    __fv67 = 0;
+    for (; __fv67 < __fe67; __fv67 = __fv67 + 1) {
+        typecheck__unify_nested(a, ar, sc, ir__Typ__kid(skel, __fv67), ir__Typ__kid(inst, __fv67), out, seen);
     }
 }
 
@@ -29270,15 +29605,15 @@ static void typecheck__bind_recv_etparams(struct ex_Allocator a, struct ex_Arena
 }
 
 static void typecheck__push_binds(const struct ex_Vec_typecheck__TVarBind *src, struct ex_Vec_typecheck__TVarBind *out) {
-    struct ex_VecIter_typecheck__TVarBind __it62;
-    __it62 = Vec__iter_typecheck__TVarBind(src);
+    struct ex_VecIter_typecheck__TVarBind __it68;
+    __it68 = Vec__iter_typecheck__TVarBind(src);
     while (1) {
         {
             struct ex_Option_typecheck__TVarBind __m;
-            __m = VecIter__next_typecheck__TVarBind(&__it62);
+            __m = VecIter__next_typecheck__TVarBind(&__it68);
             if (__m.tag == ex_Option_typecheck__TVarBind_Some) {
-                struct typecheck__TVarBind __fv62 = __m.data.Some._0;
-                Vec__push_typecheck__TVarBind(out, __fv62);
+                struct typecheck__TVarBind __fv68 = __m.data.Some._0;
+                Vec__push_typecheck__TVarBind(out, __fv68);
             }
             else {
                 break;
@@ -29290,40 +29625,40 @@ static void typecheck__push_binds(const struct ex_Vec_typecheck__TVarBind *src, 
 static int typecheck__bind_recorded_args(struct ex_Allocator a, const struct typecheck__TyScope *sc, const struct ex_Vec_str *tps, const struct ex_Vec_str *inst_path, struct ex_Vec_typecheck__TVarBind *out) {
     struct ex_Slice_ex_Vec_str sp;
     struct ex_Slice_ex_Vec_cptr_ir__Typ sa;
-    unsigned long __fv63;
-    unsigned long __fe63;
+    unsigned long __fv69;
+    unsigned long __fe69;
     struct ex_Slice_ex_Vec_str ep;
     struct ex_Slice_ex_Vec_cptr_ir__Typ ea;
-    unsigned long __fv64;
-    unsigned long __fe64;
+    unsigned long __fv70;
+    unsigned long __fe70;
     struct ex_Vec_typecheck__TVarBind __lift_0;
     struct ex_Vec_typecheck__TVarBind __lift_1;
-    int __drop_ret_5135_120;
-    int __drop_ret_5140_120;
+    int __drop_ret_5139_120;
+    int __drop_ret_5144_120;
     sp = Vec__as_slice_ex_Vec_str(sc->sc_mono_structs);
     sa = Vec__as_slice_ex_Vec_cptr_ir__Typ(sc->sc_mono_sargs);
-    __fe63 = Vec__length_ex_Vec_str(sc->sc_mono_structs);
-    __fv63 = ((unsigned long)0);
-    for (; __fv63 < __fe63; __fv63 = __fv63 + 1) {
-        if (Vec__length_cptr_ir__Typ(&(sa.ptr[__fv63])) == Vec__length_str(tps) && ir__path_eq(&(sp.ptr[__fv63]), inst_path)) {
-            __lift_0 = typecheck__zip_binds(a, tps, &(sa.ptr[__fv63]));
+    __fe69 = Vec__length_ex_Vec_str(sc->sc_mono_structs);
+    __fv69 = ((unsigned long)0);
+    for (; __fv69 < __fe69; __fv69 = __fv69 + 1) {
+        if (Vec__length_cptr_ir__Typ(&(sa.ptr[__fv69])) == Vec__length_str(tps) && ir__path_eq(&(sp.ptr[__fv69]), inst_path)) {
+            __lift_0 = typecheck__zip_binds(a, tps, &(sa.ptr[__fv69]));
             typecheck__push_binds(&__lift_0, out);
-            __drop_ret_5135_120 = 1;
+            __drop_ret_5139_120 = 1;
             (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
-            return __drop_ret_5135_120;
+            return __drop_ret_5139_120;
         }
     }
     ep = Vec__as_slice_ex_Vec_str(sc->sc_mono_enums);
     ea = Vec__as_slice_ex_Vec_cptr_ir__Typ(sc->sc_mono_eargs);
-    __fe64 = Vec__length_ex_Vec_str(sc->sc_mono_enums);
-    __fv64 = ((unsigned long)0);
-    for (; __fv64 < __fe64; __fv64 = __fv64 + 1) {
-        if (Vec__length_cptr_ir__Typ(&(ea.ptr[__fv64])) == Vec__length_str(tps) && ir__path_eq(&(ep.ptr[__fv64]), inst_path)) {
-            __lift_1 = typecheck__zip_binds(a, tps, &(ea.ptr[__fv64]));
+    __fe70 = Vec__length_ex_Vec_str(sc->sc_mono_enums);
+    __fv70 = ((unsigned long)0);
+    for (; __fv70 < __fe70; __fv70 = __fv70 + 1) {
+        if (Vec__length_cptr_ir__Typ(&(ea.ptr[__fv70])) == Vec__length_str(tps) && ir__path_eq(&(ep.ptr[__fv70]), inst_path)) {
+            __lift_1 = typecheck__zip_binds(a, tps, &(ea.ptr[__fv70]));
             typecheck__push_binds(&__lift_1, out);
-            __drop_ret_5140_120 = 1;
+            __drop_ret_5144_120 = 1;
             (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
-            return __drop_ret_5140_120;
+            return __drop_ret_5144_120;
         }
     }
     return 0;
@@ -29343,23 +29678,23 @@ static void typecheck__bind_recv_tparams(struct ex_Allocator a, struct ex_Arena 
 
 static void typecheck__bind_by_position(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *base_path, const struct ex_Vec_str *itps, const struct ex_Vec_typecheck__TVarBind *found, struct ex_Vec_typecheck__TVarBind *out) {
     struct ex_Vec_str tps;
-    struct ex_Enumerate_ex_VecIter_str __it65;
+    struct ex_Enumerate_ex_VecIter_str __it71;
     unsigned long i;
     const char *d;
     const struct ir__Typ *t;
     const char *__lift_0;
     struct typecheck__TVarBind __lift_1;
     tps = typecheck__decl_tparams(a, sc, typecheck__mu_joined(a, ar, base_path));
-    __it65 = VecIter__enumerate_str(Vec__iter_str(&tps));
+    __it71 = VecIter__enumerate_str(Vec__iter_str(&tps));
     while (1) {
         {
             struct ex_Option_tup2_u32_str __m;
-            __m = Enumerate__next_ex_VecIter_str(&__it65);
+            __m = Enumerate__next_ex_VecIter_str(&__it71);
             if (__m.tag == ex_Option_tup2_u32_str_Some) {
-                struct ex_tup2_u32_str __fv65 = __m.data.Some._0;
+                struct ex_tup2_u32_str __fv71 = __m.data.Some._0;
                 {
                     struct ex_tup2_u32_str __t;
-                    __t = __fv65;
+                    __t = __fv71;
                     i = __t._0;
                     d = __t._1;
                 }
@@ -29511,17 +29846,17 @@ static const struct ir__Texpr *typecheck__mk_struct_gen_method_call(struct ex_Al
     struct ex_Vec_str inst_path;
     struct ex_Vec_typecheck__TVarBind binds;
     struct ex_Vec_cptr_ir__Texpr targs;
-    const struct ir__Texpr *__drop_ret_5246_5;
+    const struct ir__Texpr *__drop_ret_5250_5;
     sl = Vec__as_slice_typecheck__MethodInfo(sc->sc_methods);
     inst_path = typecheck__recv_base_path(a, trecv->ty);
     binds = Vec__with_capacity_typecheck__TVarBind(a, ((unsigned long)8));
     typecheck__bind_recv_tparams(a, ar, sc, &sl.ptr[midx].mi_path, &inst_path, &sl.ptr[midx].mi_tparams, &binds);
     targs = typecheck__elab_args(a, ar, g, sc, env, args);
-    __drop_ret_5246_5 = typecheck__struct_gen_call_typed(a, ar, sc, midx, trecv, &inst_path, &binds, &targs, args, p, allow_void);
+    __drop_ret_5250_5 = typecheck__struct_gen_call_typed(a, ar, sc, midx, trecv, &inst_path, &binds, &targs, args, p, allow_void);
     (targs.alloc.free_fn)(targs.alloc.state, ((void *)(targs.ptr)), targs.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
     (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
     (inst_path.alloc.free_fn)(inst_path.alloc.state, ((void *)(inst_path.ptr)), inst_path.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_5246_5;
+    return __drop_ret_5250_5;
 }
 
 static const struct ir__Texpr *typecheck__struct_gen_call_typed(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, unsigned long midx, const struct ir__Texpr *trecv, const struct ex_Vec_str *inst_path, struct ex_Vec_typecheck__TVarBind *binds, const struct ex_Vec_cptr_ir__Texpr *targs, const struct ex_Vec_cptr_ast__Expr *args, struct pos__Pos p, int allow_void) {
@@ -29545,7 +29880,7 @@ static const struct ir__Texpr *typecheck__struct_gen_call_typed(struct ex_Alloca
     struct ex_Vec_cptr_ir__Texpr cargs;
     struct ir__Typ __lift_0;
     struct ir__TexprNode __lift_1;
-    const struct ir__Texpr *__drop_ret_5313_5;
+    const struct ir__Texpr *__drop_ret_5317_5;
     sl = Vec__as_slice_typecheck__MethodInfo(sc->sc_methods);
     base = sl.ptr[midx].mi_mangled;
     sptr = sl.ptr[midx].mi_self_ptr;
@@ -29586,11 +29921,11 @@ static const struct ir__Texpr *typecheck__struct_gen_call_typed(struct ex_Alloca
     __lift_1.tag = ir__TexprNode_TCall;
     __lift_1.data.TCall.mangled = inst;
     __lift_1.data.TCall.args = cargs;
-    __drop_ret_5313_5 = typecheck__te_node(ar, __lift_1, typecheck__ret_or_void(ar, cret), p);
+    __drop_ret_5317_5 = typecheck__te_node(ar, __lift_1, typecheck__ret_or_void(ar, cret), p);
     (oargs.alloc.free_fn)(oargs.alloc.state, ((void *)(oargs.ptr)), oargs.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
     (rargs.alloc.free_fn)(rargs.alloc.state, ((void *)(rargs.ptr)), rargs.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
     (no_binds.alloc.free_fn)(no_binds.alloc.state, ((void *)(no_binds.ptr)), no_binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
-    return __drop_ret_5313_5;
+    return __drop_ret_5317_5;
 }
 
 static const struct ir__Texpr *typecheck__mk_gen_method_call(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, struct ex_Option_cptr_ir__Typ expected, unsigned long midx, const struct ir__Texpr *trecv, const struct ex_Vec_cptr_ast__Expr *args, struct pos__Pos p, int allow_void) {
@@ -29622,7 +29957,7 @@ static const struct ir__Texpr *typecheck__mk_gen_method_call(struct ex_Allocator
     struct ir__Typ __lift_0;
     struct ir__Typ __lift_1;
     struct ir__TexprNode __lift_2;
-    const struct ir__Texpr *__drop_ret_5380_5;
+    const struct ir__Texpr *__drop_ret_5384_5;
     sl = Vec__as_slice_typecheck__MethodInfo(sc->sc_methods);
     base = sl.ptr[midx].mi_mangled;
     sptr = sl.ptr[midx].mi_self_ptr;
@@ -29675,13 +30010,13 @@ static const struct ir__Texpr *typecheck__mk_gen_method_call(struct ex_Allocator
     __lift_2.tag = ir__TexprNode_TCall;
     __lift_2.data.TCall.mangled = inst;
     __lift_2.data.TCall.args = cargs;
-    __drop_ret_5380_5 = typecheck__te_node(ar, __lift_2, typecheck__ret_or_void(ar, iret), p);
+    __drop_ret_5384_5 = typecheck__te_node(ar, __lift_2, typecheck__ret_or_void(ar, iret), p);
     (oargs.alloc.free_fn)(oargs.alloc.state, ((void *)(oargs.ptr)), oargs.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
     (rargs.alloc.free_fn)(rargs.alloc.state, ((void *)(rargs.ptr)), rargs.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
     (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
     (no_binds.alloc.free_fn)(no_binds.alloc.state, ((void *)(no_binds.ptr)), no_binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
     (targs.alloc.free_fn)(targs.alloc.state, ((void *)(targs.ptr)), targs.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
-    return __drop_ret_5380_5;
+    return __drop_ret_5384_5;
 }
 
 static struct ex_Option_cptr_ir__Texpr typecheck__field_call_desugar(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, struct ex_Option_cptr_ir__Typ expected, const struct ast__Expr *recv, const struct ir__Texpr *trecv, const char *name, const struct ex_Vec_cptr_ast__Expr *args, struct pos__Pos p, int allow_void) {
@@ -29715,8 +30050,8 @@ static const char *typecheck__fnptr_field_disp(struct ex_Allocator a, struct ex_
     const char *owner;
     struct ex_StringBuilder sb;
     struct ex_Vec_str __lift_0;
-    const char *__drop_ret_5398_54;
-    const char *__drop_ret_5403_5;
+    const char *__drop_ret_5402_54;
+    const char *__drop_ret_5407_5;
     {
         struct ir__TexprNode __m;
         __m = tfld->e;
@@ -29725,9 +30060,9 @@ static const char *typecheck__fnptr_field_disp(struct ex_Allocator a, struct ex_
             {
                 const struct ir__Texpr *target = __m.data.TFieldAccess.target;
                 __lift_0 = typecheck__recv_base_path(a, target->ty);
-                __drop_ret_5398_54 = typecheck__path_display(a, ar, &__lift_0);
+                __drop_ret_5402_54 = typecheck__path_display(a, ar, &__lift_0);
                 (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-                owner = __drop_ret_5398_54;
+                owner = __drop_ret_5402_54;
                 break;
             }
         default:
@@ -29741,9 +30076,9 @@ static const char *typecheck__fnptr_field_disp(struct ex_Allocator a, struct ex_
     StringBuilder__push_str(&sb, owner);
     StringBuilder__push_str(&sb, ".");
     StringBuilder__push_str(&sb, fname);
-    __drop_ret_5403_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_5407_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_5403_5;
+    return __drop_ret_5407_5;
 }
 
 static struct ex_Option_cptr_ir__Texpr typecheck__maybe_field_call(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, struct ex_Option_cptr_ir__Typ expected, const struct ast__Expr *recv, const struct ir__Typ *fty, const char *name, const struct ex_Vec_cptr_ast__Expr *args, struct pos__Pos p, int allow_void) {
@@ -29754,7 +30089,7 @@ static struct ex_Option_cptr_ir__Texpr typecheck__maybe_field_call(struct ex_All
     struct ir__TexprNode __lift_0;
     struct ex_Vec_str __lift_1;
     struct ast__Expr __lift_2;
-    struct ex_Option_cptr_ir__Texpr __drop_ret_5419_9;
+    struct ex_Option_cptr_ir__Texpr __drop_ret_5423_9;
     if (typecheck__is_fnptr_ty(fty)) {
         tfld = typecheck__elab_field_access(a, ar, g, sc, env, recv, name, p);
         targs = typecheck__elab_args(a, ar, g, sc, env, args);
@@ -29777,10 +30112,10 @@ static struct ex_Option_cptr_ir__Texpr typecheck__maybe_field_call(struct ex_All
         __lift_2.data.FieldAccess._0 = recv;
         __lift_2.data.FieldAccess._1 = name;
         __lift_2.data.FieldAccess._2 = p;
-        __drop_ret_5419_9.tag = ex_Option_cptr_ir__Texpr_Some;
-        __drop_ret_5419_9.data.Some._0 = typecheck__elab_method_call(a, ar, g, sc, env, expected, typecheck__ast_node(ar, __lift_2), "call", args, p, allow_void);
+        __drop_ret_5423_9.tag = ex_Option_cptr_ir__Texpr_Some;
+        __drop_ret_5423_9.data.Some._0 = typecheck__elab_method_call(a, ar, g, sc, env, expected, typecheck__ast_node(ar, __lift_2), "call", args, p, allow_void);
         (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_5419_9;
+        return __drop_ret_5423_9;
     }
     none.tag = ex_Option_cptr_ir__Texpr_None;
     (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(const char *))));
@@ -30081,11 +30416,11 @@ static void typecheck__check_method_visible(struct ex_Allocator a, struct ex_Are
 
 static const struct ir__Texpr *typecheck__method_miss_after_args(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, const char *name, const struct ir__Texpr *trecv, const struct ex_Vec_cptr_ast__Expr *args, struct pos__Pos p) {
     struct ex_Vec_cptr_ir__Texpr _targs;
-    const struct ir__Texpr *__drop_ret_5527_5;
+    const struct ir__Texpr *__drop_ret_5531_5;
     _targs = typecheck__elab_args(a, ar, g, sc, env, args);
-    __drop_ret_5527_5 = typecheck__method_miss(a, ar, sc, name, trecv->ty, p);
+    __drop_ret_5531_5 = typecheck__method_miss(a, ar, sc, name, trecv->ty, p);
     (_targs.alloc.free_fn)(_targs.alloc.state, ((void *)(_targs.ptr)), _targs.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
-    return __drop_ret_5527_5;
+    return __drop_ret_5531_5;
 }
 
 static void typecheck__check_mut_receiver(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, unsigned long midx, const struct ir__Texpr *trecv, struct pos__Pos p) {
@@ -30223,10 +30558,10 @@ static const struct ir__Texpr *typecheck__elab_method_call(struct ex_Allocator a
     struct ex_Vec_cptr_ir__Texpr cargs;
     struct ir__Typ __lift_0;
     struct ir__TexprNode __lift_1;
-    const struct ir__Texpr *__drop_ret_5596_9;
-    const struct ir__Texpr *__drop_ret_5604_9;
-    const struct ir__Texpr *__drop_ret_5607_9;
-    const struct ir__Texpr *__drop_ret_5626_5;
+    const struct ir__Texpr *__drop_ret_5600_9;
+    const struct ir__Texpr *__drop_ret_5608_9;
+    const struct ir__Texpr *__drop_ret_5611_9;
+    const struct ir__Texpr *__drop_ret_5630_5;
     if (typecheck__is_rune_reg_index(a, ar, g, sc, env, recv)) {
         return typecheck__elab_rune_reg_method_expr(a, ar, g, sc, env, recv, name, args, p);
     }
@@ -30253,31 +30588,31 @@ static const struct ir__Texpr *typecheck__elab_method_call(struct ex_Allocator a
             case ex_Option_cptr_ir__Texpr_Some:
                 {
                     const struct ir__Texpr *te = __m.data.Some._0;
-                    __drop_ret_5596_9 = te;
+                    __drop_ret_5600_9 = te;
                     break;
                 }
             case ex_Option_cptr_ir__Texpr_None:
             default:
                 {
-                    __drop_ret_5596_9 = typecheck__method_miss_after_args(a, ar, g, sc, env, name, trecv, args, p);
+                    __drop_ret_5600_9 = typecheck__method_miss_after_args(a, ar, g, sc, env, name, trecv, args, p);
                     break;
                 }
             }
         }
         (tpath.alloc.free_fn)(tpath.alloc.state, ((void *)(tpath.ptr)), tpath.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_5596_9;
+        return __drop_ret_5600_9;
     }
     typecheck__check_method_visible(a, ar, sc, ((unsigned long)idx), p);
     sl = Vec__as_slice_typecheck__MethodInfo(sc->sc_methods);
     if (sl.ptr[((unsigned long)idx)].mi_struct_gen) {
-        __drop_ret_5604_9 = typecheck__mk_struct_gen_method_call(a, ar, g, sc, env, ((unsigned long)idx), trecv, args, p, allow_void);
+        __drop_ret_5608_9 = typecheck__mk_struct_gen_method_call(a, ar, g, sc, env, ((unsigned long)idx), trecv, args, p, allow_void);
         (tpath.alloc.free_fn)(tpath.alloc.state, ((void *)(tpath.ptr)), tpath.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_5604_9;
+        return __drop_ret_5608_9;
     }
     if (Vec__length_str(&sl.ptr[((unsigned long)idx)].mi_tparams) > ((unsigned long)0)) {
-        __drop_ret_5607_9 = typecheck__mk_gen_method_call(a, ar, g, sc, env, expected, ((unsigned long)idx), trecv, args, p, allow_void);
+        __drop_ret_5611_9 = typecheck__mk_gen_method_call(a, ar, g, sc, env, expected, ((unsigned long)idx), trecv, args, p, allow_void);
         (tpath.alloc.free_fn)(tpath.alloc.state, ((void *)(tpath.ptr)), tpath.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_5607_9;
+        return __drop_ret_5611_9;
     }
     mm = sl.ptr[((unsigned long)idx)].mi_mangled;
     mret = sl.ptr[((unsigned long)idx)].mi_ret;
@@ -30306,11 +30641,11 @@ static const struct ir__Texpr *typecheck__elab_method_call(struct ex_Allocator a
     __lift_1.tag = ir__TexprNode_TCall;
     __lift_1.data.TCall.mangled = mm;
     __lift_1.data.TCall.args = cargs;
-    __drop_ret_5626_5 = typecheck__te_node(ar, __lift_1, typecheck__ret_or_void(ar, mret), p);
+    __drop_ret_5630_5 = typecheck__te_node(ar, __lift_1, typecheck__ret_or_void(ar, mret), p);
     (rest.alloc.free_fn)(rest.alloc.state, ((void *)(rest.ptr)), rest.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
     (targs.alloc.free_fn)(targs.alloc.state, ((void *)(targs.ptr)), targs.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
     (tpath.alloc.free_fn)(tpath.alloc.state, ((void *)(tpath.ptr)), tpath.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_5626_5;
+    return __drop_ret_5630_5;
 }
 
 static int typecheck__is_scalar_ty(const struct ir__Typ *t) {
@@ -30490,15 +30825,15 @@ static struct ir__Tpattern typecheck__complete_field_pat(struct ex_Allocator a, 
 static struct ir__Tpattern typecheck__elab_variant_pattern(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *tname, const char *variant, const struct ast__PatBinds *binds) {
     struct ex_Vec_str qpath;
     long tag;
-    struct ir__Tpattern __drop_ret_5731_5;
+    struct ir__Tpattern __drop_ret_5735_5;
     qpath = typecheck__qualify_in_scope(a, ar, sc, sc->sc_fenums, tname);
     tag = typecheck__variant_tag(sc->sc_etags, &qpath, variant);
-    __drop_ret_5731_5.tag = ir__Tpattern_TPVariant;
-    __drop_ret_5731_5.data.TPVariant.variant = variant;
-    __drop_ret_5731_5.data.TPVariant.tag = tag;
-    __drop_ret_5731_5.data.TPVariant.binds = typecheck__elab_tbinds(a, ar, sc, &qpath, variant, binds);
+    __drop_ret_5735_5.tag = ir__Tpattern_TPVariant;
+    __drop_ret_5735_5.data.TPVariant.variant = variant;
+    __drop_ret_5735_5.data.TPVariant.tag = tag;
+    __drop_ret_5735_5.data.TPVariant.binds = typecheck__elab_tbinds(a, ar, sc, &qpath, variant, binds);
     (qpath.alloc.free_fn)(qpath.alloc.state, ((void *)(qpath.ptr)), qpath.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_5731_5;
+    return __drop_ret_5735_5;
 }
 
 static void typecheck__nested_pat_lit_reject(struct ex_Arena *ar, const struct typecheck__TyScope *sc, struct pos__Pos q) {
@@ -30828,29 +31163,29 @@ static void typecheck__check_or_pattern(struct ex_Allocator a, struct ex_Arena *
     struct ex_Vec_ir__FieldTy sink;
     struct ex_Option_cptr_error__CompileError sink_kw;
     struct ex_Slice_ast__Pattern sl;
-    unsigned long __fv66;
-    unsigned long __fe66;
-    unsigned long __fv67;
-    unsigned long __fe67;
+    unsigned long __fv72;
+    unsigned long __fe72;
+    unsigned long __fv73;
+    unsigned long __fe73;
     struct ex_Vec_str names;
     struct ex_StringBuilder sb;
-    unsigned long __fv68;
-    unsigned long __fe68;
+    unsigned long __fv74;
+    unsigned long __fe74;
     const char *variant;
     struct ex_StringBuilder sb__1;
     sink = Vec__with_capacity_ir__FieldTy(a, 8);
     sink_kw.tag = ex_Option_cptr_error__CompileError_None;
     sl = Vec__as_slice_ast__Pattern(alts);
-    __fe66 = Vec__length_ast__Pattern(alts);
-    __fv66 = ((unsigned long)0);
-    for (; __fv66 < __fe66; __fv66 = __fv66 + 1) {
-        typecheck__pattern_binds(a, ar, sc, &(sl.ptr[__fv66]), scrut_ty, &sink, &sink_kw);
+    __fe72 = Vec__length_ast__Pattern(alts);
+    __fv72 = ((unsigned long)0);
+    for (; __fv72 < __fe72; __fv72 = __fv72 + 1) {
+        typecheck__pattern_binds(a, ar, sc, &(sl.ptr[__fv72]), scrut_ty, &sink, &sink_kw);
     }
-    __fe67 = Vec__length_ast__Pattern(alts);
-    __fv67 = ((unsigned long)0);
-    for (; __fv67 < __fe67; __fv67 = __fv67 + 1) {
+    __fe73 = Vec__length_ast__Pattern(alts);
+    __fv73 = ((unsigned long)0);
+    for (; __fv73 < __fe73; __fv73 = __fv73 + 1) {
         names = Vec__with_capacity_str(a, 8);
-        typecheck__pat_bound_names(a, &(sl.ptr[__fv67]), &names);
+        typecheck__pat_bound_names(a, &(sl.ptr[__fv73]), &names);
         if (Vec__length_str(&names) > 0) {
             sb = StringBuilder__with_capacity(a, 112);
             StringBuilder__push_str(&sb, "or-pattern alternatives must bind zero variables (got bind '");
@@ -30864,10 +31199,10 @@ static void typecheck__check_or_pattern(struct ex_Allocator a, struct ex_Arena *
         }
         (names.alloc.free_fn)(names.alloc.state, ((void *)(names.ptr)), names.cap * ((unsigned long)(sizeof(const char *))));
     }
-    __fe68 = Vec__length_ast__Pattern(alts);
-    __fv68 = ((unsigned long)0);
-    for (; __fv68 < __fe68; __fv68 = __fv68 + 1) {
-        variant = typecheck__or_alt_payload(&(sl.ptr[__fv68]));
+    __fe74 = Vec__length_ast__Pattern(alts);
+    __fv74 = ((unsigned long)0);
+    for (; __fv74 < __fe74; __fv74 = __fv74 + 1) {
+        variant = typecheck__or_alt_payload(&(sl.ptr[__fv74]));
         if (!(str__eq(variant, ""))) {
             sb__1 = StringBuilder__with_capacity(a, 176);
             StringBuilder__push_str(&sb__1, "or-pattern alternative '");
@@ -30979,9 +31314,9 @@ static int typecheck__check_pattern_head(struct ex_Allocator a, struct ex_Arena 
     struct ex_Vec_str qt;
     struct ex_StringBuilder sb;
     struct ex_StringBuilder sb__1;
-    int __drop_ret_5964_9;
-    int __drop_ret_5972_9;
-    int __drop_ret_5974_5;
+    int __drop_ret_5968_9;
+    int __drop_ret_5976_9;
+    int __drop_ret_5978_5;
     qt = typecheck__qualify_in_scope(a, ar, sc, sc->sc_fenums, tname);
     if (!(typecheck__is_known_enum(a, ar, sc, &qt))) {
         sb = StringBuilder__with_capacity(a, 56);
@@ -30989,10 +31324,10 @@ static int typecheck__check_pattern_head(struct ex_Allocator a, struct ex_Arena 
         StringBuilder__push_str(&sb, typecheck__path_display(a, ar, tname));
         StringBuilder__push_str(&sb, "' in pattern");
         typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-        __drop_ret_5964_9 = 0;
+        __drop_ret_5968_9 = 0;
         (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
         (qt.alloc.free_fn)(qt.alloc.state, ((void *)(qt.ptr)), qt.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_5964_9;
+        return __drop_ret_5968_9;
     }
     if (!(ir__path_eq(skel, &qt))) {
         sb__1 = StringBuilder__with_capacity(a, 72);
@@ -31002,14 +31337,14 @@ static int typecheck__check_pattern_head(struct ex_Allocator a, struct ex_Arena 
         StringBuilder__push_str(&sb__1, typecheck__path_display(a, ar, epath));
         StringBuilder__push_str(&sb__1, "'");
         typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb__1)));
-        __drop_ret_5972_9 = 0;
+        __drop_ret_5976_9 = 0;
         (sb__1.alloc.free_fn)(sb__1.alloc.state, ((void *)(sb__1.buf)), sb__1.cap * ((unsigned long)(sizeof(unsigned char))));
         (qt.alloc.free_fn)(qt.alloc.state, ((void *)(qt.ptr)), qt.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_5972_9;
+        return __drop_ret_5976_9;
     }
-    __drop_ret_5974_5 = 1;
+    __drop_ret_5978_5 = 1;
     (qt.alloc.free_fn)(qt.alloc.state, ((void *)(qt.ptr)), qt.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_5974_5;
+    return __drop_ret_5978_5;
 }
 
 static void typecheck__check_pattern_binds_fit(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *skel, const char *variant, const struct ast__PatBinds *binds, struct pos__Pos p) {
@@ -31446,46 +31781,46 @@ static int typecheck__col0_has_tag(const struct ex_Vec_ex_Vec_cptr_typecheck__Cp
 static struct ex_Vec_str typecheck__etags_path_for(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *ipath) {
     unsigned long n;
     struct ex_Slice_typecheck__EnumVariantTag sl;
-    unsigned long __fv69;
-    unsigned long __fe69;
+    unsigned long __fv75;
+    unsigned long __fe75;
     struct ex_Vec_cptr_ir__Typ args;
     struct ex_Vec_str skel;
-    unsigned long __fv70;
-    unsigned long __fe70;
-    struct ex_Vec_str __drop_ret_6205_32;
-    struct ex_Vec_str __drop_ret_6206_64;
-    struct ex_Vec_str __drop_ret_6207_5;
+    unsigned long __fv76;
+    unsigned long __fe76;
+    struct ex_Vec_str __drop_ret_6209_32;
+    struct ex_Vec_str __drop_ret_6210_64;
+    struct ex_Vec_str __drop_ret_6211_5;
     n = Vec__length_typecheck__EnumVariantTag(sc->sc_etags);
     sl = Vec__as_slice_typecheck__EnumVariantTag(sc->sc_etags);
-    __fe69 = n;
-    __fv69 = ((unsigned long)0);
-    for (; __fv69 < __fe69; __fv69 = __fv69 + 1) {
-        if (ir__path_eq(&sl.ptr[__fv69].et_path, ipath)) {
+    __fe75 = n;
+    __fv75 = ((unsigned long)0);
+    for (; __fv75 < __fe75; __fv75 = __fv75 + 1) {
+        if (ir__path_eq(&sl.ptr[__fv75].et_path, ipath)) {
             return typecheck__copy_strs(a, ipath);
         }
     }
     args = typecheck__inst_args_of(a, sc, ipath);
     skel = typecheck__inst_skeleton_path(a, ar, ipath, &args);
     if (ir__path_eq(&skel, ipath)) {
-        __drop_ret_6205_32 = typecheck__copy_strs(a, ipath);
+        __drop_ret_6209_32 = typecheck__copy_strs(a, ipath);
         (skel.alloc.free_fn)(skel.alloc.state, ((void *)(skel.ptr)), skel.cap * ((unsigned long)(sizeof(const char *))));
         (args.alloc.free_fn)(args.alloc.state, ((void *)(args.ptr)), args.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-        return __drop_ret_6205_32;
+        return __drop_ret_6209_32;
     }
-    __fe70 = n;
-    __fv70 = ((unsigned long)0);
-    for (; __fv70 < __fe70; __fv70 = __fv70 + 1) {
-        if (ir__path_eq(&sl.ptr[__fv70].et_path, &skel)) {
-            __drop_ret_6206_64 = typecheck__copy_strs(a, &sl.ptr[__fv70].et_path);
+    __fe76 = n;
+    __fv76 = ((unsigned long)0);
+    for (; __fv76 < __fe76; __fv76 = __fv76 + 1) {
+        if (ir__path_eq(&sl.ptr[__fv76].et_path, &skel)) {
+            __drop_ret_6210_64 = typecheck__copy_strs(a, &sl.ptr[__fv76].et_path);
             (skel.alloc.free_fn)(skel.alloc.state, ((void *)(skel.ptr)), skel.cap * ((unsigned long)(sizeof(const char *))));
             (args.alloc.free_fn)(args.alloc.state, ((void *)(args.ptr)), args.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-            return __drop_ret_6206_64;
+            return __drop_ret_6210_64;
         }
     }
-    __drop_ret_6207_5 = typecheck__copy_strs(a, ipath);
+    __drop_ret_6211_5 = typecheck__copy_strs(a, ipath);
     (skel.alloc.free_fn)(skel.alloc.state, ((void *)(skel.ptr)), skel.cap * ((unsigned long)(sizeof(const char *))));
     (args.alloc.free_fn)(args.alloc.state, ((void *)(args.ptr)), args.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_6207_5;
+    return __drop_ret_6211_5;
 }
 
 static struct ex_Vec_typecheck__Ctor typecheck__enum_ctors(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ir__Typ *t) {
@@ -31608,9 +31943,9 @@ static struct typecheck__Witness typecheck__missing(struct ex_Allocator a, struc
     struct ex_Vec_cptr_typecheck__Cpat row;
     struct ex_Vec_cptr_ir__Typ __lift_0;
     struct typecheck__Cpat __lift_1;
-    struct typecheck__Witness __drop_ret_6289_37;
-    struct typecheck__Witness __drop_ret_6291_28;
-    struct typecheck__Witness __drop_ret_6297_5;
+    struct typecheck__Witness __drop_ret_6293_37;
+    struct typecheck__Witness __drop_ret_6295_28;
+    struct typecheck__Witness __drop_ret_6301_5;
     if (Vec__length_cptr_ir__Typ(types) == ((unsigned long)0)) {
         empty = Vec__with_capacity_cptr_typecheck__Cpat(a, ((unsigned long)8));
         {
@@ -31624,17 +31959,17 @@ static struct typecheck__Witness typecheck__missing(struct ex_Allocator a, struc
     rest_t = typecheck__tys_tail(a, types);
     ctors = typecheck__enum_ctors(a, ar, sc, t0);
     if (Vec__length_typecheck__Ctor(&ctors) == ((unsigned long)0)) {
-        __drop_ret_6289_37 = typecheck__missing_default(a, ar, sc, &rest_t, matrix);
+        __drop_ret_6293_37 = typecheck__missing_default(a, ar, sc, &rest_t, matrix);
         __drop_vec_3(&ctors);
         (rest_t.alloc.free_fn)(rest_t.alloc.state, ((void *)(rest_t.ptr)), rest_t.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-        return __drop_ret_6289_37;
+        return __drop_ret_6293_37;
     }
     absent = typecheck__absent_tag(&ctors, matrix);
     if (absent < ((long)0)) {
-        __drop_ret_6291_28 = typecheck__missing_try_ctors(a, ar, sc, &ctors, &rest_t, matrix);
+        __drop_ret_6295_28 = typecheck__missing_try_ctors(a, ar, sc, &ctors, &rest_t, matrix);
         __drop_vec_3(&ctors);
         (rest_t.alloc.free_fn)(rest_t.alloc.state, ((void *)(rest_t.ptr)), rest_t.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-        return __drop_ret_6291_28;
+        return __drop_ret_6295_28;
     }
     w = typecheck__missing_default(a, ar, sc, &rest_t, matrix);
     if (!(w.w_found)) {
@@ -31649,14 +31984,14 @@ static struct typecheck__Witness typecheck__missing(struct ex_Allocator a, struc
     __lift_1.data.CCon.ctag = absent;
     __lift_1.data.CCon.cargs = typecheck__wilds(a, ar, arity);
     Vec__push_cptr_typecheck__Cpat(&row, typecheck__cp_node(ar, __lift_1));
-    __drop_ret_6297_5.w_found = 1;
-    __drop_ret_6297_5.w_pats = typecheck__cats_cpats(a, &row, &w.w_pats);
+    __drop_ret_6301_5.w_found = 1;
+    __drop_ret_6301_5.w_pats = typecheck__cats_cpats(a, &row, &w.w_pats);
     (row.alloc.free_fn)(row.alloc.state, ((void *)(row.ptr)), row.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
     (w.w_pats.alloc.free_fn)(w.w_pats.alloc.state, ((void *)(w.w_pats.ptr)), w.w_pats.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
     __drop_vec_3(&ctors);
     (rest_t.alloc.free_fn)(rest_t.alloc.state, ((void *)(rest_t.ptr)), rest_t.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_6297_5;
+    return __drop_ret_6301_5;
 }
 
 static struct typecheck__Witness typecheck__missing_default(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_cptr_ir__Typ *rest_t, const struct ex_Vec_ex_Vec_cptr_typecheck__Cpat *matrix) {
@@ -31664,7 +31999,7 @@ static struct typecheck__Witness typecheck__missing_default(struct ex_Allocator 
     struct typecheck__Witness w;
     struct ex_Vec_cptr_typecheck__Cpat row;
     struct typecheck__Cpat __lift_0;
-    struct typecheck__Witness __drop_ret_6306_5;
+    struct typecheck__Witness __drop_ret_6310_5;
     dm = typecheck__default_matrix(a, matrix);
     w = typecheck__missing(a, ar, sc, rest_t, &dm);
     if (!(w.w_found)) {
@@ -31674,12 +32009,12 @@ static struct typecheck__Witness typecheck__missing_default(struct ex_Allocator 
     row = Vec__with_capacity_cptr_typecheck__Cpat(a, ((unsigned long)8));
     __lift_0.tag = typecheck__Cpat_CWild;
     Vec__push_cptr_typecheck__Cpat(&row, typecheck__cp_node(ar, __lift_0));
-    __drop_ret_6306_5.w_found = 1;
-    __drop_ret_6306_5.w_pats = typecheck__cats_cpats(a, &row, &w.w_pats);
+    __drop_ret_6310_5.w_found = 1;
+    __drop_ret_6310_5.w_pats = typecheck__cats_cpats(a, &row, &w.w_pats);
     (row.alloc.free_fn)(row.alloc.state, ((void *)(row.ptr)), row.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
     (w.w_pats.alloc.free_fn)(w.w_pats.alloc.state, ((void *)(w.w_pats.ptr)), w.w_pats.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
     __drop_vec_4(&dm);
-    return __drop_ret_6306_5;
+    return __drop_ret_6310_5;
 }
 
 static long typecheck__absent_tag(const struct ex_Vec_typecheck__Ctor *ctors, const struct ex_Vec_ex_Vec_cptr_typecheck__Cpat *matrix) {
@@ -31705,7 +32040,7 @@ static struct typecheck__Witness typecheck__missing_try_ctors(struct ex_Allocato
     struct typecheck__Witness w;
     struct ex_Vec_cptr_typecheck__Cpat empty;
     struct ex_Vec_cptr_ir__Typ __lift_0;
-    struct typecheck__Witness __drop_ret_6327_24;
+    struct typecheck__Witness __drop_ret_6331_24;
     sl = Vec__as_slice_typecheck__Ctor(ctors);
     i = ((unsigned long)0);
     while (i < Vec__length_typecheck__Ctor(ctors)) {
@@ -31715,12 +32050,12 @@ static struct typecheck__Witness typecheck__missing_try_ctors(struct ex_Allocato
         __lift_0 = typecheck__cats_tys(a, &fts, rest_t);
         w = typecheck__missing(a, ar, sc, &__lift_0, &sm);
         if (w.w_found) {
-            __drop_ret_6327_24 = typecheck__witness_wrap(a, ar, sl.ptr[i].ct_tag, arity, &w.w_pats);
+            __drop_ret_6331_24 = typecheck__witness_wrap(a, ar, sl.ptr[i].ct_tag, arity, &w.w_pats);
             (w.w_pats.alloc.free_fn)(w.w_pats.alloc.state, ((void *)(w.w_pats.ptr)), w.w_pats.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
             (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
             __drop_vec_4(&sm);
             (fts.alloc.free_fn)(fts.alloc.state, ((void *)(fts.ptr)), fts.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-            return __drop_ret_6327_24;
+            return __drop_ret_6331_24;
         }
         i = i + ((unsigned long)1);
         (w.w_pats.alloc.free_fn)(w.w_pats.alloc.state, ((void *)(w.w_pats.ptr)), w.w_pats.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
@@ -31745,7 +32080,7 @@ static struct typecheck__Witness typecheck__witness_wrap(struct ex_Allocator a, 
     unsigned long j;
     struct ex_Vec_cptr_typecheck__Cpat row;
     struct typecheck__Cpat __lift_0;
-    struct typecheck__Witness __drop_ret_6343_5;
+    struct typecheck__Witness __drop_ret_6347_5;
     args = Vec__with_capacity_cptr_typecheck__Cpat(a, ((unsigned long)8));
     sl = Vec__as_slice_cptr_typecheck__Cpat(w);
     i = ((unsigned long)0);
@@ -31764,11 +32099,11 @@ static struct typecheck__Witness typecheck__witness_wrap(struct ex_Allocator a, 
     __lift_0.data.CCon.ctag = tag;
     __lift_0.data.CCon.cargs = args;
     Vec__push_cptr_typecheck__Cpat(&row, typecheck__cp_node(ar, __lift_0));
-    __drop_ret_6343_5.w_found = 1;
-    __drop_ret_6343_5.w_pats = typecheck__cats_cpats(a, &row, &rest);
+    __drop_ret_6347_5.w_found = 1;
+    __drop_ret_6347_5.w_pats = typecheck__cats_cpats(a, &row, &rest);
     (row.alloc.free_fn)(row.alloc.state, ((void *)(row.ptr)), row.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
     (rest.alloc.free_fn)(rest.alloc.state, ((void *)(rest.ptr)), rest.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
-    return __drop_ret_6343_5;
+    return __drop_ret_6347_5;
 }
 
 static struct ex_Option_cptr_ir__Texpr typecheck__elab_guard(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, struct ex_Option_cptr_ast__Expr guard) {
@@ -31816,8 +32151,8 @@ static void typecheck__elab_one_arm(struct ex_Allocator a, struct ex_Arena *ar, 
     struct ex_Option_cptr_error__CompileError kw;
     struct ex_Vec_ir__FieldTy binds;
     struct ex_Slice_ir__FieldTy bl;
-    long __fv71;
-    long __fe71;
+    long __fv77;
+    long __fe77;
     struct ex_Option_cptr_ir__Texpr tguard;
     const struct ir__Texpr *tbody;
     struct ir__TmatchArm __lift_0;
@@ -31828,10 +32163,10 @@ static void typecheck__elab_one_arm(struct ex_Allocator a, struct ex_Arena *ar, 
     typecheck__pattern_binds(a, ar, sc, &arm->pat, scrut_ty, &binds, &kw);
     typecheck__latch_first(sc->sc_err, kw);
     bl = Vec__as_slice_ir__FieldTy(&binds);
-    __fe71 = ((long)(Vec__length_ir__FieldTy(&binds)));
-    __fv71 = 0;
-    for (; __fv71 < __fe71; __fv71 = __fv71 + 1) {
-        typecheck__bind_local(&arm_env, bl.ptr[((unsigned long)__fv71)], !is_view);
+    __fe77 = ((long)(Vec__length_ir__FieldTy(&binds)));
+    __fv77 = 0;
+    for (; __fv77 < __fe77; __fv77 = __fv77 + 1) {
+        typecheck__bind_local(&arm_env, bl.ptr[((unsigned long)__fv77)], !is_view);
     }
     tguard = typecheck__elab_guard(a, ar, g, sc, &arm_env, arm->guard);
     tbody = typecheck__elab_expr_av(a, ar, g, sc, &arm_env, expected, arm->body, allow_void);
@@ -32405,9 +32740,9 @@ static int typecheck__useful(struct ex_Allocator a, struct ex_Arena *ar, const s
     struct ex_Vec_ex_Vec_cptr_typecheck__Cpat dm;
     struct ex_Vec_cptr_ir__Typ __lift_0;
     struct ex_Vec_cptr_typecheck__Cpat __lift_1;
-    int __drop_ret_6700_9;
     int __drop_ret_6704_9;
-    int __drop_ret_6707_5;
+    int __drop_ret_6708_9;
+    int __drop_ret_6711_5;
     if (Vec__length_cptr_ir__Typ(types) == ((unsigned long)0)) {
         return Vec__length_ex_Vec_cptr_typecheck__Cpat(matrix) == ((unsigned long)0);
     }
@@ -32423,7 +32758,7 @@ static int typecheck__useful(struct ex_Allocator a, struct ex_Arena *ar, const s
         args = typecheck__cpat_args(a, q0);
         __lift_0 = typecheck__cats_tys(a, &fts, &rest_t);
         __lift_1 = typecheck__cats_cpats(a, &args, &qrest);
-        __drop_ret_6700_9 = typecheck__useful(a, ar, sc, &__lift_0, &sm, &__lift_1);
+        __drop_ret_6704_9 = typecheck__useful(a, ar, sc, &__lift_0, &sm, &__lift_1);
         (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
         (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
         (args.alloc.free_fn)(args.alloc.state, ((void *)(args.ptr)), args.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
@@ -32432,23 +32767,23 @@ static int typecheck__useful(struct ex_Allocator a, struct ex_Arena *ar, const s
         __drop_vec_3(&ctors);
         (qrest.alloc.free_fn)(qrest.alloc.state, ((void *)(qrest.ptr)), qrest.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
         (rest_t.alloc.free_fn)(rest_t.alloc.state, ((void *)(rest_t.ptr)), rest_t.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-        return __drop_ret_6700_9;
+        return __drop_ret_6704_9;
     }
     ctors__1 = typecheck__enum_ctors(a, ar, sc, t0);
     if (Vec__length_typecheck__Ctor(&ctors__1) > ((unsigned long)0) && typecheck__all_tags_present(&ctors__1, matrix)) {
-        __drop_ret_6704_9 = typecheck__useful_any_ctor(a, ar, sc, &ctors__1, &rest_t, matrix, &qrest);
+        __drop_ret_6708_9 = typecheck__useful_any_ctor(a, ar, sc, &ctors__1, &rest_t, matrix, &qrest);
         __drop_vec_3(&ctors__1);
         (qrest.alloc.free_fn)(qrest.alloc.state, ((void *)(qrest.ptr)), qrest.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
         (rest_t.alloc.free_fn)(rest_t.alloc.state, ((void *)(rest_t.ptr)), rest_t.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-        return __drop_ret_6704_9;
+        return __drop_ret_6708_9;
     }
     dm = typecheck__default_matrix(a, matrix);
-    __drop_ret_6707_5 = typecheck__useful(a, ar, sc, &rest_t, &dm, &qrest);
+    __drop_ret_6711_5 = typecheck__useful(a, ar, sc, &rest_t, &dm, &qrest);
     __drop_vec_4(&dm);
     __drop_vec_3(&ctors__1);
     (qrest.alloc.free_fn)(qrest.alloc.state, ((void *)(qrest.ptr)), qrest.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
     (rest_t.alloc.free_fn)(rest_t.alloc.state, ((void *)(rest_t.ptr)), rest_t.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_6707_5;
+    return __drop_ret_6711_5;
 }
 
 static int typecheck__all_tags_present(const struct ex_Vec_typecheck__Ctor *ctors, const struct ex_Vec_ex_Vec_cptr_typecheck__Cpat *matrix) {
@@ -32473,7 +32808,7 @@ static int typecheck__useful_any_ctor(struct ex_Allocator a, struct ex_Arena *ar
     struct ex_Vec_cptr_typecheck__Cpat w;
     struct ex_Vec_cptr_ir__Typ __lift_0;
     struct ex_Vec_cptr_typecheck__Cpat __lift_1;
-    int __drop_ret_6727_92;
+    int __drop_ret_6731_92;
     sl = Vec__as_slice_typecheck__Ctor(ctors);
     i = ((unsigned long)0);
     while (i < Vec__length_typecheck__Ctor(ctors)) {
@@ -32483,13 +32818,13 @@ static int typecheck__useful_any_ctor(struct ex_Allocator a, struct ex_Arena *ar
         __lift_0 = typecheck__cats_tys(a, &fts, rest_t);
         __lift_1 = typecheck__cats_cpats(a, &w, qrest);
         if (typecheck__useful(a, ar, sc, &__lift_0, &sm, &__lift_1)) {
-            __drop_ret_6727_92 = 1;
+            __drop_ret_6731_92 = 1;
             (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
             (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
             (w.alloc.free_fn)(w.alloc.state, ((void *)(w.ptr)), w.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
             __drop_vec_4(&sm);
             (fts.alloc.free_fn)(fts.alloc.state, ((void *)(fts.ptr)), fts.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-            return __drop_ret_6727_92;
+            return __drop_ret_6731_92;
         }
         i = i + ((unsigned long)1);
         (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
@@ -32624,27 +32959,27 @@ static void typecheck__check_arm_reachable(struct ex_Allocator a, struct ex_Aren
     struct ex_Vec_cptr_typecheck__Cpat heads;
     struct ex_Vec_ex_Vec_cptr_typecheck__Cpat earlier;
     struct ex_Slice_ex_Vec_cptr_typecheck__Cpat ml;
-    unsigned long __fv72;
-    unsigned long __fe72;
+    unsigned long __fv78;
+    unsigned long __fe78;
     struct ex_Slice_cptr_typecheck__Cpat hl;
-    unsigned long __fv73;
-    unsigned long __fe73;
+    unsigned long __fv79;
+    unsigned long __fe79;
     struct ex_Vec_cptr_typecheck__Cpat row;
     heads = Vec__with_capacity_cptr_typecheck__Cpat(a, 8);
     typecheck__cpat_rows_of(a, ar, &arm->tpat, &heads);
     earlier = Vec__with_capacity_ex_Vec_cptr_typecheck__Cpat(a, Vec__length_ex_Vec_cptr_typecheck__Cpat(matrix) + Vec__length_cptr_typecheck__Cpat(&heads) + 1);
     ml = Vec__as_slice_ex_Vec_cptr_typecheck__Cpat(matrix);
-    __fe72 = Vec__length_ex_Vec_cptr_typecheck__Cpat(matrix);
-    __fv72 = ((unsigned long)0);
-    for (; __fv72 < __fe72; __fv72 = __fv72 + 1) {
-        typecheck__push_one_row(a, (Vec__as_slice_cptr_typecheck__Cpat(&(ml.ptr[__fv72]))).ptr[0], &earlier);
+    __fe78 = Vec__length_ex_Vec_cptr_typecheck__Cpat(matrix);
+    __fv78 = ((unsigned long)0);
+    for (; __fv78 < __fe78; __fv78 = __fv78 + 1) {
+        typecheck__push_one_row(a, (Vec__as_slice_cptr_typecheck__Cpat(&(ml.ptr[__fv78]))).ptr[0], &earlier);
     }
     hl = Vec__as_slice_cptr_typecheck__Cpat(&heads);
-    __fe73 = Vec__length_cptr_typecheck__Cpat(&heads);
-    __fv73 = ((unsigned long)0);
-    for (; __fv73 < __fe73; __fv73 = __fv73 + 1) {
+    __fe79 = Vec__length_cptr_typecheck__Cpat(&heads);
+    __fv79 = ((unsigned long)0);
+    for (; __fv79 < __fe79; __fv79 = __fv79 + 1) {
         row = Vec__with_capacity_cptr_typecheck__Cpat(a, 8);
-        Vec__push_cptr_typecheck__Cpat(&row, hl.ptr[__fv73]);
+        Vec__push_cptr_typecheck__Cpat(&row, hl.ptr[__fv79]);
         if (!(typecheck__useful(a, ar, sc, types, &earlier, &row))) {
             typecheck__tc_fail(ar, sc, arm->tarm_pos, "unreachable match arm: earlier arms already cover this case");
             (row.alloc.free_fn)(row.alloc.state, ((void *)(row.ptr)), row.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
@@ -32652,7 +32987,7 @@ static void typecheck__check_arm_reachable(struct ex_Allocator a, struct ex_Aren
             (heads.alloc.free_fn)(heads.alloc.state, ((void *)(heads.ptr)), heads.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
             return;
         }
-        typecheck__push_one_row(a, hl.ptr[__fv73], &earlier);
+        typecheck__push_one_row(a, hl.ptr[__fv79], &earlier);
         (row.alloc.free_fn)(row.alloc.state, ((void *)(row.ptr)), row.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
     }
     __drop_vec_4(&earlier);
@@ -32697,8 +33032,8 @@ static const char *typecheck__render_cpat(struct ex_Allocator a, struct ex_Arena
     struct ex_Slice_cptr_ir__Typ tl;
     struct ex_Slice_str nl;
     unsigned long i;
-    const char *__drop_ret_6839_29;
-    const char *__drop_ret_6859_5;
+    const char *__drop_ret_6843_29;
+    const char *__drop_ret_6863_5;
     if (typecheck__cpat_is_wild(c)) {
         return "_";
     }
@@ -32710,10 +33045,10 @@ static const char *typecheck__render_cpat(struct ex_Allocator a, struct ex_Arena
     tag = typecheck__cpat_tag(c);
     vname = typecheck__variant_name_of(sc, &path, tag);
     if (str__eq(vname, "")) {
-        __drop_ret_6839_29 = "_";
+        __drop_ret_6843_29 = "_";
         (path.alloc.free_fn)(path.alloc.state, ((void *)(path.ptr)), path.cap * ((unsigned long)(sizeof(const char *))));
         (ipath.alloc.free_fn)(ipath.alloc.state, ((void *)(ipath.ptr)), ipath.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_6839_29;
+        return __drop_ret_6843_29;
     }
     args = typecheck__cpat_args(a, c);
     if (Vec__length_cptr_typecheck__Cpat(&args) == ((unsigned long)0)) {
@@ -32752,14 +33087,14 @@ static const char *typecheck__render_cpat(struct ex_Allocator a, struct ex_Arena
     } else {
         StringBuilder__push_str(&sb, ")");
     }
-    __drop_ret_6859_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_6863_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
     (fnames.alloc.free_fn)(fnames.alloc.state, ((void *)(fnames.ptr)), fnames.cap * ((unsigned long)(sizeof(const char *))));
     (ftys.alloc.free_fn)(ftys.alloc.state, ((void *)(ftys.ptr)), ftys.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
     (args.alloc.free_fn)(args.alloc.state, ((void *)(args.ptr)), args.cap * ((unsigned long)(sizeof(const struct typecheck__Cpat *))));
     (path.alloc.free_fn)(path.alloc.state, ((void *)(path.ptr)), path.cap * ((unsigned long)(sizeof(const char *))));
     (ipath.alloc.free_fn)(ipath.alloc.state, ((void *)(ipath.ptr)), ipath.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_6859_5;
+    return __drop_ret_6863_5;
 }
 
 static const char *typecheck__variant_name_of(const struct typecheck__TyScope *sc, const struct ex_Vec_str *path, long tag) {
@@ -32941,7 +33276,7 @@ static const struct ir__Texpr *typecheck__emit_match(struct ex_Allocator a, stru
     struct ex_Vec_ir__StrPair no_local;
     const struct ir__Typ *mty;
     struct ir__TexprNode __lift_0;
-    const struct ir__Texpr *__drop_ret_6962_5;
+    const struct ir__Texpr *__drop_ret_6966_5;
     tarms = Vec__with_capacity_ir__TmatchArm(a, ((unsigned long)8));
     no_local = Vec__with_capacity_ir__StrPair(a, 8);
     typecheck__elab_arms(a, ar, g, sc, env, expected, tscrut->ty, !(typecheck__hands_over_owner(a, env, &no_local, tscrut)), arms, allow_void, &tarms);
@@ -32952,9 +33287,9 @@ static const struct ir__Texpr *typecheck__emit_match(struct ex_Allocator a, stru
     __lift_0.data.TMatch.scrutinee = tscrut;
     __lift_0.data.TMatch.ename_path = epath;
     __lift_0.data.TMatch.arms = tarms;
-    __drop_ret_6962_5 = typecheck__te_node(ar, __lift_0, mty, p);
+    __drop_ret_6966_5 = typecheck__te_node(ar, __lift_0, mty, p);
     (no_local.alloc.free_fn)(no_local.alloc.state, ((void *)(no_local.ptr)), no_local.cap * ((unsigned long)(sizeof(struct ir__StrPair))));
-    return __drop_ret_6962_5;
+    return __drop_ret_6966_5;
 }
 
 static struct ex_Option_typecheck__GlobalFn typecheck__head_view(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_str *tname) {
@@ -32962,7 +33297,7 @@ static struct ex_Option_typecheck__GlobalFn typecheck__head_view(struct ex_Alloc
     struct ex_Vec_str q;
     struct typecheck__GlobalFn gf;
     struct ex_Vec_str __lift_0;
-    struct ex_Option_typecheck__GlobalFn __drop_ret_6975_5;
+    struct ex_Option_typecheck__GlobalFn __drop_ret_6979_5;
     none.tag = ex_Option_typecheck__GlobalFn_None;
     if (Vec__length_str(tname) != ((unsigned long)1)) {
         return none;
@@ -32992,11 +33327,11 @@ static struct ex_Option_typecheck__GlobalFn typecheck__head_view(struct ex_Alloc
         (q.alloc.free_fn)(q.alloc.state, ((void *)(q.ptr)), q.cap * ((unsigned long)(sizeof(const char *))));
         return none;
     }
-    __drop_ret_6975_5.tag = ex_Option_typecheck__GlobalFn_Some;
-    __drop_ret_6975_5.data.Some._0 = gf;
+    __drop_ret_6979_5.tag = ex_Option_typecheck__GlobalFn_Some;
+    __drop_ret_6979_5.data.Some._0 = gf;
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
     (q.alloc.free_fn)(q.alloc.state, ((void *)(q.ptr)), q.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_6975_5;
+    return __drop_ret_6979_5;
 }
 
 static struct ex_Option_typecheck__GlobalFn typecheck__pat_view(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ast__Pattern *pat) {
@@ -33033,17 +33368,17 @@ static struct ex_Option_typecheck__GlobalFn typecheck__pat_view(struct ex_Alloca
 
 static struct ex_Option_typecheck__GlobalFn typecheck__alts_view(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ast__Pattern *alts) {
     struct ex_Slice_ast__Pattern sl;
-    unsigned long __fv74;
-    unsigned long __fe74;
+    unsigned long __fv80;
+    unsigned long __fe80;
     struct typecheck__GlobalFn gf;
     struct ex_Option_typecheck__GlobalFn none;
     sl = Vec__as_slice_ast__Pattern(alts);
-    __fe74 = Vec__length_ast__Pattern(alts);
-    __fv74 = ((unsigned long)0);
-    for (; __fv74 < __fe74; __fv74 = __fv74 + 1) {
+    __fe80 = Vec__length_ast__Pattern(alts);
+    __fv80 = ((unsigned long)0);
+    for (; __fv80 < __fe80; __fv80 = __fv80 + 1) {
         {
             struct ex_Option_typecheck__GlobalFn __m;
-            __m = typecheck__pat_view(a, ar, g, sc, &(sl.ptr[__fv74]));
+            __m = typecheck__pat_view(a, ar, g, sc, &(sl.ptr[__fv80]));
             if (__m.tag == ex_Option_typecheck__GlobalFn_Some) {
                 struct typecheck__GlobalFn __le_a0 = __m.data.Some._0;
                 gf = __le_a0;
@@ -33065,17 +33400,17 @@ static struct ex_Option_typecheck__GlobalFn typecheck__alts_view(struct ex_Alloc
 
 static struct ex_Option_typecheck__GlobalFn typecheck__match_view(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ast__MatchArm *arms) {
     struct ex_Slice_ast__MatchArm sl;
-    unsigned long __fv75;
-    unsigned long __fe75;
+    unsigned long __fv81;
+    unsigned long __fe81;
     struct typecheck__GlobalFn gf;
     struct ex_Option_typecheck__GlobalFn none;
     sl = Vec__as_slice_ast__MatchArm(arms);
-    __fe75 = Vec__length_ast__MatchArm(arms);
-    __fv75 = ((unsigned long)0);
-    for (; __fv75 < __fe75; __fv75 = __fv75 + 1) {
+    __fe81 = Vec__length_ast__MatchArm(arms);
+    __fv81 = ((unsigned long)0);
+    for (; __fv81 < __fe81; __fv81 = __fv81 + 1) {
         {
             struct ex_Option_typecheck__GlobalFn __m;
-            __m = typecheck__pat_view(a, ar, g, sc, &sl.ptr[__fv75].pat);
+            __m = typecheck__pat_view(a, ar, g, sc, &sl.ptr[__fv81].pat);
             if (__m.tag == ex_Option_typecheck__GlobalFn_Some) {
                 struct typecheck__GlobalFn __le_a0 = __m.data.Some._0;
                 gf = __le_a0;
@@ -33155,13 +33490,13 @@ static int typecheck__is_view_value(const struct ir__Typ *t, struct ex_Option_cp
 static const struct ir__Texpr *typecheck__wrap_view_call(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, struct typecheck__GlobalFn gf, const struct ast__Expr *scrutinee, struct pos__Pos p) {
     struct ex_Vec_cptr_ast__Expr args;
     const char *disp;
-    const struct ir__Texpr *__drop_ret_7015_5;
+    const struct ir__Texpr *__drop_ret_7019_5;
     args = Vec__with_capacity_cptr_ast__Expr(a, ((unsigned long)8));
     Vec__push_cptr_ast__Expr(&args, scrutinee);
     disp = gf.name;
-    __drop_ret_7015_5 = typecheck__call_or_defer(a, ar, g, sc, env, gf, disp, &args, p, 0, sc->sc_modpath, 0);
+    __drop_ret_7019_5 = typecheck__call_or_defer(a, ar, g, sc, env, gf, disp, &args, p, 0, sc->sc_modpath, 0);
     (args.alloc.free_fn)(args.alloc.state, ((void *)(args.ptr)), args.cap * ((unsigned long)(sizeof(const struct ast__Expr *))));
-    return __drop_ret_7015_5;
+    return __drop_ret_7019_5;
 }
 
 static const struct ir__Texpr *typecheck__elab_match(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, struct ex_Option_cptr_ir__Typ expected, const struct ast__Expr *scrutinee, const struct ex_Vec_ast__MatchArm *arms, struct pos__Pos p, int allow_void) {
@@ -33169,7 +33504,7 @@ static const struct ir__Texpr *typecheck__elab_match(struct ex_Allocator a, stru
     const struct ir__Texpr *tscrut;
     struct ex_StringBuilder sb;
     struct ex_Vec_str epath;
-    const struct ir__Texpr *__drop_ret_7033_9;
+    const struct ir__Texpr *__drop_ret_7037_9;
     tscrut0 = typecheck__elab_expr(a, ar, g, sc, env, typecheck__none_ty(), scrutinee);
     {
         struct ex_Option_typecheck__GlobalFn __m;
@@ -33201,9 +33536,9 @@ static const struct ir__Texpr *typecheck__elab_match(struct ex_Allocator a, stru
         StringBuilder__push_str(&sb, "'match' requires an enum, integer, or bool value, got ");
         StringBuilder__push_str(&sb, ir__typ_name(a, ar, tscrut->ty));
         typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-        __drop_ret_7033_9 = typecheck__defer_expr(ar, p);
+        __drop_ret_7037_9 = typecheck__defer_expr(ar, p);
         (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-        return __drop_ret_7033_9;
+        return __drop_ret_7037_9;
     }
     epath = Vec__with_capacity_str(a, ((unsigned long)8));
     return typecheck__emit_match(a, ar, g, sc, env, expected, tscrut, epath, arms, p, allow_void);
@@ -33329,8 +33664,8 @@ static int typecheck__try_ret_shape(struct ex_Allocator a, struct ex_Arena *ar, 
     int same;
     struct ex_StringBuilder sb;
     int __lift_0;
-    int __drop_ret_7102_15;
-    int __drop_ret_7108_5;
+    int __drop_ret_7106_15;
+    int __drop_ret_7112_5;
     rpath = typecheck__enum_path_or_empty(a, rt);
     inner_opt = typecheck__inst_is_option(a, ar, sc, ipath);
     if (typecheck__is_enum_ty(rt)) {
@@ -33344,9 +33679,9 @@ static int typecheck__try_ret_shape(struct ex_Allocator a, struct ex_Arena *ar, 
         same = 0;
     }
     if (same) {
-        __drop_ret_7102_15 = 1;
+        __drop_ret_7106_15 = 1;
         (rpath.alloc.free_fn)(rpath.alloc.state, ((void *)(rpath.ptr)), rpath.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_7102_15;
+        return __drop_ret_7106_15;
     }
     sb = StringBuilder__with_capacity(a, ((unsigned long)96));
     StringBuilder__push_str(&sb, "'try' on ");
@@ -33355,10 +33690,10 @@ static int typecheck__try_ret_shape(struct ex_Allocator a, struct ex_Arena *ar, 
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, rt));
     StringBuilder__push_str(&sb, " — they must share the same Option/Result shape");
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_7108_5 = 0;
+    __drop_ret_7112_5 = 0;
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
     (rpath.alloc.free_fn)(rpath.alloc.state, ((void *)(rpath.ptr)), rpath.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_7108_5;
+    return __drop_ret_7112_5;
 }
 
 static int typecheck__inst_is_result(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *path) {
@@ -33439,15 +33774,15 @@ static const struct ir__Texpr *typecheck__elab_orelse(struct ex_Allocator a, str
     struct ex_Vec_ir__TmatchArm arms;
     struct ir__TexprNode __lift_0;
     struct ir__TexprNode __lift_1;
-    const struct ir__Texpr *__drop_ret_7152_9;
-    const struct ir__Texpr *__drop_ret_7171_5;
+    const struct ir__Texpr *__drop_ret_7156_9;
+    const struct ir__Texpr *__drop_ret_7175_5;
     tvalue = typecheck__elab_expr(a, ar, g, sc, env, typecheck__none_ty(), value);
     vpath = typecheck__enum_path_or_empty(a, tvalue->ty);
     if (!(typecheck__is_opt_or_res(a, ar, sc, tvalue->ty, &vpath))) {
         typecheck__require_opt_or_res(a, ar, sc, "orelse", tvalue->ty, p);
-        __drop_ret_7152_9 = typecheck__defer_expr(ar, p);
+        __drop_ret_7156_9 = typecheck__defer_expr(ar, p);
         (vpath.alloc.free_fn)(vpath.alloc.state, ((void *)(vpath.ptr)), vpath.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_7152_9;
+        return __drop_ret_7156_9;
     }
     path = typecheck__enum_ty_path(a, tvalue->ty);
     is_opt = typecheck__inst_is_option(a, ar, sc, &path);
@@ -33492,10 +33827,10 @@ static const struct ir__Texpr *typecheck__elab_orelse(struct ex_Allocator a, str
     __lift_1.data.TMatch.scrutinee = tvalue;
     __lift_1.data.TMatch.ename_path = path;
     __lift_1.data.TMatch.arms = arms;
-    __drop_ret_7171_5 = typecheck__te_node(ar, __lift_1, ok_pay, p);
+    __drop_ret_7175_5 = typecheck__te_node(ar, __lift_1, ok_pay, p);
     (skel.alloc.free_fn)(skel.alloc.state, ((void *)(skel.ptr)), skel.cap * ((unsigned long)(sizeof(const char *))));
     (vpath.alloc.free_fn)(vpath.alloc.state, ((void *)(vpath.ptr)), vpath.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_7171_5;
+    return __drop_ret_7175_5;
 }
 
 static int typecheck__try_err_payload_ok(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *ipath, const struct ex_Vec_str *opath) {
@@ -33507,9 +33842,9 @@ static int typecheck__try_err_payload_ok(struct ex_Allocator a, struct ex_Arena 
     struct ex_Slice_cptr_ir__Typ il;
     struct ex_Slice_cptr_ir__Typ ol;
     unsigned long i;
-    int __drop_ret_7180_41;
-    int __drop_ret_7185_36;
-    int __drop_ret_7188_5;
+    int __drop_ret_7184_41;
+    int __drop_ret_7189_36;
+    int __drop_ret_7192_5;
     if (typecheck__inst_is_option(a, ar, sc, ipath)) {
         err_name = "None";
     } else {
@@ -33520,33 +33855,33 @@ static int typecheck__try_err_payload_ok(struct ex_Allocator a, struct ex_Arena 
     itys = typecheck__inst_field_tys(a, sc, &iskel, ipath, err_name);
     otys = typecheck__inst_field_tys(a, sc, &oskel, opath, err_name);
     if (Vec__length_cptr_ir__Typ(&itys) != Vec__length_cptr_ir__Typ(&otys)) {
-        __drop_ret_7180_41 = 0;
+        __drop_ret_7184_41 = 0;
         (otys.alloc.free_fn)(otys.alloc.state, ((void *)(otys.ptr)), otys.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
         (itys.alloc.free_fn)(itys.alloc.state, ((void *)(itys.ptr)), itys.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
         (oskel.alloc.free_fn)(oskel.alloc.state, ((void *)(oskel.ptr)), oskel.cap * ((unsigned long)(sizeof(const char *))));
         (iskel.alloc.free_fn)(iskel.alloc.state, ((void *)(iskel.ptr)), iskel.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_7180_41;
+        return __drop_ret_7184_41;
     }
     il = Vec__as_slice_cptr_ir__Typ(&itys);
     ol = Vec__as_slice_cptr_ir__Typ(&otys);
     i = ((unsigned long)0);
     while (i < Vec__length_cptr_ir__Typ(&itys)) {
         if (!(ir__typ_eq(il.ptr[i], ol.ptr[i]))) {
-            __drop_ret_7185_36 = 0;
+            __drop_ret_7189_36 = 0;
             (otys.alloc.free_fn)(otys.alloc.state, ((void *)(otys.ptr)), otys.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
             (itys.alloc.free_fn)(itys.alloc.state, ((void *)(itys.ptr)), itys.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
             (oskel.alloc.free_fn)(oskel.alloc.state, ((void *)(oskel.ptr)), oskel.cap * ((unsigned long)(sizeof(const char *))));
             (iskel.alloc.free_fn)(iskel.alloc.state, ((void *)(iskel.ptr)), iskel.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_7185_36;
+            return __drop_ret_7189_36;
         }
         i = i + ((unsigned long)1);
     }
-    __drop_ret_7188_5 = 1;
+    __drop_ret_7192_5 = 1;
     (otys.alloc.free_fn)(otys.alloc.state, ((void *)(otys.ptr)), otys.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
     (itys.alloc.free_fn)(itys.alloc.state, ((void *)(itys.ptr)), itys.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
     (oskel.alloc.free_fn)(oskel.alloc.state, ((void *)(oskel.ptr)), oskel.cap * ((unsigned long)(sizeof(const char *))));
     (iskel.alloc.free_fn)(iskel.alloc.state, ((void *)(iskel.ptr)), iskel.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_7188_5;
+    return __drop_ret_7192_5;
 }
 
 static struct ex_Vec_str typecheck__ret_enum_path(struct ex_Allocator a, const struct typecheck__TyScope *sc) {
@@ -33628,22 +33963,22 @@ static const struct ir__Texpr *typecheck__elab_try(struct ex_Allocator a, struct
     struct ex_Vec_ir__TmatchArm arms;
     struct ir__TexprNode __lift_0;
     struct ir__TexprNode __lift_1;
-    const struct ir__Texpr *__drop_ret_7218_9;
-    const struct ir__Texpr *__drop_ret_7220_58;
-    const struct ir__Texpr *__drop_ret_7232_9;
-    const struct ir__Texpr *__drop_ret_7249_5;
+    const struct ir__Texpr *__drop_ret_7222_9;
+    const struct ir__Texpr *__drop_ret_7224_58;
+    const struct ir__Texpr *__drop_ret_7236_9;
+    const struct ir__Texpr *__drop_ret_7253_5;
     tinner = typecheck__elab_expr(a, ar, g, sc, env, typecheck__none_ty(), value);
     vpath = typecheck__enum_path_or_empty(a, tinner->ty);
     if (!(typecheck__is_opt_or_res(a, ar, sc, tinner->ty, &vpath))) {
         typecheck__require_opt_or_res(a, ar, sc, "try", tinner->ty, p);
-        __drop_ret_7218_9 = typecheck__defer_expr(ar, p);
+        __drop_ret_7222_9 = typecheck__defer_expr(ar, p);
         (vpath.alloc.free_fn)(vpath.alloc.state, ((void *)(vpath.ptr)), vpath.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_7218_9;
+        return __drop_ret_7222_9;
     }
     if (!(typecheck__check_try_ret(a, ar, sc, tinner->ty, &vpath, p))) {
-        __drop_ret_7220_58 = typecheck__defer_expr(ar, p);
+        __drop_ret_7224_58 = typecheck__defer_expr(ar, p);
         (vpath.alloc.free_fn)(vpath.alloc.state, ((void *)(vpath.ptr)), vpath.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_7220_58;
+        return __drop_ret_7224_58;
     }
     ipath = typecheck__enum_ty_path(a, tinner->ty);
     opath = typecheck__ret_enum_path(a, sc);
@@ -33654,12 +33989,12 @@ static const struct ir__Texpr *typecheck__elab_try(struct ex_Allocator a, struct
         StringBuilder__push_str(&sb, " vs outer ");
         StringBuilder__push_str(&sb, typecheck__path_display(a, ar, &opath));
         typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-        __drop_ret_7232_9 = typecheck__defer_expr(ar, p);
+        __drop_ret_7236_9 = typecheck__defer_expr(ar, p);
         (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
         (opath.alloc.free_fn)(opath.alloc.state, ((void *)(opath.ptr)), opath.cap * ((unsigned long)(sizeof(const char *))));
         (ipath.alloc.free_fn)(ipath.alloc.state, ((void *)(ipath.ptr)), ipath.cap * ((unsigned long)(sizeof(const char *))));
         (vpath.alloc.free_fn)(vpath.alloc.state, ((void *)(vpath.ptr)), vpath.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_7232_9;
+        return __drop_ret_7236_9;
     }
     is_opt = typecheck__inst_is_option(a, ar, sc, &ipath);
     skel = typecheck__skel_path(a, is_opt);
@@ -33694,12 +34029,12 @@ static const struct ir__Texpr *typecheck__elab_try(struct ex_Allocator a, struct
     __lift_1.data.TMatch.scrutinee = tinner;
     __lift_1.data.TMatch.ename_path = ipath;
     __lift_1.data.TMatch.arms = arms;
-    __drop_ret_7249_5 = typecheck__te_node(ar, __lift_1, ok_pay, p);
+    __drop_ret_7253_5 = typecheck__te_node(ar, __lift_1, ok_pay, p);
     (outer_path.alloc.free_fn)(outer_path.alloc.state, ((void *)(outer_path.ptr)), outer_path.cap * ((unsigned long)(sizeof(const char *))));
     (skel.alloc.free_fn)(skel.alloc.state, ((void *)(skel.ptr)), skel.cap * ((unsigned long)(sizeof(const char *))));
     (opath.alloc.free_fn)(opath.alloc.state, ((void *)(opath.ptr)), opath.cap * ((unsigned long)(sizeof(const char *))));
     (vpath.alloc.free_fn)(vpath.alloc.state, ((void *)(vpath.ptr)), vpath.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_7249_5;
+    return __drop_ret_7253_5;
 }
 
 static const struct ast__Expr *typecheck__ast_node(struct ex_Arena *ar, struct ast__Expr e) {
@@ -33879,26 +34214,26 @@ static struct ast__EnumLitArgs typecheck__subst_enum_args(struct ex_Allocator a,
 
 static struct ex_Vec_ast__MatchArm typecheck__subst_arms(struct ex_Allocator a, struct ex_Arena *ar, const char *from, const char *to, const struct ex_Vec_ast__MatchArm *arms) {
     struct ex_Vec_ast__MatchArm out;
-    struct ex_VecIter_ast__MatchArm __it76;
+    struct ex_VecIter_ast__MatchArm __it82;
     struct ex_Vec_str bs;
     struct ast__MatchArm __lift_0;
     out = Vec__with_capacity_ast__MatchArm(a, ((unsigned long)8));
-    __it76 = Vec__iter_ast__MatchArm(arms);
+    __it82 = Vec__iter_ast__MatchArm(arms);
     while (1) {
         {
             struct ex_Option_ast__MatchArm __m;
-            __m = VecIter__next_ast__MatchArm(&__it76);
+            __m = VecIter__next_ast__MatchArm(&__it82);
             if (__m.tag == ex_Option_ast__MatchArm_Some) {
-                struct ast__MatchArm __fv76 = __m.data.Some._0;
+                struct ast__MatchArm __fv82 = __m.data.Some._0;
                 bs = Vec__with_capacity_str(a, ((unsigned long)8));
-                typecheck__pattern_binds_sc(a, &__fv76.pat, &bs);
+                typecheck__pattern_binds_sc(a, &__fv82.pat, &bs);
                 if (typecheck__names_has(&bs, from)) {
-                    __lift_0 = __fv76;
+                    __lift_0 = __fv82;
                 } else {
-                    __lift_0.pat = __fv76.pat;
-                    __lift_0.guard = typecheck__subst_opt(a, ar, from, to, __fv76.guard);
-                    __lift_0.body = typecheck__subst_var_expr(a, ar, from, to, __fv76.body);
-                    __lift_0.arm_pos = __fv76.arm_pos;
+                    __lift_0.pat = __fv82.pat;
+                    __lift_0.guard = typecheck__subst_opt(a, ar, from, to, __fv82.guard);
+                    __lift_0.body = typecheck__subst_var_expr(a, ar, from, to, __fv82.body);
+                    __lift_0.arm_pos = __fv82.arm_pos;
                 }
                 Vec__push_ast__MatchArm(&out, __lift_0);
                 (bs.alloc.free_fn)(bs.alloc.state, ((void *)(bs.ptr)), bs.cap * ((unsigned long)(sizeof(const char *))));
@@ -33913,16 +34248,16 @@ static struct ex_Vec_ast__MatchArm typecheck__subst_arms(struct ex_Allocator a, 
 
 static int typecheck__fielddefs_name(const struct ex_Vec_ast__FieldDef *params, const char *n) {
     int found;
-    struct ex_VecIter_ast__FieldDef __it77;
+    struct ex_VecIter_ast__FieldDef __it83;
     found = 0;
-    __it77 = Vec__iter_ast__FieldDef(params);
+    __it83 = Vec__iter_ast__FieldDef(params);
     while (1) {
         {
             struct ex_Option_ast__FieldDef __m;
-            __m = VecIter__next_ast__FieldDef(&__it77);
+            __m = VecIter__next_ast__FieldDef(&__it83);
             if (__m.tag == ex_Option_ast__FieldDef_Some) {
-                struct ast__FieldDef __fv77 = __m.data.Some._0;
-                found = found || str__eq(__fv77.name, n);
+                struct ast__FieldDef __fv83 = __m.data.Some._0;
+                found = found || str__eq(__fv83.name, n);
             }
             else {
                 break;
@@ -34527,24 +34862,24 @@ static struct ast__Stmt typecheck__subst_var_stmt(struct ex_Allocator a, struct 
 static struct ex_Vec_ast__Stmt typecheck__subst_body(struct ex_Allocator a, struct ex_Arena *ar, const char *from, const char *to, const struct ex_Vec_ast__Stmt *body) {
     struct ex_Vec_ast__Stmt out;
     int live;
-    struct ex_VecIter_ast__Stmt __it78;
+    struct ex_VecIter_ast__Stmt __it84;
     struct ast__Stmt __lift_0;
     out = Vec__with_capacity_ast__Stmt(a, ((unsigned long)8));
     live = 1;
-    __it78 = Vec__iter_ast__Stmt(body);
+    __it84 = Vec__iter_ast__Stmt(body);
     while (1) {
         {
             struct ex_Option_ast__Stmt __m;
-            __m = VecIter__next_ast__Stmt(&__it78);
+            __m = VecIter__next_ast__Stmt(&__it84);
             if (__m.tag == ex_Option_ast__Stmt_Some) {
-                struct ast__Stmt __fv78 = __m.data.Some._0;
+                struct ast__Stmt __fv84 = __m.data.Some._0;
                 if (live) {
-                    __lift_0 = typecheck__subst_var_stmt(a, ar, from, to, &__fv78);
+                    __lift_0 = typecheck__subst_var_stmt(a, ar, from, to, &__fv84);
                 } else {
-                    __lift_0 = __fv78;
+                    __lift_0 = __fv84;
                 }
                 Vec__push_ast__Stmt(&out, __lift_0);
-                live = live && !(typecheck__stmt_binds_name(a, &__fv78, from));
+                live = live && !(typecheck__stmt_binds_name(a, &__fv84, from));
             }
             else {
                 break;
@@ -34556,7 +34891,7 @@ static struct ex_Vec_ast__Stmt typecheck__subst_body(struct ex_Allocator a, stru
 
 static int typecheck__stmt_binds_name(struct ex_Allocator a, const struct ast__Stmt *s, const char *n) {
     struct ex_Vec_str bs;
-    int __drop_ret_7488_13;
+    int __drop_ret_7492_13;
     {
         int __exile_ret;
         {
@@ -34580,9 +34915,9 @@ static int typecheck__stmt_binds_name(struct ex_Allocator a, const struct ast__S
                     struct ast__Pattern pat = __m.data.LetElse.pat;
                     bs = Vec__with_capacity_str(a, ((unsigned long)8));
                     typecheck__pattern_binds_sc(a, &pat, &bs);
-                    __drop_ret_7488_13 = typecheck__names_has(&bs, n);
+                    __drop_ret_7492_13 = typecheck__names_has(&bs, n);
                     (bs.alloc.free_fn)(bs.alloc.state, ((void *)(bs.ptr)), bs.cap * ((unsigned long)(sizeof(const char *))));
-                    __exile_ret = __drop_ret_7488_13;
+                    __exile_ret = __drop_ret_7492_13;
                     break;
                 }
             default:
@@ -34651,16 +34986,16 @@ static struct ast__Pattern typecheck__subst_pat_name(struct ex_Allocator a, cons
 
 static struct ex_Vec_ast__Pattern typecheck__subst_pats(struct ex_Allocator a, const struct ex_Vec_ast__Pattern *ps, const char *from, const char *to) {
     struct ex_Vec_ast__Pattern out;
-    struct ex_VecIter_ast__Pattern __it79;
+    struct ex_VecIter_ast__Pattern __it85;
     out = Vec__with_capacity_ast__Pattern(a, ((unsigned long)8));
-    __it79 = Vec__iter_ast__Pattern(ps);
+    __it85 = Vec__iter_ast__Pattern(ps);
     while (1) {
         {
             struct ex_Option_ast__Pattern __m;
-            __m = VecIter__next_ast__Pattern(&__it79);
+            __m = VecIter__next_ast__Pattern(&__it85);
             if (__m.tag == ex_Option_ast__Pattern_Some) {
-                struct ast__Pattern __fv79 = __m.data.Some._0;
-                Vec__push_ast__Pattern(&out, typecheck__subst_pat_name(a, &__fv79, from, to));
+                struct ast__Pattern __fv85 = __m.data.Some._0;
+                Vec__push_ast__Pattern(&out, typecheck__subst_pat_name(a, &__fv85, from, to));
             }
             else {
                 break;
@@ -34672,7 +35007,7 @@ static struct ex_Vec_ast__Pattern typecheck__subst_pats(struct ex_Allocator a, c
 
 static struct ast__PatBinds typecheck__subst_patbinds(struct ex_Allocator a, const struct ast__PatBinds *b, const char *from, const char *to) {
     struct ex_Vec_ast__FieldPat out;
-    struct ex_VecIter_ast__FieldPat __it80;
+    struct ex_VecIter_ast__FieldPat __it86;
     struct ast__FieldPat __lift_0;
     {
         struct ast__PatBinds __exile_ret;
@@ -34692,15 +35027,15 @@ static struct ast__PatBinds typecheck__subst_patbinds(struct ex_Allocator a, con
                 {
                     struct ex_Vec_ast__FieldPat fs = __m.data.PBStruct._0;
                     out = Vec__with_capacity_ast__FieldPat(a, ((unsigned long)8));
-                    __it80 = Vec__iter_ast__FieldPat(&fs);
+                    __it86 = Vec__iter_ast__FieldPat(&fs);
                     while (1) {
                         {
                             struct ex_Option_ast__FieldPat __m;
-                            __m = VecIter__next_ast__FieldPat(&__it80);
+                            __m = VecIter__next_ast__FieldPat(&__it86);
                             if (__m.tag == ex_Option_ast__FieldPat_Some) {
-                                struct ast__FieldPat __fv80 = __m.data.Some._0;
-                                __lift_0.name = __fv80.name;
-                                __lift_0.pat = typecheck__subst_pat_name(a, &__fv80.pat, from, to);
+                                struct ast__FieldPat __fv86 = __m.data.Some._0;
+                                __lift_0.name = __fv86.name;
+                                __lift_0.pat = typecheck__subst_pat_name(a, &__fv86.pat, from, to);
                                 Vec__push_ast__FieldPat(&out, __lift_0);
                             }
                             else {
@@ -34983,30 +35318,30 @@ static int typecheck__is_recv_shape(const struct ir__Typ *t) {
 
 static const struct ir__Texpr *typecheck__bad_recv_shape(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *name, const struct ir__Typ *t, struct pos__Pos p) {
     struct ex_StringBuilder sb;
-    const struct ir__Texpr *__drop_ret_7621_5;
+    const struct ir__Texpr *__drop_ret_7625_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)88));
     StringBuilder__push_str(&sb, "method call '.");
     StringBuilder__push_str(&sb, name);
     StringBuilder__push_str(&sb, "()' requires a struct or enum value (or a pointer to one), got ");
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, t));
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_7621_5 = typecheck__defer_expr(ar, p);
+    __drop_ret_7625_5 = typecheck__defer_expr(ar, p);
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_7621_5;
+    return __drop_ret_7625_5;
 }
 
 static const struct ir__Texpr *typecheck__bad_field_shape(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *field, const struct ir__Typ *t, struct pos__Pos p) {
     struct ex_StringBuilder sb;
-    const struct ir__Texpr *__drop_ret_7630_5;
+    const struct ir__Texpr *__drop_ret_7634_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)88));
     StringBuilder__push_str(&sb, "field access '.");
     StringBuilder__push_str(&sb, field);
     StringBuilder__push_str(&sb, "' requires a struct value or pointer to struct, got ");
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, t));
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_7630_5 = typecheck__defer_expr(ar, p);
+    __drop_ret_7634_5 = typecheck__defer_expr(ar, p);
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_7630_5;
+    return __drop_ret_7634_5;
 }
 
 static int typecheck__is_ext_struct_ty(const struct ir__Typ *t) {
@@ -35101,8 +35436,8 @@ static const char *typecheck__ext_name_of(const struct ir__Typ *t) {
 static const struct ir__Texpr *typecheck__ext_field_reject(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *xn, const char *field, struct pos__Pos p) {
     struct ex_StringBuilder sb;
     struct ex_StringBuilder sb__1;
-    const struct ir__Texpr *__drop_ret_7656_9;
-    const struct ir__Texpr *__drop_ret_7664_5;
+    const struct ir__Texpr *__drop_ret_7660_9;
+    const struct ir__Texpr *__drop_ret_7668_5;
     if (typecheck__xstruct_has_fields(sc, xn)) {
         sb = StringBuilder__with_capacity(a, ((unsigned long)64));
         StringBuilder__push_str(&sb, "extern struct '");
@@ -35111,9 +35446,9 @@ static const struct ir__Texpr *typecheck__ext_field_reject(struct ex_Allocator a
         StringBuilder__push_str(&sb, field);
         StringBuilder__push_str(&sb, "'");
         typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-        __drop_ret_7656_9 = typecheck__defer_expr(ar, p);
+        __drop_ret_7660_9 = typecheck__defer_expr(ar, p);
         (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-        return __drop_ret_7656_9;
+        return __drop_ret_7660_9;
     }
     sb__1 = StringBuilder__with_capacity(a, ((unsigned long)128));
     StringBuilder__push_str(&sb__1, "field access '.");
@@ -35124,19 +35459,19 @@ static const struct ir__Texpr *typecheck__ext_field_reject(struct ex_Allocator a
     StringBuilder__push_str(&sb__1, xn);
     StringBuilder__push_str(&sb__1, " { ... }` to access them");
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb__1)));
-    __drop_ret_7664_5 = typecheck__defer_expr(ar, p);
+    __drop_ret_7668_5 = typecheck__defer_expr(ar, p);
     (sb__1.alloc.free_fn)(sb__1.alloc.state, ((void *)(sb__1.buf)), sb__1.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_7664_5;
+    return __drop_ret_7668_5;
 }
 
 static const struct ir__Texpr *typecheck__no_such_method(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *name, const struct ir__Typ *recv_ty, struct pos__Pos p) {
     struct ex_Vec_str __lift_0;
-    const struct ir__Texpr *__drop_ret_7671_5;
+    const struct ir__Texpr *__drop_ret_7675_5;
     __lift_0 = typecheck__recv_base_path(a, recv_ty);
     typecheck__tc_fail(ar, sc, p, typecheck__msg3(a, ar, "no method '", name, "' on type '", typecheck__path_display(a, ar, &__lift_0), "'"));
-    __drop_ret_7671_5 = typecheck__defer_expr(ar, p);
+    __drop_ret_7675_5 = typecheck__defer_expr(ar, p);
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_7671_5;
+    return __drop_ret_7675_5;
 }
 
 static const struct ir__Texpr *typecheck__no_such_field(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ir__Typ *target_ty, const char *field, struct pos__Pos p) {
@@ -35167,23 +35502,23 @@ static const struct ir__Texpr *typecheck__no_such_field(struct ex_Allocator a, s
 static struct ex_Vec_ir__TexprField typecheck__elab_struct_fields(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, const struct ex_Vec_str *tname, const struct ex_Vec_ast__Field *fields, int lend) {
     struct ex_Vec_ir__TexprField out;
     struct ex_Slice_ast__Field sl;
-    unsigned long __fv81;
-    unsigned long __fe81;
+    unsigned long __fv87;
+    unsigned long __fe87;
     const struct ir__Texpr *tv;
     const struct ir__Texpr *v;
     struct ir__TexprField __lift_0;
     out = Vec__with_capacity_ir__TexprField(a, ((unsigned long)8));
     sl = Vec__as_slice_ast__Field(fields);
-    __fe81 = Vec__length_ast__Field(fields);
-    __fv81 = ((unsigned long)0);
-    for (; __fv81 < __fe81; __fv81 = __fv81 + 1) {
-        tv = typecheck__elab_expr(a, ar, g, sc, env, typecheck__none_ty(), sl.ptr[__fv81].value);
+    __fe87 = Vec__length_ast__Field(fields);
+    __fv87 = ((unsigned long)0);
+    for (; __fv87 < __fe87; __fv87 = __fv87 + 1) {
+        tv = typecheck__elab_expr(a, ar, g, sc, env, typecheck__none_ty(), sl.ptr[__fv87].value);
         if (lend) {
-            v = typecheck__field_loan(a, ar, sc, tname, sl.ptr[__fv81].name, tv);
+            v = typecheck__field_loan(a, ar, sc, tname, sl.ptr[__fv87].name, tv);
         } else {
             v = tv;
         }
-        __lift_0.name = sl.ptr[__fv81].name;
+        __lift_0.name = sl.ptr[__fv87].name;
         __lift_0.value = v;
         Vec__push_ir__TexprField(&out, __lift_0);
     }
@@ -35193,25 +35528,25 @@ static struct ex_Vec_ir__TexprField typecheck__elab_struct_fields(struct ex_Allo
 static struct ex_Vec_ir__TexprField typecheck__check_and_lend_fields(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *tname, const struct ex_Vec_ast__Field *fields, const struct ex_Vec_ir__TexprField *tfields, struct pos__Pos lp) {
     struct ex_Slice_ast__Field fl;
     struct ex_Slice_ir__TexprField tl;
-    unsigned long __fv82;
-    unsigned long __fe82;
+    unsigned long __fv88;
+    unsigned long __fe88;
     struct ex_Vec_ir__TexprField out;
-    unsigned long __fv83;
-    unsigned long __fe83;
+    unsigned long __fv89;
+    unsigned long __fe89;
     struct ir__TexprField __lift_0;
     fl = Vec__as_slice_ast__Field(fields);
     tl = Vec__as_slice_ir__TexprField(tfields);
-    __fe82 = Vec__length_ir__TexprField(tfields);
-    __fv82 = ((unsigned long)0);
-    for (; __fv82 < __fe82; __fv82 = __fv82 + 1) {
-        typecheck__check_field_init(a, ar, sc, tname, tl.ptr[__fv82].name, fl.ptr[__fv82].value, tl.ptr[__fv82].value->ty, lp);
+    __fe88 = Vec__length_ir__TexprField(tfields);
+    __fv88 = ((unsigned long)0);
+    for (; __fv88 < __fe88; __fv88 = __fv88 + 1) {
+        typecheck__check_field_init(a, ar, sc, tname, tl.ptr[__fv88].name, fl.ptr[__fv88].value, tl.ptr[__fv88].value->ty, lp);
     }
     out = Vec__with_capacity_ir__TexprField(a, ((unsigned long)8));
-    __fe83 = Vec__length_ir__TexprField(tfields);
-    __fv83 = ((unsigned long)0);
-    for (; __fv83 < __fe83; __fv83 = __fv83 + 1) {
-        __lift_0.name = tl.ptr[__fv83].name;
-        __lift_0.value = typecheck__field_loan(a, ar, sc, tname, tl.ptr[__fv83].name, tl.ptr[__fv83].value);
+    __fe89 = Vec__length_ir__TexprField(tfields);
+    __fv89 = ((unsigned long)0);
+    for (; __fv89 < __fe89; __fv89 = __fv89 + 1) {
+        __lift_0.name = tl.ptr[__fv89].name;
+        __lift_0.value = typecheck__field_loan(a, ar, sc, tname, tl.ptr[__fv89].name, tl.ptr[__fv89].value);
         Vec__push_ir__TexprField(&out, __lift_0);
     }
     return out;
@@ -35343,22 +35678,22 @@ static struct ex_Option_cptr_ir__Texpr typecheck__elab_opt_base(struct ex_Alloca
 }
 
 static void typecheck__infer_struct_binds(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *tname, const struct ex_Vec_ir__TexprField *tfields, struct ex_Vec_typecheck__TVarBind *out) {
-    struct ex_VecIter_ir__TexprField __it84;
-    __it84 = Vec__iter_ir__TexprField(tfields);
+    struct ex_VecIter_ir__TexprField __it90;
+    __it90 = Vec__iter_ir__TexprField(tfields);
     while (1) {
         {
             struct ex_Option_ir__TexprField __m;
-            __m = VecIter__next_ir__TexprField(&__it84);
+            __m = VecIter__next_ir__TexprField(&__it90);
             if (__m.tag == ex_Option_ir__TexprField_Some) {
-                struct ir__TexprField __fv84 = __m.data.Some._0;
+                struct ir__TexprField __fv90 = __m.data.Some._0;
                 {
                     struct ex_Option_cptr_ir__Typ __m;
-                    __m = typecheck__find_field_ty(sc->sc_sinfo, tname, __fv84.name);
+                    __m = typecheck__find_field_ty(sc->sc_sinfo, tname, __fv90.name);
                     switch (__m.tag) {
                     case ex_Option_cptr_ir__Typ_Some:
                         {
                             const struct ir__Typ *dt = __m.data.Some._0;
-                            typecheck__unify_typ(a, ar, sc, dt, __fv84.value->ty, out);
+                            typecheck__unify_typ(a, ar, sc, dt, __fv90.value->ty, out);
                             break;
                         }
                     case ex_Option_cptr_ir__Typ_None:
@@ -35523,29 +35858,29 @@ static const struct ir__Typ *typecheck__subst_typ_named(struct ex_Allocator a, s
 static const struct ir__Typ *typecheck__subst_kids_named(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__TVarBind *binds, const struct ir__Typ *t, struct ex_Vec_ex_Vec_str *prog) {
     long n;
     struct ex_Vec_cptr_ir__Typ kids;
-    long __fv85;
-    long __fe85;
-    const struct ir__Typ *__drop_ret_7844_5;
+    long __fv91;
+    long __fe91;
+    const struct ir__Typ *__drop_ret_7848_5;
     n = ir__Typ__kid_count(t);
     if (n == 0) {
         return t;
     }
     kids = Vec__with_capacity_cptr_ir__Typ(a, 8);
-    __fe85 = n;
-    __fv85 = 0;
-    for (; __fv85 < __fe85; __fv85 = __fv85 + 1) {
-        Vec__push_cptr_ir__Typ(&kids, typecheck__subst_typ_named(a, ar, sc, binds, ir__Typ__kid(t, __fv85), prog));
+    __fe91 = n;
+    __fv91 = 0;
+    for (; __fv91 < __fe91; __fv91 = __fv91 + 1) {
+        Vec__push_cptr_ir__Typ(&kids, typecheck__subst_typ_named(a, ar, sc, binds, ir__Typ__kid(t, __fv91), prog));
     }
-    __drop_ret_7844_5 = ir__Typ__with_kids(t, a, ar, &kids);
+    __drop_ret_7848_5 = ir__Typ__with_kids(t, a, ar, &kids);
     (kids.alloc.free_fn)(kids.alloc.state, ((void *)(kids.ptr)), kids.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_7844_5;
+    return __drop_ret_7848_5;
 }
 
 static const struct ir__Typ *typecheck__named_app_ty(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__TVarBind *binds, const struct ex_Vec_str *path, const struct ex_Vec_cptr_ir__Typ *args, struct ex_Vec_ex_Vec_str *prog) {
     struct ex_Vec_cptr_ir__Typ rargs;
     struct ir__Typ __lift_0;
     struct ir__Typ __lift_1;
-    const struct ir__Typ *__drop_ret_7849_5;
+    const struct ir__Typ *__drop_ret_7853_5;
     rargs = typecheck__subst_typs_named(a, ar, sc, binds, args, prog);
     if (typecheck__tys_have_tvar(&rargs)) {
         __lift_0.tag = ir__Typ_TStructApp;
@@ -35555,9 +35890,9 @@ static const struct ir__Typ *typecheck__named_app_ty(struct ex_Allocator a, stru
     }
     __lift_1.tag = ir__Typ_TStruct;
     __lift_1.data.TStruct._0 = typecheck__instance_path(a, ar, path, &rargs);
-    __drop_ret_7849_5 = ir__ty_node(ar, __lift_1);
+    __drop_ret_7853_5 = ir__ty_node(ar, __lift_1);
     (rargs.alloc.free_fn)(rargs.alloc.state, ((void *)(rargs.ptr)), rargs.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_7849_5;
+    return __drop_ret_7853_5;
 }
 
 static const struct ir__Typ *typecheck__named_enum_app_ty(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__TVarBind *binds, const struct ir__Typ *t, const struct ex_Vec_str *path, const struct ex_Vec_cptr_ir__Typ *args, struct ex_Vec_ex_Vec_str *prog) {
@@ -35644,15 +35979,15 @@ static void typecheck__expand_held(struct ex_Allocator a, struct ex_Arena *ar, c
 }
 
 static void typecheck__expand_held_all(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__TVarBind *binds, const struct ex_Vec_cptr_ir__Typ *ts, const struct ex_Vec_ex_Vec_str *inside) {
-    struct ex_VecIter_cptr_ir__Typ __it86;
-    __it86 = Vec__iter_cptr_ir__Typ(ts);
+    struct ex_VecIter_cptr_ir__Typ __it92;
+    __it92 = Vec__iter_cptr_ir__Typ(ts);
     while (1) {
         {
             struct ex_Option_cptr_ir__Typ __m;
-            __m = VecIter__next_cptr_ir__Typ(&__it86);
+            __m = VecIter__next_cptr_ir__Typ(&__it92);
             if (__m.tag == ex_Option_cptr_ir__Typ_Some) {
-                const struct ir__Typ *__fv86 = __m.data.Some._0;
-                typecheck__expand_held(a, ar, sc, binds, __fv86, inside);
+                const struct ir__Typ *__fv92 = __m.data.Some._0;
+                typecheck__expand_held(a, ar, sc, binds, __fv92, inside);
             }
             else {
                 break;
@@ -35712,8 +36047,8 @@ static void typecheck__register_held_instances(struct ex_Allocator a, struct ex_
     unsigned long from;
     int grew;
     unsigned long to;
-    unsigned long __fv87;
-    unsigned long __fe87;
+    unsigned long __fv93;
+    unsigned long __fe93;
     struct typecheck__FieldPos __lift_0;
     __lift_0.tag = typecheck__FieldPos_Named;
     sc = typecheck__scope_in_field_pos(base, __lift_0);
@@ -35722,10 +36057,10 @@ static void typecheck__register_held_instances(struct ex_Allocator a, struct ex_
     grew = 1;
     while (grew) {
         to = Vec__length_ex_Vec_str(sc.sc_mono_structs);
-        __fe87 = to;
-        __fv87 = from;
-        for (; __fv87 < __fe87; __fv87 = __fv87 + 1) {
-            typecheck__register_held_of(a, ar, &sc, __fv87, &every);
+        __fe93 = to;
+        __fv93 = from;
+        for (; __fv93 < __fe93; __fv93 = __fv93 + 1) {
+            typecheck__register_held_of(a, ar, &sc, __fv93, &every);
         }
         grew = Vec__length_ex_Vec_str(sc.sc_mono_structs) > to;
         from = to;
@@ -35760,16 +36095,16 @@ static int typecheck__register_held_on_reach(struct ex_Allocator a, struct ex_Ar
 static int typecheck__register_held_named(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *base, const struct ex_Vec_str *want) {
     struct typecheck__TyScope sc;
     unsigned long first;
-    unsigned long __fv88;
-    unsigned long __fe88;
+    unsigned long __fv94;
+    unsigned long __fe94;
     struct typecheck__FieldPos __lift_0;
     __lift_0.tag = typecheck__FieldPos_Named;
     sc = typecheck__scope_in_field_pos(base, __lift_0);
     first = 0;
-    __fe88 = Vec__length_ex_Vec_str(sc.sc_mono_structs);
-    __fv88 = first;
-    for (; __fv88 < __fe88; __fv88 = __fv88 + 1) {
-        if (typecheck__register_held_of(a, ar, &sc, __fv88, want)) {
+    __fe94 = Vec__length_ex_Vec_str(sc.sc_mono_structs);
+    __fv94 = first;
+    for (; __fv94 < __fe94; __fv94 = __fv94 + 1) {
+        if (typecheck__register_held_of(a, ar, &sc, __fv94, want)) {
             return 1;
         }
     }
@@ -35783,25 +36118,25 @@ static int typecheck__register_held_of(struct ex_Allocator a, struct ex_Arena *a
     struct ex_Slice_typecheck__StructField sl;
     unsigned long first;
     int hit;
-    unsigned long __fv89;
-    unsigned long __fe89;
-    int __drop_ret_7945_30;
+    unsigned long __fv95;
+    unsigned long __fe95;
+    int __drop_ret_7949_30;
     iargs = typecheck__copy_typs(a, &((Vec__as_slice_ex_Vec_cptr_ir__Typ(sc->sc_mono_sargs)).ptr[i]));
     if (Vec__length_cptr_ir__Typ(&iargs) == 0) {
-        __drop_ret_7945_30 = 0;
+        __drop_ret_7949_30 = 0;
         (iargs.alloc.free_fn)(iargs.alloc.state, ((void *)(iargs.ptr)), iargs.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-        return __drop_ret_7945_30;
+        return __drop_ret_7949_30;
     }
     skel = typecheck__inst_skeleton_path(a, ar, &((Vec__as_slice_ex_Vec_str(sc->sc_mono_structs)).ptr[i]), &iargs);
     binds = typecheck__struct_instance_binds(a, sc->sc_stps, typecheck__mu_joined(a, ar, &skel), &iargs);
     sl = Vec__as_slice_typecheck__StructField(sc->sc_sinfo);
     first = 0;
     hit = 0;
-    __fe89 = Vec__length_typecheck__StructField(sc->sc_sinfo);
-    __fv89 = first;
-    for (; __fv89 < __fe89; __fv89 = __fv89 + 1) {
-        if (ir__path_eq(&sl.ptr[__fv89].sf_path, &skel)) {
-            hit = typecheck__register_held_in(a, ar, sc, &binds, sl.ptr[__fv89].sf_ty, want) || hit;
+    __fe95 = Vec__length_typecheck__StructField(sc->sc_sinfo);
+    __fv95 = first;
+    for (; __fv95 < __fe95; __fv95 = __fv95 + 1) {
+        if (ir__path_eq(&sl.ptr[__fv95].sf_path, &skel)) {
+            hit = typecheck__register_held_in(a, ar, sc, &binds, sl.ptr[__fv95].sf_ty, want) || hit;
         }
     }
     (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
@@ -35812,8 +36147,8 @@ static int typecheck__register_held_of(struct ex_Allocator a, struct ex_Arena *a
 
 static int typecheck__register_held_in(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__TVarBind *binds, const struct ir__Typ *t, const struct ex_Vec_str *want) {
     int hit;
-    struct ex_VecIter_cptr_ir__Typ __it90;
-    struct ex_VecIter_cptr_ir__Typ __it91;
+    struct ex_VecIter_cptr_ir__Typ __it96;
+    struct ex_VecIter_cptr_ir__Typ __it97;
     hit = 0;
     {
         struct ir__Typ __m;
@@ -35823,14 +36158,14 @@ static int typecheck__register_held_in(struct ex_Allocator a, struct ex_Arena *a
             {
                 struct ex_Vec_str path = __m.data.TStructApp.path;
                 struct ex_Vec_cptr_ir__Typ args = __m.data.TStructApp.args;
-                __it90 = Vec__iter_cptr_ir__Typ(&args);
+                __it96 = Vec__iter_cptr_ir__Typ(&args);
                 while (1) {
                     {
                         struct ex_Option_cptr_ir__Typ __m;
-                        __m = VecIter__next_cptr_ir__Typ(&__it90);
+                        __m = VecIter__next_cptr_ir__Typ(&__it96);
                         if (__m.tag == ex_Option_cptr_ir__Typ_Some) {
-                            const struct ir__Typ *__fv90 = __m.data.Some._0;
-                            hit = typecheck__register_held_in(a, ar, sc, binds, __fv90, want) || hit;
+                            const struct ir__Typ *__fv96 = __m.data.Some._0;
+                            hit = typecheck__register_held_in(a, ar, sc, binds, __fv96, want) || hit;
                         }
                         else {
                             break;
@@ -35843,14 +36178,14 @@ static int typecheck__register_held_in(struct ex_Allocator a, struct ex_Arena *a
         case ir__Typ_TTuple:
             {
                 struct ex_Vec_cptr_ir__Typ ts = __m.data.TTuple._0;
-                __it91 = Vec__iter_cptr_ir__Typ(&ts);
+                __it97 = Vec__iter_cptr_ir__Typ(&ts);
                 while (1) {
                     {
                         struct ex_Option_cptr_ir__Typ __m;
-                        __m = VecIter__next_cptr_ir__Typ(&__it91);
+                        __m = VecIter__next_cptr_ir__Typ(&__it97);
                         if (__m.tag == ex_Option_cptr_ir__Typ_Some) {
-                            const struct ir__Typ *__fv91 = __m.data.Some._0;
-                            hit = typecheck__register_held_in(a, ar, sc, binds, __fv91, want) || hit;
+                            const struct ir__Typ *__fv97 = __m.data.Some._0;
+                            hit = typecheck__register_held_in(a, ar, sc, binds, __fv97, want) || hit;
                         }
                         else {
                             break;
@@ -35879,42 +36214,42 @@ static int typecheck__register_held_app(struct ex_Allocator a, struct ex_Arena *
     struct ex_Vec_cptr_ir__Typ rargs;
     struct ex_Vec_str ipath;
     struct ex_Vec_typecheck__TVarBind __lift_0;
-    int __drop_ret_7973_32;
-    int __drop_ret_7975_54;
-    int __drop_ret_7976_52;
-    int __drop_ret_7979_5;
+    int __drop_ret_7977_32;
+    int __drop_ret_7979_54;
+    int __drop_ret_7980_52;
+    int __drop_ret_7983_5;
     chain = Vec__with_capacity_ex_Vec_str(a, 8);
     rargs = typecheck__subst_typs_named(a, ar, sc, binds, args, &chain);
     if (typecheck__tys_have_tvar(&rargs)) {
-        __drop_ret_7973_32 = 0;
+        __drop_ret_7977_32 = 0;
         (rargs.alloc.free_fn)(rargs.alloc.state, ((void *)(rargs.ptr)), rargs.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
         __drop_vec_2(&chain);
-        return __drop_ret_7973_32;
+        return __drop_ret_7977_32;
     }
     ipath = typecheck__instance_path(a, ar, path, &rargs);
     if (Vec__length_str(want) > 0 && !(ir__path_eq(&ipath, want))) {
-        __drop_ret_7975_54 = 0;
+        __drop_ret_7979_54 = 0;
         (ipath.alloc.free_fn)(ipath.alloc.state, ((void *)(ipath.ptr)), ipath.cap * ((unsigned long)(sizeof(const char *))));
         (rargs.alloc.free_fn)(rargs.alloc.state, ((void *)(rargs.ptr)), rargs.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
         __drop_vec_2(&chain);
-        return __drop_ret_7975_54;
+        return __drop_ret_7979_54;
     }
     if (typecheck__path_in_paths(sc->sc_mono_structs, &ipath)) {
-        __drop_ret_7976_52 = 0;
+        __drop_ret_7980_52 = 0;
         (ipath.alloc.free_fn)(ipath.alloc.state, ((void *)(ipath.ptr)), ipath.cap * ((unsigned long)(sizeof(const char *))));
         (rargs.alloc.free_fn)(rargs.alloc.state, ((void *)(rargs.ptr)), rargs.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
         __drop_vec_2(&chain);
-        return __drop_ret_7976_52;
+        return __drop_ret_7980_52;
     }
     typecheck__register_mono_struct_args(a, ar, sc, &ipath, &rargs);
     __lift_0 = typecheck__struct_instance_binds(a, sc->sc_stps, typecheck__mu_joined(a, ar, path), &rargs);
     typecheck__register_instance_fields(a, ar, sc, path, &__lift_0, &ipath);
-    __drop_ret_7979_5 = 1;
+    __drop_ret_7983_5 = 1;
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
     (ipath.alloc.free_fn)(ipath.alloc.state, ((void *)(ipath.ptr)), ipath.cap * ((unsigned long)(sizeof(const char *))));
     (rargs.alloc.free_fn)(rargs.alloc.state, ((void *)(rargs.ptr)), rargs.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
     __drop_vec_2(&chain);
-    return __drop_ret_7979_5;
+    return __drop_ret_7983_5;
 }
 
 static void typecheck__register_instance_fields(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *tname, const struct ex_Vec_typecheck__TVarBind *binds, const struct ex_Vec_str *ipath) {
@@ -35970,20 +36305,20 @@ static struct ex_Vec_str typecheck__build_struct_instance(struct ex_Allocator a,
     struct ex_Vec_cptr_ir__Typ args;
     struct ex_Vec_str ipath;
     struct ex_Vec_str __lift_0;
-    struct ex_Vec_str __drop_ret_8016_58;
-    struct ex_Vec_str __drop_ret_8017_37;
+    struct ex_Vec_str __drop_ret_8020_58;
+    struct ex_Vec_str __drop_ret_8021_37;
     binds = Vec__with_capacity_typecheck__TVarBind(a, ((unsigned long)8));
     typecheck__infer_struct_binds(a, ar, sc, tname, tfields, &binds);
     typecheck__check_bind_conflicts(a, ar, sc, &binds, p);
     if (!(typecheck__all_tparams_bound(a, ar, sc, tname, &binds, p))) {
-        __drop_ret_8016_58 = typecheck__copy_strs(a, tname);
+        __drop_ret_8020_58 = typecheck__copy_strs(a, tname);
         (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
-        return __drop_ret_8016_58;
+        return __drop_ret_8020_58;
     }
     if (Vec__length_typecheck__TVarBind(&binds) == ((unsigned long)0)) {
-        __drop_ret_8017_37 = typecheck__copy_strs(a, tname);
+        __drop_ret_8021_37 = typecheck__copy_strs(a, tname);
         (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
-        return __drop_ret_8017_37;
+        return __drop_ret_8021_37;
     }
     __lift_0 = typecheck__decl_tparams(a, sc, typecheck__mu_joined(a, ar, tname));
     args = typecheck__binds_in_tparam_order(a, ar, &__lift_0, &binds);
@@ -36024,25 +36359,25 @@ static struct ex_Vec_str typecheck__struct_lit_path(struct ex_Allocator a, struc
 static int typecheck__all_tparams_bound(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *tname, const struct ex_Vec_typecheck__TVarBind *binds, struct pos__Pos p) {
     struct ex_Vec_str tps;
     struct ex_Slice_str tl;
-    unsigned long __fv92;
-    unsigned long __fe92;
-    int __drop_ret_8038_79;
-    int __drop_ret_8040_5;
+    unsigned long __fv98;
+    unsigned long __fe98;
+    int __drop_ret_8042_79;
+    int __drop_ret_8044_5;
     tps = typecheck__decl_tparams(a, sc, typecheck__mu_joined(a, ar, tname));
     tl = Vec__as_slice_str(&tps);
-    __fe92 = Vec__length_str(&tps);
-    __fv92 = ((unsigned long)0);
-    for (; __fv92 < __fe92; __fv92 = __fv92 + 1) {
-        if (!(typecheck__bind_present(binds, tl.ptr[__fv92]))) {
-            typecheck__unbound_tparam(a, ar, sc, tl.ptr[__fv92], p);
-            __drop_ret_8038_79 = 0;
+    __fe98 = Vec__length_str(&tps);
+    __fv98 = ((unsigned long)0);
+    for (; __fv98 < __fe98; __fv98 = __fv98 + 1) {
+        if (!(typecheck__bind_present(binds, tl.ptr[__fv98]))) {
+            typecheck__unbound_tparam(a, ar, sc, tl.ptr[__fv98], p);
+            __drop_ret_8042_79 = 0;
             (tps.alloc.free_fn)(tps.alloc.state, ((void *)(tps.ptr)), tps.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_8038_79;
+            return __drop_ret_8042_79;
         }
     }
-    __drop_ret_8040_5 = 1;
+    __drop_ret_8044_5 = 1;
     (tps.alloc.free_fn)(tps.alloc.state, ((void *)(tps.ptr)), tps.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_8040_5;
+    return __drop_ret_8044_5;
 }
 
 static int typecheck__bind_present(const struct ex_Vec_typecheck__TVarBind *binds, const char *name) {
@@ -36072,17 +36407,17 @@ static int typecheck__bind_present(const struct ex_Vec_typecheck__TVarBind *bind
 static void typecheck__check_inst_fields(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *tname, const struct ex_Vec_str *ipath, const struct ex_Vec_ast__Field *fields, const struct ex_Vec_ir__TexprField *tfields, struct pos__Pos lp) {
     struct ex_Slice_ast__Field fl;
     struct ex_Slice_ir__TexprField tl;
-    unsigned long __fv93;
-    unsigned long __fe93;
+    unsigned long __fv99;
+    unsigned long __fe99;
     struct ex_Option_cptr_ir__Typ exp;
     fl = Vec__as_slice_ast__Field(fields);
     tl = Vec__as_slice_ir__TexprField(tfields);
-    __fe93 = Vec__length_ir__TexprField(tfields);
-    __fv93 = ((unsigned long)0);
-    for (; __fv93 < __fe93; __fv93 = __fv93 + 1) {
+    __fe99 = Vec__length_ir__TexprField(tfields);
+    __fv99 = ((unsigned long)0);
+    for (; __fv99 < __fe99; __fv99 = __fv99 + 1) {
         {
             struct ex_Option_cptr_ir__Typ __m;
-            __m = typecheck__find_field_ty(sc->sc_mono_fields, ipath, tl.ptr[__fv93].name);
+            __m = typecheck__find_field_ty(sc->sc_mono_fields, ipath, tl.ptr[__fv99].name);
             switch (__m.tag) {
             case ex_Option_cptr_ir__Typ_Some:
                 {
@@ -36094,7 +36429,7 @@ static void typecheck__check_inst_fields(struct ex_Allocator a, struct ex_Arena 
             case ex_Option_cptr_ir__Typ_None:
             default:
                 {
-                    exp = typecheck__find_field_ty(sc->sc_sinfo, tname, tl.ptr[__fv93].name);
+                    exp = typecheck__find_field_ty(sc->sc_sinfo, tname, tl.ptr[__fv99].name);
                     break;
                 }
             }
@@ -36106,7 +36441,7 @@ static void typecheck__check_inst_fields(struct ex_Allocator a, struct ex_Arena 
             case ex_Option_cptr_ir__Typ_Some:
                 {
                     const struct ir__Typ *et = __m.data.Some._0;
-                    typecheck__field_init_agree(a, ar, sc, tname, tl.ptr[__fv93].name, et, fl.ptr[__fv93].value, tl.ptr[__fv93].value->ty, lp);
+                    typecheck__field_init_agree(a, ar, sc, tname, tl.ptr[__fv99].name, et, fl.ptr[__fv99].value, tl.ptr[__fv99].value->ty, lp);
                     typecheck__note_tuple_site(sc, et, lp);
                     break;
                 }
@@ -36199,14 +36534,14 @@ static void typecheck__unbound_tparam(struct ex_Allocator a, struct ex_Arena *ar
 
 const char *typecheck__uninferred_line(struct ex_Allocator a, struct ex_Arena *ar, const char *name) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_8122_5;
+    const char *__drop_ret_8126_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)112));
     StringBuilder__push_str(&sb, "could not infer type parameter '");
     StringBuilder__push_str(&sb, name);
     StringBuilder__push_str(&sb, "' from arguments (add a type annotation on the surrounding let / return)");
-    __drop_ret_8122_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_8126_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_8122_5;
+    return __drop_ret_8126_5;
 }
 
 static struct ex_Vec_str typecheck__infer_enum_instance(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *epath, const char *variant, const struct ex_Vec_ir__TexprField *tfields, struct pos__Pos p) {
@@ -36219,8 +36554,8 @@ static struct ex_Vec_str typecheck__infer_enum_instance(struct ex_Allocator a, s
     struct ex_Vec_str tps;
     struct ex_Vec_cptr_ir__Typ args;
     struct ex_Vec_str ipath;
-    struct ex_Vec_str __drop_ret_8149_9;
-    struct ex_Vec_str __drop_ret_8154_67;
+    struct ex_Vec_str __drop_ret_8153_9;
+    struct ex_Vec_str __drop_ret_8158_67;
     binds = Vec__with_capacity_typecheck__TVarBind(a, ((unsigned long)8));
     n = Vec__length_ir__TexprField(tfields);
     sl = Vec__as_slice_ir__TexprField(tfields);
@@ -36253,11 +36588,11 @@ static struct ex_Vec_str typecheck__infer_enum_instance(struct ex_Allocator a, s
         if (Vec__length_str(&tps0) > ((unsigned long)0)) {
             typecheck__unbound_tparam(a, ar, sc, (Vec__as_slice_str(&tps0)).ptr[((unsigned long)0)], p);
         }
-        __drop_ret_8149_9 = typecheck__copy_strs(a, epath);
+        __drop_ret_8153_9 = typecheck__copy_strs(a, epath);
         (tps0.alloc.free_fn)(tps0.alloc.state, ((void *)(tps0.ptr)), tps0.cap * ((unsigned long)(sizeof(const char *))));
         (declared.alloc.free_fn)(declared.alloc.state, ((void *)(declared.ptr)), declared.cap * ((unsigned long)(sizeof(const char *))));
         (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
-        return __drop_ret_8149_9;
+        return __drop_ret_8153_9;
     }
     tps = typecheck__enum_tps(a, sc, typecheck__mu_joined(a, ar, epath));
     if (Vec__length_str(&tps) == ((unsigned long)0)) {
@@ -36266,12 +36601,12 @@ static struct ex_Vec_str typecheck__infer_enum_instance(struct ex_Allocator a, s
         args = typecheck__infer_enum_args(a, ar, sc, &tps, &binds, p);
     }
     if (Vec__length_cptr_ir__Typ(&args) != Vec__length_str(&tps) && Vec__length_str(&tps) > ((unsigned long)0)) {
-        __drop_ret_8154_67 = typecheck__copy_strs(a, epath);
+        __drop_ret_8158_67 = typecheck__copy_strs(a, epath);
         (args.alloc.free_fn)(args.alloc.state, ((void *)(args.ptr)), args.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
         (tps.alloc.free_fn)(tps.alloc.state, ((void *)(tps.ptr)), tps.cap * ((unsigned long)(sizeof(const char *))));
         (declared.alloc.free_fn)(declared.alloc.state, ((void *)(declared.ptr)), declared.cap * ((unsigned long)(sizeof(const char *))));
         (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
-        return __drop_ret_8154_67;
+        return __drop_ret_8158_67;
     }
     ipath = typecheck__instance_path(a, ar, epath, &args);
     typecheck__register_enum_instance_efields(a, ar, sc, epath, &args, &ipath);
@@ -36390,19 +36725,19 @@ static void typecheck__check_enum_payload_one(struct ex_Allocator a, struct ex_A
 static void typecheck__check_payload_binds(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__TVarBind *seed, const struct ir__Typ *fty, const struct ir__Typ *act, struct pos__Pos p) {
     struct ex_Vec_typecheck__TVarBind found;
     struct ex_Slice_typecheck__TVarBind fl;
-    unsigned long __fv94;
-    unsigned long __fe94;
+    unsigned long __fv100;
+    unsigned long __fe100;
     const struct ir__Typ *prev;
     struct ex_StringBuilder sb;
     found = Vec__with_capacity_typecheck__TVarBind(a, 8);
     typecheck__unify_typ(a, ar, sc, fty, act, &found);
     fl = Vec__as_slice_typecheck__TVarBind(&found);
-    __fe94 = Vec__length_typecheck__TVarBind(&found);
-    __fv94 = ((unsigned long)0);
-    for (; __fv94 < __fe94; __fv94 = __fv94 + 1) {
+    __fe100 = Vec__length_typecheck__TVarBind(&found);
+    __fv100 = ((unsigned long)0);
+    for (; __fv100 < __fe100; __fv100 = __fv100 + 1) {
         {
             struct ex_Option_cptr_ir__Typ __m;
-            __m = typecheck__bind_of(seed, fl.ptr[__fv94].tvb_name);
+            __m = typecheck__bind_of(seed, fl.ptr[__fv100].tvb_name);
             switch (__m.tag) {
             case ex_Option_cptr_ir__Typ_Some:
                 {
@@ -36413,19 +36748,19 @@ static void typecheck__check_payload_binds(struct ex_Allocator a, struct ex_Aren
             case ex_Option_cptr_ir__Typ_None:
             default:
                 {
-                    prev = fl.ptr[__fv94].tvb_ty;
+                    prev = fl.ptr[__fv100].tvb_ty;
                     break;
                 }
             }
         }
-        if (typecheck__bind_conflict(prev, fl.ptr[__fv94].tvb_ty)) {
+        if (typecheck__bind_conflict(prev, fl.ptr[__fv100].tvb_ty)) {
             sb = StringBuilder__with_capacity(a, 96);
             StringBuilder__push_str(&sb, "type parameter '");
-            StringBuilder__push_str(&sb, fl.ptr[__fv94].tvb_name);
+            StringBuilder__push_str(&sb, fl.ptr[__fv100].tvb_name);
             StringBuilder__push_str(&sb, "' inferred as both '");
             StringBuilder__push_str(&sb, ir__typ_name(a, ar, prev));
             StringBuilder__push_str(&sb, "' and '");
-            StringBuilder__push_str(&sb, ir__typ_name(a, ar, fl.ptr[__fv94].tvb_ty));
+            StringBuilder__push_str(&sb, ir__typ_name(a, ar, fl.ptr[__fv100].tvb_ty));
             StringBuilder__push_str(&sb, "'");
             typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
             (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
@@ -36487,12 +36822,12 @@ static struct ex_Vec_str typecheck__enum_instance_path(struct ex_Allocator a, st
 
 static struct ex_Vec_str typecheck__enum_inst_from_expected(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ir__Typ *et, const struct ex_Vec_str *epath, const char *variant, const struct ex_Vec_ir__TexprField *tfields, struct pos__Pos p) {
     struct ex_Vec_str ep;
-    struct ex_Vec_str __drop_ret_8270_34;
+    struct ex_Vec_str __drop_ret_8274_34;
     ep = typecheck__enum_path_or_empty(a, et);
     if (Vec__length_str(&ep) == ((unsigned long)0)) {
-        __drop_ret_8270_34 = typecheck__infer_enum_instance(a, ar, sc, epath, variant, tfields, p);
+        __drop_ret_8274_34 = typecheck__infer_enum_instance(a, ar, sc, epath, variant, tfields, p);
         (ep.alloc.free_fn)(ep.alloc.state, ((void *)(ep.ptr)), ep.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_8270_34;
+        return __drop_ret_8274_34;
     }
     typecheck__check_enum_payload_ann(a, ar, sc, &ep, epath, variant, tfields, p);
     return ep;
@@ -36667,29 +37002,29 @@ static void typecheck__lit_field_list(struct ex_Allocator a, struct ex_Arena *ar
 
 static const char *typecheck__variant_display(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *epath, const char *variant) {
     struct ex_StringBuilder disp;
-    const char *__drop_ret_8375_5;
+    const char *__drop_ret_8379_5;
     disp = StringBuilder__with_capacity(a, ((unsigned long)32));
     StringBuilder__push_str(&disp, typecheck__path_display(a, ar, epath));
     StringBuilder__push_str(&disp, "::");
     StringBuilder__push_str(&disp, variant);
-    __drop_ret_8375_5 = str__from_slice(ar, StringBuilder__as_slice(&disp));
+    __drop_ret_8379_5 = str__from_slice(ar, StringBuilder__as_slice(&disp));
     (disp.alloc.free_fn)(disp.alloc.state, ((void *)(disp.buf)), disp.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_8375_5;
+    return __drop_ret_8379_5;
 }
 
 static int typecheck__variant_is_tuple(struct ex_Allocator a, const struct typecheck__TyScope *sc, const struct ex_Vec_str *epath, const char *variant) {
     struct ex_Vec_str want;
-    int __drop_ret_8382_36;
-    int __drop_ret_8383_5;
+    int __drop_ret_8386_36;
+    int __drop_ret_8387_5;
     want = typecheck__variant_field_names(a, sc, epath, variant);
     if (Vec__length_str(&want) == ((unsigned long)0)) {
-        __drop_ret_8382_36 = 0;
+        __drop_ret_8386_36 = 0;
         (want.alloc.free_fn)(want.alloc.state, ((void *)(want.ptr)), want.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_8382_36;
+        return __drop_ret_8386_36;
     }
-    __drop_ret_8383_5 = str__eq((Vec__as_slice_str(&want)).ptr[((unsigned long)0)], "_0");
+    __drop_ret_8387_5 = str__eq((Vec__as_slice_str(&want)).ptr[((unsigned long)0)], "_0");
     (want.alloc.free_fn)(want.alloc.state, ((void *)(want.ptr)), want.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_8383_5;
+    return __drop_ret_8387_5;
 }
 
 static void typecheck__check_variant_tuple_args(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *epath, const char *variant, const struct ex_Vec_cptr_ast__Expr *raws, const struct ex_Vec_ir__TexprField *targs, struct pos__Pos p) {
@@ -36764,15 +37099,15 @@ static struct ex_Vec_ir__TexprField typecheck__order_variant_args(struct ex_Allo
     unsigned long i;
     unsigned long j;
     int hit;
-    struct ex_Vec_ir__TexprField __drop_ret_8439_42;
-    struct ex_Vec_ir__TexprField __drop_ret_8452_19;
+    struct ex_Vec_ir__TexprField __drop_ret_8443_42;
+    struct ex_Vec_ir__TexprField __drop_ret_8456_19;
     want = typecheck__variant_field_names(a, sc, epath, variant);
     out = Vec__with_capacity_ir__TexprField(a, ((unsigned long)8));
     if (Vec__length_str(&want) != Vec__length_ir__TexprField(built)) {
-        __drop_ret_8439_42 = typecheck__copy_texprfields(a, built);
+        __drop_ret_8443_42 = typecheck__copy_texprfields(a, built);
         (out.alloc.free_fn)(out.alloc.state, ((void *)(out.ptr)), out.cap * ((unsigned long)(sizeof(struct ir__TexprField))));
         (want.alloc.free_fn)(want.alloc.state, ((void *)(want.ptr)), want.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_8439_42;
+        return __drop_ret_8443_42;
     }
     wsl = Vec__as_slice_str(&want);
     bsl = Vec__as_slice_ir__TexprField(built);
@@ -36788,10 +37123,10 @@ static struct ex_Vec_ir__TexprField typecheck__order_variant_args(struct ex_Allo
             j = j + ((unsigned long)1);
         }
         if (!hit) {
-            __drop_ret_8452_19 = typecheck__copy_texprfields(a, built);
+            __drop_ret_8456_19 = typecheck__copy_texprfields(a, built);
             (out.alloc.free_fn)(out.alloc.state, ((void *)(out.ptr)), out.cap * ((unsigned long)(sizeof(struct ir__TexprField))));
             (want.alloc.free_fn)(want.alloc.state, ((void *)(want.ptr)), want.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_8452_19;
+            return __drop_ret_8456_19;
         }
         i = i + ((unsigned long)1);
     }
@@ -37007,24 +37342,24 @@ static int typecheck__is_some_expr(struct ex_Option_cptr_ast__Expr e) {
 static int typecheck__struct_lit_unknown(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *tname) {
     const char *last;
     struct ex_Vec_str __lift_0;
-    int __drop_ret_8563_83;
-    int __drop_ret_8565_34;
-    int __drop_ret_8566_5;
+    int __drop_ret_8567_83;
+    int __drop_ret_8569_34;
+    int __drop_ret_8570_5;
     __lift_0 = typecheck__scope_lookup_ty_in(a, ar, sc, sc->sc_fstructs, tname);
     if (Vec__length_str(&__lift_0) > ((unsigned long)0)) {
-        __drop_ret_8563_83 = 0;
+        __drop_ret_8567_83 = 0;
         (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_8563_83;
+        return __drop_ret_8567_83;
     }
     last = typecheck__path_last(tname);
     if (typecheck__is_builtin_struct(last)) {
-        __drop_ret_8565_34 = 0;
+        __drop_ret_8569_34 = 0;
         (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_8565_34;
+        return __drop_ret_8569_34;
     }
-    __drop_ret_8566_5 = 1;
+    __drop_ret_8570_5 = 1;
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_8566_5;
+    return __drop_ret_8570_5;
 }
 
 static const struct ir__Texpr *typecheck__elab_struct_lit(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, const struct ex_Vec_str *tname, const struct ex_Vec_ast__Field *fields, struct ex_Option_cptr_ast__Expr base, struct ex_Option_cptr_ir__Typ expected, struct pos__Pos p) {
@@ -37046,8 +37381,8 @@ static const struct ir__Texpr *typecheck__elab_struct_lit(struct ex_Allocator a,
     struct ex_Vec_str __lift_1;
     struct ir__Typ __lift_2;
     struct ir__TexprNode __lift_3;
-    const struct ir__Texpr *__drop_ret_8592_13;
-    const struct ir__Texpr *__drop_ret_8613_5;
+    const struct ir__Texpr *__drop_ret_8596_13;
+    const struct ir__Texpr *__drop_ret_8617_5;
     typecheck__TyScope__activate_closure(sc, a, tname);
     if (Vec__length_str(tname) >= ((unsigned long)2)) {
         last = typecheck__path_last(tname);
@@ -37063,12 +37398,12 @@ static const struct ir__Texpr *typecheck__elab_struct_lit(struct ex_Allocator a,
             typecheck__check_variant_field_tys(a, ar, sc, &init, last, fields, &sargs, p);
             oargs = typecheck__order_variant_args(a, sc, &init, last, &sargs);
             sinst = typecheck__enum_instance_path(a, ar, sc, expected, &init, last, &oargs, p);
-            __drop_ret_8592_13 = typecheck__mk_enum_lit_node(a, ar, &sinst, last, tag, oargs, p);
+            __drop_ret_8596_13 = typecheck__mk_enum_lit_node(a, ar, &sinst, last, tag, oargs, p);
             (sinst.alloc.free_fn)(sinst.alloc.state, ((void *)(sinst.ptr)), sinst.cap * ((unsigned long)(sizeof(const char *))));
             (sargs.alloc.free_fn)(sargs.alloc.state, ((void *)(sargs.ptr)), sargs.cap * ((unsigned long)(sizeof(struct ir__TexprField))));
             (init.alloc.free_fn)(init.alloc.state, ((void *)(init.ptr)), init.cap * ((unsigned long)(sizeof(const char *))));
             (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_8592_13;
+            return __drop_ret_8596_13;
         }
         (init.alloc.free_fn)(init.alloc.state, ((void *)(init.ptr)), init.cap * ((unsigned long)(sizeof(const char *))));
         (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
@@ -37105,11 +37440,11 @@ static const struct ir__Texpr *typecheck__elab_struct_lit(struct ex_Allocator a,
     __lift_3.data.TStructLit.sname_path = ipath;
     __lift_3.data.TStructLit.fields = lent;
     __lift_3.data.TStructLit.base = tbase;
-    __drop_ret_8613_5 = typecheck__te_node(ar, __lift_3, sty, p);
+    __drop_ret_8617_5 = typecheck__te_node(ar, __lift_3, sty, p);
     (tfields.alloc.free_fn)(tfields.alloc.state, ((void *)(tfields.ptr)), tfields.cap * ((unsigned long)(sizeof(struct ir__TexprField))));
     (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(const char *))));
     (qtname.alloc.free_fn)(qtname.alloc.state, ((void *)(qtname.ptr)), qtname.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_8613_5;
+    return __drop_ret_8617_5;
 }
 
 static void typecheck__check_lit_base(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *qtname, const struct ex_Vec_str *tname, struct ex_Option_cptr_ir__Texpr tbase, int generic, struct pos__Pos p) {
@@ -37237,7 +37572,7 @@ static const struct ir__Texpr *typecheck__elab_new_struct(struct ex_Allocator a,
     struct ir__Typ __lift_1;
     struct ir__Typ __lift_2;
     struct ir__TexprNode __lift_3;
-    const struct ir__Texpr *__drop_ret_8680_5;
+    const struct ir__Texpr *__drop_ret_8684_5;
     qtname = typecheck__qualify_in_scope(a, ar, sc, sc->sc_fstructs, tname);
     if (!(typecheck__struct_known(sc, typecheck__path_last(&qtname)))) {
         sb = StringBuilder__with_capacity(a, ((unsigned long)48));
@@ -37275,11 +37610,11 @@ static const struct ir__Texpr *typecheck__elab_new_struct(struct ex_Allocator a,
     __lift_3.data.TNew.fields = lent;
     __lift_3.data.TNew.base = tbase;
     __lift_3.data.TNew.alloc = talloc;
-    __drop_ret_8680_5 = typecheck__te_node(ar, __lift_3, oty, p);
+    __drop_ret_8684_5 = typecheck__te_node(ar, __lift_3, oty, p);
     (tfields.alloc.free_fn)(tfields.alloc.state, ((void *)(tfields.ptr)), tfields.cap * ((unsigned long)(sizeof(struct ir__TexprField))));
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
     (qtname.alloc.free_fn)(qtname.alloc.state, ((void *)(qtname.ptr)), qtname.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_8680_5;
+    return __drop_ret_8684_5;
 }
 
 static const struct ir__Texpr *typecheck__elab_new_enum(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, const struct ex_Vec_str *tname, const struct ex_Vec_cptr_ast__Expr *args, struct ex_Option_cptr_ast__Expr alloc, struct pos__Pos p) {
@@ -37295,9 +37630,9 @@ static const struct ir__Texpr *typecheck__elab_new_enum(struct ex_Allocator a, s
     struct ir__Typ __lift_1;
     struct ir__Typ __lift_2;
     struct ir__TexprNode __lift_3;
-    const struct ir__Texpr *__drop_ret_8692_46;
-    const struct ir__Texpr *__drop_ret_8693_9;
-    const struct ir__Texpr *__drop_ret_8700_5;
+    const struct ir__Texpr *__drop_ret_8696_46;
+    const struct ir__Texpr *__drop_ret_8697_9;
+    const struct ir__Texpr *__drop_ret_8704_5;
     talloc = typecheck__elab_new_alloc(a, ar, g, sc, env, alloc, typecheck__msg2(a, ar, "", typecheck__path_display(a, ar, tname), "(...)"), p);
     last = typecheck__path_last(tname);
     __lift_0 = typecheck__path_init(a, tname);
@@ -37305,15 +37640,15 @@ static const struct ir__Texpr *typecheck__elab_new_enum(struct ex_Allocator a, s
     tag = typecheck__variant_tag(sc->sc_etags, &init, last);
     if (tag < ((long)0)) {
         if (typecheck__is_known_enum(a, ar, sc, &init)) {
-            __drop_ret_8692_46 = typecheck__no_such_variant(a, ar, sc, &init, last, p);
+            __drop_ret_8696_46 = typecheck__no_such_variant(a, ar, sc, &init, last, p);
             (init.alloc.free_fn)(init.alloc.state, ((void *)(init.ptr)), init.cap * ((unsigned long)(sizeof(const char *))));
             (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_8692_46;
+            return __drop_ret_8696_46;
         }
-        __drop_ret_8693_9 = typecheck__unknown_enum(a, ar, sc, &init, p);
+        __drop_ret_8697_9 = typecheck__unknown_enum(a, ar, sc, &init, p);
         (init.alloc.free_fn)(init.alloc.state, ((void *)(init.ptr)), init.cap * ((unsigned long)(sizeof(const char *))));
         (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_8693_9;
+        return __drop_ret_8697_9;
     }
     tflds = typecheck__enum_tuple_args(a, ar, g, sc, env, &init, last, args);
     inst = typecheck__enum_instance_path(a, ar, sc, typecheck__none_ty(), &init, last, &tflds, p);
@@ -37330,10 +37665,10 @@ static const struct ir__Texpr *typecheck__elab_new_enum(struct ex_Allocator a, s
     __lift_3.data.TNewEnum.tag = tag;
     __lift_3.data.TNewEnum.args = tflds;
     __lift_3.data.TNewEnum.alloc = talloc;
-    __drop_ret_8700_5 = typecheck__te_node(ar, __lift_3, oty, p);
+    __drop_ret_8704_5 = typecheck__te_node(ar, __lift_3, oty, p);
     (init.alloc.free_fn)(init.alloc.state, ((void *)(init.ptr)), init.cap * ((unsigned long)(sizeof(const char *))));
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_8700_5;
+    return __drop_ret_8704_5;
 }
 
 static struct ex_Option_ast__ChipDir typecheck__place_chip(const struct ir__Texpr *te) {
@@ -37468,7 +37803,7 @@ static const struct ir__Texpr *typecheck__elab_ref(struct ex_Allocator a, struct
 
 static const struct ir__Texpr *typecheck__bad_deref(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ir__Typ *t, struct pos__Pos p) {
     struct ex_StringBuilder sb;
-    const struct ir__Texpr *__drop_ret_8761_5;
+    const struct ir__Texpr *__drop_ret_8765_5;
     if (typecheck__ty_has_tvar(t)) {
         return typecheck__defer_expr(ar, p);
     }
@@ -37476,9 +37811,9 @@ static const struct ir__Texpr *typecheck__bad_deref(struct ex_Allocator a, struc
     StringBuilder__push_str(&sb, "deref '*' requires a pointer, got ");
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, t));
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_8761_5 = typecheck__defer_expr(ar, p);
+    __drop_ret_8765_5 = typecheck__defer_expr(ar, p);
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_8761_5;
+    return __drop_ret_8765_5;
 }
 
 static const struct ir__Texpr *typecheck__elab_deref(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, const struct ast__Expr *sub, struct pos__Pos p) {
@@ -37912,20 +38247,20 @@ static void typecheck__assign_to_rune(struct ex_Allocator a, struct ex_Arena *ar
 static struct ex_Option_typecheck__GlobalFn typecheck__assign_target_item(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_str *path) {
     const char *last;
     struct ex_Vec_str __lift_0;
-    struct ex_Option_typecheck__GlobalFn __drop_ret_8932_5;
+    struct ex_Option_typecheck__GlobalFn __drop_ret_8936_5;
     last = typecheck__path_last(path);
     if (Vec__length_str(path) == 1) {
         return typecheck__bare_item(a, ar, g, sc, last, 1);
     }
     __lift_0 = typecheck__path_init(a, path);
-    __drop_ret_8932_5 = typecheck__path_item(a, ar, g, sc, &__lift_0, last, 0);
+    __drop_ret_8936_5 = typecheck__path_item(a, ar, g, sc, &__lift_0, last, 0);
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_8932_5;
+    return __drop_ret_8936_5;
 }
 
 static struct ex_Option_typecheck__GlobalFn typecheck__path_item(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_str *init, const char *last, int values) {
     struct ex_Vec_str mp;
-    struct ex_Option_typecheck__GlobalFn __drop_ret_8942_5;
+    struct ex_Option_typecheck__GlobalFn __drop_ret_8946_5;
     {
         struct ex_Option_ex_Vec_str __m;
         __m = typecheck__path_module(a, ar, g, sc, init, last, values);
@@ -37942,32 +38277,32 @@ static struct ex_Option_typecheck__GlobalFn typecheck__path_item(struct ex_Alloc
             }
         }
     }
-    __drop_ret_8942_5 = typecheck__item_in(a, ar, g, &mp, last);
+    __drop_ret_8946_5 = typecheck__item_in(a, ar, g, &mp, last);
     (mp.alloc.free_fn)(mp.alloc.state, ((void *)(mp.ptr)), mp.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_8942_5;
+    return __drop_ret_8946_5;
 }
 
 static struct ex_Option_ex_Vec_str typecheck__path_module(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_str *init, const char *last, int values) {
     unsigned long n;
-    unsigned long __fv95;
-    unsigned long __fe95;
+    unsigned long __fv101;
+    unsigned long __fe101;
     struct ex_Vec_str mp;
     struct ex_Option_typecheck__GlobalFn item;
     struct ex_Option_ex_Vec_str none;
     struct ex_Vec_str __lift_0;
-    struct ex_Option_ex_Vec_str __drop_ret_8950_65;
+    struct ex_Option_ex_Vec_str __drop_ret_8954_65;
     n = Vec__length_str(sc->sc_modpath);
-    __fe95 = n;
-    __fv95 = ((unsigned long)0);
-    for (; __fv95 <= __fe95; __fv95 = __fv95 + 1) {
-        __lift_0 = typecheck__path_prefix(a, sc->sc_modpath, n - __fv95);
+    __fe101 = n;
+    __fv101 = ((unsigned long)0);
+    for (; __fv101 <= __fe101; __fv101 = __fv101 + 1) {
+        __lift_0 = typecheck__path_prefix(a, sc->sc_modpath, n - __fv101);
         mp = typecheck__path_concat(a, &__lift_0, init);
         item = typecheck__item_in(a, ar, g, &mp, last);
         if (typecheck__is_some_gf(item) && (!values || typecheck__is_const_gf(item))) {
-            __drop_ret_8950_65.tag = ex_Option_ex_Vec_str_Some;
-            __drop_ret_8950_65.data.Some._0 = mp;
+            __drop_ret_8954_65.tag = ex_Option_ex_Vec_str_Some;
+            __drop_ret_8954_65.data.Some._0 = mp;
             (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_8950_65;
+            return __drop_ret_8954_65;
         }
         (mp.alloc.free_fn)(mp.alloc.state, ((void *)(mp.ptr)), mp.cap * ((unsigned long)(sizeof(const char *))));
         (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
@@ -37987,8 +38322,8 @@ static struct ex_Option_typecheck__GlobalFn typecheck__item_in(struct ex_Allocat
 
 static struct ex_Option_typecheck__GlobalFn typecheck__bare_item(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const char *name, int var_first) {
     unsigned long n;
-    unsigned long __fv96;
-    unsigned long __fe96;
+    unsigned long __fv102;
+    unsigned long __fe102;
     struct ex_Vec_str pre;
     const char *key;
     struct ex_Option_typecheck__GlobalFn item;
@@ -37997,10 +38332,10 @@ static struct ex_Option_typecheck__GlobalFn typecheck__bare_item(struct ex_Alloc
     struct ex_Option_typecheck__GlobalFn f;
     struct ex_Option_typecheck__GlobalFn first;
     n = Vec__length_str(sc->sc_modpath);
-    __fe96 = n;
-    __fv96 = ((unsigned long)0);
-    for (; __fv96 <= __fe96; __fv96 = __fv96 + 1) {
-        pre = typecheck__path_prefix(a, sc->sc_modpath, n - __fv96);
+    __fe102 = n;
+    __fv102 = ((unsigned long)0);
+    for (; __fv102 <= __fe102; __fv102 = __fv102 + 1) {
+        pre = typecheck__path_prefix(a, sc->sc_modpath, n - __fv102);
         key = typecheck__mu_joined(a, ar, &pre);
         item = typecheck__const_item(g, typecheck__mangle_path(a, ar, &pre, name));
         if (typecheck__is_some_gf(item)) {
@@ -38151,17 +38486,17 @@ static int typecheck__gf_extern_kind(struct ex_Option_typecheck__GlobalFn o, int
 
 static struct ex_Option_typecheck__GlobalFn typecheck__extern_gf(const struct ex_Vec_typecheck__GlobalFn *g, const char *name, int mutable) {
     struct ex_Slice_typecheck__GlobalFn gl;
-    unsigned long __fv97;
-    unsigned long __fe97;
+    unsigned long __fv103;
+    unsigned long __fe103;
     gl = Vec__as_slice_typecheck__GlobalFn(g);
-    __fe97 = Vec__length_typecheck__GlobalFn(g);
-    __fv97 = ((unsigned long)0);
-    for (; __fv97 < __fe97; __fv97 = __fv97 + 1) {
-        if (typecheck__extern_kind(gl.ptr[__fv97].gf_reach, mutable) && str__eq(gl.ptr[__fv97].mangled, name)) {
+    __fe103 = Vec__length_typecheck__GlobalFn(g);
+    __fv103 = ((unsigned long)0);
+    for (; __fv103 < __fe103; __fv103 = __fv103 + 1) {
+        if (typecheck__extern_kind(gl.ptr[__fv103].gf_reach, mutable) && str__eq(gl.ptr[__fv103].mangled, name)) {
             {
                 struct ex_Option_typecheck__GlobalFn __exile_ret;
                 __exile_ret.tag = ex_Option_typecheck__GlobalFn_Some;
-                __exile_ret.data.Some._0 = gl.ptr[__fv97];
+                __exile_ret.data.Some._0 = gl.ptr[__fv103];
                 return __exile_ret;
             }
         }
@@ -38171,17 +38506,17 @@ static struct ex_Option_typecheck__GlobalFn typecheck__extern_gf(const struct ex
 
 static struct ex_Option_typecheck__GlobalFn typecheck__const_item(const struct ex_Vec_typecheck__GlobalFn *g, const char *mangled) {
     struct ex_Slice_typecheck__GlobalFn gl;
-    unsigned long __fv98;
-    unsigned long __fe98;
+    unsigned long __fv104;
+    unsigned long __fe104;
     gl = Vec__as_slice_typecheck__GlobalFn(g);
-    __fe98 = Vec__length_typecheck__GlobalFn(g);
-    __fv98 = ((unsigned long)0);
-    for (; __fv98 < __fe98; __fv98 = __fv98 + 1) {
-        if (gl.ptr[__fv98].is_const && typecheck__is_item_gf(gl.ptr[__fv98].gf_alias) && str__eq(gl.ptr[__fv98].mangled, mangled)) {
+    __fe104 = Vec__length_typecheck__GlobalFn(g);
+    __fv104 = ((unsigned long)0);
+    for (; __fv104 < __fe104; __fv104 = __fv104 + 1) {
+        if (gl.ptr[__fv104].is_const && typecheck__is_item_gf(gl.ptr[__fv104].gf_alias) && str__eq(gl.ptr[__fv104].mangled, mangled)) {
             {
                 struct ex_Option_typecheck__GlobalFn __exile_ret;
                 __exile_ret.tag = ex_Option_typecheck__GlobalFn_Some;
-                __exile_ret.data.Some._0 = gl.ptr[__fv98];
+                __exile_ret.data.Some._0 = gl.ptr[__fv104];
                 return __exile_ret;
             }
         }
@@ -38191,19 +38526,19 @@ static struct ex_Option_typecheck__GlobalFn typecheck__const_item(const struct e
 
 static struct ex_Option_typecheck__GlobalFn typecheck__extern_declared_in(const struct ex_Vec_typecheck__GlobalFn *g, const char *home, const char *name) {
     struct ex_Slice_typecheck__GlobalFn gl;
-    unsigned long __fv99;
-    unsigned long __fe99;
+    unsigned long __fv105;
+    unsigned long __fe105;
     int ext;
     gl = Vec__as_slice_typecheck__GlobalFn(g);
-    __fe99 = Vec__length_typecheck__GlobalFn(g);
-    __fv99 = ((unsigned long)0);
-    for (; __fv99 < __fe99; __fv99 = __fv99 + 1) {
-        ext = typecheck__extern_kind(gl.ptr[__fv99].gf_reach, 1) || typecheck__extern_kind(gl.ptr[__fv99].gf_reach, 0);
-        if (ext && str__eq(gl.ptr[__fv99].gf_home, home) && str__eq(gl.ptr[__fv99].mangled, name)) {
+    __fe105 = Vec__length_typecheck__GlobalFn(g);
+    __fv105 = ((unsigned long)0);
+    for (; __fv105 < __fe105; __fv105 = __fv105 + 1) {
+        ext = typecheck__extern_kind(gl.ptr[__fv105].gf_reach, 1) || typecheck__extern_kind(gl.ptr[__fv105].gf_reach, 0);
+        if (ext && str__eq(gl.ptr[__fv105].gf_home, home) && str__eq(gl.ptr[__fv105].mangled, name)) {
             {
                 struct ex_Option_typecheck__GlobalFn __exile_ret;
                 __exile_ret.tag = ex_Option_typecheck__GlobalFn_Some;
-                __exile_ret.data.Some._0 = gl.ptr[__fv99];
+                __exile_ret.data.Some._0 = gl.ptr[__fv105];
                 return __exile_ret;
             }
         }
@@ -38802,7 +39137,7 @@ static int typecheck__rune_value_bad(const struct ast__Expr *arg, const struct i
 
 static const char *typecheck__rune_value_tail(struct ex_Allocator a, struct ex_Arena *ar, const struct ir__Typ *vty, const struct ir__Typ *elem) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_9210_5;
+    const char *__drop_ret_9214_5;
     if (typecheck__is_addr_ty(elem) && ir__is_any_ptr(vty)) {
         return "this address does not point into memory the chip shares: an `addr` register takes the address of a buffer declared `chip reads` or `chip writes`, because the device keeps following it after the frame that made it is gone";
     }
@@ -38811,14 +39146,14 @@ static const char *typecheck__rune_value_tail(struct ex_Allocator a, struct ex_A
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, elem));
     StringBuilder__push_str(&sb, ", got ");
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, vty));
-    __drop_ret_9210_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_9214_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_9210_5;
+    return __drop_ret_9214_5;
 }
 
 static const char *typecheck__rune_value_msg(struct ex_Allocator a, struct ex_Arena *ar, const struct ast__Expr *arg, const struct ir__Typ *vty, const struct ir__Typ *elem) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_9220_5;
+    const char *__drop_ret_9224_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)88));
     {
         struct ast__Expr __m;
@@ -38841,9 +39176,9 @@ static const char *typecheck__rune_value_msg(struct ex_Allocator a, struct ex_Ar
             }
         }
     }
-    __drop_ret_9220_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_9224_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_9220_5;
+    return __drop_ret_9224_5;
 }
 
 static void typecheck__check_rune_value(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ast__Expr *arg, const struct ir__Typ *vty, const struct ir__Typ *elem, struct pos__Pos p) {
@@ -39769,7 +40104,7 @@ static const struct ir__Texpr *typecheck__elab_block(struct ex_Allocator a, stru
     unsigned long i;
     const struct ir__Typ *bty;
     struct ir__TexprNode __lift_0;
-    const struct ir__Texpr *__drop_ret_9599_5;
+    const struct ir__Texpr *__drop_ret_9603_5;
     benv = typecheck__copy_fieldtys(a, env);
     tstmts = Vec__with_capacity_ir__Tstmt(a, ((unsigned long)8));
     trailing.tag = ex_Option_cptr_ir__Texpr_None;
@@ -39801,9 +40136,9 @@ static const struct ir__Texpr *typecheck__elab_block(struct ex_Allocator a, stru
     __lift_0.tag = ir__TexprNode_TBlock;
     __lift_0.data.TBlock.stmts = tstmts;
     __lift_0.data.TBlock.trailing = trailing;
-    __drop_ret_9599_5 = typecheck__te_node(ar, __lift_0, bty, p);
+    __drop_ret_9603_5 = typecheck__te_node(ar, __lift_0, bty, p);
     (benv.alloc.free_fn)(benv.alloc.state, ((void *)(benv.ptr)), benv.cap * ((unsigned long)(sizeof(struct ir__FieldTy))));
-    return __drop_ret_9599_5;
+    return __drop_ret_9603_5;
 }
 
 static const struct ir__Typ *typecheck__void_block_ty(struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__Tstmt *tstmts, struct pos__Pos p, int allow_void) {
@@ -39947,24 +40282,24 @@ static struct ex_Option_cptr_ir__Typ typecheck__array_elem_ty(const struct ir__T
 static void typecheck__check_array_elems(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_cptr_ast__Expr *es, const struct ex_Vec_cptr_ir__Texpr *tes, const struct ir__Typ *elem, struct pos__Pos _p) {
     struct ex_Slice_cptr_ast__Expr raw;
     struct ex_Slice_cptr_ir__Texpr sl;
-    unsigned long __fv100;
-    unsigned long __fe100;
+    unsigned long __fv106;
+    unsigned long __fe106;
     struct ex_StringBuilder sb;
     if (typecheck__ty_has_tvar(elem)) {
         return;
     }
     raw = Vec__as_slice_cptr_ast__Expr(es);
     sl = Vec__as_slice_cptr_ir__Texpr(tes);
-    __fe100 = Vec__length_cptr_ir__Texpr(tes);
-    __fv100 = ((unsigned long)1);
-    for (; __fv100 < __fe100; __fv100 = __fv100 + 1) {
-        if (!(ir__typ_eq(sl.ptr[__fv100]->ty, elem)) && !(typecheck__ty_has_tvar(sl.ptr[__fv100]->ty)) && !(typecheck__int_lit_fits(raw.ptr[__fv100], elem))) {
+    __fe106 = Vec__length_cptr_ir__Texpr(tes);
+    __fv106 = ((unsigned long)1);
+    for (; __fv106 < __fe106; __fv106 = __fv106 + 1) {
+        if (!(ir__typ_eq(sl.ptr[__fv106]->ty, elem)) && !(typecheck__ty_has_tvar(sl.ptr[__fv106]->ty)) && !(typecheck__int_lit_fits(raw.ptr[__fv106], elem))) {
             sb = StringBuilder__with_capacity(a, 72);
             StringBuilder__push_str(&sb, "array elements must share one type: ");
             StringBuilder__push_str(&sb, ir__typ_name(a, ar, elem));
             StringBuilder__push_str(&sb, " vs ");
-            StringBuilder__push_str(&sb, ir__typ_name(a, ar, sl.ptr[__fv100]->ty));
-            typecheck__tc_fail(ar, sc, sl.ptr[__fv100]->pos, str__from_slice(ar, StringBuilder__as_slice(&sb)));
+            StringBuilder__push_str(&sb, ir__typ_name(a, ar, sl.ptr[__fv106]->ty));
+            typecheck__tc_fail(ar, sc, sl.ptr[__fv106]->pos, str__from_slice(ar, StringBuilder__as_slice(&sb)));
             (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
             return;
         }
@@ -40249,14 +40584,14 @@ static const struct ir__Texpr *typecheck__index_unresolved(struct ex_Allocator a
 
 static const struct ir__Texpr *typecheck__bad_index_base(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ir__Typ *t, struct pos__Pos p) {
     struct ex_StringBuilder sb;
-    const struct ir__Texpr *__drop_ret_9818_5;
+    const struct ir__Texpr *__drop_ret_9822_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)64));
     StringBuilder__push_str(&sb, "indexing `[...]` requires an array or Slice, got ");
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, t));
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_9818_5 = typecheck__defer_expr(ar, p);
+    __drop_ret_9822_5 = typecheck__defer_expr(ar, p);
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_9818_5;
+    return __drop_ret_9822_5;
 }
 
 static const struct ir__Texpr *typecheck__indexed_at(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, const struct ir__Texpr *tb, const struct ast__Expr *index, const struct ir__Typ *elem, struct pos__Pos p) {
@@ -40265,7 +40600,7 @@ static const struct ir__Texpr *typecheck__indexed_at(struct ex_Allocator a, stru
     const struct ir__Texpr *hi_te;
     struct ex_StringBuilder sb;
     struct ir__TexprNode __lift_0;
-    const struct ir__Texpr *__drop_ret_9833_9;
+    const struct ir__Texpr *__drop_ret_9837_9;
     ti = typecheck__elab_expr(a, ar, g, sc, env, typecheck__none_ty(), index);
     if (typecheck__is_range_instance(a, ar, sc, ti->ty)) {
         lo_te = typecheck__range_bound(ar, sc, ti, "lo", p);
@@ -40277,9 +40612,9 @@ static const struct ir__Texpr *typecheck__indexed_at(struct ex_Allocator a, stru
         StringBuilder__push_str(&sb, "index must be an integer or a Range, got ");
         StringBuilder__push_str(&sb, ir__typ_name(a, ar, ti->ty));
         typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-        __drop_ret_9833_9 = typecheck__defer_expr(ar, p);
+        __drop_ret_9837_9 = typecheck__defer_expr(ar, p);
         (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-        return __drop_ret_9833_9;
+        return __drop_ret_9837_9;
     }
     __lift_0.tag = ir__TexprNode_TIndex;
     __lift_0.data.TIndex.base = tb;
@@ -40426,7 +40761,7 @@ static const struct ir__Texpr *typecheck__build_slice_from_bounds(struct ex_Allo
     struct ir__TexprField __lift_9;
     struct ir__Typ __lift_10;
     struct ir__TexprNode __lift_11;
-    const struct ir__Texpr *__drop_ret_9916_5;
+    const struct ir__Texpr *__drop_ret_9920_5;
     elem = typecheck__voidable_ty(ar, typecheck__index_elem_ty(a, ar, sc, tb->ty));
     __lift_0.tag = ir__TexprNode_TIndex;
     __lift_0.data.TIndex.base = tb;
@@ -40480,10 +40815,10 @@ static const struct ir__Texpr *typecheck__build_slice_from_bounds(struct ex_Allo
     __lift_11.data.TStructLit.sname_path = ipath;
     __lift_11.data.TStructLit.fields = fields;
     __lift_11.data.TStructLit.base = no_base;
-    __drop_ret_9916_5 = typecheck__te_node(ar, __lift_11, sty, p);
+    __drop_ret_9920_5 = typecheck__te_node(ar, __lift_11, sty, p);
     (skel.alloc.free_fn)(skel.alloc.state, ((void *)(skel.ptr)), skel.cap * ((unsigned long)(sizeof(const char *))));
     (sargs.alloc.free_fn)(sargs.alloc.state, ((void *)(sargs.ptr)), sargs.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_9916_5;
+    return __drop_ret_9920_5;
 }
 
 static const struct ir__Texpr *typecheck__elab_sub_slice(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, const struct ir__Texpr *tb, const struct ast__Expr *lo, const struct ast__Expr *hi, int inclusive, struct pos__Pos rp, struct pos__Pos p) {
@@ -40528,7 +40863,7 @@ static const struct ir__Texpr *typecheck__elab_range_value(struct ex_Allocator a
     struct ir__TexprField __lift_1;
     struct ir__Typ __lift_2;
     struct ir__TexprNode __lift_3;
-    const struct ir__Texpr *__drop_ret_9957_5;
+    const struct ir__Texpr *__drop_ret_9961_5;
     lo_te = typecheck__elab_expr(a, ar, g, sc, env, typecheck__none_ty(), lo);
     hi_te = typecheck__elab_expr(a, ar, g, sc, env, typecheck__none_ty(), hi);
     typecheck__check_range_bounds(a, ar, sc, lo_te->ty, hi_te->ty, p);
@@ -40559,10 +40894,10 @@ static const struct ir__Texpr *typecheck__elab_range_value(struct ex_Allocator a
     __lift_3.data.TStructLit.sname_path = ipath;
     __lift_3.data.TStructLit.fields = fields;
     __lift_3.data.TStructLit.base = no_base;
-    __drop_ret_9957_5 = typecheck__te_node(ar, __lift_3, sty, p);
+    __drop_ret_9961_5 = typecheck__te_node(ar, __lift_3, sty, p);
     (skel.alloc.free_fn)(skel.alloc.state, ((void *)(skel.ptr)), skel.cap * ((unsigned long)(sizeof(const char *))));
     (sargs.alloc.free_fn)(sargs.alloc.state, ((void *)(sargs.ptr)), sargs.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_9957_5;
+    return __drop_ret_9961_5;
 }
 
 static const struct ir__Texpr *typecheck__elab_index(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *env, const struct ast__Expr *base, const struct ast__Expr *index, struct pos__Pos p) {
@@ -41054,14 +41389,14 @@ static const struct ir__Texpr *typecheck__elab_len(struct ex_Allocator a, struct
 
 static const struct ir__Texpr *typecheck__bad_len_arg(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ir__Texpr *ta, struct pos__Pos p) {
     struct ex_StringBuilder sb;
-    const struct ir__Texpr *__drop_ret_10192_5;
+    const struct ir__Texpr *__drop_ret_10196_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)48));
     StringBuilder__push_str(&sb, "len(...) requires an array, got ");
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, ta->ty));
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_10192_5 = typecheck__defer_expr(ar, p);
+    __drop_ret_10196_5 = typecheck__defer_expr(ar, p);
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_10192_5;
+    return __drop_ret_10196_5;
 }
 
 static void typecheck__void_ret_guard(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, int allow_void, struct ex_Option_cptr_ir__Typ ret, const char *disp, struct pos__Pos p) {
@@ -42043,14 +42378,14 @@ static int typecheck__same_lambda(const struct ast__Expr *x, const struct ast__E
 
 static long typecheck__find_lifted(const struct ex_Vec_typecheck__LiftedLambda *lifted, const struct ast__Expr *e, long kind) {
     struct ex_Slice_typecheck__LiftedLambda sl;
-    unsigned long __fv101;
-    unsigned long __fe101;
+    unsigned long __fv107;
+    unsigned long __fe107;
     sl = Vec__as_slice_typecheck__LiftedLambda(lifted);
-    __fe101 = Vec__length_typecheck__LiftedLambda(lifted);
-    __fv101 = ((unsigned long)0);
-    for (; __fv101 < __fe101; __fv101 = __fv101 + 1) {
-        if (sl.ptr[__fv101].ll_kind == kind && typecheck__same_lambda(sl.ptr[__fv101].ll_lambda, e)) {
-            return ((long)__fv101);
+    __fe107 = Vec__length_typecheck__LiftedLambda(lifted);
+    __fv107 = ((unsigned long)0);
+    for (; __fv107 < __fe107; __fv107 = __fv107 + 1) {
+        if (sl.ptr[__fv107].ll_kind == kind && typecheck__same_lambda(sl.ptr[__fv107].ll_lambda, e)) {
+            return ((long)__fv107);
         }
     }
     return -1;
@@ -42059,14 +42394,14 @@ static long typecheck__find_lifted(const struct ex_Vec_typecheck__LiftedLambda *
 static int typecheck__func_named(const struct ex_Vec_ast__Func *fs, const char *name) {
     struct ex_Slice_ast__Func sl;
     int found;
-    long __fv102;
-    long __fe102;
+    long __fv108;
+    long __fe108;
     sl = Vec__as_slice_ast__Func(fs);
     found = 0;
-    __fe102 = ((long)(Vec__length_ast__Func(fs)));
-    __fv102 = 0;
-    for (; __fv102 < __fe102; __fv102 = __fv102 + 1) {
-        found = found || str__eq(sl.ptr[((unsigned long)__fv102)].name, name);
+    __fe108 = ((long)(Vec__length_ast__Func(fs)));
+    __fv108 = 0;
+    for (; __fv108 < __fe108; __fv108 = __fv108 + 1) {
+        found = found || str__eq(sl.ptr[((unsigned long)__fv108)].name, name);
     }
     return found;
 }
@@ -42074,15 +42409,15 @@ static int typecheck__func_named(const struct ex_Vec_ast__Func *fs, const char *
 static long typecheck__closure_at(const struct ex_Vec_typecheck__LiftedLambda *lifted, const struct ast__Expr *e, const struct ex_Vec_str *modpath, const struct ex_Vec_str *owner) {
     struct ex_Slice_typecheck__LiftedLambda sl;
     long n;
-    long __fv103;
-    long __fe103;
+    long __fv109;
+    long __fe109;
     sl = Vec__as_slice_typecheck__LiftedLambda(lifted);
     n = ((long)(Vec__length_typecheck__LiftedLambda(lifted)));
-    __fe103 = n;
-    __fv103 = 0;
-    for (; __fv103 < __fe103; __fv103 = __fv103 + 1) {
-        if (sl.ptr[((unsigned long)__fv103)].ll_kind == 1 && typecheck__same_lambda(sl.ptr[((unsigned long)__fv103)].ll_lambda, e) && typecheck__paths_eq(&sl.ptr[((unsigned long)__fv103)].ll_modpath, modpath) && typecheck__paths_eq(&sl.ptr[((unsigned long)__fv103)].ll_owner, owner)) {
-            return __fv103;
+    __fe109 = n;
+    __fv109 = 0;
+    for (; __fv109 < __fe109; __fv109 = __fv109 + 1) {
+        if (sl.ptr[((unsigned long)__fv109)].ll_kind == 1 && typecheck__same_lambda(sl.ptr[((unsigned long)__fv109)].ll_lambda, e) && typecheck__paths_eq(&sl.ptr[((unsigned long)__fv109)].ll_modpath, modpath) && typecheck__paths_eq(&sl.ptr[((unsigned long)__fv109)].ll_owner, owner)) {
+            return __fv109;
         }
     }
     return -1;
@@ -42091,14 +42426,14 @@ static long typecheck__closure_at(const struct ex_Vec_typecheck__LiftedLambda *l
 static unsigned long typecheck__count_a1(const struct ex_Vec_typecheck__LiftedLambda *lifted) {
     struct ex_Slice_typecheck__LiftedLambda sl;
     unsigned long c;
-    unsigned long __fv104;
-    unsigned long __fe104;
+    unsigned long __fv110;
+    unsigned long __fe110;
     sl = Vec__as_slice_typecheck__LiftedLambda(lifted);
     c = ((unsigned long)0);
-    __fe104 = Vec__length_typecheck__LiftedLambda(lifted);
-    __fv104 = ((unsigned long)0);
-    for (; __fv104 < __fe104; __fv104 = __fv104 + 1) {
-        if (sl.ptr[__fv104].ll_kind == 0) {
+    __fe110 = Vec__length_typecheck__LiftedLambda(lifted);
+    __fv110 = ((unsigned long)0);
+    for (; __fv110 < __fe110; __fv110 = __fv110 + 1) {
+        if (sl.ptr[__fv110].ll_kind == 0) {
             c = c + ((unsigned long)1);
         }
     }
@@ -42111,7 +42446,7 @@ static const struct ir__Texpr *typecheck__elab_closure_lit(struct ex_Allocator a
     struct ex_Vec_str was;
     struct ex_Vec_str now;
     struct ex_Vec_ast__Field fields;
-    struct ex_VecIter_str __it105;
+    struct ex_VecIter_str __it111;
     const struct ast__Expr *v0;
     const struct ast__Expr *v;
     struct ex_Vec_str tname;
@@ -42121,24 +42456,24 @@ static const struct ir__Texpr *typecheck__elab_closure_lit(struct ex_Allocator a
     struct ast__Field __lift_2;
     struct ast__Expr __lift_3;
     struct ast__Field __lift_4;
-    const struct ir__Texpr *__drop_ret_10663_5;
+    const struct ir__Texpr *__drop_ret_10667_5;
     lls = Vec__as_slice_typecheck__LiftedLambda(sc->sc_lifted);
     cn = lls.ptr[ci].ll_closure;
     was = typecheck__lambda_free_names(a, lls.ptr[ci].ll_lambda);
     now = typecheck__lambda_free_names(a, e);
     fields = Vec__with_capacity_ast__Field(a, ((unsigned long)8));
-    __it105 = Vec__iter_str(&lls.ptr[ci].ll_caps);
+    __it111 = Vec__iter_str(&lls.ptr[ci].ll_caps);
     while (1) {
         {
             struct ex_Option_str __m;
-            __m = VecIter__next_str(&__it105);
+            __m = VecIter__next_str(&__it111);
             if (__m.tag == ex_Option_str_Some) {
-                const char *__fv105 = __m.data.Some._0;
+                const char *__fv111 = __m.data.Some._0;
                 __lift_0.tag = ast__Expr_Var;
-                __lift_0.data.Var._0 = typecheck__name_now(&was, &now, __fv105);
+                __lift_0.data.Var._0 = typecheck__name_now(&was, &now, __fv111);
                 __lift_0.data.Var._1 = p;
                 v0 = typecheck__ast_node(ar, __lift_0);
-                if (typecheck__name_in(&lls.ptr[ci].ll_brefs, __fv105)) {
+                if (typecheck__name_in(&lls.ptr[ci].ll_brefs, __fv111)) {
                     __lift_1.tag = ast__Expr_Ref;
                     __lift_1.data.Ref._0 = v0;
                     __lift_1.data.Ref._1 = p;
@@ -42146,7 +42481,7 @@ static const struct ir__Texpr *typecheck__elab_closure_lit(struct ex_Allocator a
                 } else {
                     v = v0;
                 }
-                __lift_2.name = __fv105;
+                __lift_2.name = __fv111;
                 __lift_2.value = v;
                 Vec__push_ast__Field(&fields, __lift_2);
             }
@@ -42165,12 +42500,12 @@ static const struct ir__Texpr *typecheck__elab_closure_lit(struct ex_Allocator a
     }
     tname = typecheck__single_str(a, cn);
     nb.tag = ex_Option_cptr_ast__Expr_None;
-    __drop_ret_10663_5 = typecheck__elab_struct_lit(a, ar, g, sc, env, &tname, &fields, nb, typecheck__none_ty(), p);
+    __drop_ret_10667_5 = typecheck__elab_struct_lit(a, ar, g, sc, env, &tname, &fields, nb, typecheck__none_ty(), p);
     (tname.alloc.free_fn)(tname.alloc.state, ((void *)(tname.ptr)), tname.cap * ((unsigned long)(sizeof(const char *))));
     (fields.alloc.free_fn)(fields.alloc.state, ((void *)(fields.ptr)), fields.cap * ((unsigned long)(sizeof(struct ast__Field))));
     (now.alloc.free_fn)(now.alloc.state, ((void *)(now.ptr)), now.cap * ((unsigned long)(sizeof(const char *))));
     (was.alloc.free_fn)(was.alloc.state, ((void *)(was.ptr)), was.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_10663_5;
+    return __drop_ret_10667_5;
 }
 
 static struct ex_Vec_str typecheck__lambda_free_names(struct ex_Allocator a, const struct ast__Expr *e) {
@@ -42202,7 +42537,7 @@ static struct ex_Vec_str typecheck__lambda_free_names(struct ex_Allocator a, con
 static const char *typecheck__name_now(const struct ex_Vec_str *was, const struct ex_Vec_str *now, const char *n) {
     const char *out;
     struct ex_Slice_str nsl;
-    struct ex_Enumerate_ex_VecIter_str __it106;
+    struct ex_Enumerate_ex_VecIter_str __it112;
     unsigned long i;
     const char *w;
     out = n;
@@ -42210,16 +42545,16 @@ static const char *typecheck__name_now(const struct ex_Vec_str *was, const struc
         return out;
     }
     nsl = Vec__as_slice_str(now);
-    __it106 = VecIter__enumerate_str(Vec__iter_str(was));
+    __it112 = VecIter__enumerate_str(Vec__iter_str(was));
     while (1) {
         {
             struct ex_Option_tup2_u32_str __m;
-            __m = Enumerate__next_ex_VecIter_str(&__it106);
+            __m = Enumerate__next_ex_VecIter_str(&__it112);
             if (__m.tag == ex_Option_tup2_u32_str_Some) {
-                struct ex_tup2_u32_str __fv106 = __m.data.Some._0;
+                struct ex_tup2_u32_str __fv112 = __m.data.Some._0;
                 {
                     struct ex_tup2_u32_str __t;
-                    __t = __fv106;
+                    __t = __fv112;
                     i = __t._0;
                     w = __t._1;
                 }
@@ -42247,7 +42582,7 @@ static const struct ir__Texpr *typecheck__elab_lambda(struct ex_Allocator a, str
     struct ex_Vec_typecheck__TVarBind nobinds;
     struct ir__TexprNode __lift_0;
     struct typecheck__TyScope __lift_1;
-    const struct ir__Texpr *__drop_ret_10704_5;
+    const struct ir__Texpr *__drop_ret_10708_5;
     ci = typecheck__TyScope__closure_for(sc, a, ar, e);
     if (ci >= ((long)0)) {
         return typecheck__elab_closure_lit(a, ar, g, sc, env, ((unsigned long)ci), e, p);
@@ -42268,11 +42603,11 @@ static const struct ir__Texpr *typecheck__elab_lambda(struct ex_Allocator a, str
     __lift_0.tag = ir__TexprNode_TFnRef;
     __lift_0.data.TFnRef._0 = sym;
     __lift_1 = typecheck__TyScope__lifted(sc, &none, &nobinds, &hidden);
-    __drop_ret_10704_5 = typecheck__te_node(ar, __lift_0, typecheck__lambda_fnptr_ty(a, ar, &__lift_1, params, ret_ty, p), p);
+    __drop_ret_10708_5 = typecheck__te_node(ar, __lift_0, typecheck__lambda_fnptr_ty(a, ar, &__lift_1, params, ret_ty, p), p);
     (nobinds.alloc.free_fn)(nobinds.alloc.state, ((void *)(nobinds.ptr)), nobinds.cap * ((unsigned long)(sizeof(struct typecheck__TVarBind))));
     (none.alloc.free_fn)(none.alloc.state, ((void *)(none.ptr)), none.cap * ((unsigned long)(sizeof(const char *))));
     (hidden.alloc.free_fn)(hidden.alloc.state, ((void *)(hidden.ptr)), hidden.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_10704_5;
+    return __drop_ret_10708_5;
 }
 
 static const char *typecheck__lift_lambda(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Vec_typecheck__LiftedLambda *lifted, const struct ast__Expr *e, const struct ex_Vec_str *modpath, const struct ex_Vec_str *owner, const struct ex_Vec_str *privmod, const struct ex_Vec_str *hidden) {
@@ -42314,14 +42649,14 @@ static const char *typecheck__lift_lambda(struct ex_Allocator a, struct ex_Arena
 
 static void typecheck__prelift_lambdas(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__LambdaSite *sites, struct ex_Vec_typecheck__LiftedLambda *lifted) {
     struct ex_Slice_typecheck__LambdaSite sl;
-    unsigned long __fv107;
-    unsigned long __fe107;
+    unsigned long __fv113;
+    unsigned long __fe113;
     sl = Vec__as_slice_typecheck__LambdaSite(sites);
-    __fe107 = Vec__length_typecheck__LambdaSite(sites);
-    __fv107 = ((unsigned long)0);
-    for (; __fv107 < __fe107; __fv107 = __fv107 + 1) {
-        if (!(sl.ptr[__fv107].ls_in_impl) && !(typecheck__site_is_closure(a, &(sl.ptr[__fv107])))) {
-            typecheck__lift_lambda(a, ar, lifted, sl.ptr[__fv107].ls_lambda, sl.ptr[__fv107].ls_modpath, sl.ptr[__fv107].ls_modpath, sl.ptr[__fv107].ls_modpath, sl.ptr[__fv107].ls_hidden);
+    __fe113 = Vec__length_typecheck__LambdaSite(sites);
+    __fv113 = ((unsigned long)0);
+    for (; __fv113 < __fe113; __fv113 = __fv113 + 1) {
+        if (!(sl.ptr[__fv113].ls_in_impl) && !(typecheck__site_is_closure(a, &(sl.ptr[__fv113])))) {
+            typecheck__lift_lambda(a, ar, lifted, sl.ptr[__fv113].ls_lambda, sl.ptr[__fv113].ls_modpath, sl.ptr[__fv113].ls_modpath, sl.ptr[__fv113].ls_modpath, sl.ptr[__fv113].ls_hidden);
         }
     }
 }
@@ -42336,7 +42671,7 @@ static void typecheck__elaborate_lifted(struct ex_Allocator a, struct ex_Arena *
     struct ex_Vec_str empty_tp;
     struct typecheck__TyScope sc;
     struct ex_Vec_cptr_ir__Typ param_tys;
-    struct ex_VecIter_cptr_ir__Typ __it108;
+    struct ex_VecIter_cptr_ir__Typ __it114;
     struct ex_Option_cptr_ir__Typ ret;
     struct ex_Vec_ir__FieldTy env;
     struct typecheck__TyScope scb;
@@ -42425,14 +42760,14 @@ static void typecheck__elaborate_lifted(struct ex_Allocator a, struct ex_Arena *
     sc.sc_is_main = 0;
     sc.sc_prelude = 0;
     param_tys = typecheck__resolve_param_tys(a, ar, &sc, &lparams, fpos);
-    __it108 = Vec__iter_cptr_ir__Typ(&param_tys);
+    __it114 = Vec__iter_cptr_ir__Typ(&param_tys);
     while (1) {
         {
             struct ex_Option_cptr_ir__Typ __m;
-            __m = VecIter__next_cptr_ir__Typ(&__it108);
+            __m = VecIter__next_cptr_ir__Typ(&__it114);
             if (__m.tag == ex_Option_cptr_ir__Typ_Some) {
-                const struct ir__Typ *__fv108 = __m.data.Some._0;
-                typecheck__naked_checked(a, ar, &sc, __fv108, fpos);
+                const struct ir__Typ *__fv114 = __m.data.Some._0;
+                typecheck__naked_checked(a, ar, &sc, __fv114, fpos);
             }
             else {
                 break;
@@ -42519,7 +42854,6 @@ static void typecheck__elaborate_lifted(struct ex_Allocator a, struct ex_Arena *
     __lift_2.tf_origin_pos = no_pos;
     Vec__push_ir__Tfunc(funcs, __lift_2);
     __drop_vec_5(&raw_body);
-    __drop_vec_0(&lbody);
     (env.alloc.free_fn)(env.alloc.state, ((void *)(env.ptr)), env.cap * ((unsigned long)(sizeof(struct ir__FieldTy))));
     (empty_tp.alloc.free_fn)(empty_tp.alloc.state, ((void *)(empty_tp.ptr)), empty_tp.cap * ((unsigned long)(sizeof(const char *))));
     (lparams.alloc.free_fn)(lparams.alloc.state, ((void *)(lparams.ptr)), lparams.cap * ((unsigned long)(sizeof(struct ast__Param))));
@@ -42579,8 +42913,8 @@ static const struct ir__Texpr *typecheck__elab_enumlit(struct ex_Allocator a, st
     struct ex_Vec_str mp;
     struct ex_Option_typecheck__GlobalFn item;
     struct ir__TexprNode __lift_0;
-    const struct ir__Texpr *__drop_ret_10819_9;
-    const struct ir__Texpr *__drop_ret_10824_5;
+    const struct ir__Texpr *__drop_ret_10823_9;
+    const struct ir__Texpr *__drop_ret_10828_5;
     {
         struct ex_Option_ex_Vec_str __m;
         __m = typecheck__path_module(a, ar, g, sc, tname, variant, 1);
@@ -42608,23 +42942,23 @@ static const struct ir__Texpr *typecheck__elab_enumlit(struct ex_Allocator a, st
                     struct typecheck__GlobalFn gf = __m.data.Some._0;
                     __lift_0.tag = ir__TexprNode_TVar;
                     __lift_0.data.TVar._0 = gf.mangled;
-                    __drop_ret_10819_9 = typecheck__te_node(ar, __lift_0, typecheck__ret_or_void(ar, gf.ret), p);
+                    __drop_ret_10823_9 = typecheck__te_node(ar, __lift_0, typecheck__ret_or_void(ar, gf.ret), p);
                     break;
                 }
             case ex_Option_typecheck__GlobalFn_None:
             default:
                 {
-                    __drop_ret_10819_9 = typecheck__enumlit_variant(a, ar, sc, expected, tname, variant, p);
+                    __drop_ret_10823_9 = typecheck__enumlit_variant(a, ar, sc, expected, tname, variant, p);
                     break;
                 }
             }
         }
         (mp.alloc.free_fn)(mp.alloc.state, ((void *)(mp.ptr)), mp.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_10819_9;
+        return __drop_ret_10823_9;
     }
-    __drop_ret_10824_5 = typecheck__enumlit_const(a, ar, g, sc, &mp, tname, variant, p);
+    __drop_ret_10828_5 = typecheck__enumlit_const(a, ar, g, sc, &mp, tname, variant, p);
     (mp.alloc.free_fn)(mp.alloc.state, ((void *)(mp.ptr)), mp.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_10824_5;
+    return __drop_ret_10828_5;
 }
 
 static const struct ir__Texpr *typecheck__enumlit_variant(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, struct ex_Option_cptr_ir__Typ expected, const struct ex_Vec_str *tname, const char *variant, struct pos__Pos p) {
@@ -42632,27 +42966,27 @@ static const struct ir__Texpr *typecheck__enumlit_variant(struct ex_Allocator a,
     long tag;
     struct ex_Vec_ir__TexprField empty;
     struct ex_Vec_str inst;
-    const struct ir__Texpr *__drop_ret_10833_9;
-    const struct ir__Texpr *__drop_ret_10835_44;
-    const struct ir__Texpr *__drop_ret_10836_5;
+    const struct ir__Texpr *__drop_ret_10837_9;
+    const struct ir__Texpr *__drop_ret_10839_44;
+    const struct ir__Texpr *__drop_ret_10840_5;
     qtname = typecheck__qualify_in_scope(a, ar, sc, sc->sc_fenums, tname);
     tag = typecheck__variant_tag(sc->sc_etags, &qtname, variant);
     if (tag >= ((long)0)) {
         empty = Vec__with_capacity_ir__TexprField(a, ((unsigned long)8));
         inst = typecheck__enum_instance_path(a, ar, sc, expected, &qtname, variant, &empty, p);
-        __drop_ret_10833_9 = typecheck__mk_enum_lit_node(a, ar, &inst, variant, tag, empty, p);
+        __drop_ret_10837_9 = typecheck__mk_enum_lit_node(a, ar, &inst, variant, tag, empty, p);
         (inst.alloc.free_fn)(inst.alloc.state, ((void *)(inst.ptr)), inst.cap * ((unsigned long)(sizeof(const char *))));
         (qtname.alloc.free_fn)(qtname.alloc.state, ((void *)(qtname.ptr)), qtname.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_10833_9;
+        return __drop_ret_10837_9;
     }
     if (typecheck__is_known_enum(a, ar, sc, &qtname)) {
-        __drop_ret_10835_44 = typecheck__no_such_variant(a, ar, sc, &qtname, variant, p);
+        __drop_ret_10839_44 = typecheck__no_such_variant(a, ar, sc, &qtname, variant, p);
         (qtname.alloc.free_fn)(qtname.alloc.state, ((void *)(qtname.ptr)), qtname.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_10835_44;
+        return __drop_ret_10839_44;
     }
-    __drop_ret_10836_5 = typecheck__unknown_enum(a, ar, sc, tname, p);
+    __drop_ret_10840_5 = typecheck__unknown_enum(a, ar, sc, tname, p);
     (qtname.alloc.free_fn)(qtname.alloc.state, ((void *)(qtname.ptr)), qtname.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_10836_5;
+    return __drop_ret_10840_5;
 }
 
 static int typecheck__is_known_enum(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *path) {
@@ -42668,15 +43002,15 @@ static const struct ir__Texpr *typecheck__no_such_variant(struct ex_Allocator a,
 
 static const struct ir__Texpr *typecheck__unknown_enum(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *tname, struct pos__Pos p) {
     struct ex_StringBuilder sb;
-    const struct ir__Texpr *__drop_ret_10856_5;
+    const struct ir__Texpr *__drop_ret_10860_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)48));
     StringBuilder__push_str(&sb, "unknown enum '");
     StringBuilder__push_str(&sb, typecheck__path_display(a, ar, tname));
     StringBuilder__push_str(&sb, "'");
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_10856_5 = typecheck__defer_expr(ar, p);
+    __drop_ret_10860_5 = typecheck__defer_expr(ar, p);
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_10856_5;
+    return __drop_ret_10860_5;
 }
 
 static const struct ir__Texpr *typecheck__enumlit_const(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, const struct ex_Vec_str *cm, const struct ex_Vec_str *tname, const char *variant, struct pos__Pos p) {
@@ -42709,7 +43043,7 @@ static const struct ir__Texpr *typecheck__enumlit_const(struct ex_Allocator a, s
 }
 
 static void typecheck__forbid_naked(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ir__Typ *t, struct pos__Pos p) {
-    struct ex_VecIter_cptr_ir__Typ __it109;
+    struct ex_VecIter_cptr_ir__Typ __it115;
     {
         struct ir__Typ __m;
         __m = *t;
@@ -42734,14 +43068,14 @@ static void typecheck__forbid_naked(struct ex_Allocator a, struct ex_Arena *ar, 
         case ir__Typ_TTuple:
             {
                 struct ex_Vec_cptr_ir__Typ ts = __m.data.TTuple._0;
-                __it109 = Vec__iter_cptr_ir__Typ(&ts);
+                __it115 = Vec__iter_cptr_ir__Typ(&ts);
                 while (1) {
                     {
                         struct ex_Option_cptr_ir__Typ __m;
-                        __m = VecIter__next_cptr_ir__Typ(&__it109);
+                        __m = VecIter__next_cptr_ir__Typ(&__it115);
                         if (__m.tag == ex_Option_cptr_ir__Typ_Some) {
-                            const struct ir__Typ *__fv109 = __m.data.Some._0;
-                            typecheck__forbid_naked(a, ar, sc, __fv109, p);
+                            const struct ir__Typ *__fv115 = __m.data.Some._0;
+                            typecheck__forbid_naked(a, ar, sc, __fv115, p);
                         }
                         else {
                             break;
@@ -42766,7 +43100,7 @@ static void typecheck__forbid_opaque(struct ex_Allocator a, struct ex_Arena *ar,
 
 static const char *typecheck__opaque_line(struct ex_Allocator a, struct ex_Arena *ar, const char *n) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_10890_5;
+    const char *__drop_ret_10894_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)160));
     StringBuilder__push_str(&sb, "opaque type '");
     StringBuilder__push_str(&sb, n);
@@ -42775,9 +43109,9 @@ static const char *typecheck__opaque_line(struct ex_Allocator a, struct ex_Arena
     StringBuilder__push_str(&sb, "`) — exile doesn't know its layout (use `extern struct ");
     StringBuilder__push_str(&sb, n);
     StringBuilder__push_str(&sb, " { ... }` to expose fields)");
-    __drop_ret_10890_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_10894_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_10890_5;
+    return __drop_ret_10894_5;
 }
 
 static void typecheck__void_site(const struct typecheck__TyScope *sc, const struct ir__Typ *t, struct pos__Pos p) {
@@ -42807,35 +43141,35 @@ static const struct ir__Typ *typecheck__size_sited(struct ex_Allocator a, const 
 }
 
 static void typecheck__sized_typedef_sites(struct ex_Allocator a, const struct typecheck__TyScope *sc, const struct ir__Typ *t, struct pos__Pos p) {
-    long __fv110;
-    long __fe110;
-    long __fv111;
-    long __fe111;
-    struct ex_VecIter_cptr_ir__Typ __it112;
+    long __fv116;
+    long __fe116;
+    long __fv117;
+    long __fe117;
+    struct ex_VecIter_cptr_ir__Typ __it118;
     struct ex_Vec_cptr_ir__Typ __lift_0;
     if (ir__Typ__is_void_fnptr(t)) {
-        __fe110 = ir__Typ__kid_count(t);
-        __fv110 = 0;
-        for (; __fv110 < __fe110; __fv110 = __fv110 + 1) {
-            if (ir__Typ__spells_void(ir__Typ__kid(t, __fv110))) {
-                typecheck__kept_void_site(sc, ir__Typ__kid(t, __fv110), p);
+        __fe116 = ir__Typ__kid_count(t);
+        __fv116 = 0;
+        for (; __fv116 < __fe116; __fv116 = __fv116 + 1) {
+            if (ir__Typ__spells_void(ir__Typ__kid(t, __fv116))) {
+                typecheck__kept_void_site(sc, ir__Typ__kid(t, __fv116), p);
             }
         }
     }
-    __fe111 = ir__Typ__kid_count(t);
-    __fv111 = 0;
-    for (; __fv111 < __fe111; __fv111 = __fv111 + 1) {
-        typecheck__sized_typedef_sites(a, sc, ir__Typ__kid(t, __fv111), p);
+    __fe117 = ir__Typ__kid_count(t);
+    __fv117 = 0;
+    for (; __fv117 < __fe117; __fv117 = __fv117 + 1) {
+        typecheck__sized_typedef_sites(a, sc, ir__Typ__kid(t, __fv117), p);
     }
     __lift_0 = typecheck__named_inst_args(a, sc, t);
-    __it112 = Vec__iter_cptr_ir__Typ(&__lift_0);
+    __it118 = Vec__iter_cptr_ir__Typ(&__lift_0);
     while (1) {
         {
             struct ex_Option_cptr_ir__Typ __m;
-            __m = VecIter__next_cptr_ir__Typ(&__it112);
+            __m = VecIter__next_cptr_ir__Typ(&__it118);
             if (__m.tag == ex_Option_cptr_ir__Typ_Some) {
-                const struct ir__Typ *__fv112 = __m.data.Some._0;
-                typecheck__sized_typedef_sites(a, sc, __fv112, p);
+                const struct ir__Typ *__fv118 = __m.data.Some._0;
+                typecheck__sized_typedef_sites(a, sc, __fv118, p);
             }
             else {
                 break;
@@ -43483,14 +43817,14 @@ static const struct ir__Typ *typecheck__with_ptr_ty(struct ex_Allocator a, struc
 
 static const char *typecheck__with_name(struct ex_Allocator a, struct ex_Arena *ar, const char *name, unsigned long k) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_11197_5;
+    const char *__drop_ret_11201_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)16));
     StringBuilder__push_str(&sb, name);
     StringBuilder__push_str(&sb, "__with");
     StringBuilder__push_int(&sb, ((long)k));
-    __drop_ret_11197_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_11201_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_11197_5;
+    return __drop_ret_11201_5;
 }
 
 static void typecheck__elab_with(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, struct typecheck__NameCounters *gensym, struct ex_Vec_ir__FieldTy *env, struct ex_Option_cptr_ir__Typ ret, const struct ast__Expr *target, const char *name, const struct ex_Vec_ast__Stmt *body, struct pos__Pos pos, struct ex_Vec_ir__Tstmt *out) {
@@ -43754,15 +44088,15 @@ static const struct ir__Texpr *typecheck__tail_or_defer(struct ex_Allocator a, s
 
 static const struct ir__Texpr *typecheck__not_single_expr(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *side, struct pos__Pos p) {
     struct ex_StringBuilder sb;
-    const struct ir__Texpr *__drop_ret_11315_5;
+    const struct ir__Texpr *__drop_ret_11319_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)112));
     StringBuilder__push_str(&sb, "`if` ");
     StringBuilder__push_str(&sb, side);
     StringBuilder__push_str(&sb, " branch must be a single expression to yield a value (block expressions in branches are not yet supported)");
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_11315_5 = typecheck__defer_expr(ar, p);
+    __drop_ret_11319_5 = typecheck__defer_expr(ar, p);
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_11315_5;
+    return __drop_ret_11319_5;
 }
 
 static const struct ir__Texpr *typecheck__no_else_value(struct ex_Arena *ar, const struct typecheck__TyScope *sc, struct pos__Pos p) {
@@ -43998,13 +44332,13 @@ static struct ex_Vec_str typecheck__copy_strs(struct ex_Allocator a, const struc
 
 static const char *typecheck__gensym_name(struct ex_Allocator a, struct ex_Arena *ar, const char *prefix, unsigned long k) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_11456_5;
+    const char *__drop_ret_11460_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)16));
     StringBuilder__push_str(&sb, prefix);
     StringBuilder__push_int(&sb, ((long)k));
-    __drop_ret_11456_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_11460_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_11456_5;
+    return __drop_ret_11460_5;
 }
 
 static const struct ir__Texpr *typecheck__mk_for_cond(struct ex_Arena *ar, const char *fv, const char *fe, const struct ir__Typ *cty, int inclusive, struct pos__Pos p) {
@@ -44577,8 +44911,8 @@ static struct ex_Option_i32 typecheck__end_fold_op(struct ast__BinOp op, struct 
 static struct ex_Option_i32 typecheck__const_value_of(const struct typecheck__TyScope *sc, struct ex_Option_typecheck__GlobalFn found) {
     struct typecheck__GlobalFn gf;
     struct ex_Slice_typecheck__IntConst rl;
-    unsigned long __fv113;
-    unsigned long __fe113;
+    unsigned long __fv119;
+    unsigned long __fe119;
     {
         struct ex_Option_typecheck__GlobalFn __m;
         __m = found;
@@ -44600,14 +44934,14 @@ static struct ex_Option_i32 typecheck__const_value_of(const struct typecheck__Ty
         }
     }
     rl = Vec__as_slice_typecheck__IntConst(sc->sc_iconsts);
-    __fe113 = Vec__length_typecheck__IntConst(sc->sc_iconsts);
-    __fv113 = ((unsigned long)0);
-    for (; __fv113 < __fe113; __fv113 = __fv113 + 1) {
-        if (rl.ptr[__fv113].ic_known && str__eq(rl.ptr[__fv113].ic_mangled, gf.mangled)) {
+    __fe119 = Vec__length_typecheck__IntConst(sc->sc_iconsts);
+    __fv119 = ((unsigned long)0);
+    for (; __fv119 < __fe119; __fv119 = __fv119 + 1) {
+        if (rl.ptr[__fv119].ic_known && str__eq(rl.ptr[__fv119].ic_mangled, gf.mangled)) {
             {
                 struct ex_Option_i32 __exile_ret;
                 __exile_ret.tag = ex_Option_i32_Some;
-                __exile_ret.data.Some._0 = rl.ptr[__fv113].ic_val;
+                __exile_ret.data.Some._0 = rl.ptr[__fv119].ic_val;
                 return __exile_ret;
             }
         }
@@ -45121,7 +45455,7 @@ static struct ex_Vec_typecheck__LeBind typecheck__le_type_binds(struct ex_Alloca
     int ok;
     struct ex_StringBuilder sb;
     struct typecheck__LeBind __lift_0;
-    struct ex_Vec_typecheck__LeBind __drop_ret_11893_14;
+    struct ex_Vec_typecheck__LeBind __drop_ret_11897_14;
     n = Vec__length_typecheck__LeBind(binds);
     sl = Vec__as_slice_typecheck__LeBind(binds);
     out = Vec__with_capacity_typecheck__LeBind(a, ((unsigned long)8));
@@ -45163,9 +45497,9 @@ static struct ex_Vec_typecheck__LeBind typecheck__le_type_binds(struct ex_Alloca
         i = i + ((unsigned long)1);
     }
     if (!ok) {
-        __drop_ret_11893_14 = Vec__with_capacity_typecheck__LeBind(a, ((unsigned long)8));
+        __drop_ret_11897_14 = Vec__with_capacity_typecheck__LeBind(a, ((unsigned long)8));
         (out.alloc.free_fn)(out.alloc.state, ((void *)(out.ptr)), out.cap * ((unsigned long)(sizeof(struct typecheck__LeBind))));
-        return __drop_ret_11893_14;
+        return __drop_ret_11897_14;
     }
     return out;
 }
@@ -45245,7 +45579,7 @@ static struct ir__Tpattern typecheck__le_success_pat(struct ex_Allocator a, cons
 
 static int typecheck__hands_over_owner(struct ex_Allocator a, const struct ex_Vec_ir__FieldTy *env, const struct ex_Vec_ir__StrPair *local, const struct ir__Texpr *e) {
     struct ex_Vec_ir__StrPair __lift_0;
-    int __drop_ret_11946_32;
+    int __drop_ret_11950_32;
     {
         int __exile_ret;
         {
@@ -45301,9 +45635,9 @@ static int typecheck__hands_over_owner(struct ex_Allocator a, const struct ex_Ve
                             {
                                 const struct ir__Texpr *t = __m.data.Some._0;
                                 __lift_0 = typecheck__with_lets(a, local, &stmts);
-                                __drop_ret_11946_32 = typecheck__hands_over_owner(a, env, &__lift_0, t);
+                                __drop_ret_11950_32 = typecheck__hands_over_owner(a, env, &__lift_0, t);
                                 (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(struct ir__StrPair))));
-                                __exile_ret = __drop_ret_11946_32;
+                                __exile_ret = __drop_ret_11950_32;
                                 break;
                             }
                         case ex_Option_cptr_ir__Texpr_None:
@@ -45330,20 +45664,20 @@ static int typecheck__hands_over_owner(struct ex_Allocator a, const struct ex_Ve
 static int typecheck__arms_hand_over_owners(struct ex_Allocator a, const struct ex_Vec_ir__FieldTy *env, const struct ex_Vec_ir__StrPair *local, int is_view, const struct ex_Vec_ir__TmatchArm *arms) {
     struct ex_Slice_ir__TmatchArm sl;
     int all;
-    long __fv114;
-    long __fe114;
+    long __fv120;
+    long __fe120;
     struct ex_Vec_ir__StrPair __lift_0;
-    int __drop_ret_11956_53;
+    int __drop_ret_11960_53;
     sl = Vec__as_slice_ir__TmatchArm(arms);
     all = 1;
-    __fe114 = ((long)(Vec__length_ir__TmatchArm(arms)));
-    __fv114 = 0;
-    for (; __fv114 < __fe114; __fv114 = __fv114 + 1) {
+    __fe120 = ((long)(Vec__length_ir__TmatchArm(arms)));
+    __fv120 = 0;
+    for (; __fv120 < __fe120; __fv120 = __fv120 + 1) {
         if (all) {
-            __lift_0 = typecheck__with_pattern(a, local, &sl.ptr[((unsigned long)__fv114)].tpat, is_view);
-            __drop_ret_11956_53 = typecheck__hands_over_owner(a, env, &__lift_0, sl.ptr[((unsigned long)__fv114)].tbody);
+            __lift_0 = typecheck__with_pattern(a, local, &sl.ptr[((unsigned long)__fv120)].tpat, is_view);
+            __drop_ret_11960_53 = typecheck__hands_over_owner(a, env, &__lift_0, sl.ptr[((unsigned long)__fv120)].tbody);
             (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(struct ir__StrPair))));
-            all = __drop_ret_11956_53;
+            all = __drop_ret_11960_53;
         } else {
             all = 0;
         }
@@ -45354,20 +45688,20 @@ static int typecheck__arms_hand_over_owners(struct ex_Allocator a, const struct 
 static int typecheck__owns_nothing(const struct ex_Vec_ir__FieldTy *env, const struct ex_Vec_ir__StrPair *local, const char *n) {
     struct ex_Slice_ir__StrPair ls;
     const char *tag;
-    long __fv115;
-    long __fe115;
+    long __fv121;
+    long __fe121;
     struct ex_Slice_ir__FieldTy sl;
     long len;
     long at;
-    long __fv116;
-    long __fe116;
+    long __fv122;
+    long __fe122;
     ls = Vec__as_slice_ir__StrPair(local);
     tag = "";
-    __fe115 = ((long)(Vec__length_ir__StrPair(local)));
-    __fv115 = 0;
-    for (; __fv115 < __fe115; __fv115 = __fv115 + 1) {
-        if (str__eq(ls.ptr[((unsigned long)__fv115)].a, n)) {
-            tag = ls.ptr[((unsigned long)__fv115)].b;
+    __fe121 = ((long)(Vec__length_ir__StrPair(local)));
+    __fv121 = 0;
+    for (; __fv121 < __fe121; __fv121 = __fv121 + 1) {
+        if (str__eq(ls.ptr[((unsigned long)__fv121)].a, n)) {
+            tag = ls.ptr[((unsigned long)__fv121)].b;
         } else {
             tag = tag;
         }
@@ -45378,11 +45712,11 @@ static int typecheck__owns_nothing(const struct ex_Vec_ir__FieldTy *env, const s
     sl = Vec__as_slice_ir__FieldTy(env);
     len = ((long)(Vec__length_ir__FieldTy(env)));
     at = -1;
-    __fe116 = len;
-    __fv116 = 0;
-    for (; __fv116 < __fe116; __fv116 = __fv116 + 1) {
-        if (str__eq(sl.ptr[((unsigned long)__fv116)].name, n)) {
-            at = __fv116;
+    __fe122 = len;
+    __fv122 = 0;
+    for (; __fv122 < __fe122; __fv122 = __fv122 + 1) {
+        if (str__eq(sl.ptr[((unsigned long)__fv122)].name, n)) {
+            at = __fv122;
         } else {
             at = at;
         }
@@ -45405,6 +45739,234 @@ static void typecheck__bind_local(struct ex_Vec_ir__FieldTy *env, struct ir__Fie
     return;
 }
 
+static int typecheck__reads_a_box(const struct ir__Texpr *e) {
+    {
+        int __exile_ret;
+        {
+            struct ir__TexprNode __m;
+            __m = e->e;
+            switch (__m.tag) {
+            case ir__TexprNode_TDeref:
+                {
+                    const struct ir__Texpr *p = __m.data.TDeref._0;
+                    __exile_ret = typecheck__is_own_ptr(p->ty);
+                    break;
+                }
+            case ir__TexprNode_TMatch:
+                {
+                    const struct ir__Texpr *scrutinee = __m.data.TMatch.scrutinee;
+                    __exile_ret = typecheck__reads_a_box(scrutinee);
+                    break;
+                }
+            default:
+                {
+                    __exile_ret = 0;
+                    break;
+                }
+            }
+        }
+        return __exile_ret;
+    }
+}
+
+static int typecheck__returns_a_value(struct ex_Option_cptr_ir__Typ ret) {
+    const struct ir__Typ *t;
+    {
+        struct ex_Option_cptr_ir__Typ __m;
+        __m = ret;
+        switch (__m.tag) {
+        case ex_Option_cptr_ir__Typ_Some:
+            {
+                const struct ir__Typ *__le_a0 = __m.data.Some._0;
+                t = __le_a0;
+                break;
+            }
+        default:
+            {
+                return 0;
+            }
+        }
+    }
+    {
+        int __exile_ret;
+        {
+            struct ir__Typ __m;
+            __m = *t;
+            switch (__m.tag) {
+            case ir__Typ_TEnum:
+                {
+                    __exile_ret = 1;
+                    break;
+                }
+            case ir__Typ_TEnumApp:
+                {
+                    __exile_ret = 1;
+                    break;
+                }
+            case ir__Typ_TStruct:
+                {
+                    __exile_ret = 1;
+                    break;
+                }
+            case ir__Typ_TStructApp:
+                {
+                    __exile_ret = 1;
+                    break;
+                }
+            case ir__Typ_TTuple:
+                {
+                    __exile_ret = 1;
+                    break;
+                }
+            default:
+                {
+                    __exile_ret = 0;
+                    break;
+                }
+            }
+        }
+        return __exile_ret;
+    }
+}
+
+static int typecheck__returns_a_view(struct ex_Allocator a, const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_str *set, const struct ir__Tfunc *tf) {
+    struct ex_Vec_ir__StrPair local;
+    struct ex_Vec_str views;
+    struct ex_Vec_str lets;
+    struct ex_Vec_cptr_ir__Texpr rets;
+    struct typecheck__ViewScan vs;
+    struct ex_VecIter_cptr_ir__Texpr __it123;
+    int __drop_ret_12174_45;
+    int __drop_ret_12175_5;
+    local = Vec__with_capacity_ir__StrPair(a, 16);
+    views = Vec__with_capacity_str(a, 8);
+    lets = Vec__with_capacity_str(a, 8);
+    rets = Vec__with_capacity_cptr_ir__Texpr(a, 8);
+    vs.vs_structs = structs;
+    vs.vs_enums = enums;
+    vs.vs_fns = set;
+    vs.vs_local = &local;
+    vs.vs_views = &views;
+    vs.vs_view_lets = &lets;
+    vs.vs_rets = &rets;
+    typecheck__ViewScan__scan_body(&vs, a, Vec__as_slice_ir__Tstmt(&tf->tf_body));
+    __it123 = Vec__iter_cptr_ir__Texpr(&rets);
+    while (1) {
+        {
+            struct ex_Option_cptr_ir__Texpr __m;
+            __m = VecIter__next_cptr_ir__Texpr(&__it123);
+            if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
+                const struct ir__Texpr *__fv123 = __m.data.Some._0;
+                if (typecheck__ViewScan__views(&vs, __fv123)) {
+                    __drop_ret_12174_45 = 1;
+                    (rets.alloc.free_fn)(rets.alloc.state, ((void *)(rets.ptr)), rets.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
+                    (lets.alloc.free_fn)(lets.alloc.state, ((void *)(lets.ptr)), lets.cap * ((unsigned long)(sizeof(const char *))));
+                    (views.alloc.free_fn)(views.alloc.state, ((void *)(views.ptr)), views.cap * ((unsigned long)(sizeof(const char *))));
+                    (local.alloc.free_fn)(local.alloc.state, ((void *)(local.ptr)), local.cap * ((unsigned long)(sizeof(struct ir__StrPair))));
+                    return __drop_ret_12174_45;
+                }
+            }
+            else {
+                break;
+            }
+        }
+    }
+    __drop_ret_12175_5 = 0;
+    (rets.alloc.free_fn)(rets.alloc.state, ((void *)(rets.ptr)), rets.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
+    (lets.alloc.free_fn)(lets.alloc.state, ((void *)(lets.ptr)), lets.cap * ((unsigned long)(sizeof(const char *))));
+    (views.alloc.free_fn)(views.alloc.state, ((void *)(views.ptr)), views.cap * ((unsigned long)(sizeof(const char *))));
+    (local.alloc.free_fn)(local.alloc.state, ((void *)(local.ptr)), local.cap * ((unsigned long)(sizeof(struct ir__StrPair))));
+    return __drop_ret_12175_5;
+}
+
+static int typecheck__grow_view_fns(struct ex_Allocator a, const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_ir__Tfunc *fl, struct ex_Vec_str *set) {
+    int grew;
+    struct ex_VecIter_ir__Tfunc __it124;
+    grew = 0;
+    __it124 = Vec__iter_ir__Tfunc(fl);
+    while (1) {
+        {
+            struct ex_Option_ir__Tfunc __m;
+            __m = VecIter__next_ir__Tfunc(&__it124);
+            if (__m.tag == ex_Option_ir__Tfunc_Some) {
+                struct ir__Tfunc __fv124 = __m.data.Some._0;
+                if (typecheck__returns_a_value(__fv124.tf_ret_ty) && !(typecheck__name_in(set, __fv124.tf_mangled)) && typecheck__returns_a_view(a, structs, enums, set, &__fv124)) {
+                    Vec__push_str(set, __fv124.tf_mangled);
+                    grew = 1;
+                }
+            }
+            else {
+                break;
+            }
+        }
+    }
+    return grew;
+}
+
+struct ex_Vec_str typecheck__view_fns(struct ex_Allocator a, const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_ir__Tfunc *funcs, const struct ex_Vec_ir__Tfunc *pfree, const struct ex_Vec_ir__Tfunc *pmeth) {
+    struct ex_Vec_str set;
+    int grew;
+    int g1;
+    int g2;
+    int g3;
+    set = Vec__with_capacity_str(a, 16);
+    grew = 1;
+    while (grew) {
+        g1 = typecheck__grow_view_fns(a, structs, enums, funcs, &set);
+        g2 = typecheck__grow_view_fns(a, structs, enums, pfree, &set);
+        g3 = typecheck__grow_view_fns(a, structs, enums, pmeth, &set);
+        grew = g1 || g2 || g3;
+    }
+    return set;
+}
+
+struct typecheck__FnViews typecheck__fn_views(struct ex_Allocator a, const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_str *set, const struct ex_Vec_ir__Tstmt *body) {
+    struct ex_Vec_ir__StrPair local;
+    struct ex_Vec_str views;
+    struct ex_Vec_str lets;
+    struct ex_Vec_cptr_ir__Texpr rets;
+    struct typecheck__ViewScan vs;
+    struct typecheck__FnViews __drop_ret_12224_5;
+    local = Vec__with_capacity_ir__StrPair(a, 16);
+    views = Vec__with_capacity_str(a, 8);
+    lets = Vec__with_capacity_str(a, 8);
+    rets = Vec__with_capacity_cptr_ir__Texpr(a, 8);
+    vs.vs_structs = structs;
+    vs.vs_enums = enums;
+    vs.vs_fns = set;
+    vs.vs_local = &local;
+    vs.vs_views = &views;
+    vs.vs_view_lets = &lets;
+    vs.vs_rets = &rets;
+    typecheck__ViewScan__scan_body(&vs, a, Vec__as_slice_ir__Tstmt(body));
+    __drop_ret_12224_5.fv_names = views;
+    __drop_ret_12224_5.fv_lets = lets;
+    (rets.alloc.free_fn)(rets.alloc.state, ((void *)(rets.ptr)), rets.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
+    (local.alloc.free_fn)(local.alloc.state, ((void *)(local.ptr)), local.cap * ((unsigned long)(sizeof(struct ir__StrPair))));
+    return __drop_ret_12224_5;
+}
+
+int typecheck__is_view_let(const struct ex_Vec_str *lets, const char *n) {
+    struct ex_VecIter_str __it125;
+    __it125 = Vec__iter_str(lets);
+    while (1) {
+        {
+            struct ex_Option_str __m;
+            __m = VecIter__next_str(&__it125);
+            if (__m.tag == ex_Option_str_Some) {
+                const char *__fv125 = __m.data.Some._0;
+                if (str__eq(__fv125, n)) {
+                    return 1;
+                }
+            }
+            else {
+                break;
+            }
+        }
+    }
+    return 0;
+}
+
 static const char *typecheck__owns_tag(int owns) {
     {
         const char * __exile_ret;
@@ -45420,14 +45982,14 @@ static const char *typecheck__owns_tag(int owns) {
 static struct ex_Vec_ir__StrPair typecheck__copy_pairs(struct ex_Allocator a, const struct ex_Vec_ir__StrPair *src) {
     struct ex_Vec_ir__StrPair out;
     struct ex_Slice_ir__StrPair sl;
-    long __fv117;
-    long __fe117;
+    long __fv126;
+    long __fe126;
     out = Vec__with_capacity_ir__StrPair(a, Vec__length_ir__StrPair(src) + 8);
     sl = Vec__as_slice_ir__StrPair(src);
-    __fe117 = ((long)(Vec__length_ir__StrPair(src)));
-    __fv117 = 0;
-    for (; __fv117 < __fe117; __fv117 = __fv117 + 1) {
-        Vec__push_ir__StrPair(&out, sl.ptr[((unsigned long)__fv117)]);
+    __fe126 = ((long)(Vec__length_ir__StrPair(src)));
+    __fv126 = 0;
+    for (; __fv126 < __fe126; __fv126 = __fv126 + 1) {
+        Vec__push_ir__StrPair(&out, sl.ptr[((unsigned long)__fv126)]);
     }
     return out;
 }
@@ -45470,13 +46032,13 @@ static void typecheck__note_pattern(struct ex_Vec_ir__StrPair *out, const struct
 
 static void typecheck__note_field_pats(struct ex_Vec_ir__StrPair *out, const struct ex_Vec_ir__TFieldPat *fps, int is_view) {
     struct ex_Slice_ir__TFieldPat sl;
-    long __fv118;
-    long __fe118;
+    long __fv127;
+    long __fe127;
     sl = Vec__as_slice_ir__TFieldPat(fps);
-    __fe118 = ((long)(Vec__length_ir__TFieldPat(fps)));
-    __fv118 = 0;
-    for (; __fv118 < __fe118; __fv118 = __fv118 + 1) {
-        typecheck__note_pattern(out, &sl.ptr[((unsigned long)__fv118)].pat, is_view);
+    __fe127 = ((long)(Vec__length_ir__TFieldPat(fps)));
+    __fv127 = 0;
+    for (; __fv127 < __fe127; __fv127 = __fv127 + 1) {
+        typecheck__note_pattern(out, &sl.ptr[((unsigned long)__fv127)].pat, is_view);
     }
     return;
 }
@@ -45484,14 +46046,14 @@ static void typecheck__note_field_pats(struct ex_Vec_ir__StrPair *out, const str
 static struct ex_Vec_ir__StrPair typecheck__with_lets(struct ex_Allocator a, const struct ex_Vec_ir__StrPair *local, const struct ex_Vec_ir__Tstmt *stmts) {
     struct ex_Vec_ir__StrPair out;
     struct ex_Slice_ir__Tstmt sl;
-    long __fv119;
-    long __fe119;
+    long __fv128;
+    long __fe128;
     out = typecheck__copy_pairs(a, local);
     sl = Vec__as_slice_ir__Tstmt(stmts);
-    __fe119 = ((long)(Vec__length_ir__Tstmt(stmts)));
-    __fv119 = 0;
-    for (; __fv119 < __fe119; __fv119 = __fv119 + 1) {
-        typecheck__note_let(&out, &(sl.ptr[((unsigned long)__fv119)]));
+    __fe128 = ((long)(Vec__length_ir__Tstmt(stmts)));
+    __fv128 = 0;
+    for (; __fv128 < __fe128; __fv128 = __fv128 + 1) {
+        typecheck__note_let(&out, &(sl.ptr[((unsigned long)__fv128)]));
     }
     return out;
 }
@@ -45529,14 +46091,14 @@ static void typecheck__note_let(struct ex_Vec_ir__StrPair *out, const struct ir_
 
 static void typecheck__note_names(struct ex_Vec_ir__StrPair *out, const struct ex_Vec_str *names, int is_view) {
     struct ex_Slice_str sl;
-    long __fv120;
-    long __fe120;
+    long __fv129;
+    long __fe129;
     struct ir__StrPair __lift_0;
     sl = Vec__as_slice_str(names);
-    __fe120 = ((long)(Vec__length_str(names)));
-    __fv120 = 0;
-    for (; __fv120 < __fe120; __fv120 = __fv120 + 1) {
-        __lift_0.a = sl.ptr[((unsigned long)__fv120)];
+    __fe129 = ((long)(Vec__length_str(names)));
+    __fv129 = 0;
+    for (; __fv129 < __fe129; __fv129 = __fv129 + 1) {
+        __lift_0.a = sl.ptr[((unsigned long)__fv129)];
         __lift_0.b = typecheck__owns_tag(!is_view);
         Vec__push_ir__StrPair(out, __lift_0);
     }
@@ -45627,7 +46189,7 @@ static void typecheck__let_else_typed(struct ex_Allocator a, struct ex_Arena *ar
     long tag;
     struct ex_StringBuilder sb__2;
     struct ex_Vec_typecheck__LeBind typed;
-    struct ex_VecIter_typecheck__LeBind __it121;
+    struct ex_VecIter_typecheck__LeBind __it130;
     const struct ir__Typ *rty;
     struct ex_Vec_ir__Tstmt ebody;
     struct ex_Vec_ir__StrPair no_local;
@@ -45693,14 +46255,14 @@ static void typecheck__let_else_typed(struct ex_Allocator a, struct ex_Arena *ar
         (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct typecheck__LeBind))));
         return;
     }
-    __it121 = Vec__iter_typecheck__LeBind(&typed);
+    __it130 = Vec__iter_typecheck__LeBind(&typed);
     while (1) {
         {
             struct ex_Option_typecheck__LeBind __m;
-            __m = VecIter__next_typecheck__LeBind(&__it121);
+            __m = VecIter__next_typecheck__LeBind(&__it130);
             if (__m.tag == ex_Option_typecheck__LeBind_Some) {
-                struct typecheck__LeBind __fv121 = __m.data.Some._0;
-                typecheck__check_c_ident(a, ar, sc->sc_err, "variable", __fv121.lb_name, p);
+                struct typecheck__LeBind __fv130 = __m.data.Some._0;
+                typecheck__check_c_ident(a, ar, sc->sc_err, "variable", __fv130.lb_name, p);
             }
             else {
                 break;
@@ -45865,7 +46427,7 @@ static void typecheck__elab_stmt(struct ex_Allocator a, struct ex_Arena *ar, con
     const struct ir__Texpr *tvi0;
     const struct ir__Texpr *tvi;
     const struct ir__Texpr *tvt;
-    struct ex_VecIter_str __it122;
+    struct ex_VecIter_str __it131;
     struct ex_Vec_ir__Tstmt dbody;
     struct ir__FieldTy __lift_0;
     struct ir__Tstmt __lift_1;
@@ -46060,14 +46622,14 @@ static void typecheck__elab_stmt(struct ex_Allocator a, struct ex_Arena *ar, con
                 struct pos__Pos pos = __m.data.LetTuple.pos;
                 tvt = typecheck__elab_expr(a, ar, g, sc, env, typecheck__none_ty(), value);
                 typecheck__check_tuple_destructure(a, ar, sc, &names, tvt->ty, pos);
-                __it122 = Vec__iter_str(&names);
+                __it131 = Vec__iter_str(&names);
                 while (1) {
                     {
                         struct ex_Option_str __m;
-                        __m = VecIter__next_str(&__it122);
+                        __m = VecIter__next_str(&__it131);
                         if (__m.tag == ex_Option_str_Some) {
-                            const char *__fv122 = __m.data.Some._0;
-                            typecheck__check_c_ident(a, ar, sc->sc_err, "variable", __fv122, pos);
+                            const char *__fv131 = __m.data.Some._0;
+                            typecheck__check_c_ident(a, ar, sc->sc_err, "variable", __fv131, pos);
                         }
                         else {
                             break;
@@ -46434,7 +46996,7 @@ static long typecheck__ward_field_size(const struct ir__Typ *elem) {
 
 static const char *typecheck__ward_overlap_msg(struct ex_Allocator a, struct ex_Arena *ar, const char *wname, const char *an, long ao, long asz, const char *bn, long bo, long bsz) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_12433_5;
+    const char *__drop_ret_12681_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)112));
     StringBuilder__push_str(&sb, "ward '");
     StringBuilder__push_str(&sb, wname);
@@ -46451,9 +47013,9 @@ static const char *typecheck__ward_overlap_msg(struct ex_Allocator a, struct ex_
     StringBuilder__push_str(&sb, ", ");
     dump_util__push_decimal(&sb, bo + bsz);
     StringBuilder__push_str(&sb, ") overlap");
-    __drop_ret_12433_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_12681_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_12433_5;
+    return __drop_ret_12681_5;
 }
 
 static void typecheck__check_ward_groups(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ast__Item *items) {
@@ -46581,16 +47143,16 @@ static int typecheck__ward_has_field(const struct ex_Vec_ast__WardField *fields,
 
 static const char *typecheck__group_msg(struct ex_Allocator a, struct ex_Arena *ar, const char *p1, const char *x, const char *p2, const char *y, const char *p3) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_12518_5;
+    const char *__drop_ret_12766_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)96));
     StringBuilder__push_str(&sb, p1);
     StringBuilder__push_str(&sb, x);
     StringBuilder__push_str(&sb, p2);
     StringBuilder__push_str(&sb, y);
     StringBuilder__push_str(&sb, p3);
-    __drop_ret_12518_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_12766_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_12518_5;
+    return __drop_ret_12766_5;
 }
 
 static void typecheck__check_atomic_regions(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ast__Item *items) {
@@ -46613,15 +47175,15 @@ static void typecheck__check_atomic_regions(struct ex_Allocator a, struct ex_Are
 }
 
 static void typecheck__atom_members(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *modpath, struct ex_Vec_typecheck__AtomMember *out, unsigned long *ctr) {
-    struct ex_VecIter_ast__Item __it123;
-    __it123 = Vec__iter_ast__Item(items);
+    struct ex_VecIter_ast__Item __it132;
+    __it132 = Vec__iter_ast__Item(items);
     while (1) {
         {
             struct ex_Option_ast__Item __m;
-            __m = VecIter__next_ast__Item(&__it123);
+            __m = VecIter__next_ast__Item(&__it132);
             if (__m.tag == ex_Option_ast__Item_Some) {
-                struct ast__Item __fv123 = __m.data.Some._0;
-                typecheck__atom_members_one(a, ar, &__fv123, modpath, out, ctr);
+                struct ast__Item __fv132 = __m.data.Some._0;
+                typecheck__atom_members_one(a, ar, &__fv132, modpath, out, ctr);
             }
             else {
                 break;
@@ -46632,7 +47194,7 @@ static void typecheck__atom_members(struct ex_Allocator a, struct ex_Arena *ar, 
 
 static void typecheck__atom_members_one(struct ex_Allocator a, struct ex_Arena *ar, const struct ast__Item *it, const struct ex_Vec_str *modpath, struct ex_Vec_typecheck__AtomMember *out, unsigned long *ctr) {
     const char *key;
-    struct ex_VecIter_ast__AtomicGroup __it124;
+    struct ex_VecIter_ast__AtomicGroup __it133;
     struct ex_Vec_str __lift_0;
     struct ex_Vec_str __lift_1;
     {
@@ -46645,15 +47207,15 @@ static void typecheck__atom_members_one(struct ex_Allocator a, struct ex_Arena *
                 struct ex_Vec_ast__AtomicGroup groups = __m.data.WardDecl.groups;
                 __lift_0 = typecheck__path_push(a, modpath, name);
                 key = typecheck__path_display(a, ar, &__lift_0);
-                __it124 = Vec__iter_ast__AtomicGroup(&groups);
+                __it133 = Vec__iter_ast__AtomicGroup(&groups);
                 while (1) {
                     {
                         struct ex_Option_ast__AtomicGroup __m;
-                        __m = VecIter__next_ast__AtomicGroup(&__it124);
+                        __m = VecIter__next_ast__AtomicGroup(&__it133);
                         if (__m.tag == ex_Option_ast__AtomicGroup_Some) {
-                            struct ast__AtomicGroup __fv124 = __m.data.Some._0;
+                            struct ast__AtomicGroup __fv133 = __m.data.Some._0;
                             *ctr = *ctr + ((unsigned long)1);
-                            typecheck__atom_members_group(key, &__fv124, *ctr, out);
+                            typecheck__atom_members_group(key, &__fv133, *ctr, out);
                         }
                         else {
                             break;
@@ -46801,15 +47363,15 @@ static unsigned long typecheck__atom_gid_of(const struct ex_Vec_typecheck__AtomM
 }
 
 static void typecheck__atom_site(const struct typecheck__AtomCtx *cx, struct pos__Pos p, unsigned long region) {
-    struct ex_VecIter_typecheck__WardSite __it125;
-    __it125 = Vec__iter_typecheck__WardSite(cx->ac_sites);
+    struct ex_VecIter_typecheck__WardSite __it134;
+    __it134 = Vec__iter_typecheck__WardSite(cx->ac_sites);
     while (1) {
         {
             struct ex_Option_typecheck__WardSite __m;
-            __m = VecIter__next_typecheck__WardSite(&__it125);
+            __m = VecIter__next_typecheck__WardSite(&__it134);
             if (__m.tag == ex_Option_typecheck__WardSite_Some) {
-                struct typecheck__WardSite __fv125 = __m.data.Some._0;
-                typecheck__atom_site_at(cx, &__fv125, p, region);
+                struct typecheck__WardSite __fv134 = __m.data.Some._0;
+                typecheck__atom_site_at(cx, &__fv134, p, region);
             }
             else {
                 break;
@@ -47350,15 +47912,15 @@ static void typecheck__atom_report_group(struct ex_Allocator a, struct ex_Arena 
 }
 
 static void typecheck__check_ward_elems(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc) {
-    struct ex_VecIter_typecheck__WardFieldEntry __it126;
-    __it126 = Vec__iter_typecheck__WardFieldEntry(sc->sc_wards);
+    struct ex_VecIter_typecheck__WardFieldEntry __it135;
+    __it135 = Vec__iter_typecheck__WardFieldEntry(sc->sc_wards);
     while (1) {
         {
             struct ex_Option_typecheck__WardFieldEntry __m;
-            __m = VecIter__next_typecheck__WardFieldEntry(&__it126);
+            __m = VecIter__next_typecheck__WardFieldEntry(&__it135);
             if (__m.tag == ex_Option_typecheck__WardFieldEntry_Some) {
-                struct typecheck__WardFieldEntry __fv126 = __m.data.Some._0;
-                typecheck__check_rune_elem(a, ar, sc, typecheck__WardFieldEntry__elem_ty(&__fv126, a, ar, sc, __fv126.wfe_pos), __fv126.wfe_pos);
+                struct typecheck__WardFieldEntry __fv135 = __m.data.Some._0;
+                typecheck__check_rune_elem(a, ar, sc, typecheck__WardFieldEntry__elem_ty(&__fv135, a, ar, sc, __fv135.wfe_pos), __fv135.wfe_pos);
             }
             else {
                 break;
@@ -47589,7 +48151,7 @@ static const struct ir__Texpr *typecheck__ward_field_rune(struct ex_Allocator a,
     struct ir__Typ __lift_0;
     struct typecheck__WardSite __lift_1;
     struct ir__TexprNode __lift_2;
-    const struct ir__Texpr *__drop_ret_12911_5;
+    const struct ir__Texpr *__drop_ret_13159_5;
     sl = Vec__as_slice_typecheck__WardFieldEntry(sc->sc_wards);
     i = ((unsigned long)0);
     while (i < Vec__length_typecheck__WardFieldEntry(sc->sc_wards)) {
@@ -47625,9 +48187,9 @@ static const struct ir__Texpr *typecheck__ward_field_rune(struct ex_Allocator a,
     StringBuilder__push_str(&sb, typecheck__path_display(a, ar, wpath));
     StringBuilder__push_str(&sb, "'");
     typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_12911_5 = typecheck__defer_expr(ar, p);
+    __drop_ret_13159_5 = typecheck__defer_expr(ar, p);
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_12911_5;
+    return __drop_ret_13159_5;
 }
 
 static void typecheck__elab_ward_inst(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, struct ex_Vec_ir__FieldTy *benv, const char *name, const char *ward_ty, const struct ast__Expr *addr, struct pos__Pos pos) {
@@ -47651,15 +48213,15 @@ static void typecheck__elab_ward_inst(struct ex_Allocator a, struct ex_Arena *ar
 static const char *typecheck__seal_tok_name(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc) {
     unsigned long n;
     struct ex_StringBuilder sb;
-    const char *__drop_ret_12933_5;
+    const char *__drop_ret_13181_5;
     n = sc->sc_gensym->nc_seal;
     sc->sc_gensym->nc_seal = n + ((unsigned long)1);
     sb = StringBuilder__with_capacity(a, ((unsigned long)24));
     StringBuilder__push_str(&sb, "__seal");
     StringBuilder__push_int(&sb, ((long)n));
-    __drop_ret_12933_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_13181_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_12933_5;
+    return __drop_ret_13181_5;
 }
 
 static const struct ir__Texpr *typecheck__seal_enter_call(struct ex_Allocator a, struct ex_Arena *ar, struct pos__Pos p) {
@@ -47707,7 +48269,7 @@ static struct ir__Tstmt typecheck__elab_seal(struct ex_Allocator a, struct ex_Ar
     struct ex_Vec_ir__Tstmt user;
     struct ex_Slice_ir__Tstmt usl;
     unsigned long i;
-    struct ir__Tstmt __drop_ret_12956_5;
+    struct ir__Tstmt __drop_ret_13204_5;
     tok = typecheck__seal_tok_name(a, ar, sc);
     inner = Vec__with_capacity_ir__Tstmt(a, ((unsigned long)8));
     typecheck__seal_prologue(a, ar, tok, p, &inner);
@@ -47718,11 +48280,11 @@ static struct ir__Tstmt typecheck__elab_seal(struct ex_Allocator a, struct ex_Ar
         Vec__push_ir__Tstmt(&inner, usl.ptr[i]);
         i = i + ((unsigned long)1);
     }
-    __drop_ret_12956_5.tag = ir__Tstmt_TSeal;
-    __drop_ret_12956_5.data.TSeal.body = inner;
-    __drop_ret_12956_5.data.TSeal.pos = p;
+    __drop_ret_13204_5.tag = ir__Tstmt_TSeal;
+    __drop_ret_13204_5.data.TSeal.body = inner;
+    __drop_ret_13204_5.data.TSeal.pos = p;
     __drop_vec_5(&user);
-    return __drop_ret_12956_5;
+    return __drop_ret_13204_5;
 }
 
 static void typecheck__seal_prologue(struct ex_Allocator a, struct ex_Arena *ar, const char *tok, struct pos__Pos p, struct ex_Vec_ir__Tstmt *out) {
@@ -47919,7 +48481,7 @@ static void typecheck__check_sigil_overlaps(struct ex_Allocator a, struct ex_Are
 
 static const char *typecheck__sigil_overlap_msg(struct ex_Allocator a, struct ex_Arena *ar, const char *an, long alo, long ahi, const char *bn, long blo, long bhi) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_13066_5;
+    const char *__drop_ret_13314_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)128));
     StringBuilder__push_str(&sb, "resources '");
     StringBuilder__push_str(&sb, an);
@@ -47934,9 +48496,9 @@ static const char *typecheck__sigil_overlap_msg(struct ex_Allocator a, struct ex
     StringBuilder__push_str(&sb, ", 0x");
     typecheck__push_hex_upper(&sb, bhi);
     StringBuilder__push_str(&sb, ") overlap");
-    __drop_ret_13066_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_13314_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_13066_5;
+    return __drop_ret_13314_5;
 }
 
 static void typecheck__collect_claims(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items, const char *path, struct ex_Vec_typecheck__ClaimEntry *out) {
@@ -47984,7 +48546,7 @@ static void typecheck__collect_claim_one(struct ex_Allocator a, struct ex_Arena 
 
 static const char *typecheck__mod_path_join(struct ex_Allocator a, struct ex_Arena *ar, const char *path, const char *name) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_13087_5;
+    const char *__drop_ret_13335_5;
     if (str__eq(path, "")) {
         return name;
     }
@@ -47992,9 +48554,9 @@ static const char *typecheck__mod_path_join(struct ex_Allocator a, struct ex_Are
     StringBuilder__push_str(&sb, path);
     StringBuilder__push_str(&sb, "::");
     StringBuilder__push_str(&sb, name);
-    __drop_ret_13087_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_13335_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_13087_5;
+    return __drop_ret_13335_5;
 }
 
 static int typecheck__mod_within(const char *owner, const char *cur) {
@@ -48114,14 +48676,14 @@ static void typecheck__sigil_gate_one(struct ex_Allocator a, struct ex_Arena *ar
 
 static const char *typecheck__path_join_or_root(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *p) {
     struct ex_StringBuilder jb;
-    const char *__drop_ret_13161_5;
+    const char *__drop_ret_13409_5;
     if (Vec__length_str(p) == ((unsigned long)0)) {
         return "";
     }
     jb = ir__tc_join_sb(a, p);
-    __drop_ret_13161_5 = str__from_slice(ar, StringBuilder__as_slice(&jb));
+    __drop_ret_13409_5 = str__from_slice(ar, StringBuilder__as_slice(&jb));
     (jb.alloc.free_fn)(jb.alloc.state, ((void *)(jb.buf)), jb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_13161_5;
+    return __drop_ret_13409_5;
 }
 
 static void typecheck__push_hex_upper(struct ex_StringBuilder *sb, long n) {
@@ -48212,15 +48774,15 @@ static void typecheck__push_top_ward_inst(struct ex_Allocator a, const char *nam
 }
 
 static void typecheck__collect_ward_uses(struct ex_Allocator a, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *modpath, struct ex_Vec_typecheck__WardUse *out) {
-    struct ex_VecIter_ast__Item __it127;
-    __it127 = Vec__iter_ast__Item(items);
+    struct ex_VecIter_ast__Item __it136;
+    __it136 = Vec__iter_ast__Item(items);
     while (1) {
         {
             struct ex_Option_ast__Item __m;
-            __m = VecIter__next_ast__Item(&__it127);
+            __m = VecIter__next_ast__Item(&__it136);
             if (__m.tag == ex_Option_ast__Item_Some) {
-                struct ast__Item __fv127 = __m.data.Some._0;
-                typecheck__collect_ward_use_one(a, &__fv127, modpath, out);
+                struct ast__Item __fv136 = __m.data.Some._0;
+                typecheck__collect_ward_use_one(a, &__fv136, modpath, out);
             }
             else {
                 break;
@@ -48339,27 +48901,27 @@ static void typecheck__prepend_top_ward_insts(struct ex_Allocator a, struct ex_A
     struct ex_Slice_typecheck__TopWardInst sl;
     struct ex_Slice_typecheck__WardUse ul;
     long nu;
-    long __fv128;
-    long __fe128;
-    long __fv129;
-    long __fe129;
-    long __fv130;
-    long __fe130;
+    long __fv137;
+    long __fe137;
+    long __fv138;
+    long __fe138;
+    long __fv139;
+    long __fe139;
     sl = Vec__as_slice_typecheck__TopWardInst(sc->sc_wardinsts);
     ul = Vec__as_slice_typecheck__WardUse(sc->sc_warduses);
     nu = ((long)(Vec__length_typecheck__WardUse(sc->sc_warduses)));
-    __fe128 = ((long)(Vec__length_str(sc->sc_modpath))) + 1;
-    __fv128 = 0;
-    for (; __fv128 < __fe128; __fv128 = __fv128 + 1) {
-        __fe129 = nu;
-        __fv129 = 0;
-        for (; __fv129 < __fe129; __fv129 = __fv129 + 1) {
-            typecheck__push_ward_use_at(a, ar, sc, &(ul.ptr[((unsigned long)(nu - 1 - __fv129))]), ((unsigned long)__fv128), env);
+    __fe137 = ((long)(Vec__length_str(sc->sc_modpath))) + 1;
+    __fv137 = 0;
+    for (; __fv137 < __fe137; __fv137 = __fv137 + 1) {
+        __fe138 = nu;
+        __fv138 = 0;
+        for (; __fv138 < __fe138; __fv138 = __fv138 + 1) {
+            typecheck__push_ward_use_at(a, ar, sc, &(ul.ptr[((unsigned long)(nu - 1 - __fv138))]), ((unsigned long)__fv137), env);
         }
-        __fe130 = ((long)(Vec__length_typecheck__TopWardInst(sc->sc_wardinsts)));
-        __fv130 = 0;
-        for (; __fv130 < __fe130; __fv130 = __fv130 + 1) {
-            typecheck__push_ward_inst_at(a, ar, sc, &(sl.ptr[((unsigned long)__fv130)]), ((unsigned long)__fv128), env);
+        __fe139 = ((long)(Vec__length_typecheck__TopWardInst(sc->sc_wardinsts)));
+        __fv139 = 0;
+        for (; __fv139 < __fe139; __fv139 = __fv139 + 1) {
+            typecheck__push_ward_inst_at(a, ar, sc, &(sl.ptr[((unsigned long)__fv139)]), ((unsigned long)__fv137), env);
         }
     }
 }
@@ -48372,18 +48934,18 @@ static void typecheck__push_ward_inst_at(struct ex_Allocator a, struct ex_Arena 
 }
 
 static void typecheck__push_ward_use_at(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct typecheck__WardUse *u, unsigned long d, struct ex_Vec_ir__FieldTy *env) {
-    struct ex_VecIter_typecheck__TopWardInst __it131;
+    struct ex_VecIter_typecheck__TopWardInst __it140;
     if (Vec__length_str(&u->wu_modpath) != d || !(typecheck__head_eq(&u->wu_modpath, sc->sc_modpath, d))) {
         return;
     }
-    __it131 = Vec__iter_typecheck__TopWardInst(sc->sc_wardinsts);
+    __it140 = Vec__iter_typecheck__TopWardInst(sc->sc_wardinsts);
     while (1) {
         {
             struct ex_Option_typecheck__TopWardInst __m;
-            __m = VecIter__next_typecheck__TopWardInst(&__it131);
+            __m = VecIter__next_typecheck__TopWardInst(&__it140);
             if (__m.tag == ex_Option_typecheck__TopWardInst_Some) {
-                struct typecheck__TopWardInst __fv131 = __m.data.Some._0;
-                typecheck__push_ward_inst_named(a, ar, sc, &__fv131, &u->wu_path, env);
+                struct typecheck__TopWardInst __fv140 = __m.data.Some._0;
+                typecheck__push_ward_inst_named(a, ar, sc, &__fv140, &u->wu_path, env);
             }
             else {
                 break;
@@ -48451,23 +49013,23 @@ static void typecheck__collect_top_runes(struct ex_Allocator a, struct ex_Arena 
 
 static void typecheck__build_param_env(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ast__Param *params, struct ex_Vec_ir__FieldTy *env, struct pos__Pos p) {
     struct ex_Slice_ast__Param sl;
-    unsigned long __fv132;
-    unsigned long __fe132;
+    unsigned long __fv141;
+    unsigned long __fe141;
     struct ir__FieldTy __lift_0;
     typecheck__prepend_top_ward_insts(a, ar, sc, env);
     sl = Vec__as_slice_ast__Param(params);
-    __fe132 = Vec__length_ast__Param(params);
-    __fv132 = ((unsigned long)0);
-    for (; __fv132 < __fe132; __fv132 = __fv132 + 1) {
-        __lift_0.name = sl.ptr[__fv132].pname;
-        __lift_0.ty = typecheck__resolve_sig_ty(a, ar, sc, sl.ptr[__fv132].pty, p);
+    __fe141 = Vec__length_ast__Param(params);
+    __fv141 = ((unsigned long)0);
+    for (; __fv141 < __fe141; __fv141 = __fv141 + 1) {
+        __lift_0.name = sl.ptr[__fv141].pname;
+        __lift_0.ty = typecheck__resolve_sig_ty(a, ar, sc, sl.ptr[__fv141].pty, p);
         Vec__push_ir__FieldTy(env, __lift_0);
     }
 }
 
 static const char *typecheck__mangle_fn(struct ex_Allocator a, struct ex_Arena *ar, const struct ast__Func *f) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_13310_5;
+    const char *__drop_ret_13558_5;
     if (f->is_extern) {
         return f->c_name;
     }
@@ -48477,23 +49039,23 @@ static const char *typecheck__mangle_fn(struct ex_Allocator a, struct ex_Arena *
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     StringBuilder__push_str(&sb, "ex_");
     StringBuilder__push_str(&sb, f->name);
-    __drop_ret_13310_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_13558_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_13310_5;
+    return __drop_ret_13558_5;
 }
 
 static const char *typecheck__lift_name(struct ex_Allocator a, struct ex_Arena *ar, unsigned long *ctr) {
     unsigned long n;
     struct ex_StringBuilder sb;
-    const char *__drop_ret_13332_5;
+    const char *__drop_ret_13580_5;
     n = *ctr;
     *ctr = *ctr + ((unsigned long)1);
     sb = StringBuilder__with_capacity(a, ((unsigned long)16));
     StringBuilder__push_str(&sb, "__lift_");
     StringBuilder__push_int(&sb, ((long)n));
-    __drop_ret_13332_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_13580_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_13332_5;
+    return __drop_ret_13580_5;
 }
 
 static int typecheck__is_block_texpr(const struct ir__Texpr *te) {
@@ -48855,7 +49417,7 @@ static struct ex_Option_cptr_ir__Texpr typecheck__walk_guard(struct ex_Allocator
     const struct ir__Texpr *walked;
     struct ex_Option_cptr_ir__Texpr __lift_0;
     struct ir__TexprNode __lift_1;
-    struct ex_Option_cptr_ir__Texpr __drop_ret_13460_32;
+    struct ex_Option_cptr_ir__Texpr __drop_ret_13708_32;
     {
         struct ex_Option_cptr_ir__Texpr __m;
         __m = guard;
@@ -48875,10 +49437,10 @@ static struct ex_Option_cptr_ir__Texpr typecheck__walk_guard(struct ex_Allocator
     prelude = Vec__with_capacity_ir__Tstmt(a, 8);
     walked = typecheck__walk_expr(a, ar, ctr, 0, g, &prelude);
     if (Vec__length_ir__Tstmt(&prelude) == 0) {
-        __drop_ret_13460_32.tag = ex_Option_cptr_ir__Texpr_Some;
-        __drop_ret_13460_32.data.Some._0 = walked;
+        __drop_ret_13708_32.tag = ex_Option_cptr_ir__Texpr_Some;
+        __drop_ret_13708_32.data.Some._0 = walked;
         __drop_vec_5(&prelude);
-        return __drop_ret_13460_32;
+        return __drop_ret_13708_32;
     }
     __lift_0.tag = ex_Option_cptr_ir__Texpr_Some;
     __lift_0.data.Some._0 = walked;
@@ -49269,7 +49831,7 @@ static const struct ir__Texpr *typecheck__walk_binop(struct ex_Allocator a, stru
     struct ir__TexprNode __lift_4;
     struct ir__TexprNode __lift_5;
     struct ir__TexprNode __lift_6;
-    const struct ir__Texpr *__drop_ret_13562_30;
+    const struct ir__Texpr *__drop_ret_13810_30;
     p = te->pos;
     wl = typecheck__walk_expr(a, ar, ctr, 0, l, prelude);
     if (!(typecheck__is_logic_op(op))) {
@@ -49286,9 +49848,9 @@ static const struct ir__Texpr *typecheck__walk_binop(struct ex_Allocator a, stru
         __lift_1.data.TBinOp._0 = op;
         __lift_1.data.TBinOp._1 = wl;
         __lift_1.data.TBinOp._2 = wr;
-        __drop_ret_13562_30 = typecheck__te_node(ar, __lift_1, te->ty, p);
+        __drop_ret_13810_30 = typecheck__te_node(ar, __lift_1, te->ty, p);
         __drop_vec_5(&lifts);
-        return __drop_ret_13562_30;
+        return __drop_ret_13810_30;
     }
     __lift_2.tag = ex_Option_cptr_ir__Texpr_Some;
     __lift_2.data.Some._0 = wr;
@@ -49788,14 +50350,14 @@ static int typecheck__names_has(const struct ex_Vec_str *v, const char *n) {
 
 static const char *typecheck__suffixed(struct ex_Allocator a, struct ex_Arena *ar, const char *name, long n) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_13749_5;
+    const char *__drop_ret_13997_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)24));
     StringBuilder__push_str(&sb, name);
     StringBuilder__push_str(&sb, "__");
     StringBuilder__push_int(&sb, n);
-    __drop_ret_13749_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_13997_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_13749_5;
+    return __drop_ret_13997_5;
 }
 
 static const char *typecheck__mint_next(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__ScopeSt *st, const char *name) {
@@ -49985,20 +50547,20 @@ static void typecheck__patbinds_sc(struct ex_Allocator a, const struct ast__PatB
 
 static struct ex_Vec_ast__Stmt typecheck__maybe_subst(struct ex_Allocator a, struct ex_Arena *ar, const char *from, const char *to, const struct ex_Vec_ast__Stmt *body) {
     struct ex_Vec_ast__Stmt out;
-    struct ex_VecIter_ast__Stmt __it133;
+    struct ex_VecIter_ast__Stmt __it142;
     struct ast__Stmt __lift_0;
     out = Vec__with_capacity_ast__Stmt(a, ((unsigned long)8));
-    __it133 = Vec__iter_ast__Stmt(body);
+    __it142 = Vec__iter_ast__Stmt(body);
     while (1) {
         {
             struct ex_Option_ast__Stmt __m;
-            __m = VecIter__next_ast__Stmt(&__it133);
+            __m = VecIter__next_ast__Stmt(&__it142);
             if (__m.tag == ex_Option_ast__Stmt_Some) {
-                struct ast__Stmt __fv133 = __m.data.Some._0;
+                struct ast__Stmt __fv142 = __m.data.Some._0;
                 if (str__eq(from, to)) {
-                    __lift_0 = __fv133;
+                    __lift_0 = __fv142;
                 } else {
-                    __lift_0 = typecheck__subst_var_stmt(a, ar, from, to, &__fv133);
+                    __lift_0 = typecheck__subst_var_stmt(a, ar, from, to, &__fv142);
                 }
                 Vec__push_ast__Stmt(&out, __lift_0);
             }
@@ -50015,15 +50577,15 @@ static struct ex_Vec_ast__Stmt typecheck__scope_block(struct ex_Allocator a, str
     struct ex_Vec_str here;
     struct ex_Vec_ast__Stmt out;
     unsigned long i;
-    struct ex_Vec_ast__Stmt __drop_old_13884_9;
+    struct ex_Vec_ast__Stmt __drop_old_14132_9;
     cur = typecheck__copy_stmts(a, stmts);
     here = Vec__with_capacity_str(a, ((unsigned long)8));
     out = Vec__with_capacity_ast__Stmt(a, ((unsigned long)8));
     i = ((unsigned long)0);
     while (i < Vec__length_ast__Stmt(&cur)) {
-        __drop_old_13884_9 = typecheck__scope_one(a, ar, st, &here, visible, &cur, i, &out);
+        __drop_old_14132_9 = typecheck__scope_one(a, ar, st, &here, visible, &cur, i, &out);
         __drop_vec_0(&cur);
-        cur = __drop_old_13884_9;
+        cur = __drop_old_14132_9;
         i = i + ((unsigned long)1);
     }
     (here.alloc.free_fn)(here.alloc.state, ((void *)(here.ptr)), here.cap * ((unsigned long)(sizeof(const char *))));
@@ -50056,7 +50618,7 @@ static struct ex_Vec_ast__Stmt typecheck__scope_one(struct ex_Allocator a, struc
     struct ex_Vec_str ns;
     struct ex_Vec_str here1;
     struct ast__Pattern np;
-    struct ex_VecIter_str __it134;
+    struct ex_VecIter_str __it143;
     const char *c__2;
     const char *c__3;
     const char *c__4;
@@ -50077,11 +50639,11 @@ static struct ex_Vec_ast__Stmt typecheck__scope_one(struct ex_Allocator a, struc
     struct ast__Stmt __lift_14;
     struct ast__Stmt __lift_15;
     struct ast__Stmt __lift_16;
-    struct ex_Vec_ast__Stmt __drop_old_13903_13;
-    struct ex_Vec_ast__Stmt __drop_old_13935_17;
-    struct ex_Vec_ast__Stmt __drop_old_13981_17;
-    struct ex_Vec_ast__Stmt __drop_old_14013_13;
-    struct ex_Vec_ast__Stmt __drop_old_14019_13;
+    struct ex_Vec_ast__Stmt __drop_old_14151_13;
+    struct ex_Vec_ast__Stmt __drop_old_14183_17;
+    struct ex_Vec_ast__Stmt __drop_old_14229_17;
+    struct ex_Vec_ast__Stmt __drop_old_14261_13;
+    struct ex_Vec_ast__Stmt __drop_old_14267_13;
     head = &((Vec__as_slice_ast__Stmt(cur)).ptr[i]);
     vis = typecheck__concat_names(a, here, visible);
     renamed = typecheck__copy_stmts(a, cur);
@@ -50106,9 +50668,9 @@ static struct ex_Vec_ast__Stmt typecheck__scope_one(struct ex_Allocator a, struc
                 __lift_0.data.Let.is_mut = is_mut;
                 __lift_0.data.Let.pos = pos;
                 Vec__push_ast__Stmt(out, __lift_0);
-                __drop_old_13903_13 = typecheck__maybe_subst(a, ar, name, c, cur);
+                __drop_old_14151_13 = typecheck__maybe_subst(a, ar, name, c, cur);
                 __drop_vec_0(&renamed);
-                renamed = __drop_old_13903_13;
+                renamed = __drop_old_14151_13;
                 break;
             }
         case ast__Stmt_LetTuple:
@@ -50136,9 +50698,9 @@ static struct ex_Vec_ast__Stmt typecheck__scope_one(struct ex_Allocator a, struc
                 k = ((unsigned long)0);
                 while (k < Vec__length_str(&names)) {
                     c__1 = typecheck__scope_bind(a, ar, st, &here0, &vis, nsl.ptr[k], pos);
-                    __drop_old_13935_17 = typecheck__maybe_subst(a, ar, nsl.ptr[k], c__1, &renamed);
+                    __drop_old_14183_17 = typecheck__maybe_subst(a, ar, nsl.ptr[k], c__1, &renamed);
                     __drop_vec_0(&renamed);
-                    renamed = __drop_old_13935_17;
+                    renamed = __drop_old_14183_17;
                     Vec__push_str(here, nsl.ptr[k]);
                     Vec__push_str(&cs, c__1);
                     k = k + ((unsigned long)1);
@@ -50233,23 +50795,23 @@ static struct ex_Vec_ast__Stmt typecheck__scope_one(struct ex_Allocator a, struc
                 typecheck__pattern_binds_sc(a, &pat, &ns);
                 here1 = typecheck__copy_names_sc(a, here);
                 np = pat;
-                __it134 = Vec__iter_str(&ns);
+                __it143 = Vec__iter_str(&ns);
                 while (1) {
                     {
                         struct ex_Option_str __m;
-                        __m = VecIter__next_str(&__it134);
+                        __m = VecIter__next_str(&__it143);
                         if (__m.tag == ex_Option_str_Some) {
-                            const char *__fv134 = __m.data.Some._0;
-                            c__2 = typecheck__scope_bind(a, ar, st, &here1, &vis, __fv134, pos);
-                            __drop_old_13981_17 = typecheck__maybe_subst(a, ar, __fv134, c__2, &renamed);
+                            const char *__fv143 = __m.data.Some._0;
+                            c__2 = typecheck__scope_bind(a, ar, st, &here1, &vis, __fv143, pos);
+                            __drop_old_14229_17 = typecheck__maybe_subst(a, ar, __fv143, c__2, &renamed);
                             __drop_vec_0(&renamed);
-                            renamed = __drop_old_13981_17;
-                            if (str__eq(__fv134, c__2)) {
+                            renamed = __drop_old_14229_17;
+                            if (str__eq(__fv143, c__2)) {
                                 np = np;
                             } else {
-                                np = typecheck__subst_pat_name(a, &np, __fv134, c__2);
+                                np = typecheck__subst_pat_name(a, &np, __fv143, c__2);
                             }
-                            Vec__push_str(here, __fv134);
+                            Vec__push_str(here, __fv143);
                         }
                         else {
                             break;
@@ -50360,9 +50922,9 @@ static struct ex_Vec_ast__Stmt typecheck__scope_one(struct ex_Allocator a, struc
                 __lift_15.data.RuneDecl.dir = dir;
                 __lift_15.data.RuneDecl.pos = pos;
                 Vec__push_ast__Stmt(out, __lift_15);
-                __drop_old_14013_13 = typecheck__maybe_subst(a, ar, name, c__3, cur);
+                __drop_old_14261_13 = typecheck__maybe_subst(a, ar, name, c__3, cur);
                 __drop_vec_0(&renamed);
-                renamed = __drop_old_14013_13;
+                renamed = __drop_old_14261_13;
                 break;
             }
         case ast__Stmt_WardInst:
@@ -50379,9 +50941,9 @@ static struct ex_Vec_ast__Stmt typecheck__scope_one(struct ex_Allocator a, struc
                 __lift_16.data.WardInst.addr = addr;
                 __lift_16.data.WardInst.pos = pos;
                 Vec__push_ast__Stmt(out, __lift_16);
-                __drop_old_14019_13 = typecheck__maybe_subst(a, ar, name, c__4, cur);
+                __drop_old_14267_13 = typecheck__maybe_subst(a, ar, name, c__4, cur);
                 __drop_vec_0(&renamed);
-                renamed = __drop_old_14019_13;
+                renamed = __drop_old_14267_13;
                 break;
             }
         default:
@@ -50858,7 +51420,7 @@ struct ex_Vec_ast__Stmt typecheck__resolve_scopes(struct ex_Allocator a, struct 
     struct typecheck__ScopeSt st;
     struct ex_Vec_str empty;
     struct ir__StrPair __lift_0;
-    struct ex_Vec_ast__Stmt __drop_ret_14162_5;
+    struct ex_Vec_ast__Stmt __drop_ret_14410_5;
     pn = Vec__with_capacity_str(a, ((unsigned long)8));
     taken = Vec__with_capacity_str(a, ((unsigned long)16));
     mint = Vec__with_capacity_ir__StrPair(a, ((unsigned long)16));
@@ -50878,12 +51440,12 @@ struct ex_Vec_ast__Stmt typecheck__resolve_scopes(struct ex_Allocator a, struct 
     st.ss_srcnames = sc->sc_srcnames;
     st.ss_sc = sc;
     empty = Vec__with_capacity_str(a, ((unsigned long)8));
-    __drop_ret_14162_5 = typecheck__scope_block(a, ar, &st, &pn, body);
+    __drop_ret_14410_5 = typecheck__scope_block(a, ar, &st, &pn, body);
     (empty.alloc.free_fn)(empty.alloc.state, ((void *)(empty.ptr)), empty.cap * ((unsigned long)(sizeof(const char *))));
     (mint.alloc.free_fn)(mint.alloc.state, ((void *)(mint.ptr)), mint.cap * ((unsigned long)(sizeof(struct ir__StrPair))));
     (taken.alloc.free_fn)(taken.alloc.state, ((void *)(taken.ptr)), taken.cap * ((unsigned long)(sizeof(const char *))));
     (pn.alloc.free_fn)(pn.alloc.state, ((void *)(pn.ptr)), pn.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_14162_5;
+    return __drop_ret_14410_5;
 }
 
 static struct ex_Vec_ir__Tstmt typecheck__elab_skeleton_or_body(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, struct typecheck__NameCounters *gensym, struct ex_Vec_ir__FieldTy *env, struct ex_Option_cptr_ir__Typ ret_ty, const struct ast__Func *f, int is_skeleton, struct ex_Vec_ir__StrPair *srcnames_out) {
@@ -50895,14 +51457,14 @@ static struct ex_Vec_ir__Tstmt typecheck__elab_skeleton_or_body(struct ex_Alloca
 
 static struct ex_Vec_ir__Tstmt typecheck__elab_scoped_body(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, const struct typecheck__TyScope *sc, struct typecheck__NameCounters *gensym, struct ex_Vec_ir__FieldTy *env, struct ex_Option_cptr_ir__Typ ret_ty, const struct ex_Vec_ast__Param *params, const struct ex_Vec_ast__Stmt *body, struct ex_Vec_ir__StrPair *srcnames_out) {
     struct ex_Vec_ast__Stmt scoped;
-    struct ex_Vec_ir__Tstmt __drop_ret_14187_5;
+    struct ex_Vec_ir__Tstmt __drop_ret_14435_5;
     typecheck__rebase_srcnames(sc);
     typecheck__rebase_binds(sc, params);
     scoped = typecheck__resolve_scopes(a, ar, sc, params, body);
     typecheck__snapshot_srcnames(sc, srcnames_out);
-    __drop_ret_14187_5 = typecheck__elab_body(a, ar, g, sc, gensym, env, ret_ty, &scoped);
+    __drop_ret_14435_5 = typecheck__elab_body(a, ar, g, sc, gensym, env, ret_ty, &scoped);
     __drop_vec_0(&scoped);
-    return __drop_ret_14187_5;
+    return __drop_ret_14435_5;
 }
 
 static void typecheck__snapshot_srcnames(const struct typecheck__TyScope *sc, struct ex_Vec_ir__StrPair *out) {
@@ -51142,7 +51704,7 @@ static const struct ex_Vec_str *typecheck__privacy_module(struct ex_Allocator a,
     const char *last;
     struct ex_Vec_str __lift_0;
     int __lift_1;
-    int __drop_ret_14303_36;
+    int __drop_ret_14551_36;
     {
         struct ex_Option_str __m;
         __m = Vec__get_str(owner, Vec__length_str(modpath));
@@ -51165,9 +51727,9 @@ static const struct ex_Vec_str *typecheck__privacy_module(struct ex_Allocator a,
         __lift_1 = 1;
     } else {
         __lift_0 = typecheck__path_push(a, modpath, last);
-        __drop_ret_14303_36 = typecheck__paths_eq(owner, &__lift_0);
+        __drop_ret_14551_36 = typecheck__paths_eq(owner, &__lift_0);
         (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-        __lift_1 = __drop_ret_14303_36;
+        __lift_1 = __drop_ret_14551_36;
     }
     if (__lift_1) {
         return owner;
@@ -51180,7 +51742,7 @@ static struct ir__Tfunc typecheck__elaborate_fn(struct ex_Allocator a, struct ex
     const struct ex_Vec_str *eff_tparams;
     struct typecheck__TyScope sc;
     struct ex_Vec_cptr_ir__Typ param_tys;
-    struct ex_VecIter_cptr_ir__Typ __it135;
+    struct ex_VecIter_cptr_ir__Typ __it144;
     struct ex_Option_cptr_ir__Typ ret_ty;
     struct ex_Vec_ir__FieldTy env;
     int is_skeleton;
@@ -51197,7 +51759,7 @@ static struct ir__Tfunc typecheck__elaborate_fn(struct ex_Allocator a, struct ex
     struct ex_Vec_ast__TraitBound tbounds;
     struct ex_Vec_ast__Stmt dummy_body;
     struct ast__Func tf_func;
-    struct ir__Tfunc __drop_ret_14371_5;
+    struct ir__Tfunc __drop_ret_14619_5;
     params = typecheck__copy_params(a, &f->params);
     eff_tparams = xtparams;
     typecheck__latch_main_method(idx->pi_main_method, f->name, mangled, f->pos);
@@ -51263,14 +51825,14 @@ static struct ir__Tfunc typecheck__elaborate_fn(struct ex_Allocator a, struct ex
     sc.sc_is_main = str__eq(f->name, "main");
     sc.sc_prelude = str__eq(f->pos.file, "<prelude>");
     param_tys = typecheck__resolve_param_tys(a, ar, &sc, &f->params, f->pos);
-    __it135 = Vec__iter_cptr_ir__Typ(&param_tys);
+    __it144 = Vec__iter_cptr_ir__Typ(&param_tys);
     while (1) {
         {
             struct ex_Option_cptr_ir__Typ __m;
-            __m = VecIter__next_cptr_ir__Typ(&__it135);
+            __m = VecIter__next_cptr_ir__Typ(&__it144);
             if (__m.tag == ex_Option_cptr_ir__Typ_Some) {
-                const struct ir__Typ *__fv135 = __m.data.Some._0;
-                typecheck__naked_checked(a, ar, &sc, __fv135, f->pos);
+                const struct ir__Typ *__fv144 = __m.data.Some._0;
+                typecheck__naked_checked(a, ar, &sc, __fv144, f->pos);
             }
             else {
                 break;
@@ -51333,19 +51895,19 @@ static struct ir__Tfunc typecheck__elaborate_fn(struct ex_Allocator a, struct ex
     tf_func.must_use = f->must_use;
     tf_func.escapes_hatch = f->escapes_hatch;
     tf_func.pos = f->pos;
-    __drop_ret_14371_5.tf_path = path;
-    __drop_ret_14371_5.tf_func = tf_func;
-    __drop_ret_14371_5.tf_mangled = mangled;
-    __drop_ret_14371_5.tf_param_tys = param_tys;
-    __drop_ret_14371_5.tf_ret_ty = ret_ty;
-    __drop_ret_14371_5.tf_body = body;
-    __drop_ret_14371_5.tf_lets = lets;
-    __drop_ret_14371_5.tf_srcnames = srcnames;
-    __drop_ret_14371_5.tf_origin_pos = origin;
+    __drop_ret_14619_5.tf_path = path;
+    __drop_ret_14619_5.tf_func = tf_func;
+    __drop_ret_14619_5.tf_mangled = mangled;
+    __drop_ret_14619_5.tf_param_tys = param_tys;
+    __drop_ret_14619_5.tf_ret_ty = ret_ty;
+    __drop_ret_14619_5.tf_body = body;
+    __drop_ret_14619_5.tf_lets = lets;
+    __drop_ret_14619_5.tf_srcnames = srcnames;
+    __drop_ret_14619_5.tf_origin_pos = origin;
     (no_srcnames.alloc.free_fn)(no_srcnames.alloc.state, ((void *)(no_srcnames.ptr)), no_srcnames.cap * ((unsigned long)(sizeof(struct ir__StrPair))));
     __drop_vec_5(&raw_body);
     (env.alloc.free_fn)(env.alloc.state, ((void *)(env.ptr)), env.cap * ((unsigned long)(sizeof(struct ir__FieldTy))));
-    return __drop_ret_14371_5;
+    return __drop_ret_14619_5;
 }
 
 static struct ex_Vec_str typecheck__path_push(struct ex_Allocator a, const struct ex_Vec_str *path, const char *name) {
@@ -51376,7 +51938,7 @@ static const char *typecheck__join_colons(struct ex_Allocator a, struct ex_Arena
     unsigned long n;
     struct ex_Slice_str sl;
     unsigned long i;
-    const char *__drop_ret_14408_5;
+    const char *__drop_ret_14656_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     n = Vec__length_str(modpath);
     sl = Vec__as_slice_str(modpath);
@@ -51387,33 +51949,33 @@ static const char *typecheck__join_colons(struct ex_Allocator a, struct ex_Arena
         i = i + ((unsigned long)1);
     }
     StringBuilder__push_str(&sb, name);
-    __drop_ret_14408_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_14656_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_14408_5;
+    return __drop_ret_14656_5;
 }
 
 static struct ex_Vec_str typecheck__qualify_in_scope(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *names, const struct ex_Vec_str *path) {
     struct ex_Vec_str q;
-    struct ex_Vec_str __drop_ret_14421_5;
+    struct ex_Vec_str __drop_ret_14669_5;
     q = typecheck__scope_lookup_ty_in(a, ar, sc, names, path);
     if (Vec__length_str(&q) > ((unsigned long)0)) {
         return q;
     }
-    __drop_ret_14421_5 = typecheck__copy_strs(a, path);
+    __drop_ret_14669_5 = typecheck__copy_strs(a, path);
     (q.alloc.free_fn)(q.alloc.state, ((void *)(q.ptr)), q.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_14421_5;
+    return __drop_ret_14669_5;
 }
 
 static struct ex_Vec_str typecheck__qualify_type_path(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *path) {
     struct ex_Vec_str sq;
-    struct ex_Vec_str __drop_ret_14428_5;
+    struct ex_Vec_str __drop_ret_14676_5;
     sq = typecheck__scope_lookup_ty_in(a, ar, sc, sc->sc_fstructs, path);
     if (Vec__length_str(&sq) > ((unsigned long)0)) {
         return sq;
     }
-    __drop_ret_14428_5 = typecheck__copy_strs(a, path);
+    __drop_ret_14676_5 = typecheck__copy_strs(a, path);
     (sq.alloc.free_fn)(sq.alloc.state, ((void *)(sq.ptr)), sq.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_14428_5;
+    return __drop_ret_14676_5;
 }
 
 static void typecheck__elaborate_module_fn(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GlobalFn *g, struct typecheck__NameCounters *gensym, const struct typecheck__ProgIdx *idx, const struct ex_Vec_str *path, const struct ast__Func *f, struct ex_Vec_ir__Tfunc *funcs) {
@@ -51509,7 +52071,7 @@ static const char *typecheck__method_mangle(struct ex_Allocator a, struct ex_Are
     unsigned long n;
     struct ex_Slice_str sl;
     unsigned long i;
-    const char *__drop_ret_14480_5;
+    const char *__drop_ret_14728_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     n = Vec__length_str(target);
     sl = Vec__as_slice_str(target);
@@ -51520,9 +52082,9 @@ static const char *typecheck__method_mangle(struct ex_Allocator a, struct ex_Are
         i = i + ((unsigned long)1);
     }
     StringBuilder__push_str(&sb, name);
-    __drop_ret_14480_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_14728_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_14480_5;
+    return __drop_ret_14728_5;
 }
 
 static struct ex_Vec_str typecheck__skel_xtparams(struct ex_Allocator a, const struct ast__Func *f, const struct ex_Vec_str *itparams) {
@@ -51670,8 +52232,8 @@ static void typecheck__elaborate_impl(struct ex_Allocator a, struct ex_Arena *ar
 static void typecheck__take_prelude_default_fors(struct typecheck__NameCounters *gensym, const struct ex_Vec_ast__Item *prelude_items, const char *tname, const struct ast__ImplBlock *ib) {
     long t;
     struct ex_Slice_ast__Func ml;
-    unsigned long __fv136;
-    unsigned long __fe136;
+    unsigned long __fv145;
+    unsigned long __fe145;
     int spliced;
     t = typecheck__find_trait_idx(prelude_items, tname);
     if (t < 0 || Vec__length_str(&ib->itparams) > 0) {
@@ -51685,12 +52247,12 @@ static void typecheck__take_prelude_default_fors(struct typecheck__NameCounters 
             {
                 struct ast__TraitDecl td = __m.data.Trait._0;
                 ml = Vec__as_slice_ast__Func(&td.trmethods);
-                __fe136 = Vec__length_ast__Func(&td.trmethods);
-                __fv136 = ((unsigned long)0);
-                for (; __fv136 < __fe136; __fv136 = __fv136 + 1) {
-                    spliced = typecheck__name_in(&td.trdefaults, ml.ptr[__fv136].name) && Vec__length_str(&ml.ptr[__fv136].tparams) == 0 && !(typecheck__impl_writes(ib, ml.ptr[__fv136].name));
+                __fe145 = Vec__length_ast__Func(&td.trmethods);
+                __fv145 = ((unsigned long)0);
+                for (; __fv145 < __fe145; __fv145 = __fv145 + 1) {
+                    spliced = typecheck__name_in(&td.trdefaults, ml.ptr[__fv145].name) && Vec__length_str(&ml.ptr[__fv145].tparams) == 0 && !(typecheck__impl_writes(ib, ml.ptr[__fv145].name));
                     if (spliced) {
-                        gensym->nc_for = gensym->nc_for + typecheck__fors_in(&ml.ptr[__fv136].body);
+                        gensym->nc_for = gensym->nc_for + typecheck__fors_in(&ml.ptr[__fv145].body);
                     }
                 }
                 break;
@@ -51705,13 +52267,13 @@ static void typecheck__take_prelude_default_fors(struct typecheck__NameCounters 
 
 static int typecheck__impl_writes(const struct ast__ImplBlock *ib, const char *name) {
     struct ex_Slice_ast__Func sl;
-    unsigned long __fv137;
-    unsigned long __fe137;
+    unsigned long __fv146;
+    unsigned long __fe146;
     sl = Vec__as_slice_ast__Func(&ib->iitems);
-    __fe137 = Vec__length_ast__Func(&ib->iitems);
-    __fv137 = ((unsigned long)0);
-    for (; __fv137 < __fe137; __fv137 = __fv137 + 1) {
-        if (str__eq(sl.ptr[__fv137].name, name)) {
+    __fe146 = Vec__length_ast__Func(&ib->iitems);
+    __fv146 = ((unsigned long)0);
+    for (; __fv146 < __fe146; __fv146 = __fv146 + 1) {
+        if (str__eq(sl.ptr[__fv146].name, name)) {
             return 1;
         }
     }
@@ -51721,14 +52283,14 @@ static int typecheck__impl_writes(const struct ast__ImplBlock *ib, const char *n
 static unsigned long typecheck__fors_in(const struct ex_Vec_ast__Stmt *body) {
     struct ex_Slice_ast__Stmt sl;
     unsigned long n;
-    unsigned long __fv138;
-    unsigned long __fe138;
+    unsigned long __fv147;
+    unsigned long __fe147;
     sl = Vec__as_slice_ast__Stmt(body);
     n = 0;
-    __fe138 = Vec__length_ast__Stmt(body);
-    __fv138 = ((unsigned long)0);
-    for (; __fv138 < __fe138; __fv138 = __fv138 + 1) {
-        n = n + typecheck__fors_in_stmt(&(sl.ptr[__fv138]));
+    __fe147 = Vec__length_ast__Stmt(body);
+    __fv147 = ((unsigned long)0);
+    for (; __fv147 < __fe147; __fv147 = __fv147 + 1) {
+        n = n + typecheck__fors_in_stmt(&(sl.ptr[__fv147]));
     }
     return n;
 }
@@ -52143,14 +52705,14 @@ static unsigned long typecheck__fors_in_opt(struct ex_Option_cptr_ast__Expr o) {
 static unsigned long typecheck__fors_in_exprs(const struct ex_Vec_cptr_ast__Expr *xs) {
     struct ex_Slice_cptr_ast__Expr sl;
     unsigned long n;
-    unsigned long __fv139;
-    unsigned long __fe139;
+    unsigned long __fv148;
+    unsigned long __fe148;
     sl = Vec__as_slice_cptr_ast__Expr(xs);
     n = 0;
-    __fe139 = Vec__length_cptr_ast__Expr(xs);
-    __fv139 = ((unsigned long)0);
-    for (; __fv139 < __fe139; __fv139 = __fv139 + 1) {
-        n = n + typecheck__fors_in_expr(sl.ptr[__fv139]);
+    __fe148 = Vec__length_cptr_ast__Expr(xs);
+    __fv148 = ((unsigned long)0);
+    for (; __fv148 < __fe148; __fv148 = __fv148 + 1) {
+        n = n + typecheck__fors_in_expr(sl.ptr[__fv148]);
     }
     return n;
 }
@@ -52158,14 +52720,14 @@ static unsigned long typecheck__fors_in_exprs(const struct ex_Vec_cptr_ast__Expr
 static unsigned long typecheck__fors_in_fields(const struct ex_Vec_ast__Field *fs) {
     struct ex_Slice_ast__Field sl;
     unsigned long n;
-    unsigned long __fv140;
-    unsigned long __fe140;
+    unsigned long __fv149;
+    unsigned long __fe149;
     sl = Vec__as_slice_ast__Field(fs);
     n = 0;
-    __fe140 = Vec__length_ast__Field(fs);
-    __fv140 = ((unsigned long)0);
-    for (; __fv140 < __fe140; __fv140 = __fv140 + 1) {
-        n = n + typecheck__fors_in_expr(sl.ptr[__fv140].value);
+    __fe149 = Vec__length_ast__Field(fs);
+    __fv149 = ((unsigned long)0);
+    for (; __fv149 < __fe149; __fv149 = __fv149 + 1) {
+        n = n + typecheck__fors_in_expr(sl.ptr[__fv149].value);
     }
     return n;
 }
@@ -52173,14 +52735,14 @@ static unsigned long typecheck__fors_in_fields(const struct ex_Vec_ast__Field *f
 static unsigned long typecheck__fors_in_arms(const struct ex_Vec_ast__MatchArm *arms) {
     struct ex_Slice_ast__MatchArm al;
     unsigned long n;
-    unsigned long __fv141;
-    unsigned long __fe141;
+    unsigned long __fv150;
+    unsigned long __fe150;
     al = Vec__as_slice_ast__MatchArm(arms);
     n = 0;
-    __fe141 = Vec__length_ast__MatchArm(arms);
-    __fv141 = ((unsigned long)0);
-    for (; __fv141 < __fe141; __fv141 = __fv141 + 1) {
-        n = n + typecheck__fors_in_opt(al.ptr[__fv141].guard) + typecheck__fors_in_expr(al.ptr[__fv141].body);
+    __fe150 = Vec__length_ast__MatchArm(arms);
+    __fv150 = ((unsigned long)0);
+    for (; __fv150 < __fe150; __fv150 = __fv150 + 1) {
+        n = n + typecheck__fors_in_opt(al.ptr[__fv150].guard) + typecheck__fors_in_expr(al.ptr[__fv150].body);
     }
     return n;
 }
@@ -52447,13 +53009,13 @@ static void typecheck__collect_type_aliases_one(struct ex_Allocator a, struct ex
 
 static void typecheck__collect_type_aliases(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *modpath, const struct ex_Vec_str *snames, const struct ex_Vec_str *enames, struct ex_Vec_typecheck__TypeAlias *out) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv142;
-    unsigned long __fe142;
+    unsigned long __fv151;
+    unsigned long __fe151;
     sl = Vec__as_slice_ast__Item(items);
-    __fe142 = Vec__length_ast__Item(items);
-    __fv142 = ((unsigned long)0);
-    for (; __fv142 < __fe142; __fv142 = __fv142 + 1) {
-        typecheck__collect_type_aliases_one(a, ar, &(sl.ptr[__fv142]), modpath, snames, enames, out);
+    __fe151 = Vec__length_ast__Item(items);
+    __fv151 = ((unsigned long)0);
+    for (; __fv151 < __fe151; __fv151 = __fv151 + 1) {
+        typecheck__collect_type_aliases_one(a, ar, &(sl.ptr[__fv151]), modpath, snames, enames, out);
     }
 }
 
@@ -52528,15 +53090,15 @@ static void typecheck__check_raw_annotations(struct ex_Allocator a, struct ex_Ar
 }
 
 static void typecheck__raw_consts_in(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ast__Item *items) {
-    struct ex_VecIter_ast__Item __it143;
-    __it143 = Vec__iter_ast__Item(items);
+    struct ex_VecIter_ast__Item __it152;
+    __it152 = Vec__iter_ast__Item(items);
     while (1) {
         {
             struct ex_Option_ast__Item __m;
-            __m = VecIter__next_ast__Item(&__it143);
+            __m = VecIter__next_ast__Item(&__it152);
             if (__m.tag == ex_Option_ast__Item_Some) {
-                struct ast__Item __fv143 = __m.data.Some._0;
-                typecheck__raw_const_one(a, ar, sc, &__fv143);
+                struct ast__Item __fv152 = __m.data.Some._0;
+                typecheck__raw_const_one(a, ar, sc, &__fv152);
             }
             else {
                 break;
@@ -52571,15 +53133,15 @@ static void typecheck__raw_const_one(struct ex_Allocator a, struct ex_Arena *ar,
 }
 
 static void typecheck__raw_vars_in(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ast__Item *items) {
-    struct ex_VecIter_ast__Item __it144;
-    __it144 = Vec__iter_ast__Item(items);
+    struct ex_VecIter_ast__Item __it153;
+    __it153 = Vec__iter_ast__Item(items);
     while (1) {
         {
             struct ex_Option_ast__Item __m;
-            __m = VecIter__next_ast__Item(&__it144);
+            __m = VecIter__next_ast__Item(&__it153);
             if (__m.tag == ex_Option_ast__Item_Some) {
-                struct ast__Item __fv144 = __m.data.Some._0;
-                typecheck__raw_var_one(a, ar, sc, &__fv144);
+                struct ast__Item __fv153 = __m.data.Some._0;
+                typecheck__raw_var_one(a, ar, sc, &__fv153);
             }
             else {
                 break;
@@ -52614,15 +53176,15 @@ static void typecheck__raw_var_one(struct ex_Allocator a, struct ex_Arena *ar, c
 }
 
 static void typecheck__raw_fields_in(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ast__Item *items) {
-    struct ex_VecIter_ast__Item __it145;
-    __it145 = Vec__iter_ast__Item(items);
+    struct ex_VecIter_ast__Item __it154;
+    __it154 = Vec__iter_ast__Item(items);
     while (1) {
         {
             struct ex_Option_ast__Item __m;
-            __m = VecIter__next_ast__Item(&__it145);
+            __m = VecIter__next_ast__Item(&__it154);
             if (__m.tag == ex_Option_ast__Item_Some) {
-                struct ast__Item __fv145 = __m.data.Some._0;
-                typecheck__raw_fields_one(a, ar, sc, &__fv145);
+                struct ast__Item __fv154 = __m.data.Some._0;
+                typecheck__raw_fields_one(a, ar, sc, &__fv154);
             }
             else {
                 break;
@@ -52632,7 +53194,7 @@ static void typecheck__raw_fields_in(struct ex_Allocator a, struct ex_Arena *ar,
 }
 
 static void typecheck__raw_fields_one(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ast__Item *it) {
-    struct ex_VecIter_ast__FieldDef __it146;
+    struct ex_VecIter_ast__FieldDef __it155;
     {
         struct ast__Item __m;
         __m = *it;
@@ -52647,14 +53209,14 @@ static void typecheck__raw_fields_one(struct ex_Allocator a, struct ex_Arena *ar
                     case ex_Option_ex_Vec_ast__FieldDef_Some:
                         {
                             struct ex_Vec_ast__FieldDef fs = __m.data.Some._0;
-                            __it146 = Vec__iter_ast__FieldDef(&fs);
+                            __it155 = Vec__iter_ast__FieldDef(&fs);
                             while (1) {
                                 {
                                     struct ex_Option_ast__FieldDef __m;
-                                    __m = VecIter__next_ast__FieldDef(&__it146);
+                                    __m = VecIter__next_ast__FieldDef(&__it155);
                                     if (__m.tag == ex_Option_ast__FieldDef_Some) {
-                                        struct ast__FieldDef __fv146 = __m.data.Some._0;
-                                        typecheck__refuse_raw_generic(a, ar, sc, __fv146.ty, es.espos);
+                                        struct ast__FieldDef __fv155 = __m.data.Some._0;
+                                        typecheck__refuse_raw_generic(a, ar, sc, __fv155.ty, es.espos);
                                     }
                                     else {
                                         break;
@@ -52781,16 +53343,16 @@ static int typecheck__ann_holds_generic(struct ex_Allocator a, struct ex_Arena *
 
 static int typecheck__anns_hold_generic(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_cptr_ast__TypeAnn *anns, struct ex_Vec_str *seen) {
     int held;
-    struct ex_VecIter_cptr_ast__TypeAnn __it147;
+    struct ex_VecIter_cptr_ast__TypeAnn __it156;
     held = 0;
-    __it147 = Vec__iter_cptr_ast__TypeAnn(anns);
+    __it156 = Vec__iter_cptr_ast__TypeAnn(anns);
     while (1) {
         {
             struct ex_Option_cptr_ast__TypeAnn __m;
-            __m = VecIter__next_cptr_ast__TypeAnn(&__it147);
+            __m = VecIter__next_cptr_ast__TypeAnn(&__it156);
             if (__m.tag == ex_Option_cptr_ast__TypeAnn_Some) {
-                const struct ast__TypeAnn *__fv147 = __m.data.Some._0;
-                held = held || typecheck__ann_holds_generic(a, ar, sc, __fv147, seen);
+                const struct ast__TypeAnn *__fv156 = __m.data.Some._0;
+                held = held || typecheck__ann_holds_generic(a, ar, sc, __fv156, seen);
             }
             else {
                 break;
@@ -52909,16 +53471,16 @@ static struct ex_Option_cptr_ast__TypeAnn typecheck__builtin_only_unknown(const 
 
 static struct ex_Option_cptr_ast__TypeAnn typecheck__first_builtin_only_unknown(const struct typecheck__TyScope *sc, const struct ex_Vec_cptr_ast__TypeAnn *anns) {
     struct ex_Option_cptr_ast__TypeAnn found;
-    struct ex_VecIter_cptr_ast__TypeAnn __it148;
+    struct ex_VecIter_cptr_ast__TypeAnn __it157;
     found.tag = ex_Option_cptr_ast__TypeAnn_None;
-    __it148 = Vec__iter_cptr_ast__TypeAnn(anns);
+    __it157 = Vec__iter_cptr_ast__TypeAnn(anns);
     while (1) {
         {
             struct ex_Option_cptr_ast__TypeAnn __m;
-            __m = VecIter__next_cptr_ast__TypeAnn(&__it148);
+            __m = VecIter__next_cptr_ast__TypeAnn(&__it157);
             if (__m.tag == ex_Option_cptr_ast__TypeAnn_Some) {
-                const struct ast__TypeAnn *__fv148 = __m.data.Some._0;
-                found = typecheck__or_builtin_only_unknown(sc, found, __fv148);
+                const struct ast__TypeAnn *__fv157 = __m.data.Some._0;
+                found = typecheck__or_builtin_only_unknown(sc, found, __fv157);
             }
             else {
                 break;
@@ -53092,25 +53654,25 @@ static const struct ir__Typ *typecheck__extern_var_ty(struct ex_Allocator a, str
 
 static void typecheck__collect_ffi_decls_in(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *modpath, const struct ex_Vec_ast__Item *items, struct ex_Vec_str *cincludes, struct ex_Vec_ir__FieldTy *econsts, struct ex_Vec_ir__FieldTy *evars) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv149;
-    unsigned long __fe149;
+    unsigned long __fv158;
+    unsigned long __fe158;
     sl = Vec__as_slice_ast__Item(items);
-    __fe149 = Vec__length_ast__Item(items);
-    __fv149 = ((unsigned long)0);
-    for (; __fv149 < __fe149; __fv149 = __fv149 + 1) {
-        typecheck__collect_ffi_decls_one(a, ar, sc, modpath, &(sl.ptr[__fv149]), cincludes, econsts, evars);
+    __fe158 = Vec__length_ast__Item(items);
+    __fv158 = ((unsigned long)0);
+    for (; __fv158 < __fe158; __fv158 = __fv158 + 1) {
+        typecheck__collect_ffi_decls_one(a, ar, sc, modpath, &(sl.ptr[__fv158]), cincludes, econsts, evars);
     }
 }
 
 static void typecheck__collect_xfield_info(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *modpath, const struct ex_Vec_ast__Item *items, struct ex_Vec_typecheck__StructField *out) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv150;
-    unsigned long __fe150;
+    unsigned long __fv159;
+    unsigned long __fe159;
     sl = Vec__as_slice_ast__Item(items);
-    __fe150 = Vec__length_ast__Item(items);
-    __fv150 = ((unsigned long)0);
-    for (; __fv150 < __fe150; __fv150 = __fv150 + 1) {
-        typecheck__collect_xfield_one(a, ar, sc, modpath, &(sl.ptr[__fv150]), out);
+    __fe159 = Vec__length_ast__Item(items);
+    __fv159 = ((unsigned long)0);
+    for (; __fv159 < __fe159; __fv159 = __fv159 + 1) {
+        typecheck__collect_xfield_one(a, ar, sc, modpath, &(sl.ptr[__fv159]), out);
     }
 }
 
@@ -53227,12 +53789,12 @@ static void typecheck__collect_ext_types(const struct ex_Vec_ast__Item *items, s
 
 static const char *typecheck__int_to_str_c(struct ex_Allocator a, struct ex_Arena *ar, long n) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_15081_5;
+    const char *__drop_ret_15329_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)16));
     dump_util__push_decimal(&sb, n);
-    __drop_ret_15081_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_15329_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_15081_5;
+    return __drop_ret_15329_5;
 }
 
 static void typecheck__push_one_field(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *spath, const struct ast__FieldDef *fd, struct ex_Vec_typecheck__StructField *out, struct pos__Pos p) {
@@ -53693,12 +54255,12 @@ static struct typecheck__TyScope typecheck__scope_without_aliases(const struct t
 static const struct ir__Typ *typecheck__receiver_ty(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ast__TypeAnn *ann, struct pos__Pos p) {
     struct ex_Vec_typecheck__TypeAlias none;
     struct typecheck__TyScope bare;
-    const struct ir__Typ *__drop_ret_15288_5;
+    const struct ir__Typ *__drop_ret_15536_5;
     none = Vec__with_capacity_typecheck__TypeAlias(a, 8);
     bare = typecheck__scope_without_aliases(sc, &none);
-    __drop_ret_15288_5 = typecheck__resolve_sig_ty(a, ar, &bare, ann, p);
+    __drop_ret_15536_5 = typecheck__resolve_sig_ty(a, ar, &bare, ann, p);
     __drop_vec_6(&none);
-    return __drop_ret_15288_5;
+    return __drop_ret_15536_5;
 }
 
 static struct typecheck__TyScope typecheck__scope_with_sinfo(const struct typecheck__TyScope *base, const struct ex_Vec_typecheck__StructField *sinfo) {
@@ -54646,13 +55208,13 @@ static void typecheck__collect_struct_info(struct ex_Allocator a, struct ex_Aren
 
 static const char *typecheck__tuple_field_name(struct ex_Allocator a, struct ex_Arena *ar, unsigned long k) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_15820_5;
+    const char *__drop_ret_16068_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)8));
     StringBuilder__push_str(&sb, "_");
     StringBuilder__push_int(&sb, ((long)k));
-    __drop_ret_15820_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_16068_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_15820_5;
+    return __drop_ret_16068_5;
 }
 
 static void typecheck__push_etag(struct ex_Allocator a, const struct ex_Vec_str *epath, const char *vname, long tag, struct ex_Vec_typecheck__EnumVariantTag *out) {
@@ -55356,19 +55918,19 @@ static void typecheck__register_adapters_on(struct ex_Allocator a, struct ex_Are
 
 static struct typecheck__PreludeDeclAt typecheck__prelude_decl_at(const struct ex_Vec_ast__Item *pitems, const char *ty, const char *nm) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv151;
-    unsigned long __fe151;
+    unsigned long __fv160;
+    unsigned long __fe160;
     long at;
-    unsigned long __fv152;
-    unsigned long __fe152;
+    unsigned long __fv161;
+    unsigned long __fe161;
     long at__1;
     sl = Vec__as_slice_ast__Item(pitems);
-    __fe151 = Vec__length_ast__Item(pitems);
-    __fv151 = ((unsigned long)0);
-    for (; __fv151 < __fe151; __fv151 = __fv151 + 1) {
+    __fe160 = Vec__length_ast__Item(pitems);
+    __fv160 = ((unsigned long)0);
+    for (; __fv160 < __fe160; __fv160 = __fv160 + 1) {
         {
             struct ast__Item __m;
-            __m = sl.ptr[__fv151];
+            __m = sl.ptr[__fv160];
             switch (__m.tag) {
             case ast__Item_Impl:
                 {
@@ -55390,18 +55952,18 @@ static struct typecheck__PreludeDeclAt typecheck__prelude_decl_at(const struct e
         if (at >= 0) {
             {
                 struct typecheck__PreludeDeclAt __exile_ret;
-                __exile_ret.pd_item = ((long)__fv151);
+                __exile_ret.pd_item = ((long)__fv160);
                 __exile_ret.pd_meth = at;
                 return __exile_ret;
             }
         }
     }
-    __fe152 = Vec__length_ast__Item(pitems);
-    __fv152 = ((unsigned long)0);
-    for (; __fv152 < __fe152; __fv152 = __fv152 + 1) {
+    __fe161 = Vec__length_ast__Item(pitems);
+    __fv161 = ((unsigned long)0);
+    for (; __fv161 < __fe161; __fv161 = __fv161 + 1) {
         {
             struct ast__Item __m;
-            __m = sl.ptr[__fv152];
+            __m = sl.ptr[__fv161];
             switch (__m.tag) {
             case ast__Item_Trait:
                 {
@@ -55429,7 +55991,7 @@ static struct typecheck__PreludeDeclAt typecheck__prelude_decl_at(const struct e
         if (at__1 >= 0) {
             {
                 struct typecheck__PreludeDeclAt __exile_ret;
-                __exile_ret.pd_item = ((long)__fv152);
+                __exile_ret.pd_item = ((long)__fv161);
                 __exile_ret.pd_meth = at__1;
                 return __exile_ret;
             }
@@ -55445,16 +56007,16 @@ static struct typecheck__PreludeDeclAt typecheck__prelude_decl_at(const struct e
 
 static long typecheck__item_fn_index(const struct ex_Vec_ast__Item *items, const char *nm) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv153;
-    unsigned long __fe153;
+    unsigned long __fv162;
+    unsigned long __fe162;
     int hit;
     sl = Vec__as_slice_ast__Item(items);
-    __fe153 = Vec__length_ast__Item(items);
-    __fv153 = ((unsigned long)0);
-    for (; __fv153 < __fe153; __fv153 = __fv153 + 1) {
+    __fe162 = Vec__length_ast__Item(items);
+    __fv162 = ((unsigned long)0);
+    for (; __fv162 < __fe162; __fv162 = __fv162 + 1) {
         {
             struct ast__Item __m;
-            __m = sl.ptr[__fv153];
+            __m = sl.ptr[__fv162];
             switch (__m.tag) {
             case ast__Item_Function:
                 {
@@ -55470,7 +56032,7 @@ static long typecheck__item_fn_index(const struct ex_Vec_ast__Item *items, const
             }
         }
         if (hit) {
-            return ((long)__fv153);
+            return ((long)__fv162);
         }
     }
     return -1;
@@ -55478,14 +56040,14 @@ static long typecheck__item_fn_index(const struct ex_Vec_ast__Item *items, const
 
 static long typecheck__func_index(const struct ex_Vec_ast__Func *fs, const char *nm) {
     struct ex_Slice_ast__Func sl;
-    unsigned long __fv154;
-    unsigned long __fe154;
+    unsigned long __fv163;
+    unsigned long __fe163;
     sl = Vec__as_slice_ast__Func(fs);
-    __fe154 = Vec__length_ast__Func(fs);
-    __fv154 = ((unsigned long)0);
-    for (; __fv154 < __fe154; __fv154 = __fv154 + 1) {
-        if (str__eq(sl.ptr[__fv154].name, nm)) {
-            return ((long)__fv154);
+    __fe163 = Vec__length_ast__Func(fs);
+    __fv163 = ((unsigned long)0);
+    for (; __fv163 < __fe163; __fv163 = __fv163 + 1) {
+        if (str__eq(sl.ptr[__fv163].name, nm)) {
+            return ((long)__fv163);
         }
     }
     return -1;
@@ -55991,13 +56553,13 @@ static struct ex_Vec_str typecheck__arena_method_path(struct ex_Allocator a) {
 
 static const struct ast__TypeAnn *typecheck__ann_kv(struct ex_Allocator a, struct ex_Arena *ar, const char *name) {
     struct ex_Vec_str tps;
-    const struct ast__TypeAnn *__drop_ret_16497_5;
+    const struct ast__TypeAnn *__drop_ret_16745_5;
     tps = Vec__with_capacity_str(a, ((unsigned long)8));
     Vec__push_str(&tps, "K");
     Vec__push_str(&tps, "V");
-    __drop_ret_16497_5 = typecheck__ann_app_tps(a, ar, name, &tps);
+    __drop_ret_16745_5 = typecheck__ann_app_tps(a, ar, name, &tps);
     (tps.alloc.free_fn)(tps.alloc.state, ((void *)(tps.ptr)), tps.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_16497_5;
+    return __drop_ret_16745_5;
 }
 
 static int typecheck__impl_has_method(const struct ex_Vec_ast__Func *methods, const char *name) {
@@ -56095,7 +56657,7 @@ static unsigned long typecheck__bool_to_u32(int b) {
 
 static int typecheck__trait_path_is_exact(struct ex_Allocator a, const struct ex_Vec_ast__Item *items, const struct ast__ImplBlock *ib) {
     struct ex_Vec_str empty0;
-    int __drop_ret_16543_5;
+    int __drop_ret_16791_5;
     empty0 = typecheck__empty_strs(a);
     {
         struct ex_Option_ex_Vec_str __m;
@@ -56104,19 +56666,19 @@ static int typecheck__trait_path_is_exact(struct ex_Allocator a, const struct ex
         case ex_Option_ex_Vec_str_Some:
             {
                 struct ex_Vec_str tp = __m.data.Some._0;
-                __drop_ret_16543_5 = typecheck__trait_exact_in(a, items, &empty0, &tp);
+                __drop_ret_16791_5 = typecheck__trait_exact_in(a, items, &empty0, &tp);
                 break;
             }
         case ex_Option_ex_Vec_str_None:
         default:
             {
-                __drop_ret_16543_5 = 0;
+                __drop_ret_16791_5 = 0;
                 break;
             }
         }
     }
     (empty0.alloc.free_fn)(empty0.alloc.state, ((void *)(empty0.ptr)), empty0.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_16543_5;
+    return __drop_ret_16791_5;
 }
 
 static int typecheck__trait_exact_in(struct ex_Allocator a, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *smod, const struct ex_Vec_str *want) {
@@ -56137,7 +56699,7 @@ static int typecheck__trait_exact_in(struct ex_Allocator a, const struct ex_Vec_
 
 static int typecheck__trait_exact_one(struct ex_Allocator a, const struct ast__Item *it, const struct ex_Vec_str *smod, const struct ex_Vec_str *want) {
     struct ex_Vec_str __lift_0;
-    int __drop_ret_16561_31;
+    int __drop_ret_16809_31;
     {
         int __exile_ret;
         {
@@ -56154,9 +56716,9 @@ static int typecheck__trait_exact_one(struct ex_Allocator a, const struct ast__I
                 {
                     struct ast__ModuleDecl md = __m.data.Module._0;
                     __lift_0 = typecheck__path_push(a, smod, md.mname);
-                    __drop_ret_16561_31 = typecheck__trait_exact_in(a, &md.mitems, &__lift_0, want);
+                    __drop_ret_16809_31 = typecheck__trait_exact_in(a, &md.mitems, &__lift_0, want);
                     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-                    __exile_ret = __drop_ret_16561_31;
+                    __exile_ret = __drop_ret_16809_31;
                     break;
                 }
             default:
@@ -56207,7 +56769,7 @@ static int typecheck__conform_in(struct ex_Allocator a, struct ex_Arena *ar, con
 
 static int typecheck__conform_one(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ast__Item *root, const struct ast__Item *it, const struct ex_Vec_str *smod, const char *name, const struct ast__ImplBlock *ib, const struct ex_Vec_str *modpath, struct ex_Vec_typecheck__MethodInfo *out) {
     struct ex_Vec_str __lift_0;
-    int __drop_ret_16596_31;
+    int __drop_ret_16844_31;
     {
         int __exile_ret;
         {
@@ -56224,9 +56786,9 @@ static int typecheck__conform_one(struct ex_Allocator a, struct ex_Arena *ar, co
                 {
                     struct ast__ModuleDecl md = __m.data.Module._0;
                     __lift_0 = typecheck__path_push(a, smod, md.mname);
-                    __drop_ret_16596_31 = typecheck__conform_in(a, ar, sc, root, &md.mitems, &__lift_0, name, ib, modpath, out);
+                    __drop_ret_16844_31 = typecheck__conform_in(a, ar, sc, root, &md.mitems, &__lift_0, name, ib, modpath, out);
                     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-                    __exile_ret = __drop_ret_16596_31;
+                    __exile_ret = __drop_ret_16844_31;
                     break;
                 }
             default:
@@ -56245,7 +56807,7 @@ static int typecheck__conform_against_td(struct ex_Allocator a, struct ex_Arena 
     struct ex_Vec_str no_mod;
     struct ex_Vec_str __lift_0;
     struct ex_Vec_str __lift_1;
-    int __drop_ret_16611_5;
+    int __drop_ret_16859_5;
     if (!(str__eq(td->trname, name))) {
         return 0;
     }
@@ -56257,11 +56819,11 @@ static int typecheck__conform_against_td(struct ex_Allocator a, struct ex_Arena 
     no_mod = typecheck__empty_strs(a);
     __lift_1 = typecheck__impl_target_in(a, ar, sc->sc_fstructs, sc->sc_fenums, modpath, &ib->itarget);
     typecheck__register_td_defaults(a, ar, sc, &__lift_1, &ib->iitems, td, ((unsigned long)0), ib->ipos, &ib->itparams, &ib->iassoc, disp, 0, &no_mod, &no_mod, out);
-    __drop_ret_16611_5 = 1;
+    __drop_ret_16859_5 = 1;
     (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(const char *))));
     (no_mod.alloc.free_fn)(no_mod.alloc.state, ((void *)(no_mod.ptr)), no_mod.cap * ((unsigned long)(sizeof(const char *))));
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_16611_5;
+    return __drop_ret_16859_5;
 }
 
 static void typecheck__check_orphan(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *trdisp, const struct ex_Vec_str *trait_mod, const struct ast__ImplBlock *ib, const struct ex_Vec_str *modpath, struct pos__Pos ipos) {
@@ -56297,21 +56859,21 @@ static void typecheck__check_orphan(struct ex_Allocator a, struct ex_Arena *ar, 
 
 static struct ex_Vec_str typecheck__impl_target_abs(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *fstructs, const struct ex_Vec_str *fenums, const struct ex_Vec_str *modpath, const struct ex_Vec_str *written) {
     struct ex_Vec_str sp;
-    struct ex_Vec_str __drop_ret_16639_5;
+    struct ex_Vec_str __drop_ret_16887_5;
     sp = typecheck__scope_lookup_ty(a, ar, fstructs, modpath, written);
     if (Vec__length_str(&sp) > ((unsigned long)0)) {
         return sp;
     }
-    __drop_ret_16639_5 = typecheck__scope_lookup_ty(a, ar, fenums, modpath, written);
+    __drop_ret_16887_5 = typecheck__scope_lookup_ty(a, ar, fenums, modpath, written);
     (sp.alloc.free_fn)(sp.alloc.state, ((void *)(sp.ptr)), sp.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_16639_5;
+    return __drop_ret_16887_5;
 }
 
 static const char *typecheck__trait_display_path(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *smod, const char *name) {
     struct ex_Vec_str full;
     struct ex_Slice_str sl;
     unsigned long i;
-    const char *__drop_ret_16648_5;
+    const char *__drop_ret_16896_5;
     if (Vec__length_str(smod) == ((unsigned long)0)) {
         return name;
     }
@@ -56323,9 +56885,9 @@ static const char *typecheck__trait_display_path(struct ex_Allocator a, struct e
         i = i + ((unsigned long)1);
     }
     Vec__push_str(&full, name);
-    __drop_ret_16648_5 = typecheck__path_display(a, ar, &full);
+    __drop_ret_16896_5 = typecheck__path_display(a, ar, &full);
     (full.alloc.free_fn)(full.alloc.state, ((void *)(full.ptr)), full.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_16648_5;
+    return __drop_ret_16896_5;
 }
 
 static long typecheck__find_trait_idx(const struct ex_Vec_ast__Item *items, const char *name) {
@@ -57125,8 +57687,8 @@ static int typecheck__impl_trait_resolves(struct ex_Allocator a, struct ex_Arena
     struct ex_StringBuilder sb__1;
     struct ex_Vec_str __lift_0;
     struct ex_Vec_str __lift_1;
-    int __drop_ret_17128_9;
-    int __drop_ret_17134_5;
+    int __drop_ret_17376_9;
+    int __drop_ret_17382_5;
     tname = typecheck__impl_trait_name(ib);
     n = typecheck__trait_name_count(items, tname);
     if (n > ((unsigned long)1) && !(typecheck__trait_path_is_exact(a, items, ib))) {
@@ -57136,10 +57698,10 @@ static int typecheck__impl_trait_resolves(struct ex_Allocator a, struct ex_Arena
         StringBuilder__push_str(&sb, typecheck__path_display(a, ar, &__lift_0));
         StringBuilder__push_str(&sb, "' — multiple traits with that name; qualify the path");
         typecheck__tc_fail(ar, sc, ib->ipos, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-        __drop_ret_17128_9 = 0;
+        __drop_ret_17376_9 = 0;
         (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
         (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-        return __drop_ret_17128_9;
+        return __drop_ret_17376_9;
     }
     if (n > ((unsigned long)0) || typecheck__trait_name_count(prelude, tname) > ((unsigned long)0) || typecheck__is_prelude_trait(tname)) {
         return 1;
@@ -57150,10 +57712,10 @@ static int typecheck__impl_trait_resolves(struct ex_Allocator a, struct ex_Arena
     StringBuilder__push_str(&sb__1, typecheck__path_display(a, ar, &__lift_1));
     StringBuilder__push_str(&sb__1, "'");
     typecheck__tc_fail(ar, sc, ib->ipos, str__from_slice(ar, StringBuilder__as_slice(&sb__1)));
-    __drop_ret_17134_5 = 0;
+    __drop_ret_17382_5 = 0;
     (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(const char *))));
     (sb__1.alloc.free_fn)(sb__1.alloc.state, ((void *)(sb__1.buf)), sb__1.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_17134_5;
+    return __drop_ret_17382_5;
 }
 
 static struct ex_Vec_str typecheck__impl_trait_written(struct ex_Allocator a, const struct ast__ImplBlock *ib) {
@@ -57188,9 +57750,9 @@ static struct typecheck__TraitLoc typecheck__locate_trait(struct ex_Allocator a,
     struct ex_Vec_str exact_mod;
     long exact_idx;
     struct ex_Vec_str root;
-    struct typecheck__TraitLoc __drop_ret_17158_28;
-    struct typecheck__TraitLoc __drop_ret_17159_52;
-    struct typecheck__TraitLoc __drop_ret_17160_5;
+    struct typecheck__TraitLoc __drop_ret_17406_28;
+    struct typecheck__TraitLoc __drop_ret_17407_52;
+    struct typecheck__TraitLoc __drop_ret_17408_5;
     count = ((unsigned long)0);
     first_mod = typecheck__empty_strs(a);
     first_idx = ((long)0) - ((long)1);
@@ -57199,25 +57761,25 @@ static struct typecheck__TraitLoc typecheck__locate_trait(struct ex_Allocator a,
     root = typecheck__empty_strs(a);
     typecheck__trait_scan(a, items, &root, written, &count, &first_mod, &first_idx, &exact_mod, &exact_idx);
     if (count == ((unsigned long)1)) {
-        __drop_ret_17158_28.tl_mod = first_mod;
-        __drop_ret_17158_28.tl_idx = first_idx;
+        __drop_ret_17406_28.tl_mod = first_mod;
+        __drop_ret_17406_28.tl_idx = first_idx;
         (root.alloc.free_fn)(root.alloc.state, ((void *)(root.ptr)), root.cap * ((unsigned long)(sizeof(const char *))));
         (exact_mod.alloc.free_fn)(exact_mod.alloc.state, ((void *)(exact_mod.ptr)), exact_mod.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_17158_28;
+        return __drop_ret_17406_28;
     }
     if (count > ((unsigned long)1) && exact_idx >= ((long)0)) {
-        __drop_ret_17159_52.tl_mod = exact_mod;
-        __drop_ret_17159_52.tl_idx = exact_idx;
+        __drop_ret_17407_52.tl_mod = exact_mod;
+        __drop_ret_17407_52.tl_idx = exact_idx;
         (root.alloc.free_fn)(root.alloc.state, ((void *)(root.ptr)), root.cap * ((unsigned long)(sizeof(const char *))));
         (first_mod.alloc.free_fn)(first_mod.alloc.state, ((void *)(first_mod.ptr)), first_mod.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_17159_52;
+        return __drop_ret_17407_52;
     }
-    __drop_ret_17160_5.tl_mod = typecheck__empty_strs(a);
-    __drop_ret_17160_5.tl_idx = ((long)0) - ((long)1);
+    __drop_ret_17408_5.tl_mod = typecheck__empty_strs(a);
+    __drop_ret_17408_5.tl_idx = ((long)0) - ((long)1);
     (root.alloc.free_fn)(root.alloc.state, ((void *)(root.ptr)), root.cap * ((unsigned long)(sizeof(const char *))));
     (exact_mod.alloc.free_fn)(exact_mod.alloc.state, ((void *)(exact_mod.ptr)), exact_mod.cap * ((unsigned long)(sizeof(const char *))));
     (first_mod.alloc.free_fn)(first_mod.alloc.state, ((void *)(first_mod.ptr)), first_mod.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_17160_5;
+    return __drop_ret_17408_5;
 }
 
 static void typecheck__trait_scan(struct ex_Allocator a, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *modpath, const struct ex_Vec_str *written, unsigned long *count, struct ex_Vec_str *first_mod, long *first_idx, struct ex_Vec_str *exact_mod, long *exact_idx) {
@@ -57414,13 +57976,13 @@ static int typecheck__method_sig_assoc_residue(struct ex_Allocator a, struct ex_
 
 static void typecheck__collect_trait_impls(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *modpath, const struct ex_Vec_ast__Item *items, struct ex_Vec_typecheck__ImplPair *out) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv155;
-    unsigned long __fe155;
+    unsigned long __fv164;
+    unsigned long __fe164;
     sl = Vec__as_slice_ast__Item(items);
-    __fe155 = Vec__length_ast__Item(items);
-    __fv155 = ((unsigned long)0);
-    for (; __fv155 < __fe155; __fv155 = __fv155 + 1) {
-        typecheck__collect_trait_impls_one(a, ar, sc, modpath, &(sl.ptr[__fv155]), out);
+    __fe164 = Vec__length_ast__Item(items);
+    __fv164 = ((unsigned long)0);
+    for (; __fv164 < __fe164; __fv164 = __fv164 + 1) {
+        typecheck__collect_trait_impls_one(a, ar, sc, modpath, &(sl.ptr[__fv164]), out);
     }
     return;
 }
@@ -57469,13 +58031,13 @@ static void typecheck__push_trait_impl_pair(struct ex_Allocator a, struct ex_Are
 
 static int typecheck__impl_pair_present(const struct ex_Vec_typecheck__ImplPair *pairs, const char *trait_name, const struct ex_Vec_str *target) {
     struct ex_Slice_typecheck__ImplPair sl;
-    unsigned long __fv156;
-    unsigned long __fe156;
+    unsigned long __fv165;
+    unsigned long __fe165;
     sl = Vec__as_slice_typecheck__ImplPair(pairs);
-    __fe156 = Vec__length_typecheck__ImplPair(pairs);
-    __fv156 = ((unsigned long)0);
-    for (; __fv156 < __fe156; __fv156 = __fv156 + 1) {
-        if (str__eq(sl.ptr[__fv156].ip_trait, trait_name) && ir__path_eq(&sl.ptr[__fv156].ip_target, target)) {
+    __fe165 = Vec__length_typecheck__ImplPair(pairs);
+    __fv165 = ((unsigned long)0);
+    for (; __fv165 < __fe165; __fv165 = __fv165 + 1) {
+        if (str__eq(sl.ptr[__fv165].ip_trait, trait_name) && ir__path_eq(&sl.ptr[__fv165].ip_target, target)) {
             return 1;
         }
     }
@@ -57487,8 +58049,8 @@ static void typecheck__check_supertraits(struct ex_Allocator a, struct ex_Arena 
     struct ex_Vec_typecheck__ImplPair pairs;
     const char *tdisp;
     struct ex_Slice_ex_Vec_str sl;
-    unsigned long __fv157;
-    unsigned long __fe157;
+    unsigned long __fv166;
+    unsigned long __fe166;
     const char *sname;
     struct ex_StringBuilder sb;
     struct ex_Vec_str __lift_0;
@@ -57501,10 +58063,10 @@ static void typecheck__check_supertraits(struct ex_Allocator a, struct ex_Arena 
     typecheck__collect_trait_impls(a, ar, sc, &__lift_0, items, &pairs);
     tdisp = typecheck__path_display(a, ar, target);
     sl = Vec__as_slice_ex_Vec_str(supers);
-    __fe157 = n;
-    __fv157 = ((unsigned long)0);
-    for (; __fv157 < __fe157; __fv157 = __fv157 + 1) {
-        sname = typecheck__path_last(&(sl.ptr[__fv157]));
+    __fe166 = n;
+    __fv166 = ((unsigned long)0);
+    for (; __fv166 < __fe166; __fv166 = __fv166 + 1) {
+        sname = typecheck__path_last(&(sl.ptr[__fv166]));
         if (!(typecheck__impl_pair_present(&pairs, sname, target))) {
             sb = StringBuilder__with_capacity(a, ((unsigned long)128));
             StringBuilder__push_str(&sb, "'");
@@ -57570,13 +58132,13 @@ static void typecheck__impl_phase(struct ex_Allocator a, struct ex_Arena *ar, co
 
 static void typecheck__check_impl_headers_in(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *modpath) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv158;
-    unsigned long __fe158;
+    unsigned long __fv167;
+    unsigned long __fe167;
     sl = Vec__as_slice_ast__Item(items);
-    __fe158 = Vec__length_ast__Item(items);
-    __fv158 = ((unsigned long)0);
-    for (; __fv158 < __fe158; __fv158 = __fv158 + 1) {
-        typecheck__check_impl_header_one(a, ar, sc, &(sl.ptr[__fv158]), modpath);
+    __fe167 = Vec__length_ast__Item(items);
+    __fv167 = ((unsigned long)0);
+    for (; __fv167 < __fe167; __fv167 = __fv167 + 1) {
+        typecheck__check_impl_header_one(a, ar, sc, &(sl.ptr[__fv167]), modpath);
     }
 }
 
@@ -57670,44 +58232,44 @@ static void typecheck__check_impl_header(struct ex_Allocator a, struct ex_Arena 
 
 static struct ex_Vec_str typecheck__impl_header_read(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *msc, const struct ex_Vec_str *written) {
     struct ex_Vec_str sp;
-    struct ex_Vec_str __drop_ret_17386_5;
+    struct ex_Vec_str __drop_ret_17634_5;
     sp = typecheck__scope_lookup_ty_in(a, ar, msc, msc->sc_fstructs, written);
     if (Vec__length_str(&sp) > 0) {
         return sp;
     }
-    __drop_ret_17386_5 = typecheck__scope_lookup_ty_in(a, ar, msc, msc->sc_fenums, written);
+    __drop_ret_17634_5 = typecheck__scope_lookup_ty_in(a, ar, msc, msc->sc_fenums, written);
     (sp.alloc.free_fn)(sp.alloc.state, ((void *)(sp.ptr)), sp.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_17386_5;
+    return __drop_ret_17634_5;
 }
 
 static struct ex_Vec_str typecheck__impl_target_in(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *fstructs, const struct ex_Vec_str *fenums, const struct ex_Vec_str *modpath, const struct ex_Vec_str *written) {
     struct ex_Vec_str p;
-    struct ex_Vec_str __drop_ret_17395_5;
+    struct ex_Vec_str __drop_ret_17643_5;
     p = typecheck__impl_target_abs(a, ar, fstructs, fenums, modpath, written);
     if (Vec__length_str(&p) > ((unsigned long)0)) {
         return p;
     }
-    __drop_ret_17395_5 = typecheck__copy_strs(a, written);
+    __drop_ret_17643_5 = typecheck__copy_strs(a, written);
     (p.alloc.free_fn)(p.alloc.state, ((void *)(p.ptr)), p.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_17395_5;
+    return __drop_ret_17643_5;
 }
 
 static struct ex_Vec_str typecheck__impl_target_found(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *modpath, const struct ex_Vec_str *target) {
     struct ex_Vec_str p;
-    struct ex_Vec_str __drop_ret_17400_118;
-    struct ex_Vec_str __drop_ret_17401_5;
+    struct ex_Vec_str __drop_ret_17648_118;
+    struct ex_Vec_str __drop_ret_17649_5;
     p = typecheck__impl_target_abs(a, ar, sc->sc_fstructs, sc->sc_fenums, modpath, target);
     if (Vec__length_str(&p) > ((unsigned long)0)) {
         return p;
     }
     if (Vec__length_str(target) == ((unsigned long)1) && (typecheck__is_builtin_struct(typecheck__path_last(target)) || typecheck__is_prelude_enum(typecheck__path_last(target)))) {
-        __drop_ret_17400_118 = typecheck__copy_strs(a, target);
+        __drop_ret_17648_118 = typecheck__copy_strs(a, target);
         (p.alloc.free_fn)(p.alloc.state, ((void *)(p.ptr)), p.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_17400_118;
+        return __drop_ret_17648_118;
     }
-    __drop_ret_17401_5 = typecheck__empty_strs(a);
+    __drop_ret_17649_5 = typecheck__empty_strs(a);
     (p.alloc.free_fn)(p.alloc.state, ((void *)(p.ptr)), p.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_17401_5;
+    return __drop_ret_17649_5;
 }
 
 static void typecheck__impl_assoc_in(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ast__Item *root, const struct ex_Vec_ast__Item *prelude, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *modpath) {
@@ -58412,15 +58974,15 @@ static void typecheck__push_impl_assoc(struct ex_Allocator a, struct ex_Arena *a
     struct ex_Slice_ast__FieldDef sl;
     struct ex_Vec_str tgt;
     const char *trn;
-    unsigned long __fv159;
-    unsigned long __fe159;
+    unsigned long __fv168;
+    unsigned long __fe168;
     sl = Vec__as_slice_ast__FieldDef(&ib->iassoc);
     tgt = typecheck__impl_target_in(a, ar, fstructs, fenums, modpath, &ib->itarget);
     trn = typecheck__impl_trait_name(ib);
-    __fe159 = Vec__length_ast__FieldDef(&ib->iassoc);
-    __fv159 = ((unsigned long)0);
-    for (; __fv159 < __fe159; __fv159 = __fv159 + 1) {
-        typecheck__push_one_assoc(a, trn, &tgt, sl.ptr[__fv159].name, sl.ptr[__fv159].ty, &ib->itparams, modpath, out, ib->ipos, str__eq(ib->ipos.file, "<prelude>"));
+    __fe168 = Vec__length_ast__FieldDef(&ib->iassoc);
+    __fv168 = ((unsigned long)0);
+    for (; __fv168 < __fe168; __fv168 = __fv168 + 1) {
+        typecheck__push_one_assoc(a, trn, &tgt, sl.ptr[__fv168].name, sl.ptr[__fv168].ty, &ib->itparams, modpath, out, ib->ipos, str__eq(ib->ipos.file, "<prelude>"));
     }
     (tgt.alloc.free_fn)(tgt.alloc.state, ((void *)(tgt.ptr)), tgt.cap * ((unsigned long)(sizeof(const char *))));
 }
@@ -58525,13 +59087,13 @@ static void typecheck__register_prelude_assoc(struct ex_Allocator a, struct ex_A
 
 static void typecheck__collect_assoc_binds(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *fstructs, const struct ex_Vec_str *fenums, const struct ex_Vec_str *modpath, const struct ex_Vec_ast__Item *items, struct ex_Vec_typecheck__AssocBind *out) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv160;
-    unsigned long __fe160;
+    unsigned long __fv169;
+    unsigned long __fe169;
     sl = Vec__as_slice_ast__Item(items);
-    __fe160 = Vec__length_ast__Item(items);
-    __fv160 = ((unsigned long)0);
-    for (; __fv160 < __fe160; __fv160 = __fv160 + 1) {
-        typecheck__collect_assoc_binds_one(a, ar, fstructs, fenums, modpath, &(sl.ptr[__fv160]), out);
+    __fe169 = Vec__length_ast__Item(items);
+    __fv169 = ((unsigned long)0);
+    for (; __fv169 < __fe169; __fv169 = __fv169 + 1) {
+        typecheck__collect_assoc_binds_one(a, ar, fstructs, fenums, modpath, &(sl.ptr[__fv169]), out);
     }
 }
 
@@ -58646,8 +59208,8 @@ static void typecheck__push_closure_assoc(struct ex_Allocator a, struct ex_Arena
     struct ex_Vec_str cnp;
     unsigned long n;
     struct ex_Slice_ast__FieldDef sl;
-    unsigned long __fv161;
-    unsigned long __fe161;
+    unsigned long __fv170;
+    unsigned long __fe170;
     const struct ast__TypeAnn *ret_ann;
     empty_tp = Vec__with_capacity_str(a, 8);
     root = typecheck__empty_strs(a);
@@ -58657,10 +59219,10 @@ static void typecheck__push_closure_assoc(struct ex_Allocator a, struct ex_Arena
     if (n == 1) {
         typecheck__push_one_assoc(a, trname, &cnp, "Arg", sl.ptr[0].ty, &empty_tp, &root, out, typecheck__prelude_file_pos(), 0);
     } else {
-        __fe161 = n;
-        __fv161 = ((unsigned long)0);
-        for (; __fv161 < __fe161; __fv161 = __fv161 + 1) {
-            typecheck__push_one_assoc(a, trname, &cnp, typecheck__gensym_name(a, ar, "Arg", __fv161 + 1), sl.ptr[__fv161].ty, &empty_tp, &root, out, typecheck__prelude_file_pos(), 0);
+        __fe170 = n;
+        __fv170 = ((unsigned long)0);
+        for (; __fv170 < __fe170; __fv170 = __fv170 + 1) {
+            typecheck__push_one_assoc(a, trname, &cnp, typecheck__gensym_name(a, ar, "Arg", __fv170 + 1), sl.ptr[__fv170].ty, &empty_tp, &root, out, typecheck__prelude_file_pos(), 0);
         }
     }
     {
@@ -58793,15 +59355,15 @@ static struct ex_Vec_str typecheck__byref_names(struct ex_Allocator a, const str
 }
 
 static void typecheck__check_byref_caps(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const struct ex_Vec_ast__Capture *ecaps, const struct ex_Vec_str *scn, const struct ex_Vec_str *free, struct pos__Pos p) {
-    struct ex_VecIter_ast__Capture __it162;
-    __it162 = Vec__iter_ast__Capture(ecaps);
+    struct ex_VecIter_ast__Capture __it171;
+    __it171 = Vec__iter_ast__Capture(ecaps);
     while (1) {
         {
             struct ex_Option_ast__Capture __m;
-            __m = VecIter__next_ast__Capture(&__it162);
+            __m = VecIter__next_ast__Capture(&__it171);
             if (__m.tag == ex_Option_ast__Capture_Some) {
-                struct ast__Capture __fv162 = __m.data.Some._0;
-                typecheck__check_byref_cap(a, ar, err, __fv162, scn, free, p);
+                struct ast__Capture __fv171 = __m.data.Some._0;
+                typecheck__check_byref_cap(a, ar, err, __fv171, scn, free, p);
             }
             else {
                 break;
@@ -59278,19 +59840,19 @@ static void typecheck__collect_fn_rets(const struct ex_Vec_ast__Item *items, str
 
 static void typecheck__site_captures(struct ex_Allocator a, const struct typecheck__LambdaSite *s, const struct ex_Vec_ast__FieldDef *params, const struct ast__Expr *body, struct ex_Vec_str *names, struct ex_Vec_cptr_ast__TypeAnn *anns) {
     struct ex_Vec_str free;
-    struct ex_VecIter_str __it163;
+    struct ex_VecIter_str __it172;
     struct ex_Vec_str __lift_0;
     free = Vec__with_capacity_str(a, 8);
     __lift_0 = typecheck__lambda_param_names(a, params);
     typecheck__fv_expr(a, &__lift_0, body, &free);
-    __it163 = Vec__iter_str(&free);
+    __it172 = Vec__iter_str(&free);
     while (1) {
         {
             struct ex_Option_str __m;
-            __m = VecIter__next_str(&__it163);
+            __m = VecIter__next_str(&__it172);
             if (__m.tag == ex_Option_str_Some) {
-                const char *__fv163 = __m.data.Some._0;
-                typecheck__push_capture(s, __fv163, names, anns);
+                const char *__fv172 = __m.data.Some._0;
+                typecheck__push_capture(s, __fv172, names, anns);
             }
             else {
                 break;
@@ -59313,16 +59875,16 @@ static void typecheck__push_capture(const struct typecheck__LambdaSite *s, const
 
 static struct ex_Vec_str typecheck__lambda_param_names(struct ex_Allocator a, const struct ex_Vec_ast__FieldDef *params) {
     struct ex_Vec_str out;
-    struct ex_VecIter_ast__FieldDef __it164;
+    struct ex_VecIter_ast__FieldDef __it173;
     out = Vec__with_capacity_str(a, 8);
-    __it164 = Vec__iter_ast__FieldDef(params);
+    __it173 = Vec__iter_ast__FieldDef(params);
     while (1) {
         {
             struct ex_Option_ast__FieldDef __m;
-            __m = VecIter__next_ast__FieldDef(&__it164);
+            __m = VecIter__next_ast__FieldDef(&__it173);
             if (__m.tag == ex_Option_ast__FieldDef_Some) {
-                struct ast__FieldDef __fv164 = __m.data.Some._0;
-                Vec__push_str(&out, __fv164.name);
+                struct ast__FieldDef __fv173 = __m.data.Some._0;
+                Vec__push_str(&out, __fv173.name);
             }
             else {
                 break;
@@ -59334,31 +59896,31 @@ static struct ex_Vec_str typecheck__lambda_param_names(struct ex_Allocator a, co
 
 static void typecheck__prepass_closures(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__LambdaSite *sites, struct ex_Vec_typecheck__StructField *sinfo, struct ex_Vec_typecheck__MethodInfo *methods, struct ex_Vec_typecheck__AssocBind *assoc, struct ex_Vec_typecheck__StructTP *stps, struct ex_Vec_typecheck__LiftedLambda *lifted) {
     unsigned long ctr;
-    struct ex_VecIter_typecheck__LambdaSite __it165;
-    struct ex_VecIter_typecheck__LambdaSite __it166;
+    struct ex_VecIter_typecheck__LambdaSite __it174;
+    struct ex_VecIter_typecheck__LambdaSite __it175;
     ctr = ((unsigned long)0);
-    __it165 = Vec__iter_typecheck__LambdaSite(sites);
+    __it174 = Vec__iter_typecheck__LambdaSite(sites);
     while (1) {
         {
             struct ex_Option_typecheck__LambdaSite __m;
-            __m = VecIter__next_typecheck__LambdaSite(&__it165);
+            __m = VecIter__next_typecheck__LambdaSite(&__it174);
             if (__m.tag == ex_Option_typecheck__LambdaSite_Some) {
-                struct typecheck__LambdaSite __fv165 = __m.data.Some._0;
-                typecheck__closures_at_site(a, ar, sc, &__fv165, 0, &ctr, sinfo, methods, assoc, stps, lifted);
+                struct typecheck__LambdaSite __fv174 = __m.data.Some._0;
+                typecheck__closures_at_site(a, ar, sc, &__fv174, 0, &ctr, sinfo, methods, assoc, stps, lifted);
             }
             else {
                 break;
             }
         }
     }
-    __it166 = Vec__iter_typecheck__LambdaSite(sites);
+    __it175 = Vec__iter_typecheck__LambdaSite(sites);
     while (1) {
         {
             struct ex_Option_typecheck__LambdaSite __m;
-            __m = VecIter__next_typecheck__LambdaSite(&__it166);
+            __m = VecIter__next_typecheck__LambdaSite(&__it175);
             if (__m.tag == ex_Option_typecheck__LambdaSite_Some) {
-                struct typecheck__LambdaSite __fv166 = __m.data.Some._0;
-                typecheck__closures_at_site(a, ar, sc, &__fv166, 1, &ctr, sinfo, methods, assoc, stps, lifted);
+                struct typecheck__LambdaSite __fv175 = __m.data.Some._0;
+                typecheck__closures_at_site(a, ar, sc, &__fv175, 1, &ctr, sinfo, methods, assoc, stps, lifted);
             }
             else {
                 break;
@@ -59399,7 +59961,7 @@ static void typecheck__closure_at_site(struct ex_Allocator a, struct ex_Arena *a
     struct ex_Vec_str pnames;
     struct ex_Vec_str free;
     struct ex_Vec_str brn;
-    struct ex_VecIter_ast__FieldDef __it167;
+    struct ex_VecIter_ast__FieldDef __it176;
     struct ex_Vec_str cnames;
     struct ex_Vec_cptr_ast__TypeAnn canns;
     struct ex_Vec_str owner;
@@ -59416,14 +59978,14 @@ static void typecheck__closure_at_site(struct ex_Allocator a, struct ex_Arena *a
     typecheck__fv_expr(a, &pnames, body, &free);
     brn = typecheck__byref_names(a, ecaps);
     typecheck__check_byref_caps(a, ar, msc.sc_err, ecaps, s->ls_scn, &free, p);
-    __it167 = Vec__iter_ast__FieldDef(params);
+    __it176 = Vec__iter_ast__FieldDef(params);
     while (1) {
         {
             struct ex_Option_ast__FieldDef __m;
-            __m = VecIter__next_ast__FieldDef(&__it167);
+            __m = VecIter__next_ast__FieldDef(&__it176);
             if (__m.tag == ex_Option_ast__FieldDef_Some) {
-                struct ast__FieldDef __fv167 = __m.data.Some._0;
-                typecheck__check_c_ident(a, ar, msc.sc_err, "parameter", __fv167.name, p);
+                struct ast__FieldDef __fv176 = __m.data.Some._0;
+                typecheck__check_c_ident(a, ar, msc.sc_err, "parameter", __fv176.name, p);
             }
             else {
                 break;
@@ -59489,28 +60051,28 @@ static int typecheck__site_is_closure(struct ex_Allocator a, const struct typech
 static int typecheck__has_captures(struct ex_Allocator a, const struct typecheck__LambdaSite *s, const struct ex_Vec_ast__FieldDef *params, const struct ast__Expr *body) {
     struct ex_Vec_str names;
     struct ex_Vec_cptr_ast__TypeAnn anns;
-    int __drop_ret_18434_5;
+    int __drop_ret_18682_5;
     names = Vec__with_capacity_str(a, 8);
     anns = Vec__with_capacity_cptr_ast__TypeAnn(a, 8);
     typecheck__site_captures(a, s, params, body, &names, &anns);
-    __drop_ret_18434_5 = Vec__length_str(&names) > ((unsigned long)0);
+    __drop_ret_18682_5 = Vec__length_str(&names) > ((unsigned long)0);
     (anns.alloc.free_fn)(anns.alloc.state, ((void *)(anns.ptr)), anns.cap * ((unsigned long)(sizeof(const struct ast__TypeAnn *))));
     (names.alloc.free_fn)(names.alloc.state, ((void *)(names.ptr)), names.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_18434_5;
+    return __drop_ret_18682_5;
 }
 
 static struct ex_Option_cptr_error__CompileError typecheck__first_byref_error(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__LambdaSite *sites) {
     struct ex_Option_cptr_error__CompileError err;
-    struct ex_VecIter_typecheck__LambdaSite __it168;
+    struct ex_VecIter_typecheck__LambdaSite __it177;
     err.tag = ex_Option_cptr_error__CompileError_None;
-    __it168 = Vec__iter_typecheck__LambdaSite(sites);
+    __it177 = Vec__iter_typecheck__LambdaSite(sites);
     while (1) {
         {
             struct ex_Option_typecheck__LambdaSite __m;
-            __m = VecIter__next_typecheck__LambdaSite(&__it168);
+            __m = VecIter__next_typecheck__LambdaSite(&__it177);
             if (__m.tag == ex_Option_typecheck__LambdaSite_Some) {
-                struct typecheck__LambdaSite __fv168 = __m.data.Some._0;
-                typecheck__byref_at_site(a, ar, &__fv168, &err);
+                struct typecheck__LambdaSite __fv177 = __m.data.Some._0;
+                typecheck__byref_at_site(a, ar, &__fv177, &err);
             }
             else {
                 break;
@@ -59552,15 +60114,15 @@ static void typecheck__byref_at_site(struct ex_Allocator a, struct ex_Arena *ar,
 }
 
 static void typecheck__check_lifted_param_names(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__LambdaSite *sites, int closures, struct ex_Option_cptr_error__CompileError *err) {
-    struct ex_VecIter_typecheck__LambdaSite __it169;
-    __it169 = Vec__iter_typecheck__LambdaSite(sites);
+    struct ex_VecIter_typecheck__LambdaSite __it178;
+    __it178 = Vec__iter_typecheck__LambdaSite(sites);
     while (1) {
         {
             struct ex_Option_typecheck__LambdaSite __m;
-            __m = VecIter__next_typecheck__LambdaSite(&__it169);
+            __m = VecIter__next_typecheck__LambdaSite(&__it178);
             if (__m.tag == ex_Option_typecheck__LambdaSite_Some) {
-                struct typecheck__LambdaSite __fv169 = __m.data.Some._0;
-                typecheck__param_names_at_site(a, ar, &__fv169, closures, err);
+                struct typecheck__LambdaSite __fv178 = __m.data.Some._0;
+                typecheck__param_names_at_site(a, ar, &__fv178, closures, err);
             }
             else {
                 break;
@@ -59570,7 +60132,7 @@ static void typecheck__check_lifted_param_names(struct ex_Allocator a, struct ex
 }
 
 static void typecheck__param_names_at_site(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__LambdaSite *s, int closures, struct ex_Option_cptr_error__CompileError *err) {
-    struct ex_VecIter_ast__FieldDef __it170;
+    struct ex_VecIter_ast__FieldDef __it179;
     if (s->ls_in_impl || typecheck__site_is_closure(a, s) != closures) {
         return;
     }
@@ -59581,14 +60143,14 @@ static void typecheck__param_names_at_site(struct ex_Allocator a, struct ex_Aren
         case ast__Expr_Lambda:
             {
                 struct ex_Vec_ast__FieldDef params = __m.data.Lambda.params;
-                __it170 = Vec__iter_ast__FieldDef(&params);
+                __it179 = Vec__iter_ast__FieldDef(&params);
                 while (1) {
                     {
                         struct ex_Option_ast__FieldDef __m;
-                        __m = VecIter__next_ast__FieldDef(&__it170);
+                        __m = VecIter__next_ast__FieldDef(&__it179);
                         if (__m.tag == ex_Option_ast__FieldDef_Some) {
-                            struct ast__FieldDef __fv170 = __m.data.Some._0;
-                            typecheck__check_c_ident(a, ar, err, "parameter", __fv170.name, ast__expr_pos(s->ls_lambda));
+                            struct ast__FieldDef __fv179 = __m.data.Some._0;
+                            typecheck__check_c_ident(a, ar, err, "parameter", __fv179.name, ast__expr_pos(s->ls_lambda));
                         }
                         else {
                             break;
@@ -59606,17 +60168,17 @@ static void typecheck__param_names_at_site(struct ex_Allocator a, struct ex_Aren
 }
 
 static void typecheck__check_closure_envs(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__LambdaSite *sites) {
-    struct ex_VecIter_typecheck__LambdaSite __it171;
+    struct ex_VecIter_typecheck__LambdaSite __it180;
     struct typecheck__TyScope __lift_0;
-    __it171 = Vec__iter_typecheck__LambdaSite(sites);
+    __it180 = Vec__iter_typecheck__LambdaSite(sites);
     while (1) {
         {
             struct ex_Option_typecheck__LambdaSite __m;
-            __m = VecIter__next_typecheck__LambdaSite(&__it171);
+            __m = VecIter__next_typecheck__LambdaSite(&__it180);
             if (__m.tag == ex_Option_typecheck__LambdaSite_Some) {
-                struct typecheck__LambdaSite __fv171 = __m.data.Some._0;
-                __lift_0 = typecheck__LambdaSite__scope(&__fv171, sc);
-                typecheck__closure_env_at_site(a, ar, &__lift_0, &__fv171);
+                struct typecheck__LambdaSite __fv180 = __m.data.Some._0;
+                __lift_0 = typecheck__LambdaSite__scope(&__fv180, sc);
+                typecheck__closure_env_at_site(a, ar, &__lift_0, &__fv180);
             }
             else {
                 break;
@@ -59628,7 +60190,7 @@ static void typecheck__check_closure_envs(struct ex_Allocator a, struct ex_Arena
 static void typecheck__closure_env_at_site(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct typecheck__LambdaSite *s) {
     struct ex_Vec_str names;
     struct ex_Vec_cptr_ast__TypeAnn anns;
-    struct ex_VecIter_str __it172;
+    struct ex_VecIter_str __it181;
     if (s->ls_in_impl || !(typecheck__site_is_closure(a, s))) {
         return;
     }
@@ -59643,14 +60205,14 @@ static void typecheck__closure_env_at_site(struct ex_Allocator a, struct ex_Aren
                 names = Vec__with_capacity_str(a, 8);
                 anns = Vec__with_capacity_cptr_ast__TypeAnn(a, 8);
                 typecheck__site_captures(a, s, &params, body, &names, &anns);
-                __it172 = Vec__iter_str(&names);
+                __it181 = Vec__iter_str(&names);
                 while (1) {
                     {
                         struct ex_Option_str __m;
-                        __m = VecIter__next_str(&__it172);
+                        __m = VecIter__next_str(&__it181);
                         if (__m.tag == ex_Option_str_Some) {
-                            const char *__fv172 = __m.data.Some._0;
-                            typecheck__TyScope__capture_ty(sc, a, ar, __fv172, (Vec__as_slice_cptr_ast__TypeAnn(s->ls_sca)).ptr[((unsigned long)(typecheck__scope_index(s->ls_scn, __fv172)))], ast__expr_pos(s->ls_lambda));
+                            const char *__fv181 = __m.data.Some._0;
+                            typecheck__TyScope__capture_ty(sc, a, ar, __fv181, (Vec__as_slice_cptr_ast__TypeAnn(s->ls_sca)).ptr[((unsigned long)(typecheck__scope_index(s->ls_scn, __fv181)))], ast__expr_pos(s->ls_lambda));
                         }
                         else {
                             break;
@@ -59670,17 +60232,17 @@ static void typecheck__closure_env_at_site(struct ex_Allocator a, struct ex_Aren
 }
 
 static void typecheck__check_closure_sigs(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__LambdaSite *sites) {
-    struct ex_VecIter_typecheck__LambdaSite __it173;
+    struct ex_VecIter_typecheck__LambdaSite __it182;
     struct typecheck__TyScope __lift_0;
-    __it173 = Vec__iter_typecheck__LambdaSite(sites);
+    __it182 = Vec__iter_typecheck__LambdaSite(sites);
     while (1) {
         {
             struct ex_Option_typecheck__LambdaSite __m;
-            __m = VecIter__next_typecheck__LambdaSite(&__it173);
+            __m = VecIter__next_typecheck__LambdaSite(&__it182);
             if (__m.tag == ex_Option_typecheck__LambdaSite_Some) {
-                struct typecheck__LambdaSite __fv173 = __m.data.Some._0;
-                __lift_0 = typecheck__LambdaSite__scope(&__fv173, sc);
-                typecheck__closure_sig_at_site(a, ar, &__lift_0, &__fv173);
+                struct typecheck__LambdaSite __fv182 = __m.data.Some._0;
+                __lift_0 = typecheck__LambdaSite__scope(&__fv182, sc);
+                typecheck__closure_sig_at_site(a, ar, &__lift_0, &__fv182);
             }
             else {
                 break;
@@ -59721,17 +60283,17 @@ static void typecheck__closure_sig_at_site(struct ex_Allocator a, struct ex_Aren
 }
 
 static void typecheck__check_lifted_fn_sigs(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__LambdaSite *sites) {
-    struct ex_VecIter_typecheck__LambdaSite __it174;
+    struct ex_VecIter_typecheck__LambdaSite __it183;
     struct typecheck__TyScope __lift_0;
-    __it174 = Vec__iter_typecheck__LambdaSite(sites);
+    __it183 = Vec__iter_typecheck__LambdaSite(sites);
     while (1) {
         {
             struct ex_Option_typecheck__LambdaSite __m;
-            __m = VecIter__next_typecheck__LambdaSite(&__it174);
+            __m = VecIter__next_typecheck__LambdaSite(&__it183);
             if (__m.tag == ex_Option_typecheck__LambdaSite_Some) {
-                struct typecheck__LambdaSite __fv174 = __m.data.Some._0;
-                __lift_0 = typecheck__LambdaSite__scope(&__fv174, sc);
-                typecheck__lifted_sig_at_site(a, ar, &__lift_0, &__fv174);
+                struct typecheck__LambdaSite __fv183 = __m.data.Some._0;
+                __lift_0 = typecheck__LambdaSite__scope(&__fv183, sc);
+                typecheck__lifted_sig_at_site(a, ar, &__lift_0, &__fv183);
             }
             else {
                 break;
@@ -60013,6 +60575,28 @@ static int typecheck__needs_eq_default(const struct ast__ImplBlock *ib, int buil
     return builtin_eq && str__eq(typecheck__impl_trait_name(ib), "Eq") && !(typecheck__impl_has_method(&ib->iitems, "ne"));
 }
 
+static struct ast__Func typecheck__copy_func(struct ex_Allocator a, const struct ast__Func *f) {
+    {
+        struct ast__Func __exile_ret;
+        __exile_ret.name = f->name;
+        __exile_ret.c_name = f->c_name;
+        __exile_ret.tparams = typecheck__copy_strs(a, &f->tparams);
+        __exile_ret.tbounds = typecheck__copy_tbounds(a, &f->tbounds);
+        __exile_ret.params = typecheck__copy_params(a, &f->params);
+        __exile_ret.ret_ty = f->ret_ty;
+        __exile_ret.body = typecheck__copy_stmts(a, &f->body);
+        __exile_ret.is_pub = f->is_pub;
+        __exile_ret.is_extern = f->is_extern;
+        __exile_ret.is_variadic = f->is_variadic;
+        __exile_ret.amiga_lib = f->amiga_lib;
+        __exile_ret.tier_hint = f->tier_hint;
+        __exile_ret.must_use = f->must_use;
+        __exile_ret.escapes_hatch = f->escapes_hatch;
+        __exile_ret.pos = f->pos;
+        return __exile_ret;
+    }
+}
+
 static struct ast__ImplBlock typecheck__with_eq_default(struct ex_Allocator a, struct ex_Arena *ar, const struct ast__ImplBlock *ib) {
     struct ex_Vec_ast__Func methods;
     struct ex_Slice_ast__Func sl;
@@ -60022,7 +60606,7 @@ static struct ast__ImplBlock typecheck__with_eq_default(struct ex_Allocator a, s
     sl = Vec__as_slice_ast__Func(&ib->iitems);
     i = ((unsigned long)0);
     while (i < Vec__length_ast__Func(&ib->iitems)) {
-        Vec__push_ast__Func(&methods, sl.ptr[i]);
+        Vec__push_ast__Func(&methods, typecheck__copy_func(a, &(sl.ptr[i])));
         i = i + ((unsigned long)1);
     }
     Vec__push_ast__Func(&methods, typecheck__eq_default_ne(a, ar, typecheck__dv_target(a, ar, &ib->itarget, &ib->itparams)));
@@ -60158,8 +60742,8 @@ static int typecheck__check_derive_name(struct ex_Allocator a, struct ex_Arena *
     struct ex_Option_cptr_error__CompileError __lift_0;
     struct ex_Option_cptr_error__CompileError __lift_1;
     struct ex_Option_cptr_error__CompileError __lift_2;
-    int __drop_ret_18732_9;
-    int __drop_ret_18740_5;
+    int __drop_ret_18987_9;
+    int __drop_ret_18995_5;
     if (typecheck__err_latched(err)) {
         return 0;
     }
@@ -60177,9 +60761,9 @@ static int typecheck__check_derive_name(struct ex_Allocator a, struct ex_Arena *
         __lift_1.tag = ex_Option_cptr_error__CompileError_Some;
         __lift_1.data.Some._0 = typecheck__mk_err(ar, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
         *err = __lift_1;
-        __drop_ret_18732_9 = 0;
+        __drop_ret_18987_9 = 0;
         (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-        return __drop_ret_18732_9;
+        return __drop_ret_18987_9;
     }
     if (!generic || !(str__eq(tr, "Debug"))) {
         return 1;
@@ -60195,9 +60779,9 @@ static int typecheck__check_derive_name(struct ex_Allocator a, struct ex_Arena *
     __lift_2.tag = ex_Option_cptr_error__CompileError_Some;
     __lift_2.data.Some._0 = typecheck__mk_err(ar, p, str__from_slice(ar, StringBuilder__as_slice(&sb__1)));
     *err = __lift_2;
-    __drop_ret_18740_5 = 0;
+    __drop_ret_18995_5 = 0;
     (sb__1.alloc.free_fn)(sb__1.alloc.state, ((void *)(sb__1.buf)), sb__1.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_18740_5;
+    return __drop_ret_18995_5;
 }
 
 static int typecheck__is_derivable(const char *tr) {
@@ -60335,7 +60919,7 @@ static const struct ast__Expr *typecheck__derive_eq_struct_body(struct ex_Alloca
     struct ex_Slice_ast__FieldDef sl;
     struct ex_Vec_cptr_ast__Expr cmps;
     unsigned long i;
-    const struct ast__Expr *__drop_ret_18836_5;
+    const struct ast__Expr *__drop_ret_19091_5;
     n = Vec__length_ast__FieldDef(sfields);
     sl = Vec__as_slice_ast__FieldDef(sfields);
     cmps = Vec__with_capacity_cptr_ast__Expr(a, ((unsigned long)8));
@@ -60344,9 +60928,9 @@ static const struct ast__Expr *typecheck__derive_eq_struct_body(struct ex_Alloca
         Vec__push_cptr_ast__Expr(&cmps, typecheck__dv_eq_call(a, ar, typecheck__dv_field(ar, "self", sl.ptr[i].name, p), typecheck__dv_field(ar, "other", sl.ptr[i].name, p), p));
         i = i + ((unsigned long)1);
     }
-    __drop_ret_18836_5 = typecheck__dv_and_fold(ar, &cmps, p);
+    __drop_ret_19091_5 = typecheck__dv_and_fold(ar, &cmps, p);
     (cmps.alloc.free_fn)(cmps.alloc.state, ((void *)(cmps.ptr)), cmps.cap * ((unsigned long)(sizeof(const struct ast__Expr *))));
-    return __drop_ret_18836_5;
+    return __drop_ret_19091_5;
 }
 
 static const struct ast__Expr *typecheck__derive_hash_struct_body(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__FieldDef *sfields, struct pos__Pos p) {
@@ -60356,7 +60940,7 @@ static const struct ast__Expr *typecheck__derive_hash_struct_body(struct ex_Allo
     struct ex_Vec_cptr_ast__Expr hashes;
     unsigned long i;
     struct ast__Expr __lift_0;
-    const struct ast__Expr *__drop_ret_18846_5;
+    const struct ast__Expr *__drop_ret_19101_5;
     n = Vec__length_ast__FieldDef(sfields);
     sl = Vec__as_slice_ast__FieldDef(sfields);
     if (n == ((unsigned long)0)) {
@@ -60372,9 +60956,9 @@ static const struct ast__Expr *typecheck__derive_hash_struct_body(struct ex_Allo
         Vec__push_cptr_ast__Expr(&hashes, typecheck__dv_call0(a, ar, typecheck__dv_field(ar, "self", sl.ptr[i].name, p), "hash", p));
         i = i + ((unsigned long)1);
     }
-    __drop_ret_18846_5 = typecheck__dv_hash_fold(ar, seed, &hashes, p);
+    __drop_ret_19101_5 = typecheck__dv_hash_fold(ar, seed, &hashes, p);
     (hashes.alloc.free_fn)(hashes.alloc.state, ((void *)(hashes.ptr)), hashes.cap * ((unsigned long)(sizeof(const struct ast__Expr *))));
-    return __drop_ret_18846_5;
+    return __drop_ret_19101_5;
 }
 
 static const struct ast__Expr *typecheck__derive_clone_struct_body(struct ex_Allocator a, struct ex_Arena *ar, const char *sname, const struct ex_Vec_ast__FieldDef *sfields, struct pos__Pos p) {
@@ -61472,7 +62056,7 @@ static void typecheck__elaborate_view(struct ex_Allocator a, struct ex_Arena *ar
     struct ex_Option_cptr_ast__TypeAnn ret_ann;
     struct typecheck__TyScope sc;
     struct ex_Vec_cptr_ir__Typ param_tys;
-    struct ex_VecIter_cptr_ir__Typ __it175;
+    struct ex_VecIter_cptr_ir__Typ __it184;
     struct ex_Option_cptr_ir__Typ ret;
     struct ex_Vec_ir__FieldTy env;
     struct ex_Option_cptr_ir__Typ body_ret;
@@ -61565,14 +62149,14 @@ static void typecheck__elaborate_view(struct ex_Allocator a, struct ex_Arena *ar
     sc.sc_is_main = 0;
     sc.sc_prelude = 0;
     param_tys = typecheck__resolve_param_tys(a, ar, &sc, &lparams, vd->vpos);
-    __it175 = Vec__iter_cptr_ir__Typ(&param_tys);
+    __it184 = Vec__iter_cptr_ir__Typ(&param_tys);
     while (1) {
         {
             struct ex_Option_cptr_ir__Typ __m;
-            __m = VecIter__next_cptr_ir__Typ(&__it175);
+            __m = VecIter__next_cptr_ir__Typ(&__it184);
             if (__m.tag == ex_Option_cptr_ir__Typ_Some) {
-                const struct ir__Typ *__fv175 = __m.data.Some._0;
-                typecheck__naked_checked(a, ar, &sc, __fv175, vd->vpos);
+                const struct ir__Typ *__fv184 = __m.data.Some._0;
+                typecheck__naked_checked(a, ar, &sc, __fv184, vd->vpos);
             }
             else {
                 break;
@@ -62207,13 +62791,13 @@ static struct ex_Vec_typecheck__GlobalFn typecheck__collect_globals(struct ex_Al
 
 static void typecheck__collect_uses_into(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *path, struct ex_Vec_typecheck__GlobalFn *g) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv176;
-    unsigned long __fe176;
+    unsigned long __fv185;
+    unsigned long __fe185;
     sl = Vec__as_slice_ast__Item(items);
-    __fe176 = Vec__length_ast__Item(items);
-    __fv176 = ((unsigned long)0);
-    for (; __fv176 < __fe176; __fv176 = __fv176 + 1) {
-        typecheck__collect_uses_one(a, ar, &(sl.ptr[__fv176]), path, g);
+    __fe185 = Vec__length_ast__Item(items);
+    __fv185 = ((unsigned long)0);
+    for (; __fv185 < __fe185; __fv185 = __fv185 + 1) {
+        typecheck__collect_uses_one(a, ar, &(sl.ptr[__fv185]), path, g);
     }
 }
 
@@ -62563,19 +63147,19 @@ static void typecheck__method_sig_order_one(struct ex_Allocator a, struct ex_Are
 static void typecheck__impl_footprint(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *base, const struct ast__ImplBlock *ib, const struct ex_Vec_str *modpath, int own_iter, struct ex_Vec_u32 *fp_ranges) {
     struct ex_Vec_str target;
     struct ex_Slice_ast__FieldDef sl;
-    unsigned long __fv177;
-    unsigned long __fe177;
+    unsigned long __fv186;
+    unsigned long __fe186;
     unsigned long s0;
     if (own_iter || !(str__eq(typecheck__impl_trait_name(ib), "Iterator")) || Vec__length_str(&ib->itparams) > ((unsigned long)0)) {
         return;
     }
     target = typecheck__impl_target_in(a, ar, base->sc_fstructs, base->sc_fenums, modpath, &ib->itarget);
     sl = Vec__as_slice_ast__FieldDef(&ib->iassoc);
-    __fe177 = Vec__length_ast__FieldDef(&ib->iassoc);
-    __fv177 = ((unsigned long)0);
-    for (; __fv177 < __fe177; __fv177 = __fv177 + 1) {
+    __fe186 = Vec__length_ast__FieldDef(&ib->iassoc);
+    __fv186 = ((unsigned long)0);
+    for (; __fv186 < __fe186; __fv186 = __fv186 + 1) {
         s0 = Vec__length_ex_Vec_str(base->sc_mono_structs);
-        typecheck__register_iter_footprint(a, ar, base, &target, typecheck__resolve_sig_ty(a, ar, base, sl.ptr[__fv177].ty, ib->ipos), 0);
+        typecheck__register_iter_footprint(a, ar, base, &target, typecheck__resolve_sig_ty(a, ar, base, sl.ptr[__fv186].ty, ib->ipos), 0);
         Vec__push_u32(fp_ranges, s0);
         Vec__push_u32(fp_ranges, Vec__length_ex_Vec_str(base->sc_mono_structs));
     }
@@ -62929,19 +63513,19 @@ static struct ex_Vec_ir__VariantSig typecheck__collect_variants(struct ex_Alloca
     struct ex_Vec_ir__VariantSig out;
     struct ex_Vec_str skel;
     struct ex_Slice_typecheck__EnumVariantTag tl;
-    unsigned long __fv178;
-    unsigned long __fe178;
+    unsigned long __fv187;
+    unsigned long __fe187;
     int hit;
     const char *last;
     out = Vec__with_capacity_ir__VariantSig(a, ((unsigned long)8));
     skel = typecheck__inst_skeleton_path(a, ar, path, args);
     tl = Vec__as_slice_typecheck__EnumVariantTag(etags);
-    __fe178 = Vec__length_typecheck__EnumVariantTag(etags);
-    __fv178 = ((unsigned long)0);
-    for (; __fv178 < __fe178; __fv178 = __fv178 + 1) {
-        hit = ir__path_eq(&tl.ptr[__fv178].et_path, path) || ir__path_eq(&tl.ptr[__fv178].et_path, &skel);
-        if (hit && !(typecheck__variant_seen(&out, tl.ptr[__fv178].et_name))) {
-            typecheck__push_variant(a, &out, path, tl.ptr[__fv178].et_name, efields, mono_efields, tl.ptr[__fv178].et_is_struct);
+    __fe187 = Vec__length_typecheck__EnumVariantTag(etags);
+    __fv187 = ((unsigned long)0);
+    for (; __fv187 < __fe187; __fv187 = __fv187 + 1) {
+        hit = ir__path_eq(&tl.ptr[__fv187].et_path, path) || ir__path_eq(&tl.ptr[__fv187].et_path, &skel);
+        if (hit && !(typecheck__variant_seen(&out, tl.ptr[__fv187].et_name))) {
+            typecheck__push_variant(a, &out, path, tl.ptr[__fv187].et_name, efields, mono_efields, tl.ptr[__fv187].et_is_struct);
         }
     }
     last = typecheck__path_last(path);
@@ -63266,15 +63850,15 @@ static void typecheck__elision_mention_ty(struct ex_Allocator a, const struct ir
 }
 
 static void typecheck__elision_mention_tys(struct ex_Allocator a, const struct ex_Vec_cptr_ir__Typ *ts, struct ex_Vec_ex_Vec_str *out) {
-    struct ex_VecIter_cptr_ir__Typ __it179;
-    __it179 = Vec__iter_cptr_ir__Typ(ts);
+    struct ex_VecIter_cptr_ir__Typ __it188;
+    __it188 = Vec__iter_cptr_ir__Typ(ts);
     while (1) {
         {
             struct ex_Option_cptr_ir__Typ __m;
-            __m = VecIter__next_cptr_ir__Typ(&__it179);
+            __m = VecIter__next_cptr_ir__Typ(&__it188);
             if (__m.tag == ex_Option_cptr_ir__Typ_Some) {
-                const struct ir__Typ *__fv179 = __m.data.Some._0;
-                typecheck__elision_mention_ty(a, __fv179, out);
+                const struct ir__Typ *__fv188 = __m.data.Some._0;
+                typecheck__elision_mention_ty(a, __fv188, out);
             }
             else {
                 break;
@@ -63284,19 +63868,19 @@ static void typecheck__elision_mention_tys(struct ex_Allocator a, const struct e
 }
 
 static void typecheck__elision_mention_funcs(struct ex_Allocator a, const struct ex_Vec_ir__Tfunc *funcs, struct ex_Vec_ex_Vec_str *out) {
-    struct ex_VecIter_ir__Tfunc __it180;
-    struct ex_VecIter_ir__FieldTy __it181;
-    __it180 = Vec__iter_ir__Tfunc(funcs);
+    struct ex_VecIter_ir__Tfunc __it189;
+    struct ex_VecIter_ir__FieldTy __it190;
+    __it189 = Vec__iter_ir__Tfunc(funcs);
     while (1) {
         {
             struct ex_Option_ir__Tfunc __m;
-            __m = VecIter__next_ir__Tfunc(&__it180);
+            __m = VecIter__next_ir__Tfunc(&__it189);
             if (__m.tag == ex_Option_ir__Tfunc_Some) {
-                struct ir__Tfunc __fv180 = __m.data.Some._0;
-                typecheck__elision_mention_tys(a, &__fv180.tf_param_tys, out);
+                struct ir__Tfunc __fv189 = __m.data.Some._0;
+                typecheck__elision_mention_tys(a, &__fv189.tf_param_tys, out);
                 {
                     struct ex_Option_cptr_ir__Typ __m;
-                    __m = __fv180.tf_ret_ty;
+                    __m = __fv189.tf_ret_ty;
                     switch (__m.tag) {
                     case ex_Option_cptr_ir__Typ_Some:
                         {
@@ -63311,14 +63895,14 @@ static void typecheck__elision_mention_funcs(struct ex_Allocator a, const struct
                         }
                     }
                 }
-                __it181 = Vec__iter_ir__FieldTy(&__fv180.tf_lets);
+                __it190 = Vec__iter_ir__FieldTy(&__fv189.tf_lets);
                 while (1) {
                     {
                         struct ex_Option_ir__FieldTy __m;
-                        __m = VecIter__next_ir__FieldTy(&__it181);
+                        __m = VecIter__next_ir__FieldTy(&__it190);
                         if (__m.tag == ex_Option_ir__FieldTy_Some) {
-                            struct ir__FieldTy __fv181 = __m.data.Some._0;
-                            typecheck__elision_mention_ty(a, __fv181.ty, out);
+                            struct ir__FieldTy __fv190 = __m.data.Some._0;
+                            typecheck__elision_mention_ty(a, __fv190.ty, out);
                         }
                         else {
                             break;
@@ -63413,13 +63997,13 @@ static void typecheck__collect_debug_names(struct ex_Allocator a, struct ex_Aren
 
 static void typecheck__collect_move_names(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *modpath, const struct ex_Vec_ast__Item *items, struct ex_Vec_str *out) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv182;
-    unsigned long __fe182;
+    unsigned long __fv191;
+    unsigned long __fe191;
     sl = Vec__as_slice_ast__Item(items);
-    __fe182 = Vec__length_ast__Item(items);
-    __fv182 = ((unsigned long)0);
-    for (; __fv182 < __fe182; __fv182 = __fv182 + 1) {
-        typecheck__collect_move_names_one(a, ar, modpath, &(sl.ptr[__fv182]), out);
+    __fe191 = Vec__length_ast__Item(items);
+    __fv191 = ((unsigned long)0);
+    for (; __fv191 < __fe191; __fv191 = __fv191 + 1) {
+        typecheck__collect_move_names_one(a, ar, modpath, &(sl.ptr[__fv191]), out);
     }
 }
 
@@ -63461,23 +64045,23 @@ static void typecheck__mark_struct_move(struct ex_Allocator a, struct ex_Arena *
 
 static int typecheck__mark_hit(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *names, const struct ex_Vec_str *path, const struct ex_Vec_cptr_ir__Typ *args) {
     struct ex_Vec_str skel;
-    int __drop_ret_20278_5;
+    int __drop_ret_20533_5;
     if (typecheck__name_in(names, typecheck__path_display(a, ar, path))) {
         return 1;
     }
     skel = typecheck__inst_skeleton_path(a, ar, path, args);
-    __drop_ret_20278_5 = typecheck__name_in(names, typecheck__path_display(a, ar, &skel));
+    __drop_ret_20533_5 = typecheck__name_in(names, typecheck__path_display(a, ar, &skel));
     (skel.alloc.free_fn)(skel.alloc.state, ((void *)(skel.ptr)), skel.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_20278_5;
+    return __drop_ret_20533_5;
 }
 
 static int typecheck__sig_hit(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *names, const struct ex_Vec_str *path, const struct ex_Option_ex_Vec_cptr_ir__Typ *iargs) {
     struct ex_Vec_cptr_ir__Typ __lift_0;
-    int __drop_ret_20281_5;
+    int __drop_ret_20536_5;
     __lift_0 = typecheck__sig_args(a, iargs);
-    __drop_ret_20281_5 = typecheck__mark_hit(a, ar, names, path, &__lift_0);
+    __drop_ret_20536_5 = typecheck__mark_hit(a, ar, names, path, &__lift_0);
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_20281_5;
+    return __drop_ret_20536_5;
 }
 
 static struct ex_Vec_cptr_ir__Typ typecheck__sig_args(struct ex_Allocator a, const struct ex_Option_ex_Vec_cptr_ir__Typ *iargs) {
@@ -63561,7 +64145,7 @@ static const char *typecheck__mu_joined(struct ex_Allocator a, struct ex_Arena *
     struct ex_Slice_str sl;
     struct ex_Vec_str pre;
     unsigned long i;
-    const char *__drop_ret_20336_5;
+    const char *__drop_ret_20591_5;
     n = Vec__length_str(p);
     if (n == ((unsigned long)0)) {
         return "";
@@ -63573,9 +64157,9 @@ static const char *typecheck__mu_joined(struct ex_Allocator a, struct ex_Arena *
         Vec__push_str(&pre, sl.ptr[i]);
         i = i + ((unsigned long)1);
     }
-    __drop_ret_20336_5 = typecheck__join_colons(a, ar, &pre, sl.ptr[n - ((unsigned long)1)]);
+    __drop_ret_20591_5 = typecheck__join_colons(a, ar, &pre, sl.ptr[n - ((unsigned long)1)]);
     (pre.alloc.free_fn)(pre.alloc.state, ((void *)(pre.ptr)), pre.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_20336_5;
+    return __drop_ret_20591_5;
 }
 
 static void typecheck__mark_enum_must_use(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Vec_ir__EnumSig *enums, unsigned long ci, const struct ex_Vec_str *names) {
@@ -63590,28 +64174,28 @@ static void typecheck__mark_enum_must_use(struct ex_Allocator a, struct ex_Arena
 static void typecheck__push_closure_envs(struct ex_Allocator a, struct ex_Vec_ir__StructSig *sigs, const struct ex_Vec_ex_Vec_str *mono, const struct ex_Vec_ex_Vec_cptr_ir__Typ *sargs, const struct ex_Vec_typecheck__StructField *mono_fields, const struct ex_Vec_typecheck__LiftedLambda *lifted) {
     struct ex_Slice_ex_Vec_str msl;
     struct ex_Slice_ex_Vec_cptr_ir__Typ sasl;
-    unsigned long __fv183;
-    unsigned long __fe183;
+    unsigned long __fv192;
+    unsigned long __fe192;
     msl = Vec__as_slice_ex_Vec_str(mono);
     sasl = Vec__as_slice_ex_Vec_cptr_ir__Typ(sargs);
-    __fe183 = Vec__length_ex_Vec_str(mono);
-    __fv183 = ((unsigned long)0);
-    for (; __fv183 < __fe183; __fv183 = __fv183 + 1) {
-        if (typecheck__is_closure_env(lifted, typecheck__path_last(&(msl.ptr[__fv183])))) {
-            typecheck__push_struct_path(a, sigs, &(msl.ptr[__fv183]), mono_fields, &(sasl.ptr[__fv183]));
+    __fe192 = Vec__length_ex_Vec_str(mono);
+    __fv192 = ((unsigned long)0);
+    for (; __fv192 < __fe192; __fv192 = __fv192 + 1) {
+        if (typecheck__is_closure_env(lifted, typecheck__path_last(&(msl.ptr[__fv192])))) {
+            typecheck__push_struct_path(a, sigs, &(msl.ptr[__fv192]), mono_fields, &(sasl.ptr[__fv192]));
         }
     }
 }
 
 static int typecheck__is_closure_env(const struct ex_Vec_typecheck__LiftedLambda *lifted, const char *name) {
     struct ex_Slice_typecheck__LiftedLambda ll;
-    unsigned long __fv184;
-    unsigned long __fe184;
+    unsigned long __fv193;
+    unsigned long __fe193;
     ll = Vec__as_slice_typecheck__LiftedLambda(lifted);
-    __fe184 = Vec__length_typecheck__LiftedLambda(lifted);
-    __fv184 = ((unsigned long)0);
-    for (; __fv184 < __fe184; __fv184 = __fv184 + 1) {
-        if (ll.ptr[__fv184].ll_kind == 1 && str__eq(ll.ptr[__fv184].ll_closure, name)) {
+    __fe193 = Vec__length_typecheck__LiftedLambda(lifted);
+    __fv193 = ((unsigned long)0);
+    for (; __fv193 < __fe193; __fv193 = __fv193 + 1) {
+        if (ll.ptr[__fv193].ll_kind == 1 && str__eq(ll.ptr[__fv193].ll_closure, name)) {
             return 1;
         }
     }
@@ -63620,13 +64204,13 @@ static int typecheck__is_closure_env(const struct ex_Vec_typecheck__LiftedLambda
 
 static int typecheck__struct_indexed(const struct ex_Vec_ir__StructSig *sigs, const struct ex_Vec_str *path) {
     struct ex_Slice_ir__StructSig sl;
-    unsigned long __fv185;
-    unsigned long __fe185;
+    unsigned long __fv194;
+    unsigned long __fe194;
     sl = Vec__as_slice_ir__StructSig(sigs);
-    __fe185 = Vec__length_ir__StructSig(sigs);
-    __fv185 = ((unsigned long)0);
-    for (; __fv185 < __fe185; __fv185 = __fv185 + 1) {
-        if (ir__path_eq(&sl.ptr[__fv185].sname_path, path)) {
+    __fe194 = Vec__length_ir__StructSig(sigs);
+    __fv194 = ((unsigned long)0);
+    for (; __fv194 < __fe194; __fv194 = __fv194 + 1) {
+        if (ir__path_eq(&sl.ptr[__fv194].sname_path, path)) {
             return 1;
         }
     }
@@ -63745,18 +64329,18 @@ static struct ex_Vec_ex_Vec_str typecheck__copy_paths(struct ex_Allocator a, con
 
 static void typecheck__close_used_over_fields(struct ex_Allocator a, const struct ex_Vec_typecheck__DeclPos *decls, const struct ex_Vec_typecheck__StructField *fields, const struct ex_Vec_str *shadowed, struct ex_Vec_ex_Vec_str *used) {
     int changed;
-    struct ex_VecIter_typecheck__StructField __it186;
+    struct ex_VecIter_typecheck__StructField __it195;
     changed = 1;
     while (changed) {
         changed = 0;
-        __it186 = Vec__iter_typecheck__StructField(fields);
+        __it195 = Vec__iter_typecheck__StructField(fields);
         while (1) {
             {
                 struct ex_Option_typecheck__StructField __m;
-                __m = VecIter__next_typecheck__StructField(&__it186);
+                __m = VecIter__next_typecheck__StructField(&__it195);
                 if (__m.tag == ex_Option_typecheck__StructField_Some) {
-                    struct typecheck__StructField __fv186 = __m.data.Some._0;
-                    changed = (typecheck__walks_struct(decls, used, &__fv186.sf_path) && typecheck__add_prelude_dep(a, shadowed, used, __fv186.sf_ty)) || changed;
+                    struct typecheck__StructField __fv195 = __m.data.Some._0;
+                    changed = (typecheck__walks_struct(decls, used, &__fv195.sf_path) && typecheck__add_prelude_dep(a, shadowed, used, __fv195.sf_ty)) || changed;
                 }
                 else {
                     break;
@@ -63768,18 +64352,18 @@ static void typecheck__close_used_over_fields(struct ex_Allocator a, const struc
 
 static void typecheck__close_used_over_payloads(struct ex_Allocator a, const struct ex_Vec_typecheck__DeclPos *decls, const struct ex_Vec_typecheck__EnumFieldE *efields, const struct ex_Vec_str *shadowed, struct ex_Vec_ex_Vec_str *used) {
     int changed;
-    struct ex_VecIter_typecheck__EnumFieldE __it187;
+    struct ex_VecIter_typecheck__EnumFieldE __it196;
     changed = 1;
     while (changed) {
         changed = 0;
-        __it187 = Vec__iter_typecheck__EnumFieldE(efields);
+        __it196 = Vec__iter_typecheck__EnumFieldE(efields);
         while (1) {
             {
                 struct ex_Option_typecheck__EnumFieldE __m;
-                __m = VecIter__next_typecheck__EnumFieldE(&__it187);
+                __m = VecIter__next_typecheck__EnumFieldE(&__it196);
                 if (__m.tag == ex_Option_typecheck__EnumFieldE_Some) {
-                    struct typecheck__EnumFieldE __fv187 = __m.data.Some._0;
-                    changed = (!(typecheck__declared_generic(decls, &__fv187.ef_path, 1)) && typecheck__add_prelude_dep(a, shadowed, used, __fv187.ef_ty)) || changed;
+                    struct typecheck__EnumFieldE __fv196 = __m.data.Some._0;
+                    changed = (!(typecheck__declared_generic(decls, &__fv196.ef_path, 1)) && typecheck__add_prelude_dep(a, shadowed, used, __fv196.ef_ty)) || changed;
                 }
                 else {
                     break;
@@ -63797,15 +64381,15 @@ static int typecheck__walks_struct(const struct ex_Vec_typecheck__DeclPos *decls
 }
 
 static void typecheck__reach_body_types(struct ex_Allocator a, const struct ex_Vec_ir__Tfunc *funcs, const struct ex_Vec_str *shadowed, struct ex_Vec_ex_Vec_str *used) {
-    struct ex_VecIter_ir__Tfunc __it188;
-    __it188 = Vec__iter_ir__Tfunc(funcs);
+    struct ex_VecIter_ir__Tfunc __it197;
+    __it197 = Vec__iter_ir__Tfunc(funcs);
     while (1) {
         {
             struct ex_Option_ir__Tfunc __m;
-            __m = VecIter__next_ir__Tfunc(&__it188);
+            __m = VecIter__next_ir__Tfunc(&__it197);
             if (__m.tag == ex_Option_ir__Tfunc_Some) {
-                struct ir__Tfunc __fv188 = __m.data.Some._0;
-                typecheck__reach_stmts_types(a, Vec__as_slice_ir__Tstmt(&__fv188.tf_body), shadowed, used);
+                struct ir__Tfunc __fv197 = __m.data.Some._0;
+                typecheck__reach_stmts_types(a, Vec__as_slice_ir__Tstmt(&__fv197.tf_body), shadowed, used);
             }
             else {
                 break;
@@ -63815,59 +64399,59 @@ static void typecheck__reach_body_types(struct ex_Allocator a, const struct ex_V
 }
 
 static void typecheck__reach_stmts_types(struct ex_Allocator a, struct ex_Slice_ir__Tstmt stmts, const struct ex_Vec_str *shadowed, struct ex_Vec_ex_Vec_str *used) {
-    unsigned long __fv189;
-    unsigned long __fe189;
-    __fe189 = stmts.len;
-    __fv189 = ((unsigned long)0);
-    for (; __fv189 < __fe189; __fv189 = __fv189 + 1) {
-        typecheck__reach_stmt_types(a, &(stmts.ptr[__fv189]), shadowed, used);
+    unsigned long __fv198;
+    unsigned long __fe198;
+    __fe198 = stmts.len;
+    __fv198 = ((unsigned long)0);
+    for (; __fv198 < __fe198; __fv198 = __fv198 + 1) {
+        typecheck__reach_stmt_types(a, &(stmts.ptr[__fv198]), shadowed, used);
     }
 }
 
 static void typecheck__reach_stmt_types(struct ex_Allocator a, const struct ir__Tstmt *s, const struct ex_Vec_str *shadowed, struct ex_Vec_ex_Vec_str *used) {
     struct ex_Vec_cptr_ir__Texpr es;
-    struct ex_VecIter_cptr_ir__Texpr __it190;
-    unsigned long __fv191;
-    unsigned long __fe191;
+    struct ex_VecIter_cptr_ir__Texpr __it199;
+    unsigned long __fv200;
+    unsigned long __fe200;
     es = Vec__with_capacity_cptr_ir__Texpr(a, 8);
     ir__stmt_exprs_into(s, &es);
-    __it190 = Vec__iter_cptr_ir__Texpr(&es);
+    __it199 = Vec__iter_cptr_ir__Texpr(&es);
     while (1) {
         {
             struct ex_Option_cptr_ir__Texpr __m;
-            __m = VecIter__next_cptr_ir__Texpr(&__it190);
+            __m = VecIter__next_cptr_ir__Texpr(&__it199);
             if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
-                const struct ir__Texpr *__fv190 = __m.data.Some._0;
-                typecheck__reach_expr_types(a, __fv190, shadowed, used);
+                const struct ir__Texpr *__fv199 = __m.data.Some._0;
+                typecheck__reach_expr_types(a, __fv199, shadowed, used);
             }
             else {
                 break;
             }
         }
     }
-    __fe191 = ir__nested_count(s);
-    __fv191 = ((unsigned long)0);
-    for (; __fv191 < __fe191; __fv191 = __fv191 + 1) {
-        typecheck__reach_stmts_types(a, ir__nested(s, __fv191).body, shadowed, used);
+    __fe200 = ir__nested_count(s);
+    __fv200 = ((unsigned long)0);
+    for (; __fv200 < __fe200; __fv200 = __fv200 + 1) {
+        typecheck__reach_stmts_types(a, ir__nested(s, __fv200).body, shadowed, used);
     }
     (es.alloc.free_fn)(es.alloc.state, ((void *)(es.ptr)), es.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
 }
 
 static void typecheck__reach_expr_types(struct ex_Allocator a, const struct ir__Texpr *e, const struct ex_Vec_str *shadowed, struct ex_Vec_ex_Vec_str *used) {
     struct ex_Vec_cptr_ir__Texpr kids;
-    struct ex_VecIter_cptr_ir__Texpr __it192;
+    struct ex_VecIter_cptr_ir__Texpr __it201;
     typecheck__add_prelude_dep(a, shadowed, used, e->ty);
     typecheck__reach_stmts_types(a, ir__block_stmts(e), shadowed, used);
     kids = Vec__with_capacity_cptr_ir__Texpr(a, 8);
     ir__texpr_kids_into(e, &kids);
-    __it192 = Vec__iter_cptr_ir__Texpr(&kids);
+    __it201 = Vec__iter_cptr_ir__Texpr(&kids);
     while (1) {
         {
             struct ex_Option_cptr_ir__Texpr __m;
-            __m = VecIter__next_cptr_ir__Texpr(&__it192);
+            __m = VecIter__next_cptr_ir__Texpr(&__it201);
             if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
-                const struct ir__Texpr *__fv192 = __m.data.Some._0;
-                typecheck__reach_expr_types(a, __fv192, shadowed, used);
+                const struct ir__Texpr *__fv201 = __m.data.Some._0;
+                typecheck__reach_expr_types(a, __fv201, shadowed, used);
             }
             else {
                 break;
@@ -63977,16 +64561,16 @@ static int typecheck__add_prelude_dep(struct ex_Allocator a, const struct ex_Vec
 
 static int typecheck__add_prelude_deps(struct ex_Allocator a, const struct ex_Vec_str *shadowed, struct ex_Vec_ex_Vec_str *used, const struct ex_Vec_cptr_ir__Typ *ts) {
     int grew;
-    struct ex_VecIter_cptr_ir__Typ __it193;
+    struct ex_VecIter_cptr_ir__Typ __it202;
     grew = 0;
-    __it193 = Vec__iter_cptr_ir__Typ(ts);
+    __it202 = Vec__iter_cptr_ir__Typ(ts);
     while (1) {
         {
             struct ex_Option_cptr_ir__Typ __m;
-            __m = VecIter__next_cptr_ir__Typ(&__it193);
+            __m = VecIter__next_cptr_ir__Typ(&__it202);
             if (__m.tag == ex_Option_cptr_ir__Typ_Some) {
-                const struct ir__Typ *__fv193 = __m.data.Some._0;
-                grew = typecheck__add_prelude_dep(a, shadowed, used, __fv193) || grew;
+                const struct ir__Typ *__fv202 = __m.data.Some._0;
+                grew = typecheck__add_prelude_dep(a, shadowed, used, __fv202) || grew;
             }
             else {
                 break;
@@ -64078,13 +64662,13 @@ static int typecheck__name_in_list(const struct ex_Vec_str *xs, const char *nm) 
 
 static int typecheck__name_in_paths(const struct ex_Vec_ex_Vec_str *ps, const char *nm) {
     struct ex_Slice_ex_Vec_str sl;
-    unsigned long __fv194;
-    unsigned long __fe194;
+    unsigned long __fv203;
+    unsigned long __fe203;
     sl = Vec__as_slice_ex_Vec_str(ps);
-    __fe194 = Vec__length_ex_Vec_str(ps);
-    __fv194 = ((unsigned long)0);
-    for (; __fv194 < __fe194; __fv194 = __fv194 + 1) {
-        if (Vec__length_str(&(sl.ptr[__fv194])) == 1 && str__eq(typecheck__path_last(&(sl.ptr[__fv194])), nm)) {
+    __fe203 = Vec__length_ex_Vec_str(ps);
+    __fv203 = ((unsigned long)0);
+    for (; __fv203 < __fe203; __fv203 = __fv203 + 1) {
+        if (Vec__length_str(&(sl.ptr[__fv203])) == 1 && str__eq(typecheck__path_last(&(sl.ptr[__fv203])), nm)) {
             return 1;
         }
     }
@@ -64225,8 +64809,8 @@ static void typecheck__lets_guard(struct ex_Option_cptr_ir__Texpr guard, struct 
 }
 
 static void typecheck__lets_stmt(const struct ir__Tstmt *s, struct ex_Vec_ir__FieldTy *out, const struct typecheck__TyScope *sc) {
-    unsigned long __fv195;
-    unsigned long __fe195;
+    unsigned long __fv204;
+    unsigned long __fe204;
     {
         struct ir__Tstmt __m;
         __m = *s;
@@ -64308,10 +64892,10 @@ static void typecheck__lets_stmt(const struct ir__Tstmt *s, struct ex_Vec_ir__Fi
             }
         }
     }
-    __fe195 = ir__nested_count(s);
-    __fv195 = ((unsigned long)0);
-    for (; __fv195 < __fe195; __fv195 = __fv195 + 1) {
-        typecheck__lets_stmts(ir__nested(s, __fv195).body, out, sc);
+    __fe204 = ir__nested_count(s);
+    __fv204 = ((unsigned long)0);
+    for (; __fv204 < __fe204; __fv204 = __fv204 + 1) {
+        typecheck__lets_stmts(ir__nested(s, __fv204).body, out, sc);
     }
 }
 
@@ -64344,12 +64928,12 @@ static void typecheck__lets_tuple(const struct ex_Vec_str *names, const struct i
 }
 
 static void typecheck__lets_stmts(struct ex_Slice_ir__Tstmt stmts, struct ex_Vec_ir__FieldTy *out, const struct typecheck__TyScope *sc) {
-    unsigned long __fv196;
-    unsigned long __fe196;
-    __fe196 = stmts.len;
-    __fv196 = ((unsigned long)0);
-    for (; __fv196 < __fe196; __fv196 = __fv196 + 1) {
-        typecheck__lets_stmt(&(stmts.ptr[__fv196]), out, sc);
+    unsigned long __fv205;
+    unsigned long __fe205;
+    __fe205 = stmts.len;
+    __fv205 = ((unsigned long)0);
+    for (; __fv205 < __fe205; __fv205 = __fv205 + 1) {
+        typecheck__lets_stmt(&(stmts.ptr[__fv205]), out, sc);
     }
 }
 
@@ -64837,18 +65421,18 @@ static void typecheck__collect_arms(const struct ex_Vec_ir__TmatchArm *arms, str
 }
 
 static void typecheck__collect_stmts(struct ex_Slice_ir__Tstmt stmts, struct typecheck__FtrAcc *acc) {
-    unsigned long __fv197;
-    unsigned long __fe197;
-    __fe197 = stmts.len;
-    __fv197 = ((unsigned long)0);
-    for (; __fv197 < __fe197; __fv197 = __fv197 + 1) {
-        typecheck__collect_tstmt(&(stmts.ptr[__fv197]), acc);
+    unsigned long __fv206;
+    unsigned long __fe206;
+    __fe206 = stmts.len;
+    __fv206 = ((unsigned long)0);
+    for (; __fv206 < __fe206; __fv206 = __fv206 + 1) {
+        typecheck__collect_tstmt(&(stmts.ptr[__fv206]), acc);
     }
 }
 
 static void typecheck__collect_tstmt(const struct ir__Tstmt *s, struct typecheck__FtrAcc *acc) {
-    unsigned long __fv198;
-    unsigned long __fe198;
+    unsigned long __fv207;
+    unsigned long __fe207;
     {
         struct ir__Tstmt __m;
         __m = *s;
@@ -64943,10 +65527,10 @@ static void typecheck__collect_tstmt(const struct ir__Tstmt *s, struct typecheck
             }
         }
     }
-    __fe198 = ir__nested_count(s);
-    __fv198 = ((unsigned long)0);
-    for (; __fv198 < __fe198; __fv198 = __fv198 + 1) {
-        typecheck__collect_stmts(ir__nested(s, __fv198).body, acc);
+    __fe207 = ir__nested_count(s);
+    __fv207 = ((unsigned long)0);
+    for (; __fv207 < __fe207; __fv207 = __fv207 + 1) {
+        typecheck__collect_stmts(ir__nested(s, __fv207).body, acc);
     }
 }
 
@@ -65394,12 +65978,12 @@ static int typecheck__builtin_arms_hit(const struct ex_Vec_ir__TmatchArm *arms, 
 }
 
 static int typecheck__builtin_stmts_hit(struct ex_Slice_ir__Tstmt stmts, long kind) {
-    unsigned long __fv199;
-    unsigned long __fe199;
-    __fe199 = stmts.len;
-    __fv199 = ((unsigned long)0);
-    for (; __fv199 < __fe199; __fv199 = __fv199 + 1) {
-        if (typecheck__builtin_scan_stmt(&(stmts.ptr[__fv199]), kind)) {
+    unsigned long __fv208;
+    unsigned long __fe208;
+    __fe208 = stmts.len;
+    __fv208 = ((unsigned long)0);
+    for (; __fv208 < __fe208; __fv208 = __fv208 + 1) {
+        if (typecheck__builtin_scan_stmt(&(stmts.ptr[__fv208]), kind)) {
             return 1;
         }
     }
@@ -65408,8 +65992,8 @@ static int typecheck__builtin_stmts_hit(struct ex_Slice_ir__Tstmt stmts, long ki
 
 static int typecheck__builtin_scan_stmt(const struct ir__Tstmt *s, long kind) {
     int direct;
-    unsigned long __fv200;
-    unsigned long __fe200;
+    unsigned long __fv209;
+    unsigned long __fe209;
     {
         struct ir__Tstmt __m;
         __m = *s;
@@ -65488,10 +66072,10 @@ static int typecheck__builtin_scan_stmt(const struct ir__Tstmt *s, long kind) {
     if (direct) {
         return 1;
     }
-    __fe200 = ir__nested_count(s);
-    __fv200 = ((unsigned long)0);
-    for (; __fv200 < __fe200; __fv200 = __fv200 + 1) {
-        if (typecheck__builtin_stmts_hit(ir__nested(s, __fv200).body, kind)) {
+    __fe209 = ir__nested_count(s);
+    __fv209 = ((unsigned long)0);
+    for (; __fv209 < __fe209; __fv209 = __fv209 + 1) {
+        if (typecheck__builtin_stmts_hit(ir__nested(s, __fv209).body, kind)) {
             return 1;
         }
     }
@@ -65514,7 +66098,7 @@ static int typecheck__any_builtin(const struct ex_Vec_ir__Tfunc *funcs, long kin
 
 static const char *typecheck__prelude_source(struct ex_Allocator a, struct ex_Arena *ar) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_21584_5;
+    const char *__drop_ret_21839_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)1024));
     StringBuilder__push_str(&sb, "impl Allocator {\n");
     StringBuilder__push_str(&sb, "    pub fn alloc<T>(self) -> own *T {\n");
@@ -65931,9 +66515,9 @@ static const char *typecheck__prelude_source(struct ex_Allocator a, struct ex_Ar
     StringBuilder__push_str(&sb, "        result\n");
     StringBuilder__push_str(&sb, "    }\n");
     StringBuilder__push_str(&sb, "}\n");
-    __drop_ret_21584_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_21839_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_21584_5;
+    return __drop_ret_21839_5;
 }
 
 static struct ex_Vec_ast__Item typecheck__parse_prelude_items(struct ex_Allocator a, struct ex_Arena *ar) {
@@ -66239,12 +66823,12 @@ static int typecheck__arms_call_m(const struct ex_Vec_ir__TmatchArm *arms, const
 }
 
 static int typecheck__stmts_call_m(struct ex_Slice_ir__Tstmt stmts, const char *m) {
-    unsigned long __fv201;
-    unsigned long __fe201;
-    __fe201 = stmts.len;
-    __fv201 = ((unsigned long)0);
-    for (; __fv201 < __fe201; __fv201 = __fv201 + 1) {
-        if (typecheck__stmt_calls_m(&(stmts.ptr[__fv201]), m)) {
+    unsigned long __fv210;
+    unsigned long __fe210;
+    __fe210 = stmts.len;
+    __fv210 = ((unsigned long)0);
+    for (; __fv210 < __fe210; __fv210 = __fv210 + 1) {
+        if (typecheck__stmt_calls_m(&(stmts.ptr[__fv210]), m)) {
             return 1;
         }
     }
@@ -66253,8 +66837,8 @@ static int typecheck__stmts_call_m(struct ex_Slice_ir__Tstmt stmts, const char *
 
 static int typecheck__stmt_calls_m(const struct ir__Tstmt *s, const char *m) {
     int direct;
-    unsigned long __fv202;
-    unsigned long __fe202;
+    unsigned long __fv211;
+    unsigned long __fe211;
     {
         struct ir__Tstmt __m;
         __m = *s;
@@ -66350,10 +66934,10 @@ static int typecheck__stmt_calls_m(const struct ir__Tstmt *s, const char *m) {
     if (direct) {
         return 1;
     }
-    __fe202 = ir__nested_count(s);
-    __fv202 = ((unsigned long)0);
-    for (; __fv202 < __fe202; __fv202 = __fv202 + 1) {
-        if (typecheck__stmts_call_m(ir__nested(s, __fv202).body, m)) {
+    __fe211 = ir__nested_count(s);
+    __fv211 = ((unsigned long)0);
+    for (; __fv211 < __fe211; __fv211 = __fv211 + 1) {
+        if (typecheck__stmts_call_m(ir__nested(s, __fv211).body, m)) {
             return 1;
         }
     }
@@ -66538,14 +67122,14 @@ static int typecheck__funcs_call_m(const struct ex_Vec_ir__Tfunc *funcs, const c
 
 static const char *typecheck__pm_mangle(struct ex_Allocator a, struct ex_Arena *ar, const char *ty, const char *nm) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_21796_5;
+    const char *__drop_ret_22051_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)32));
     StringBuilder__push_str(&sb, ty);
     StringBuilder__push_str(&sb, "__");
     StringBuilder__push_str(&sb, nm);
-    __drop_ret_21796_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_22051_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_21796_5;
+    return __drop_ret_22051_5;
 }
 
 static int typecheck__is_self_recv(const struct ast__Expr *e) {
@@ -67077,7 +67661,7 @@ static struct ir__Tfunc typecheck__sys_extern_tfunc(struct ex_Allocator a, struc
     struct ex_Vec_ir__FieldTy lets0;
     struct ex_Vec_ir__StrPair no_srcnames3;
     struct ast__Param __lift_0;
-    struct ir__Tfunc __drop_ret_22001_5;
+    struct ir__Tfunc __drop_ret_22256_5;
     no_ann.tag = ex_Option_cptr_ast__TypeAnn_None;
     no_str.tag = ex_Option_str_None;
     no_pos.tag = ex_Option_pos__Pos_None;
@@ -67116,18 +67700,18 @@ static struct ir__Tfunc typecheck__sys_extern_tfunc(struct ex_Allocator a, struc
     body0 = Vec__with_capacity_ir__Tstmt(a, ((unsigned long)8));
     lets0 = Vec__with_capacity_ir__FieldTy(a, ((unsigned long)8));
     no_srcnames3 = Vec__with_capacity_ir__StrPair(a, ((unsigned long)8));
-    __drop_ret_22001_5.tf_path = path;
-    __drop_ret_22001_5.tf_func = f;
-    __drop_ret_22001_5.tf_mangled = name;
-    __drop_ret_22001_5.tf_param_tys = ptys;
-    __drop_ret_22001_5.tf_ret_ty = ret;
-    __drop_ret_22001_5.tf_body = body0;
-    __drop_ret_22001_5.tf_lets = lets0;
-    __drop_ret_22001_5.tf_srcnames = no_srcnames3;
-    __drop_ret_22001_5.tf_origin_pos = no_pos;
+    __drop_ret_22256_5.tf_path = path;
+    __drop_ret_22256_5.tf_func = f;
+    __drop_ret_22256_5.tf_mangled = name;
+    __drop_ret_22256_5.tf_param_tys = ptys;
+    __drop_ret_22256_5.tf_ret_ty = ret;
+    __drop_ret_22256_5.tf_body = body0;
+    __drop_ret_22256_5.tf_lets = lets0;
+    __drop_ret_22256_5.tf_srcnames = no_srcnames3;
+    __drop_ret_22256_5.tf_origin_pos = no_pos;
     (no_srcnames.alloc.free_fn)(no_srcnames.alloc.state, ((void *)(no_srcnames.ptr)), no_srcnames.cap * ((unsigned long)(sizeof(struct ir__StrPair))));
     (pnames.alloc.free_fn)(pnames.alloc.state, ((void *)(pnames.ptr)), pnames.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_22001_5;
+    return __drop_ret_22256_5;
 }
 
 static struct ex_Vec_str typecheck__sys_p2(struct ex_Allocator a, const char *n1, const char *n2) {
@@ -67729,19 +68313,19 @@ static void typecheck__collect_decl_pos_one(struct ex_Allocator a, const struct 
 
 static struct ex_Vec_typecheck__DeclPos typecheck__type_decls(struct ex_Allocator a, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *shadowed, const struct ex_Vec_str *shadowed_enums) {
     struct ex_Vec_typecheck__DeclPos out;
-    struct ex_VecIter_str __it203;
+    struct ex_VecIter_str __it212;
     struct ex_Vec_str top;
     struct ex_Vec_str __lift_0;
     out = Vec__with_capacity_typecheck__DeclPos(a, 32);
     __lift_0 = typecheck__prelude_type_names(a);
-    __it203 = Vec__iter_str(&__lift_0);
+    __it212 = Vec__iter_str(&__lift_0);
     while (1) {
         {
             struct ex_Option_str __m;
-            __m = VecIter__next_str(&__it203);
+            __m = VecIter__next_str(&__it212);
             if (__m.tag == ex_Option_str_Some) {
-                const char *__fv203 = __m.data.Some._0;
-                typecheck__push_prelude_decl(a, shadowed, __fv203, 0, &out);
+                const char *__fv212 = __m.data.Some._0;
+                typecheck__push_prelude_decl(a, shadowed, __fv212, 0, &out);
             }
             else {
                 break;
@@ -67798,17 +68382,17 @@ static void typecheck__push_prelude_decl(struct ex_Allocator a, const struct ex_
 
 static struct ex_Option_u32 typecheck__decl_at(const struct ex_Vec_typecheck__DeclPos *decls, const struct ex_Vec_str *p, int want_enum) {
     struct ex_Slice_typecheck__DeclPos sl;
-    unsigned long __fv204;
-    unsigned long __fe204;
+    unsigned long __fv213;
+    unsigned long __fe213;
     sl = Vec__as_slice_typecheck__DeclPos(decls);
-    __fe204 = Vec__length_typecheck__DeclPos(decls);
-    __fv204 = ((unsigned long)0);
-    for (; __fv204 < __fe204; __fv204 = __fv204 + 1) {
-        if (sl.ptr[__fv204].dp_is_enum == want_enum && ir__path_eq(&sl.ptr[__fv204].dp_path, p)) {
+    __fe213 = Vec__length_typecheck__DeclPos(decls);
+    __fv213 = ((unsigned long)0);
+    for (; __fv213 < __fe213; __fv213 = __fv213 + 1) {
+        if (sl.ptr[__fv213].dp_is_enum == want_enum && ir__path_eq(&sl.ptr[__fv213].dp_path, p)) {
             {
                 struct ex_Option_u32 __exile_ret;
                 __exile_ret.tag = ex_Option_u32_Some;
-                __exile_ret.data.Some._0 = __fv204;
+                __exile_ret.data.Some._0 = __fv213;
                 return __exile_ret;
             }
         }
@@ -68134,7 +68718,7 @@ static struct pos__Pos typecheck__dbg_decl_pos(struct ex_Allocator a, const stru
     struct ex_Vec_str __lift_0;
     struct ex_Vec_str __lift_1;
     int __lift_2;
-    int __drop_ret_22495_45;
+    int __drop_ret_22750_45;
     sl = Vec__as_slice_typecheck__DeclPos(decls);
     {
         struct ex_Option_u32 __m;
@@ -68164,10 +68748,10 @@ static struct pos__Pos typecheck__dbg_decl_pos(struct ex_Allocator a, const stru
         if (sl.ptr[i].dp_is_enum == want_enum) {
             __lift_0 = typecheck__path_init(a, path);
             __lift_1 = typecheck__path_init(a, &sl.ptr[i].dp_path);
-            __drop_ret_22495_45 = ir__path_eq(&__lift_0, &__lift_1);
+            __drop_ret_22750_45 = ir__path_eq(&__lift_0, &__lift_1);
             (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(const char *))));
             (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-            __lift_2 = __drop_ret_22495_45;
+            __lift_2 = __drop_ret_22750_45;
         } else {
             __lift_2 = 0;
         }
@@ -68312,12 +68896,12 @@ static const char *typecheck__dbg_disp_named(struct ex_Allocator a, struct ex_Ar
     struct ex_Slice_str psl;
     unsigned long j;
     unsigned long k;
-    const char *__drop_ret_22558_36;
-    const char *__drop_ret_22579_5;
+    const char *__drop_ret_22813_36;
+    const char *__drop_ret_22834_5;
     if (Vec__length_cptr_ir__Typ(&args) == ((unsigned long)0)) {
-        __drop_ret_22558_36 = ir__typ_name(a, ar, t);
+        __drop_ret_22813_36 = ir__typ_name(a, ar, t);
         (args.alloc.free_fn)(args.alloc.state, ((void *)(args.ptr)), args.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-        return __drop_ret_22558_36;
+        return __drop_ret_22813_36;
     }
     suf = StringBuilder__with_capacity(a, ((unsigned long)32));
     asl = Vec__as_slice_cptr_ir__Typ(&args);
@@ -68347,11 +68931,11 @@ static const char *typecheck__dbg_disp_named(struct ex_Allocator a, struct ex_Ar
         k = k + ((unsigned long)1);
     }
     StringBuilder__push_str(&sb, ">");
-    __drop_ret_22579_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_22834_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
     (suf.alloc.free_fn)(suf.alloc.state, ((void *)(suf.buf)), suf.cap * ((unsigned long)(sizeof(unsigned char))));
     (args.alloc.free_fn)(args.alloc.state, ((void *)(args.ptr)), args.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
-    return __drop_ret_22579_5;
+    return __drop_ret_22834_5;
 }
 
 static const char *typecheck__dbg_strip_suffix(struct ex_Allocator a, struct ex_Arena *ar, const char *name, const char *suffix) {
@@ -68363,7 +68947,7 @@ static const char *typecheck__dbg_strip_suffix(struct ex_Allocator a, struct ex_
     unsigned long i;
     struct ex_StringBuilder out;
     unsigned long k;
-    const char *__drop_ret_22593_5;
+    const char *__drop_ret_22848_5;
     nl = str__length(name);
     sl2 = str__length(suffix);
     if (nl <= sl2) {
@@ -68385,48 +68969,48 @@ static const char *typecheck__dbg_strip_suffix(struct ex_Allocator a, struct ex_
         StringBuilder__push_byte(&out, nb.ptr[k]);
         k = k + ((unsigned long)1);
     }
-    __drop_ret_22593_5 = str__from_slice(ar, StringBuilder__as_slice(&out));
+    __drop_ret_22848_5 = str__from_slice(ar, StringBuilder__as_slice(&out));
     (out.alloc.free_fn)(out.alloc.state, ((void *)(out.buf)), out.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_22593_5;
+    return __drop_ret_22848_5;
 }
 
 static void typecheck__check_naked_fields(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_ex_Vec_str *mono_s, const struct ex_Vec_ex_Vec_str *mono_e, const struct ex_Vec_typecheck__DeclPos *decls) {
     struct ex_Slice_ir__StructSig ssl;
     struct ex_Vec_u32 sdone;
-    unsigned long __fv205;
-    unsigned long __fe205;
+    unsigned long __fv214;
+    unsigned long __fe214;
     struct ex_Slice_ex_Vec_str msl;
     struct ex_Vec_u32 smade;
-    unsigned long __fv206;
-    unsigned long __fe206;
+    unsigned long __fv215;
+    unsigned long __fe215;
     unsigned long i;
     struct ex_Slice_ir__EnumSig esl;
     struct ex_Vec_u32 edone;
-    unsigned long __fv207;
-    unsigned long __fe207;
+    unsigned long __fv216;
+    unsigned long __fe216;
     struct ex_Slice_ex_Vec_str mel;
     struct ex_Vec_u32 emade;
-    unsigned long __fv208;
-    unsigned long __fe208;
+    unsigned long __fv217;
+    unsigned long __fe217;
     unsigned long i__1;
     ssl = Vec__as_slice_ir__StructSig(structs);
     sdone = Vec__with_capacity_u32(a, ((unsigned long)8));
-    __fe205 = Vec__length_ir__StructSig(structs);
-    __fv205 = ((unsigned long)0);
-    for (; __fv205 < __fe205; __fv205 = __fv205 + 1) {
-        if (!(typecheck__is_instance(&ssl.ptr[__fv205].sinstance_args)) && !(typecheck__struct_row_done(structs, &sdone, &ssl.ptr[__fv205].sname_path))) {
-            Vec__push_u32(&sdone, __fv205);
-            typecheck__naked_fields(a, ar, sc, &ssl.ptr[__fv205].sfields_ty, typecheck__naked_decl_pos(a, decls, &ssl.ptr[__fv205].sname_path, 0));
+    __fe214 = Vec__length_ir__StructSig(structs);
+    __fv214 = ((unsigned long)0);
+    for (; __fv214 < __fe214; __fv214 = __fv214 + 1) {
+        if (!(typecheck__is_instance(&ssl.ptr[__fv214].sinstance_args)) && !(typecheck__struct_row_done(structs, &sdone, &ssl.ptr[__fv214].sname_path))) {
+            Vec__push_u32(&sdone, __fv214);
+            typecheck__naked_fields(a, ar, sc, &ssl.ptr[__fv214].sfields_ty, typecheck__naked_decl_pos(a, decls, &ssl.ptr[__fv214].sname_path, 0));
         }
     }
     msl = Vec__as_slice_ex_Vec_str(mono_s);
     smade = Vec__with_capacity_u32(a, ((unsigned long)8));
-    __fe206 = Vec__length_ex_Vec_str(mono_s);
-    __fv206 = ((unsigned long)0);
-    for (; __fv206 < __fe206; __fv206 = __fv206 + 1) {
-        if (!(typecheck__mono_row_done(mono_s, &smade, &(msl.ptr[__fv206])))) {
-            Vec__push_u32(&smade, __fv206);
-            i = typecheck__struct_instance_row(structs, &(msl.ptr[__fv206]));
+    __fe215 = Vec__length_ex_Vec_str(mono_s);
+    __fv215 = ((unsigned long)0);
+    for (; __fv215 < __fe215; __fv215 = __fv215 + 1) {
+        if (!(typecheck__mono_row_done(mono_s, &smade, &(msl.ptr[__fv215])))) {
+            Vec__push_u32(&smade, __fv215);
+            i = typecheck__struct_instance_row(structs, &(msl.ptr[__fv215]));
             if (i < Vec__length_ir__StructSig(structs)) {
                 typecheck__naked_fields(a, ar, sc, &ssl.ptr[i].sfields_ty, typecheck__naked_decl_pos(a, decls, &ssl.ptr[i].sname_path, 0));
             }
@@ -68434,22 +69018,22 @@ static void typecheck__check_naked_fields(struct ex_Allocator a, struct ex_Arena
     }
     esl = Vec__as_slice_ir__EnumSig(enums);
     edone = Vec__with_capacity_u32(a, ((unsigned long)8));
-    __fe207 = Vec__length_ir__EnumSig(enums);
-    __fv207 = ((unsigned long)0);
-    for (; __fv207 < __fe207; __fv207 = __fv207 + 1) {
-        if (!(typecheck__is_instance(&esl.ptr[__fv207].einstance_args)) && !(typecheck__enum_row_done(enums, &edone, &esl.ptr[__fv207].ename_path))) {
-            Vec__push_u32(&edone, __fv207);
-            typecheck__naked_payloads(a, ar, sc, &esl.ptr[__fv207].evariants, typecheck__naked_decl_pos(a, decls, &esl.ptr[__fv207].ename_path, 1));
+    __fe216 = Vec__length_ir__EnumSig(enums);
+    __fv216 = ((unsigned long)0);
+    for (; __fv216 < __fe216; __fv216 = __fv216 + 1) {
+        if (!(typecheck__is_instance(&esl.ptr[__fv216].einstance_args)) && !(typecheck__enum_row_done(enums, &edone, &esl.ptr[__fv216].ename_path))) {
+            Vec__push_u32(&edone, __fv216);
+            typecheck__naked_payloads(a, ar, sc, &esl.ptr[__fv216].evariants, typecheck__naked_decl_pos(a, decls, &esl.ptr[__fv216].ename_path, 1));
         }
     }
     mel = Vec__as_slice_ex_Vec_str(mono_e);
     emade = Vec__with_capacity_u32(a, ((unsigned long)8));
-    __fe208 = Vec__length_ex_Vec_str(mono_e);
-    __fv208 = ((unsigned long)0);
-    for (; __fv208 < __fe208; __fv208 = __fv208 + 1) {
-        if (!(typecheck__mono_row_done(mono_e, &emade, &(mel.ptr[__fv208])))) {
-            Vec__push_u32(&emade, __fv208);
-            i__1 = typecheck__enum_instance_row(enums, &(mel.ptr[__fv208]));
+    __fe217 = Vec__length_ex_Vec_str(mono_e);
+    __fv217 = ((unsigned long)0);
+    for (; __fv217 < __fe217; __fv217 = __fv217 + 1) {
+        if (!(typecheck__mono_row_done(mono_e, &emade, &(mel.ptr[__fv217])))) {
+            Vec__push_u32(&emade, __fv217);
+            i__1 = typecheck__enum_instance_row(enums, &(mel.ptr[__fv217]));
             if (i__1 < Vec__length_ir__EnumSig(enums)) {
                 typecheck__naked_payloads(a, ar, sc, &esl.ptr[i__1].evariants, typecheck__naked_decl_pos(a, decls, &esl.ptr[i__1].ename_path, 1));
             }
@@ -68488,17 +69072,17 @@ static int typecheck__is_instance(const struct ex_Option_ex_Vec_cptr_ir__Typ *ar
 static int typecheck__struct_row_done(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_u32 *done, const struct ex_Vec_str *p) {
     struct ex_Slice_ir__StructSig ssl;
     int seen;
-    struct ex_VecIter_u32 __it209;
+    struct ex_VecIter_u32 __it218;
     ssl = Vec__as_slice_ir__StructSig(structs);
     seen = 0;
-    __it209 = Vec__iter_u32(done);
+    __it218 = Vec__iter_u32(done);
     while (1) {
         {
             struct ex_Option_u32 __m;
-            __m = VecIter__next_u32(&__it209);
+            __m = VecIter__next_u32(&__it218);
             if (__m.tag == ex_Option_u32_Some) {
-                unsigned long __fv209 = __m.data.Some._0;
-                seen = seen || ir__path_eq(&ssl.ptr[__fv209].sname_path, p);
+                unsigned long __fv218 = __m.data.Some._0;
+                seen = seen || ir__path_eq(&ssl.ptr[__fv218].sname_path, p);
             }
             else {
                 break;
@@ -68511,17 +69095,17 @@ static int typecheck__struct_row_done(const struct ex_Vec_ir__StructSig *structs
 static int typecheck__enum_row_done(const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_u32 *done, const struct ex_Vec_str *p) {
     struct ex_Slice_ir__EnumSig esl;
     int seen;
-    struct ex_VecIter_u32 __it210;
+    struct ex_VecIter_u32 __it219;
     esl = Vec__as_slice_ir__EnumSig(enums);
     seen = 0;
-    __it210 = Vec__iter_u32(done);
+    __it219 = Vec__iter_u32(done);
     while (1) {
         {
             struct ex_Option_u32 __m;
-            __m = VecIter__next_u32(&__it210);
+            __m = VecIter__next_u32(&__it219);
             if (__m.tag == ex_Option_u32_Some) {
-                unsigned long __fv210 = __m.data.Some._0;
-                seen = seen || ir__path_eq(&esl.ptr[__fv210].ename_path, p);
+                unsigned long __fv219 = __m.data.Some._0;
+                seen = seen || ir__path_eq(&esl.ptr[__fv219].ename_path, p);
             }
             else {
                 break;
@@ -68534,17 +69118,17 @@ static int typecheck__enum_row_done(const struct ex_Vec_ir__EnumSig *enums, cons
 static int typecheck__mono_row_done(const struct ex_Vec_ex_Vec_str *mono, const struct ex_Vec_u32 *done, const struct ex_Vec_str *p) {
     struct ex_Slice_ex_Vec_str msl;
     int seen;
-    struct ex_VecIter_u32 __it211;
+    struct ex_VecIter_u32 __it220;
     msl = Vec__as_slice_ex_Vec_str(mono);
     seen = 0;
-    __it211 = Vec__iter_u32(done);
+    __it220 = Vec__iter_u32(done);
     while (1) {
         {
             struct ex_Option_u32 __m;
-            __m = VecIter__next_u32(&__it211);
+            __m = VecIter__next_u32(&__it220);
             if (__m.tag == ex_Option_u32_Some) {
-                unsigned long __fv211 = __m.data.Some._0;
-                seen = seen || ir__path_eq(&(msl.ptr[__fv211]), p);
+                unsigned long __fv220 = __m.data.Some._0;
+                seen = seen || ir__path_eq(&(msl.ptr[__fv220]), p);
             }
             else {
                 break;
@@ -68557,15 +69141,15 @@ static int typecheck__mono_row_done(const struct ex_Vec_ex_Vec_str *mono, const 
 static unsigned long typecheck__struct_instance_row(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_str *p) {
     struct ex_Slice_ir__StructSig ssl;
     unsigned long row;
-    unsigned long __fv212;
-    unsigned long __fe212;
+    unsigned long __fv221;
+    unsigned long __fe221;
     ssl = Vec__as_slice_ir__StructSig(structs);
     row = Vec__length_ir__StructSig(structs);
-    __fe212 = Vec__length_ir__StructSig(structs);
-    __fv212 = ((unsigned long)0);
-    for (; __fv212 < __fe212; __fv212 = __fv212 + 1) {
-        if (row == Vec__length_ir__StructSig(structs) && typecheck__is_instance(&ssl.ptr[__fv212].sinstance_args) && ir__path_eq(&ssl.ptr[__fv212].sname_path, p)) {
-            row = __fv212;
+    __fe221 = Vec__length_ir__StructSig(structs);
+    __fv221 = ((unsigned long)0);
+    for (; __fv221 < __fe221; __fv221 = __fv221 + 1) {
+        if (row == Vec__length_ir__StructSig(structs) && typecheck__is_instance(&ssl.ptr[__fv221].sinstance_args) && ir__path_eq(&ssl.ptr[__fv221].sname_path, p)) {
+            row = __fv221;
         }
     }
     return row;
@@ -68574,30 +69158,30 @@ static unsigned long typecheck__struct_instance_row(const struct ex_Vec_ir__Stru
 static unsigned long typecheck__enum_instance_row(const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_str *p) {
     struct ex_Slice_ir__EnumSig esl;
     unsigned long row;
-    unsigned long __fv213;
-    unsigned long __fe213;
+    unsigned long __fv222;
+    unsigned long __fe222;
     esl = Vec__as_slice_ir__EnumSig(enums);
     row = Vec__length_ir__EnumSig(enums);
-    __fe213 = Vec__length_ir__EnumSig(enums);
-    __fv213 = ((unsigned long)0);
-    for (; __fv213 < __fe213; __fv213 = __fv213 + 1) {
-        if (row == Vec__length_ir__EnumSig(enums) && typecheck__is_instance(&esl.ptr[__fv213].einstance_args) && ir__path_eq(&esl.ptr[__fv213].ename_path, p)) {
-            row = __fv213;
+    __fe222 = Vec__length_ir__EnumSig(enums);
+    __fv222 = ((unsigned long)0);
+    for (; __fv222 < __fe222; __fv222 = __fv222 + 1) {
+        if (row == Vec__length_ir__EnumSig(enums) && typecheck__is_instance(&esl.ptr[__fv222].einstance_args) && ir__path_eq(&esl.ptr[__fv222].ename_path, p)) {
+            row = __fv222;
         }
     }
     return row;
 }
 
 static void typecheck__naked_fields(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__FieldTy *fs, struct pos__Pos p) {
-    struct ex_VecIter_ir__FieldTy __it214;
-    __it214 = Vec__iter_ir__FieldTy(fs);
+    struct ex_VecIter_ir__FieldTy __it223;
+    __it223 = Vec__iter_ir__FieldTy(fs);
     while (1) {
         {
             struct ex_Option_ir__FieldTy __m;
-            __m = VecIter__next_ir__FieldTy(&__it214);
+            __m = VecIter__next_ir__FieldTy(&__it223);
             if (__m.tag == ex_Option_ir__FieldTy_Some) {
-                struct ir__FieldTy __fv214 = __m.data.Some._0;
-                typecheck__naked_checked(a, ar, sc, __fv214.ty, p);
+                struct ir__FieldTy __fv223 = __m.data.Some._0;
+                typecheck__naked_checked(a, ar, sc, __fv223.ty, p);
             }
             else {
                 break;
@@ -68608,13 +69192,13 @@ static void typecheck__naked_fields(struct ex_Allocator a, struct ex_Arena *ar, 
 
 static void typecheck__naked_payloads(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ir__VariantSig *vs, struct pos__Pos p) {
     struct ex_Slice_ir__VariantSig vsl;
-    unsigned long __fv215;
-    unsigned long __fe215;
+    unsigned long __fv224;
+    unsigned long __fe224;
     vsl = Vec__as_slice_ir__VariantSig(vs);
-    __fe215 = Vec__length_ir__VariantSig(vs);
-    __fv215 = ((unsigned long)0);
-    for (; __fv215 < __fe215; __fv215 = __fv215 + 1) {
-        typecheck__naked_fields(a, ar, sc, &vsl.ptr[__fv215].vsfields, p);
+    __fe224 = Vec__length_ir__VariantSig(vs);
+    __fv224 = ((unsigned long)0);
+    for (; __fv224 < __fe224; __fv224 = __fv224 + 1) {
+        typecheck__naked_fields(a, ar, sc, &vsl.ptr[__fv224].vsfields, p);
     }
 }
 
@@ -68874,11 +69458,11 @@ static struct typecheck__PolyGrowth typecheck__check_poly_recursion(struct ex_Al
     struct ex_Vec_typecheck__GrowEdge edges;
     long at;
     int by_value;
-    struct ex_VecIter_typecheck__GrowEdge __it216;
+    struct ex_VecIter_typecheck__GrowEdge __it225;
     int done;
-    struct ex_VecIter_typecheck__GrowEdge __it217;
-    struct typecheck__PolyGrowth __drop_ret_22864_37;
-    struct typecheck__PolyGrowth __drop_ret_22867_5;
+    struct ex_VecIter_typecheck__GrowEdge __it226;
+    struct typecheck__PolyGrowth __drop_ret_23119_37;
+    struct typecheck__PolyGrowth __drop_ret_23122_5;
     root = typecheck__empty_strs(a);
     rows = Vec__with_capacity_typecheck__GenRow(a, 8);
     nodes = 0;
@@ -68889,14 +69473,14 @@ static struct typecheck__PolyGrowth typecheck__check_poly_recursion(struct ex_Al
     at = 0;
     typecheck__gen_edges(a, ar, &sc, items, &root, &rows, &at, &edges);
     by_value = 0;
-    __it216 = Vec__iter_typecheck__GrowEdge(&edges);
+    __it225 = Vec__iter_typecheck__GrowEdge(&edges);
     while (1) {
         {
             struct ex_Option_typecheck__GrowEdge __m;
-            __m = VecIter__next_typecheck__GrowEdge(&__it216);
+            __m = VecIter__next_typecheck__GrowEdge(&__it225);
             if (__m.tag == ex_Option_typecheck__GrowEdge_Some) {
-                struct typecheck__GrowEdge __fv216 = __m.data.Some._0;
-                by_value = by_value || typecheck__grows_back(a, &edges, __fv216, 1);
+                struct typecheck__GrowEdge __fv225 = __m.data.Some._0;
+                by_value = by_value || typecheck__grows_back(a, &edges, __fv225, 1);
             }
             else {
                 break;
@@ -68904,7 +69488,7 @@ static struct typecheck__PolyGrowth typecheck__check_poly_recursion(struct ex_Al
         }
     }
     if (by_value && !name_by_value) {
-        __drop_ret_22864_37.tag = typecheck__PolyGrowth_HeldByValue;
+        __drop_ret_23119_37.tag = typecheck__PolyGrowth_HeldByValue;
         (edges.alloc.free_fn)(edges.alloc.state, ((void *)(edges.ptr)), edges.cap * ((unsigned long)(sizeof(struct typecheck__GrowEdge))));
         __drop_vec_2(&dry.dt_mono_structs);
         __drop_vec_11(&dry.dt_mono_sargs);
@@ -68918,17 +69502,17 @@ static struct typecheck__PolyGrowth typecheck__check_poly_recursion(struct ex_Al
         (dry.dt_tyvisited.alloc.free_fn)(dry.dt_tyvisited.alloc.state, ((void *)(dry.dt_tyvisited.ptr)), dry.dt_tyvisited.cap * ((unsigned long)(sizeof(const char *))));
         (rows.alloc.free_fn)(rows.alloc.state, ((void *)(rows.ptr)), rows.cap * ((unsigned long)(sizeof(struct typecheck__GenRow))));
         (root.alloc.free_fn)(root.alloc.state, ((void *)(root.ptr)), root.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_22864_37;
+        return __drop_ret_23119_37;
     }
     done = 0;
-    __it217 = Vec__iter_typecheck__GrowEdge(&edges);
+    __it226 = Vec__iter_typecheck__GrowEdge(&edges);
     while (1) {
         {
             struct ex_Option_typecheck__GrowEdge __m;
-            __m = VecIter__next_typecheck__GrowEdge(&__it217);
+            __m = VecIter__next_typecheck__GrowEdge(&__it226);
             if (__m.tag == ex_Option_typecheck__GrowEdge_Some) {
-                struct typecheck__GrowEdge __fv217 = __m.data.Some._0;
-                done = done || typecheck__report_growth(a, ar, base, &edges, __fv217);
+                struct typecheck__GrowEdge __fv226 = __m.data.Some._0;
+                done = done || typecheck__report_growth(a, ar, base, &edges, __fv226);
             }
             else {
                 break;
@@ -68936,9 +69520,9 @@ static struct typecheck__PolyGrowth typecheck__check_poly_recursion(struct ex_Al
         }
     }
     if (done) {
-        __drop_ret_22867_5.tag = typecheck__PolyGrowth_Reported;
+        __drop_ret_23122_5.tag = typecheck__PolyGrowth_Reported;
     } else {
-        __drop_ret_22867_5.tag = typecheck__PolyGrowth_NoGrowth;
+        __drop_ret_23122_5.tag = typecheck__PolyGrowth_NoGrowth;
     }
     (edges.alloc.free_fn)(edges.alloc.state, ((void *)(edges.ptr)), edges.cap * ((unsigned long)(sizeof(struct typecheck__GrowEdge))));
     __drop_vec_2(&dry.dt_mono_structs);
@@ -68953,18 +69537,18 @@ static struct typecheck__PolyGrowth typecheck__check_poly_recursion(struct ex_Al
     (dry.dt_tyvisited.alloc.free_fn)(dry.dt_tyvisited.alloc.state, ((void *)(dry.dt_tyvisited.ptr)), dry.dt_tyvisited.cap * ((unsigned long)(sizeof(const char *))));
     (rows.alloc.free_fn)(rows.alloc.state, ((void *)(rows.ptr)), rows.cap * ((unsigned long)(sizeof(struct typecheck__GenRow))));
     (root.alloc.free_fn)(root.alloc.state, ((void *)(root.ptr)), root.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_22867_5;
+    return __drop_ret_23122_5;
 }
 
 static void typecheck__gen_rows(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *modpath, struct ex_Vec_typecheck__GenRow *rows, long *nodes) {
     struct ex_Slice_ast__Item sl;
-    long __fv218;
-    long __fe218;
+    long __fv227;
+    long __fe227;
     sl = Vec__as_slice_ast__Item(items);
-    __fe218 = ((long)(Vec__length_ast__Item(items)));
-    __fv218 = 0;
-    for (; __fv218 < __fe218; __fv218 = __fv218 + 1) {
-        typecheck__gen_row_one(a, ar, &(sl.ptr[((unsigned long)__fv218)]), modpath, rows, nodes);
+    __fe227 = ((long)(Vec__length_ast__Item(items)));
+    __fv227 = 0;
+    for (; __fv227 < __fe227; __fv227 = __fv227 + 1) {
+        typecheck__gen_row_one(a, ar, &(sl.ptr[((unsigned long)__fv227)]), modpath, rows, nodes);
     }
 }
 
@@ -69025,21 +69609,21 @@ static void typecheck__push_gen_row(struct ex_Allocator a, struct ex_Arena *ar, 
 static const char *typecheck__gen_head(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *path, const struct ex_Vec_str *tps) {
     struct ex_StringBuilder sb;
     const char *sep;
-    struct ex_VecIter_str __it219;
-    const char *__drop_ret_22894_5;
+    struct ex_VecIter_str __it228;
+    const char *__drop_ret_23149_5;
     sb = StringBuilder__with_capacity(a, 32);
     StringBuilder__push_str(&sb, typecheck__path_display(a, ar, path));
     StringBuilder__push_str(&sb, "<");
     sep = "";
-    __it219 = Vec__iter_str(tps);
+    __it228 = Vec__iter_str(tps);
     while (1) {
         {
             struct ex_Option_str __m;
-            __m = VecIter__next_str(&__it219);
+            __m = VecIter__next_str(&__it228);
             if (__m.tag == ex_Option_str_Some) {
-                const char *__fv219 = __m.data.Some._0;
+                const char *__fv228 = __m.data.Some._0;
                 StringBuilder__push_str(&sb, sep);
-                StringBuilder__push_str(&sb, __fv219);
+                StringBuilder__push_str(&sb, __fv228);
                 sep = ", ";
             }
             else {
@@ -69048,20 +69632,20 @@ static const char *typecheck__gen_head(struct ex_Allocator a, struct ex_Arena *a
         }
     }
     StringBuilder__push_str(&sb, ">");
-    __drop_ret_22894_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_23149_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_22894_5;
+    return __drop_ret_23149_5;
 }
 
 static void typecheck__gen_edges(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *modpath, const struct ex_Vec_typecheck__GenRow *rows, long *at, struct ex_Vec_typecheck__GrowEdge *edges) {
     struct ex_Slice_ast__Item sl;
-    long __fv220;
-    long __fe220;
+    long __fv229;
+    long __fe229;
     sl = Vec__as_slice_ast__Item(items);
-    __fe220 = ((long)(Vec__length_ast__Item(items)));
-    __fv220 = 0;
-    for (; __fv220 < __fe220; __fv220 = __fv220 + 1) {
-        typecheck__gen_edges_one(a, ar, sc, &(sl.ptr[((unsigned long)__fv220)]), modpath, rows, at, edges);
+    __fe229 = ((long)(Vec__length_ast__Item(items)));
+    __fv229 = 0;
+    for (; __fv229 < __fe229; __fv229 = __fv229 + 1) {
+        typecheck__gen_edges_one(a, ar, sc, &(sl.ptr[((unsigned long)__fv229)]), modpath, rows, at, edges);
     }
 }
 
@@ -69103,7 +69687,7 @@ static void typecheck__struct_growth(struct ex_Allocator a, struct ex_Arena *ar,
     struct typecheck__GenRow row;
     struct typecheck__TyScope msc;
     struct typecheck__TyScope fsc;
-    struct ex_VecIter_ast__FieldDef __it221;
+    struct ex_VecIter_ast__FieldDef __it230;
     if (Vec__length_str(&sd->stparams) == 0) {
         return;
     }
@@ -69111,14 +69695,14 @@ static void typecheck__struct_growth(struct ex_Allocator a, struct ex_Arena *ar,
     *at = *at + 1;
     msc = typecheck__scope_with_modpath(sc, modpath);
     fsc = typecheck__scope_with_tparams(&msc, &sd->stparams);
-    __it221 = Vec__iter_ast__FieldDef(&sd->sfields);
+    __it230 = Vec__iter_ast__FieldDef(&sd->sfields);
     while (1) {
         {
             struct ex_Option_ast__FieldDef __m;
-            __m = VecIter__next_ast__FieldDef(&__it221);
+            __m = VecIter__next_ast__FieldDef(&__it230);
             if (__m.tag == ex_Option_ast__FieldDef_Some) {
-                struct ast__FieldDef __fv221 = __m.data.Some._0;
-                typecheck__grow_walk(a, ar, rows, row, &sd->stparams, typecheck__resolve_sig_ty(a, ar, &fsc, __fv221.ty, sd->spos), 1, edges);
+                struct ast__FieldDef __fv230 = __m.data.Some._0;
+                typecheck__grow_walk(a, ar, rows, row, &sd->stparams, typecheck__resolve_sig_ty(a, ar, &fsc, __fv230.ty, sd->spos), 1, edges);
             }
             else {
                 break;
@@ -69132,8 +69716,8 @@ static void typecheck__enum_growth(struct ex_Allocator a, struct ex_Arena *ar, c
     struct typecheck__TyScope msc;
     struct typecheck__TyScope esc;
     struct ex_Slice_ast__EnumVariant vl;
-    long __fv222;
-    long __fe222;
+    long __fv231;
+    long __fe231;
     if (Vec__length_str(&ed->etparams) == 0) {
         return;
     }
@@ -69142,16 +69726,16 @@ static void typecheck__enum_growth(struct ex_Allocator a, struct ex_Arena *ar, c
     msc = typecheck__scope_with_modpath(sc, modpath);
     esc = typecheck__scope_with_tparams(&msc, &ed->etparams);
     vl = Vec__as_slice_ast__EnumVariant(&ed->evariants);
-    __fe222 = ((long)(Vec__length_ast__EnumVariant(&ed->evariants)));
-    __fv222 = 0;
-    for (; __fv222 < __fe222; __fv222 = __fv222 + 1) {
-        typecheck__variant_growth(a, ar, &esc, &vl.ptr[((unsigned long)__fv222)].vkind, ed->epos, rows, row, &ed->etparams, edges);
+    __fe231 = ((long)(Vec__length_ast__EnumVariant(&ed->evariants)));
+    __fv231 = 0;
+    for (; __fv231 < __fe231; __fv231 = __fv231 + 1) {
+        typecheck__variant_growth(a, ar, &esc, &vl.ptr[((unsigned long)__fv231)].vkind, ed->epos, rows, row, &ed->etparams, edges);
     }
 }
 
 static void typecheck__variant_growth(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ast__VariantKind *vk, struct pos__Pos p, const struct ex_Vec_typecheck__GenRow *rows, struct typecheck__GenRow row, const struct ex_Vec_str *tps, struct ex_Vec_typecheck__GrowEdge *edges) {
-    struct ex_VecIter_cptr_ast__TypeAnn __it223;
-    struct ex_VecIter_ast__FieldDef __it224;
+    struct ex_VecIter_cptr_ast__TypeAnn __it232;
+    struct ex_VecIter_ast__FieldDef __it233;
     {
         struct ast__VariantKind __m;
         __m = *vk;
@@ -69163,14 +69747,14 @@ static void typecheck__variant_growth(struct ex_Allocator a, struct ex_Arena *ar
         case ast__VariantKind_VTuple:
             {
                 struct ex_Vec_cptr_ast__TypeAnn tys = __m.data.VTuple._0;
-                __it223 = Vec__iter_cptr_ast__TypeAnn(&tys);
+                __it232 = Vec__iter_cptr_ast__TypeAnn(&tys);
                 while (1) {
                     {
                         struct ex_Option_cptr_ast__TypeAnn __m;
-                        __m = VecIter__next_cptr_ast__TypeAnn(&__it223);
+                        __m = VecIter__next_cptr_ast__TypeAnn(&__it232);
                         if (__m.tag == ex_Option_cptr_ast__TypeAnn_Some) {
-                            const struct ast__TypeAnn *__fv223 = __m.data.Some._0;
-                            typecheck__grow_walk(a, ar, rows, row, tps, typecheck__resolve_sig_ty(a, ar, sc, __fv223, p), 1, edges);
+                            const struct ast__TypeAnn *__fv232 = __m.data.Some._0;
+                            typecheck__grow_walk(a, ar, rows, row, tps, typecheck__resolve_sig_ty(a, ar, sc, __fv232, p), 1, edges);
                         }
                         else {
                             break;
@@ -69183,14 +69767,14 @@ static void typecheck__variant_growth(struct ex_Allocator a, struct ex_Arena *ar
         default:
             {
                 struct ex_Vec_ast__FieldDef fds = __m.data.VStruct._0;
-                __it224 = Vec__iter_ast__FieldDef(&fds);
+                __it233 = Vec__iter_ast__FieldDef(&fds);
                 while (1) {
                     {
                         struct ex_Option_ast__FieldDef __m;
-                        __m = VecIter__next_ast__FieldDef(&__it224);
+                        __m = VecIter__next_ast__FieldDef(&__it233);
                         if (__m.tag == ex_Option_ast__FieldDef_Some) {
-                            struct ast__FieldDef __fv224 = __m.data.Some._0;
-                            typecheck__grow_walk(a, ar, rows, row, tps, typecheck__resolve_sig_ty(a, ar, sc, __fv224.ty, p), 1, edges);
+                            struct ast__FieldDef __fv233 = __m.data.Some._0;
+                            typecheck__grow_walk(a, ar, rows, row, tps, typecheck__resolve_sig_ty(a, ar, sc, __fv233.ty, p), 1, edges);
                         }
                         else {
                             break;
@@ -69205,8 +69789,8 @@ static void typecheck__variant_growth(struct ex_Allocator a, struct ex_Arena *ar
 
 static void typecheck__grow_walk(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__GenRow *rows, struct typecheck__GenRow row, const struct ex_Vec_str *tps, const struct ir__Typ *t, int byval, struct ex_Vec_typecheck__GrowEdge *edges) {
     int inner;
-    long __fv225;
-    long __fe225;
+    long __fv234;
+    long __fe234;
     {
         struct ir__Typ __m;
         __m = *t;
@@ -69230,10 +69814,10 @@ static void typecheck__grow_walk(struct ex_Allocator a, struct ex_Arena *ar, con
         }
     }
     inner = byval && typecheck__holds_by_value(t);
-    __fe225 = ir__Typ__kid_count(t);
-    __fv225 = 0;
-    for (; __fv225 < __fe225; __fv225 = __fv225 + 1) {
-        typecheck__grow_walk(a, ar, rows, row, tps, ir__Typ__kid(t, __fv225), inner, edges);
+    __fe234 = ir__Typ__kid_count(t);
+    __fv234 = 0;
+    for (; __fv234 < __fe234; __fv234 = __fv234 + 1) {
+        typecheck__grow_walk(a, ar, rows, row, tps, ir__Typ__kid(t, __fv234), inner, edges);
     }
 }
 
@@ -69277,23 +69861,23 @@ static int typecheck__holds_by_value(const struct ir__Typ *t) {
 
 static void typecheck__app_growth(const struct ex_Vec_typecheck__GenRow *rows, struct typecheck__GenRow row, const struct ex_Vec_str *tps, const char *key, int is_enum, const struct ir__Typ *app, int byval, struct ex_Vec_typecheck__GrowEdge *edges) {
     struct ex_Option_typecheck__GenRow target;
-    struct ex_VecIter_typecheck__GenRow __it226;
+    struct ex_VecIter_typecheck__GenRow __it235;
     struct typecheck__GenRow to;
     struct ex_Slice_str tl;
-    long __fv227;
-    long __fe227;
-    long __fv228;
-    long __fe228;
+    long __fv236;
+    long __fe236;
+    long __fv237;
+    long __fe237;
     struct typecheck__GrowEdge __lift_0;
     target.tag = ex_Option_typecheck__GenRow_None;
-    __it226 = Vec__iter_typecheck__GenRow(rows);
+    __it235 = Vec__iter_typecheck__GenRow(rows);
     while (1) {
         {
             struct ex_Option_typecheck__GenRow __m;
-            __m = VecIter__next_typecheck__GenRow(&__it226);
+            __m = VecIter__next_typecheck__GenRow(&__it235);
             if (__m.tag == ex_Option_typecheck__GenRow_Some) {
-                struct typecheck__GenRow __fv226 = __m.data.Some._0;
-                target = typecheck__pick_row(target, __fv226, key, is_enum);
+                struct typecheck__GenRow __fv235 = __m.data.Some._0;
+                target = typecheck__pick_row(target, __fv235, key, is_enum);
             }
             else {
                 break;
@@ -69317,16 +69901,16 @@ static void typecheck__app_growth(const struct ex_Vec_typecheck__GenRow *rows, s
         }
     }
     tl = Vec__as_slice_str(tps);
-    __fe227 = ir__Typ__kid_count(app);
-    __fv227 = 0;
-    for (; __fv227 < __fe227; __fv227 = __fv227 + 1) {
-        __fe228 = ((long)(Vec__length_str(tps)));
-        __fv228 = 0;
-        for (; __fv228 < __fe228; __fv228 = __fv228 + 1) {
-            if (typecheck__names_tvar(ir__Typ__kid(app, __fv227), tl.ptr[((unsigned long)__fv228)])) {
-                __lift_0.ge_from = row.gr_node + __fv228;
-                __lift_0.ge_to = to.gr_node + __fv227;
-                __lift_0.ge_grows = !(typecheck__is_tvar_named(ir__Typ__kid(app, __fv227), tl.ptr[((unsigned long)__fv228)]));
+    __fe236 = ir__Typ__kid_count(app);
+    __fv236 = 0;
+    for (; __fv236 < __fe236; __fv236 = __fv236 + 1) {
+        __fe237 = ((long)(Vec__length_str(tps)));
+        __fv237 = 0;
+        for (; __fv237 < __fe237; __fv237 = __fv237 + 1) {
+            if (typecheck__names_tvar(ir__Typ__kid(app, __fv236), tl.ptr[((unsigned long)__fv237)])) {
+                __lift_0.ge_from = row.gr_node + __fv237;
+                __lift_0.ge_to = to.gr_node + __fv236;
+                __lift_0.ge_grows = !(typecheck__is_tvar_named(ir__Typ__kid(app, __fv236), tl.ptr[((unsigned long)__fv237)]));
                 __lift_0.ge_byval = byval;
                 __lift_0.ge_row = row;
                 __lift_0.ge_app = app;
@@ -69379,13 +69963,13 @@ static int typecheck__names_tvar(const struct ir__Typ *t, const char *name) {
 
 static int typecheck__kids_name_tvar(const struct ir__Typ *t, const char *name) {
     int hit;
-    long __fv229;
-    long __fe229;
+    long __fv238;
+    long __fe238;
     hit = 0;
-    __fe229 = ir__Typ__kid_count(t);
-    __fv229 = 0;
-    for (; __fv229 < __fe229; __fv229 = __fv229 + 1) {
-        hit = hit || typecheck__names_tvar(ir__Typ__kid(t, __fv229), name);
+    __fe238 = ir__Typ__kid_count(t);
+    __fv238 = 0;
+    for (; __fv238 < __fe238; __fv238 = __fv238 + 1) {
+        hit = hit || typecheck__names_tvar(ir__Typ__kid(t, __fv238), name);
     }
     return hit;
 }
@@ -69416,14 +70000,14 @@ static int typecheck__is_tvar_named(const struct ir__Typ *t, const char *name) {
 
 static int typecheck__grows_back(struct ex_Allocator a, const struct ex_Vec_typecheck__GrowEdge *edges, struct typecheck__GrowEdge e, int by_value) {
     struct ex_Vec_i32 seen;
-    int __drop_ret_23001_5;
+    int __drop_ret_23256_5;
     if (!(e.ge_grows) || (by_value && !(e.ge_byval))) {
         return 0;
     }
     seen = Vec__with_capacity_i32(a, 8);
-    __drop_ret_23001_5 = typecheck__reaches(edges, e.ge_to, e.ge_from, by_value, &seen);
+    __drop_ret_23256_5 = typecheck__reaches(edges, e.ge_to, e.ge_from, by_value, &seen);
     (seen.alloc.free_fn)(seen.alloc.state, ((void *)(seen.ptr)), seen.cap * ((unsigned long)(sizeof(long))));
-    return __drop_ret_23001_5;
+    return __drop_ret_23256_5;
 }
 
 static int typecheck__report_growth(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_typecheck__GrowEdge *edges, struct typecheck__GrowEdge e) {
@@ -69436,19 +70020,19 @@ static int typecheck__report_growth(struct ex_Allocator a, struct ex_Arena *ar, 
 
 static int typecheck__reaches(const struct ex_Vec_typecheck__GrowEdge *edges, long from, long to, int by_value, struct ex_Vec_i32 *seen) {
     int hit;
-    struct ex_VecIter_typecheck__GrowEdge __it230;
+    struct ex_VecIter_typecheck__GrowEdge __it239;
     if (from == to) {
         return 1;
     }
     hit = 0;
-    __it230 = Vec__iter_typecheck__GrowEdge(edges);
+    __it239 = Vec__iter_typecheck__GrowEdge(edges);
     while (1) {
         {
             struct ex_Option_typecheck__GrowEdge __m;
-            __m = VecIter__next_typecheck__GrowEdge(&__it230);
+            __m = VecIter__next_typecheck__GrowEdge(&__it239);
             if (__m.tag == ex_Option_typecheck__GrowEdge_Some) {
-                struct typecheck__GrowEdge __fv230 = __m.data.Some._0;
-                hit = hit || typecheck__follow_edge(edges, __fv230, from, to, by_value, seen);
+                struct typecheck__GrowEdge __fv239 = __m.data.Some._0;
+                hit = hit || typecheck__follow_edge(edges, __fv239, from, to, by_value, seen);
             }
             else {
                 break;
@@ -69650,13 +70234,13 @@ static void typecheck__collect_const_name_one(struct ex_Allocator a, struct ex_A
 
 static void typecheck__collect_const_entries(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *modpath, const struct ex_Vec_ast__Item *items, struct ex_Vec_typecheck__ConstEntry *out) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv231;
-    unsigned long __fe231;
+    unsigned long __fv240;
+    unsigned long __fe240;
     sl = Vec__as_slice_ast__Item(items);
-    __fe231 = Vec__length_ast__Item(items);
-    __fv231 = ((unsigned long)0);
-    for (; __fv231 < __fe231; __fv231 = __fv231 + 1) {
-        typecheck__collect_const_entry(a, ar, modpath, &(sl.ptr[__fv231]), out);
+    __fe240 = Vec__length_ast__Item(items);
+    __fv240 = ((unsigned long)0);
+    for (; __fv240 < __fe240; __fv240 = __fv240 + 1) {
+        typecheck__collect_const_entry(a, ar, modpath, &(sl.ptr[__fv240]), out);
     }
 }
 
@@ -69695,13 +70279,13 @@ static void typecheck__collect_const_entry(struct ex_Allocator a, struct ex_Aren
 
 static void typecheck__collect_const_aliases(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *modpath, const struct ex_Vec_ast__Item *items, const struct ex_Vec_typecheck__ConstEntry *entries, struct ex_Vec_typecheck__IntConst *aliases) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv232;
-    unsigned long __fe232;
+    unsigned long __fv241;
+    unsigned long __fe241;
     sl = Vec__as_slice_ast__Item(items);
-    __fe232 = Vec__length_ast__Item(items);
-    __fv232 = ((unsigned long)0);
-    for (; __fv232 < __fe232; __fv232 = __fv232 + 1) {
-        typecheck__collect_const_alias(a, ar, modpath, &(sl.ptr[__fv232]), entries, aliases);
+    __fe241 = Vec__length_ast__Item(items);
+    __fv241 = ((unsigned long)0);
+    for (; __fv241 < __fe241; __fv241 = __fv241 + 1) {
+        typecheck__collect_const_alias(a, ar, modpath, &(sl.ptr[__fv241]), entries, aliases);
     }
 }
 
@@ -69737,8 +70321,8 @@ static void typecheck__collect_const_alias(struct ex_Allocator a, struct ex_Aren
 static void typecheck__push_const_alias(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_typecheck__ConstEntry *entries, const struct ex_Vec_str *path, const struct ex_Vec_str *modpath, int is_wildcard, struct ex_Vec_typecheck__IntConst *out) {
     const char *target;
     struct ex_Slice_typecheck__ConstEntry el;
-    unsigned long __fv233;
-    unsigned long __fe233;
+    unsigned long __fv242;
+    unsigned long __fe242;
     struct ex_Vec_str __lift_0;
     struct typecheck__IntConst __lift_1;
     if (is_wildcard || Vec__length_str(path) < ((unsigned long)2)) {
@@ -69747,13 +70331,13 @@ static void typecheck__push_const_alias(struct ex_Allocator a, struct ex_Arena *
     __lift_0 = typecheck__path_init(a, path);
     target = typecheck__join_colons(a, ar, &__lift_0, typecheck__path_last(path));
     el = Vec__as_slice_typecheck__ConstEntry(entries);
-    __fe233 = Vec__length_typecheck__ConstEntry(entries);
-    __fv233 = ((unsigned long)0);
-    for (; __fv233 < __fe233; __fv233 = __fv233 + 1) {
-        if (str__eq(el.ptr[__fv233].ce_abs, target)) {
+    __fe242 = Vec__length_typecheck__ConstEntry(entries);
+    __fv242 = ((unsigned long)0);
+    for (; __fv242 < __fe242; __fv242 = __fv242 + 1) {
+        if (str__eq(el.ptr[__fv242].ce_abs, target)) {
             __lift_1.ic_path = typecheck__join_colons(a, ar, modpath, typecheck__path_last(path));
-            __lift_1.ic_mangled = el.ptr[__fv233].ce_mangled;
-            __lift_1.ic_entry = __fv233;
+            __lift_1.ic_mangled = el.ptr[__fv242].ce_mangled;
+            __lift_1.ic_entry = __fv242;
             __lift_1.ic_val = 0;
             __lift_1.ic_known = 0;
             __lift_1.ic_alias = 1;
@@ -70077,15 +70661,15 @@ static struct typecheck__CVal typecheck__cval_binop(struct ex_Allocator a, struc
 
 static struct typecheck__CVal typecheck__cval_op_refused(struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const char *pre, struct ast__BinOp op, const char *post, struct pos__Pos q) {
     struct ex_StringBuilder sb;
-    struct typecheck__CVal __drop_ret_23429_5;
+    struct typecheck__CVal __drop_ret_23684_5;
     sb = StringBuilder__with_capacity(a, 56);
     StringBuilder__push_str(&sb, pre);
     StringBuilder__push_str(&sb, typecheck__binop_sym(op));
     StringBuilder__push_str(&sb, post);
     typecheck__tc_fail(ar, sc, q, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-    __drop_ret_23429_5.tag = typecheck__CVal_CNone;
+    __drop_ret_23684_5.tag = typecheck__CVal_CNone;
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_23429_5;
+    return __drop_ret_23684_5;
 }
 
 static struct typecheck__CVal typecheck__cval_mix(struct ex_Allocator a, struct ex_Arena *ar, struct ast__BinOp op, struct typecheck__CVal l, struct typecheck__CVal r) {
@@ -70431,12 +71015,12 @@ static long typecheck__truncate_to(const struct ir__Typ *t, long n) {
 
 static long typecheck__pow2(long bits) {
     long v;
-    long __fv234;
-    long __fe234;
+    long __fv243;
+    long __fe243;
     v = 1;
-    __fe234 = bits;
-    __fv234 = 0;
-    for (; __fv234 < __fe234; __fv234 = __fv234 + 1) {
+    __fe243 = bits;
+    __fv243 = 0;
+    for (; __fv243 < __fe243; __fv243 = __fv243 + 1) {
         v = v * 2;
     }
     return v;
@@ -70638,7 +71222,7 @@ static int typecheck__vis_walk(struct ex_Allocator a, struct ex_Arena *ar, const
     unsigned long k;
     struct ex_Vec_str pre;
     struct ex_StringBuilder sb;
-    int __drop_ret_23597_13;
+    int __drop_ret_23852_13;
     k = ((unsigned long)1);
     while (k <= Vec__length_str(rmod)) {
         if (!(typecheck__head_is_prefix(rmod, k - ((unsigned long)1), sc->sc_privmod)) && typecheck__private_at(sc->sc_vis, rmod, k, 0)) {
@@ -70651,10 +71235,10 @@ static int typecheck__vis_walk(struct ex_Allocator a, struct ex_Arena *ar, const
             StringBuilder__push_str(&sb, typecheck__scope_display(a, ar, sc));
             StringBuilder__push_str(&sb, "')");
             typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-            __drop_ret_23597_13 = 1;
+            __drop_ret_23852_13 = 1;
             (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
             (pre.alloc.free_fn)(pre.alloc.state, ((void *)(pre.ptr)), pre.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_23597_13;
+            return __drop_ret_23852_13;
         }
         k = k + ((unsigned long)1);
     }
@@ -70666,7 +71250,7 @@ static int typecheck__masked_walk(struct ex_Allocator a, struct ex_Arena *ar, co
     unsigned long bit;
     struct ex_Vec_str pre;
     struct ex_StringBuilder sb;
-    int __drop_ret_23615_13;
+    int __drop_ret_23870_13;
     if (mask == ((unsigned long)0)) {
         return 0;
     }
@@ -70683,10 +71267,10 @@ static int typecheck__masked_walk(struct ex_Allocator a, struct ex_Arena *ar, co
             StringBuilder__push_str(&sb, typecheck__scope_display(a, ar, sc));
             StringBuilder__push_str(&sb, "')");
             typecheck__tc_fail(ar, sc, p, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-            __drop_ret_23615_13 = 1;
+            __drop_ret_23870_13 = 1;
             (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
             (pre.alloc.free_fn)(pre.alloc.state, ((void *)(pre.ptr)), pre.cap * ((unsigned long)(sizeof(const char *))));
-            return __drop_ret_23615_13;
+            return __drop_ret_23870_13;
         }
         k = k + ((unsigned long)1);
     }
@@ -70770,19 +71354,19 @@ static int typecheck__is_reserved_spelling(const char *n) {
     long prev;
     int twice;
     int lead_capital;
-    long __fv235;
-    long __fe235;
+    long __fv244;
+    long __fe244;
     long c;
     b = str__as_bytes(n);
     prev = 0;
     twice = 0;
     lead_capital = 0;
-    __fe235 = ((long)(str__length(n)));
-    __fv235 = 0;
-    for (; __fv235 < __fe235; __fv235 = __fv235 + 1) {
-        c = ((long)(b.ptr[((unsigned long)__fv235)]));
+    __fe244 = ((long)(str__length(n)));
+    __fv244 = 0;
+    for (; __fv244 < __fe244; __fv244 = __fv244 + 1) {
+        c = ((long)(b.ptr[((unsigned long)__fv244)]));
         twice = twice || (c == 95 && prev == 95);
-        lead_capital = lead_capital || (__fv235 == 1 && prev == 95 && c >= 65 && c <= 90);
+        lead_capital = lead_capital || (__fv244 == 1 && prev == 95 && c >= 65 && c <= 90);
         prev = c;
     }
     return twice || lead_capital || typecheck__str_starts_with(n, "ex_");
@@ -70799,15 +71383,15 @@ static void typecheck__reserved_name(struct ex_Allocator a, struct ex_Arena *ar,
 }
 
 static void typecheck__reserved_strs(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const char *kind, const struct ex_Vec_str *ns, struct pos__Pos p) {
-    struct ex_VecIter_str __it236;
-    __it236 = Vec__iter_str(ns);
+    struct ex_VecIter_str __it245;
+    __it245 = Vec__iter_str(ns);
     while (1) {
         {
             struct ex_Option_str __m;
-            __m = VecIter__next_str(&__it236);
+            __m = VecIter__next_str(&__it245);
             if (__m.tag == ex_Option_str_Some) {
-                const char *__fv236 = __m.data.Some._0;
-                typecheck__reserved_name(a, ar, err, kind, __fv236, p);
+                const char *__fv245 = __m.data.Some._0;
+                typecheck__reserved_name(a, ar, err, kind, __fv245, p);
             }
             else {
                 break;
@@ -70817,15 +71401,15 @@ static void typecheck__reserved_strs(struct ex_Allocator a, struct ex_Arena *ar,
 }
 
 static void typecheck__reserved_fields(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const struct ex_Vec_ast__FieldDef *fds, struct pos__Pos p) {
-    struct ex_VecIter_ast__FieldDef __it237;
-    __it237 = Vec__iter_ast__FieldDef(fds);
+    struct ex_VecIter_ast__FieldDef __it246;
+    __it246 = Vec__iter_ast__FieldDef(fds);
     while (1) {
         {
             struct ex_Option_ast__FieldDef __m;
-            __m = VecIter__next_ast__FieldDef(&__it237);
+            __m = VecIter__next_ast__FieldDef(&__it246);
             if (__m.tag == ex_Option_ast__FieldDef_Some) {
-                struct ast__FieldDef __fv237 = __m.data.Some._0;
-                typecheck__reserved_name(a, ar, err, "field", __fv237.name, p);
+                struct ast__FieldDef __fv246 = __m.data.Some._0;
+                typecheck__reserved_name(a, ar, err, "field", __fv246.name, p);
             }
             else {
                 break;
@@ -70835,15 +71419,15 @@ static void typecheck__reserved_fields(struct ex_Allocator a, struct ex_Arena *a
 }
 
 static void typecheck__reserved_names_items(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const struct ex_Vec_ast__Item *items) {
-    struct ex_VecIter_ast__Item __it238;
-    __it238 = Vec__iter_ast__Item(items);
+    struct ex_VecIter_ast__Item __it247;
+    __it247 = Vec__iter_ast__Item(items);
     while (1) {
         {
             struct ex_Option_ast__Item __m;
-            __m = VecIter__next_ast__Item(&__it238);
+            __m = VecIter__next_ast__Item(&__it247);
             if (__m.tag == ex_Option_ast__Item_Some) {
-                struct ast__Item __fv238 = __m.data.Some._0;
-                typecheck__reserved_names_item(a, ar, err, &__fv238);
+                struct ast__Item __fv247 = __m.data.Some._0;
+                typecheck__reserved_names_item(a, ar, err, &__fv247);
             }
             else {
                 break;
@@ -70853,11 +71437,11 @@ static void typecheck__reserved_names_items(struct ex_Allocator a, struct ex_Are
 }
 
 static void typecheck__reserved_names_item(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const struct ast__Item *it) {
-    struct ex_VecIter_ast__EnumVariant __it239;
-    struct ex_VecIter_ast__Func __it240;
-    struct ex_VecIter_ast__Func __it241;
-    struct ex_VecIter_ast__ViewCase __it242;
-    struct ex_VecIter_ast__WardField __it243;
+    struct ex_VecIter_ast__EnumVariant __it248;
+    struct ex_VecIter_ast__Func __it249;
+    struct ex_VecIter_ast__Func __it250;
+    struct ex_VecIter_ast__ViewCase __it251;
+    struct ex_VecIter_ast__WardField __it252;
     {
         struct ast__Item __m;
         __m = *it;
@@ -70943,14 +71527,14 @@ static void typecheck__reserved_names_item(struct ex_Allocator a, struct ex_Aren
                 struct ast__EnumDecl ed = __m.data.Enum._0;
                 typecheck__reserved_name(a, ar, err, "enum", ed.ename, ed.epos);
                 typecheck__reserved_strs(a, ar, err, "type parameter", &ed.etparams, ed.epos);
-                __it239 = Vec__iter_ast__EnumVariant(&ed.evariants);
+                __it248 = Vec__iter_ast__EnumVariant(&ed.evariants);
                 while (1) {
                     {
                         struct ex_Option_ast__EnumVariant __m;
-                        __m = VecIter__next_ast__EnumVariant(&__it239);
+                        __m = VecIter__next_ast__EnumVariant(&__it248);
                         if (__m.tag == ex_Option_ast__EnumVariant_Some) {
-                            struct ast__EnumVariant __fv239 = __m.data.Some._0;
-                            typecheck__reserved_variant(a, ar, err, &__fv239);
+                            struct ast__EnumVariant __fv248 = __m.data.Some._0;
+                            typecheck__reserved_variant(a, ar, err, &__fv248);
                         }
                         else {
                             break;
@@ -70963,14 +71547,14 @@ static void typecheck__reserved_names_item(struct ex_Allocator a, struct ex_Aren
             {
                 struct ast__ImplBlock ib = __m.data.Impl._0;
                 typecheck__reserved_strs(a, ar, err, "type parameter", &ib.itparams, ib.ipos);
-                __it240 = Vec__iter_ast__Func(&ib.iitems);
+                __it249 = Vec__iter_ast__Func(&ib.iitems);
                 while (1) {
                     {
                         struct ex_Option_ast__Func __m;
-                        __m = VecIter__next_ast__Func(&__it240);
+                        __m = VecIter__next_ast__Func(&__it249);
                         if (__m.tag == ex_Option_ast__Func_Some) {
-                            struct ast__Func __fv240 = __m.data.Some._0;
-                            typecheck__reserved_names_fn(a, ar, err, "method", &__fv240);
+                            struct ast__Func __fv249 = __m.data.Some._0;
+                            typecheck__reserved_names_fn(a, ar, err, "method", &__fv249);
                         }
                         else {
                             break;
@@ -70984,14 +71568,14 @@ static void typecheck__reserved_names_item(struct ex_Allocator a, struct ex_Aren
                 struct ast__TraitDecl td = __m.data.Trait._0;
                 typecheck__reserved_name(a, ar, err, "trait", td.trname, td.trpos);
                 typecheck__reserved_strs(a, ar, err, "associated type", &td.trassoc, td.trpos);
-                __it241 = Vec__iter_ast__Func(&td.trmethods);
+                __it250 = Vec__iter_ast__Func(&td.trmethods);
                 while (1) {
                     {
                         struct ex_Option_ast__Func __m;
-                        __m = VecIter__next_ast__Func(&__it241);
+                        __m = VecIter__next_ast__Func(&__it250);
                         if (__m.tag == ex_Option_ast__Func_Some) {
-                            struct ast__Func __fv241 = __m.data.Some._0;
-                            typecheck__reserved_names_fn(a, ar, err, "method", &__fv241);
+                            struct ast__Func __fv250 = __m.data.Some._0;
+                            typecheck__reserved_names_fn(a, ar, err, "method", &__fv250);
                         }
                         else {
                             break;
@@ -71005,14 +71589,14 @@ static void typecheck__reserved_names_item(struct ex_Allocator a, struct ex_Aren
                 struct ast__ViewDecl vd = __m.data.View._0;
                 typecheck__reserved_name(a, ar, err, "view", vd.vname, vd.vpos);
                 typecheck__reserved_name(a, ar, err, "parameter", vd.vparam.pname, vd.vpos);
-                __it242 = Vec__iter_ast__ViewCase(&vd.vcases);
+                __it251 = Vec__iter_ast__ViewCase(&vd.vcases);
                 while (1) {
                     {
                         struct ex_Option_ast__ViewCase __m;
-                        __m = VecIter__next_ast__ViewCase(&__it242);
+                        __m = VecIter__next_ast__ViewCase(&__it251);
                         if (__m.tag == ex_Option_ast__ViewCase_Some) {
-                            struct ast__ViewCase __fv242 = __m.data.Some._0;
-                            typecheck__reserved_name(a, ar, err, "variant", __fv242.vcname, vd.vpos);
+                            struct ast__ViewCase __fv251 = __m.data.Some._0;
+                            typecheck__reserved_name(a, ar, err, "variant", __fv251.vcname, vd.vpos);
                         }
                         else {
                             break;
@@ -71035,14 +71619,14 @@ static void typecheck__reserved_names_item(struct ex_Allocator a, struct ex_Aren
                 struct ex_Vec_ast__WardField fields = __m.data.WardDecl.fields;
                 struct pos__Pos pos = __m.data.WardDecl.pos;
                 typecheck__reserved_name(a, ar, err, "ward", name, pos);
-                __it243 = Vec__iter_ast__WardField(&fields);
+                __it252 = Vec__iter_ast__WardField(&fields);
                 while (1) {
                     {
                         struct ex_Option_ast__WardField __m;
-                        __m = VecIter__next_ast__WardField(&__it243);
+                        __m = VecIter__next_ast__WardField(&__it252);
                         if (__m.tag == ex_Option_ast__WardField_Some) {
-                            struct ast__WardField __fv243 = __m.data.Some._0;
-                            typecheck__reserved_name(a, ar, err, "field", __fv243.wf_name, __fv243.wf_pos);
+                            struct ast__WardField __fv252 = __m.data.Some._0;
+                            typecheck__reserved_name(a, ar, err, "field", __fv252.wf_name, __fv252.wf_pos);
                         }
                         else {
                             break;
@@ -71094,17 +71678,17 @@ static void typecheck__reserved_variant(struct ex_Allocator a, struct ex_Arena *
 }
 
 static void typecheck__reserved_names_fn(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const char *kind, const struct ast__Func *f) {
-    struct ex_VecIter_ast__Param __it244;
+    struct ex_VecIter_ast__Param __it253;
     typecheck__reserved_name(a, ar, err, kind, f->name, f->pos);
     typecheck__reserved_strs(a, ar, err, "type parameter", &f->tparams, f->pos);
-    __it244 = Vec__iter_ast__Param(&f->params);
+    __it253 = Vec__iter_ast__Param(&f->params);
     while (1) {
         {
             struct ex_Option_ast__Param __m;
-            __m = VecIter__next_ast__Param(&__it244);
+            __m = VecIter__next_ast__Param(&__it253);
             if (__m.tag == ex_Option_ast__Param_Some) {
-                struct ast__Param __fv244 = __m.data.Some._0;
-                typecheck__reserved_name(a, ar, err, "parameter", __fv244.pname, f->pos);
+                struct ast__Param __fv253 = __m.data.Some._0;
+                typecheck__reserved_name(a, ar, err, "parameter", __fv253.pname, f->pos);
             }
             else {
                 break;
@@ -71115,15 +71699,15 @@ static void typecheck__reserved_names_fn(struct ex_Allocator a, struct ex_Arena 
 }
 
 static void typecheck__reserved_names_stmts(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const struct ex_Vec_ast__Stmt *body) {
-    struct ex_VecIter_ast__Stmt __it245;
-    __it245 = Vec__iter_ast__Stmt(body);
+    struct ex_VecIter_ast__Stmt __it254;
+    __it254 = Vec__iter_ast__Stmt(body);
     while (1) {
         {
             struct ex_Option_ast__Stmt __m;
-            __m = VecIter__next_ast__Stmt(&__it245);
+            __m = VecIter__next_ast__Stmt(&__it254);
             if (__m.tag == ex_Option_ast__Stmt_Some) {
-                struct ast__Stmt __fv245 = __m.data.Some._0;
-                typecheck__reserved_names_stmt(a, ar, err, &__fv245);
+                struct ast__Stmt __fv254 = __m.data.Some._0;
+                typecheck__reserved_names_stmt(a, ar, err, &__fv254);
             }
             else {
                 break;
@@ -71284,9 +71868,9 @@ static void typecheck__reserved_names_stmt(struct ex_Allocator a, struct ex_Aren
 }
 
 static void typecheck__reserved_names_pat(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const struct ast__Pattern *p) {
-    struct ex_VecIter_ast__Pattern __it246;
-    struct ex_VecIter_ast__FieldPat __it247;
-    struct ex_VecIter_ast__Pattern __it248;
+    struct ex_VecIter_ast__Pattern __it255;
+    struct ex_VecIter_ast__FieldPat __it256;
+    struct ex_VecIter_ast__Pattern __it257;
     {
         struct ast__Pattern __m;
         __m = *p;
@@ -71308,14 +71892,14 @@ static void typecheck__reserved_names_pat(struct ex_Allocator a, struct ex_Arena
                     case ast__PatBinds_PBTuple:
                         {
                             struct ex_Vec_ast__Pattern ps = __m.data.PBTuple._0;
-                            __it246 = Vec__iter_ast__Pattern(&ps);
+                            __it255 = Vec__iter_ast__Pattern(&ps);
                             while (1) {
                                 {
                                     struct ex_Option_ast__Pattern __m;
-                                    __m = VecIter__next_ast__Pattern(&__it246);
+                                    __m = VecIter__next_ast__Pattern(&__it255);
                                     if (__m.tag == ex_Option_ast__Pattern_Some) {
-                                        struct ast__Pattern __fv246 = __m.data.Some._0;
-                                        typecheck__reserved_names_pat(a, ar, err, &__fv246);
+                                        struct ast__Pattern __fv255 = __m.data.Some._0;
+                                        typecheck__reserved_names_pat(a, ar, err, &__fv255);
                                     }
                                     else {
                                         break;
@@ -71328,14 +71912,14 @@ static void typecheck__reserved_names_pat(struct ex_Allocator a, struct ex_Arena
                     default:
                         {
                             struct ex_Vec_ast__FieldPat fs = __m.data.PBStruct._0;
-                            __it247 = Vec__iter_ast__FieldPat(&fs);
+                            __it256 = Vec__iter_ast__FieldPat(&fs);
                             while (1) {
                                 {
                                     struct ex_Option_ast__FieldPat __m;
-                                    __m = VecIter__next_ast__FieldPat(&__it247);
+                                    __m = VecIter__next_ast__FieldPat(&__it256);
                                     if (__m.tag == ex_Option_ast__FieldPat_Some) {
-                                        struct ast__FieldPat __fv247 = __m.data.Some._0;
-                                        typecheck__reserved_names_pat(a, ar, err, &__fv247.pat);
+                                        struct ast__FieldPat __fv256 = __m.data.Some._0;
+                                        typecheck__reserved_names_pat(a, ar, err, &__fv256.pat);
                                     }
                                     else {
                                         break;
@@ -71351,14 +71935,14 @@ static void typecheck__reserved_names_pat(struct ex_Allocator a, struct ex_Arena
         case ast__Pattern_POr:
             {
                 struct ex_Vec_ast__Pattern ps = __m.data.POr._0;
-                __it248 = Vec__iter_ast__Pattern(&ps);
+                __it257 = Vec__iter_ast__Pattern(&ps);
                 while (1) {
                     {
                         struct ex_Option_ast__Pattern __m;
-                        __m = VecIter__next_ast__Pattern(&__it248);
+                        __m = VecIter__next_ast__Pattern(&__it257);
                         if (__m.tag == ex_Option_ast__Pattern_Some) {
-                            struct ast__Pattern __fv248 = __m.data.Some._0;
-                            typecheck__reserved_names_pat(a, ar, err, &__fv248);
+                            struct ast__Pattern __fv257 = __m.data.Some._0;
+                            typecheck__reserved_names_pat(a, ar, err, &__fv257);
                         }
                         else {
                             break;
@@ -71396,15 +71980,15 @@ static void typecheck__reserved_names_opt(struct ex_Allocator a, struct ex_Arena
 }
 
 static void typecheck__reserved_names_exprs(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const struct ex_Vec_cptr_ast__Expr *es) {
-    struct ex_VecIter_cptr_ast__Expr __it249;
-    __it249 = Vec__iter_cptr_ast__Expr(es);
+    struct ex_VecIter_cptr_ast__Expr __it258;
+    __it258 = Vec__iter_cptr_ast__Expr(es);
     while (1) {
         {
             struct ex_Option_cptr_ast__Expr __m;
-            __m = VecIter__next_cptr_ast__Expr(&__it249);
+            __m = VecIter__next_cptr_ast__Expr(&__it258);
             if (__m.tag == ex_Option_cptr_ast__Expr_Some) {
-                const struct ast__Expr *__fv249 = __m.data.Some._0;
-                typecheck__reserved_names_expr(a, ar, err, __fv249);
+                const struct ast__Expr *__fv258 = __m.data.Some._0;
+                typecheck__reserved_names_expr(a, ar, err, __fv258);
             }
             else {
                 break;
@@ -71414,15 +71998,15 @@ static void typecheck__reserved_names_exprs(struct ex_Allocator a, struct ex_Are
 }
 
 static void typecheck__reserved_names_fields(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const struct ex_Vec_ast__Field *fs) {
-    struct ex_VecIter_ast__Field __it250;
-    __it250 = Vec__iter_ast__Field(fs);
+    struct ex_VecIter_ast__Field __it259;
+    __it259 = Vec__iter_ast__Field(fs);
     while (1) {
         {
             struct ex_Option_ast__Field __m;
-            __m = VecIter__next_ast__Field(&__it250);
+            __m = VecIter__next_ast__Field(&__it259);
             if (__m.tag == ex_Option_ast__Field_Some) {
-                struct ast__Field __fv250 = __m.data.Some._0;
-                typecheck__reserved_names_expr(a, ar, err, __fv250.value);
+                struct ast__Field __fv259 = __m.data.Some._0;
+                typecheck__reserved_names_expr(a, ar, err, __fv259.value);
             }
             else {
                 break;
@@ -71432,8 +72016,8 @@ static void typecheck__reserved_names_fields(struct ex_Allocator a, struct ex_Ar
 }
 
 static void typecheck__reserved_names_expr(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const struct ast__Expr *e) {
-    struct ex_VecIter_ast__MatchArm __it251;
-    struct ex_VecIter_ast__FieldDef __it252;
+    struct ex_VecIter_ast__MatchArm __it260;
+    struct ex_VecIter_ast__FieldDef __it261;
     {
         struct ast__Expr __m;
         __m = *e;
@@ -71563,16 +72147,16 @@ static void typecheck__reserved_names_expr(struct ex_Allocator a, struct ex_Aren
                 const struct ast__Expr *scrutinee = __m.data.Match.scrutinee;
                 struct ex_Vec_ast__MatchArm arms = __m.data.Match.arms;
                 typecheck__reserved_names_expr(a, ar, err, scrutinee);
-                __it251 = Vec__iter_ast__MatchArm(&arms);
+                __it260 = Vec__iter_ast__MatchArm(&arms);
                 while (1) {
                     {
                         struct ex_Option_ast__MatchArm __m;
-                        __m = VecIter__next_ast__MatchArm(&__it251);
+                        __m = VecIter__next_ast__MatchArm(&__it260);
                         if (__m.tag == ex_Option_ast__MatchArm_Some) {
-                            struct ast__MatchArm __fv251 = __m.data.Some._0;
-                            typecheck__reserved_names_pat(a, ar, err, &__fv251.pat);
-                            typecheck__reserved_names_opt(a, ar, err, __fv251.guard);
-                            typecheck__reserved_names_expr(a, ar, err, __fv251.body);
+                            struct ast__MatchArm __fv260 = __m.data.Some._0;
+                            typecheck__reserved_names_pat(a, ar, err, &__fv260.pat);
+                            typecheck__reserved_names_opt(a, ar, err, __fv260.guard);
+                            typecheck__reserved_names_expr(a, ar, err, __fv260.body);
                         }
                         else {
                             break;
@@ -71622,14 +72206,14 @@ static void typecheck__reserved_names_expr(struct ex_Allocator a, struct ex_Aren
                 struct ex_Vec_ast__FieldDef params = __m.data.Lambda.params;
                 const struct ast__Expr *body = __m.data.Lambda.body;
                 struct pos__Pos pos = __m.data.Lambda.pos;
-                __it252 = Vec__iter_ast__FieldDef(&params);
+                __it261 = Vec__iter_ast__FieldDef(&params);
                 while (1) {
                     {
                         struct ex_Option_ast__FieldDef __m;
-                        __m = VecIter__next_ast__FieldDef(&__it252);
+                        __m = VecIter__next_ast__FieldDef(&__it261);
                         if (__m.tag == ex_Option_ast__FieldDef_Some) {
-                            struct ast__FieldDef __fv252 = __m.data.Some._0;
-                            typecheck__reserved_name(a, ar, err, "parameter", __fv252.name, pos);
+                            struct ast__FieldDef __fv261 = __m.data.Some._0;
+                            typecheck__reserved_name(a, ar, err, "parameter", __fv261.name, pos);
                         }
                         else {
                             break;
@@ -71702,15 +72286,15 @@ static void typecheck__check_c_ident(struct ex_Allocator a, struct ex_Arena *ar,
 }
 
 static void typecheck__check_params_c_idents(struct ex_Allocator a, struct ex_Arena *ar, const struct ast__Func *f, struct ex_Option_cptr_error__CompileError *err) {
-    struct ex_VecIter_ast__Param __it253;
-    __it253 = Vec__iter_ast__Param(&f->params);
+    struct ex_VecIter_ast__Param __it262;
+    __it262 = Vec__iter_ast__Param(&f->params);
     while (1) {
         {
             struct ex_Option_ast__Param __m;
-            __m = VecIter__next_ast__Param(&__it253);
+            __m = VecIter__next_ast__Param(&__it262);
             if (__m.tag == ex_Option_ast__Param_Some) {
-                struct ast__Param __fv253 = __m.data.Some._0;
-                typecheck__check_c_ident(a, ar, err, "parameter", __fv253.pname, f->pos);
+                struct ast__Param __fv262 = __m.data.Some._0;
+                typecheck__check_c_ident(a, ar, err, "parameter", __fv262.pname, f->pos);
             }
             else {
                 break;
@@ -71721,28 +72305,28 @@ static void typecheck__check_params_c_idents(struct ex_Allocator a, struct ex_Ar
 
 static void typecheck__check_decl_c_idents(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items, struct ex_Option_cptr_error__CompileError *err) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv254;
-    unsigned long __fe254;
-    struct ex_VecIter_ast__FieldDef __it255;
+    unsigned long __fv263;
+    unsigned long __fe263;
+    struct ex_VecIter_ast__FieldDef __it264;
     sl = Vec__as_slice_ast__Item(items);
-    __fe254 = Vec__length_ast__Item(items);
-    __fv254 = ((unsigned long)0);
-    for (; __fv254 < __fe254; __fv254 = __fv254 + 1) {
+    __fe263 = Vec__length_ast__Item(items);
+    __fv263 = ((unsigned long)0);
+    for (; __fv263 < __fe263; __fv263 = __fv263 + 1) {
         {
             struct ast__Item __m;
-            __m = sl.ptr[__fv254];
+            __m = sl.ptr[__fv263];
             switch (__m.tag) {
             case ast__Item_Struct:
                 {
                     struct ast__StructDecl sd = __m.data.Struct._0;
-                    __it255 = Vec__iter_ast__FieldDef(&sd.sfields);
+                    __it264 = Vec__iter_ast__FieldDef(&sd.sfields);
                     while (1) {
                         {
                             struct ex_Option_ast__FieldDef __m;
-                            __m = VecIter__next_ast__FieldDef(&__it255);
+                            __m = VecIter__next_ast__FieldDef(&__it264);
                             if (__m.tag == ex_Option_ast__FieldDef_Some) {
-                                struct ast__FieldDef __fv255 = __m.data.Some._0;
-                                typecheck__check_c_ident(a, ar, err, "field", __fv255.name, sd.spos);
+                                struct ast__FieldDef __fv264 = __m.data.Some._0;
+                                typecheck__check_c_ident(a, ar, err, "field", __fv264.name, sd.spos);
                             }
                             else {
                                 break;
@@ -71792,28 +72376,28 @@ static void typecheck__check_decl_c_idents(struct ex_Allocator a, struct ex_Aren
 
 static void typecheck__check_variant_c_idents(struct ex_Allocator a, struct ex_Arena *ar, const struct ast__EnumDecl *ed, struct ex_Option_cptr_error__CompileError *err) {
     struct ex_Slice_ast__EnumVariant sl;
-    unsigned long __fv256;
-    unsigned long __fe256;
-    struct ex_VecIter_ast__FieldDef __it257;
+    unsigned long __fv265;
+    unsigned long __fe265;
+    struct ex_VecIter_ast__FieldDef __it266;
     sl = Vec__as_slice_ast__EnumVariant(&ed->evariants);
-    __fe256 = Vec__length_ast__EnumVariant(&ed->evariants);
-    __fv256 = ((unsigned long)0);
-    for (; __fv256 < __fe256; __fv256 = __fv256 + 1) {
+    __fe265 = Vec__length_ast__EnumVariant(&ed->evariants);
+    __fv265 = ((unsigned long)0);
+    for (; __fv265 < __fe265; __fv265 = __fv265 + 1) {
         {
             struct ast__VariantKind __m;
-            __m = sl.ptr[__fv256].vkind;
+            __m = sl.ptr[__fv265].vkind;
             switch (__m.tag) {
             case ast__VariantKind_VStruct:
                 {
                     struct ex_Vec_ast__FieldDef fds = __m.data.VStruct._0;
-                    __it257 = Vec__iter_ast__FieldDef(&fds);
+                    __it266 = Vec__iter_ast__FieldDef(&fds);
                     while (1) {
                         {
                             struct ex_Option_ast__FieldDef __m;
-                            __m = VecIter__next_ast__FieldDef(&__it257);
+                            __m = VecIter__next_ast__FieldDef(&__it266);
                             if (__m.tag == ex_Option_ast__FieldDef_Some) {
-                                struct ast__FieldDef __fv257 = __m.data.Some._0;
-                                typecheck__check_c_ident(a, ar, err, "field", __fv257.name, sl.ptr[__fv256].vpos);
+                                struct ast__FieldDef __fv266 = __m.data.Some._0;
+                                typecheck__check_c_ident(a, ar, err, "field", __fv266.name, sl.ptr[__fv265].vpos);
                             }
                             else {
                                 break;
@@ -71840,16 +72424,16 @@ static void typecheck__check_extern_fn_c_name(struct ex_Allocator a, struct ex_A
 
 static void typecheck__check_flat_refusals(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *path, int in_mod, struct ex_Option_cptr_error__CompileError *err) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv258;
-    unsigned long __fe258;
+    unsigned long __fv267;
+    unsigned long __fe267;
     struct ex_Vec_str __lift_0;
     sl = Vec__as_slice_ast__Item(items);
-    __fe258 = Vec__length_ast__Item(items);
-    __fv258 = ((unsigned long)0);
-    for (; __fv258 < __fe258; __fv258 = __fv258 + 1) {
+    __fe267 = Vec__length_ast__Item(items);
+    __fv267 = ((unsigned long)0);
+    for (; __fv267 < __fe267; __fv267 = __fv267 + 1) {
         {
             struct ast__Item __m;
-            __m = sl.ptr[__fv258];
+            __m = sl.ptr[__fv267];
             switch (__m.tag) {
             case ast__Item_Function:
                 {
@@ -71946,15 +72530,15 @@ static int typecheck__is_builtin_type_name(const char *name) {
 
 static void typecheck__check_main_at_root(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items, int in_mod, struct ex_Option_cptr_error__CompileError *err) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv259;
-    unsigned long __fe259;
+    unsigned long __fv268;
+    unsigned long __fe268;
     sl = Vec__as_slice_ast__Item(items);
-    __fe259 = Vec__length_ast__Item(items);
-    __fv259 = ((unsigned long)0);
-    for (; __fv259 < __fe259; __fv259 = __fv259 + 1) {
+    __fe268 = Vec__length_ast__Item(items);
+    __fv268 = ((unsigned long)0);
+    for (; __fv268 < __fe268; __fv268 = __fv268 + 1) {
         {
             struct ast__Item __m;
-            __m = sl.ptr[__fv259];
+            __m = sl.ptr[__fv268];
             switch (__m.tag) {
             case ast__Item_Function:
                 {
@@ -72017,20 +72601,20 @@ static void typecheck__refuse_prelude_name(struct ex_Allocator a, struct ex_Aren
 
 static const char *typecheck__prelude_type_kind(struct ex_Allocator a, const char *name) {
     struct ex_Vec_str __lift_0;
-    const char *__drop_ret_24004_48;
-    const char *__drop_ret_24005_5;
+    const char *__drop_ret_24259_48;
+    const char *__drop_ret_24260_5;
     if (str__eq(name, "Option") || str__eq(name, "Result")) {
         return "enum";
     }
     __lift_0 = typecheck__prelude_type_names(a);
     if (typecheck__name_in(&__lift_0, name)) {
-        __drop_ret_24004_48 = "struct";
+        __drop_ret_24259_48 = "struct";
         (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_24004_48;
+        return __drop_ret_24259_48;
     }
-    __drop_ret_24005_5 = "";
+    __drop_ret_24260_5 = "";
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_24005_5;
+    return __drop_ret_24260_5;
 }
 
 static void typecheck__check_fn_c_ident(struct ex_Allocator a, struct ex_Arena *ar, const struct ast__Func *f, int names, struct ex_Option_cptr_error__CompileError *err) {
@@ -72043,17 +72627,17 @@ static void typecheck__check_fn_c_ident(struct ex_Allocator a, struct ex_Arena *
 
 static void typecheck__check_fn_c_idents(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items, int names, struct ex_Option_cptr_error__CompileError *err) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv260;
-    unsigned long __fe260;
+    unsigned long __fv269;
+    unsigned long __fe269;
     const char *__lift_0;
     const char *__lift_1;
     sl = Vec__as_slice_ast__Item(items);
-    __fe260 = Vec__length_ast__Item(items);
-    __fv260 = ((unsigned long)0);
-    for (; __fv260 < __fe260; __fv260 = __fv260 + 1) {
+    __fe269 = Vec__length_ast__Item(items);
+    __fv269 = ((unsigned long)0);
+    for (; __fv269 < __fe269; __fv269 = __fv269 + 1) {
         {
             struct ast__Item __m;
-            __m = sl.ptr[__fv260];
+            __m = sl.ptr[__fv269];
             switch (__m.tag) {
             case ast__Item_Function:
                 {
@@ -72101,15 +72685,15 @@ static void typecheck__check_mod_c_idents(struct ex_Allocator a, struct ex_Arena
 
 static void typecheck__check_builtin_shadows(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items, struct ex_Option_cptr_error__CompileError *err) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv261;
-    unsigned long __fe261;
+    unsigned long __fv270;
+    unsigned long __fe270;
     sl = Vec__as_slice_ast__Item(items);
-    __fe261 = Vec__length_ast__Item(items);
-    __fv261 = ((unsigned long)0);
-    for (; __fv261 < __fe261; __fv261 = __fv261 + 1) {
+    __fe270 = Vec__length_ast__Item(items);
+    __fv270 = ((unsigned long)0);
+    for (; __fv270 < __fe270; __fv270 = __fv270 + 1) {
         {
             struct ast__Item __m;
-            __m = sl.ptr[__fv261];
+            __m = sl.ptr[__fv270];
             switch (__m.tag) {
             case ast__Item_Function:
                 {
@@ -72148,15 +72732,15 @@ static int typecheck__is_builtin_fn(const char *name) {
 
 static void typecheck__check_method_c_idents(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *root, const struct ex_Vec_ast__Item *items, struct ex_Option_cptr_error__CompileError *err) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv262;
-    unsigned long __fe262;
+    unsigned long __fv271;
+    unsigned long __fe271;
     sl = Vec__as_slice_ast__Item(items);
-    __fe262 = Vec__length_ast__Item(items);
-    __fv262 = ((unsigned long)0);
-    for (; __fv262 < __fe262; __fv262 = __fv262 + 1) {
+    __fe271 = Vec__length_ast__Item(items);
+    __fv271 = ((unsigned long)0);
+    for (; __fv271 < __fe271; __fv271 = __fv271 + 1) {
         {
             struct ast__Item __m;
-            __m = sl.ptr[__fv262];
+            __m = sl.ptr[__fv271];
             switch (__m.tag) {
             case ast__Item_Impl:
                 {
@@ -72202,13 +72786,13 @@ static void typecheck__check_impl_c_idents(struct ex_Allocator a, struct ex_Aren
 
 static void typecheck__check_funcs_c_idents(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Func *fs, const struct ast__ImplBlock *ib, struct ex_Option_cptr_ex_Vec_str defaults, struct ex_Option_cptr_error__CompileError *err) {
     struct ex_Slice_ast__Func sl;
-    unsigned long __fv263;
-    unsigned long __fe263;
+    unsigned long __fv272;
+    unsigned long __fe272;
     int taken;
     sl = Vec__as_slice_ast__Func(fs);
-    __fe263 = Vec__length_ast__Func(fs);
-    __fv263 = ((unsigned long)0);
-    for (; __fv263 < __fe263; __fv263 = __fv263 + 1) {
+    __fe272 = Vec__length_ast__Func(fs);
+    __fv272 = ((unsigned long)0);
+    for (; __fv272 < __fe272; __fv272 = __fv272 + 1) {
         {
             struct ex_Option_cptr_ex_Vec_str __m;
             __m = defaults;
@@ -72216,7 +72800,7 @@ static void typecheck__check_funcs_c_idents(struct ex_Allocator a, struct ex_Are
             case ex_Option_cptr_ex_Vec_str_Some:
                 {
                     const struct ex_Vec_str *d = __m.data.Some._0;
-                    taken = typecheck__name_in(d, sl.ptr[__fv263].name) && !(typecheck__impl_has_method(&ib->iitems, sl.ptr[__fv263].name));
+                    taken = typecheck__name_in(d, sl.ptr[__fv272].name) && !(typecheck__impl_has_method(&ib->iitems, sl.ptr[__fv272].name));
                     break;
                 }
             case ex_Option_cptr_ex_Vec_str_None:
@@ -72228,7 +72812,7 @@ static void typecheck__check_funcs_c_idents(struct ex_Allocator a, struct ex_Are
             }
         }
         if (taken) {
-            typecheck__check_params_c_idents(a, ar, &(sl.ptr[__fv263]), err);
+            typecheck__check_params_c_idents(a, ar, &(sl.ptr[__fv272]), err);
         }
     }
 }
@@ -72245,8 +72829,8 @@ static void typecheck__check_defaults_c_idents(struct ex_Allocator a, struct ex_
 static void typecheck__trait_defaults_c_idents(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *tmod, unsigned long depth, unsigned long tidx, const struct ast__ImplBlock *ib, struct ex_Option_cptr_error__CompileError *err) {
     struct ex_Slice_ast__Item sl;
     const char *want;
-    unsigned long __fv264;
-    unsigned long __fe264;
+    unsigned long __fv273;
+    unsigned long __fe273;
     sl = Vec__as_slice_ast__Item(items);
     if (depth == Vec__length_str(tmod)) {
         {
@@ -72268,12 +72852,12 @@ static void typecheck__trait_defaults_c_idents(struct ex_Allocator a, struct ex_
         return;
     }
     want = (Vec__as_slice_str(tmod)).ptr[depth];
-    __fe264 = Vec__length_ast__Item(items);
-    __fv264 = ((unsigned long)0);
-    for (; __fv264 < __fe264; __fv264 = __fv264 + 1) {
+    __fe273 = Vec__length_ast__Item(items);
+    __fv273 = ((unsigned long)0);
+    for (; __fv273 < __fe273; __fv273 = __fv273 + 1) {
         {
             struct ast__Item __m;
-            __m = sl.ptr[__fv264];
+            __m = sl.ptr[__fv273];
             switch (__m.tag) {
             case ast__Item_Module:
                 {
@@ -72397,16 +72981,16 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
     unsigned long n;
     struct ex_Slice_ast__Item sl;
     unsigned long i;
-    unsigned long __fv265;
-    unsigned long __fe265;
+    unsigned long __fv274;
+    unsigned long __fe274;
     unsigned long free_end;
     struct ex_Vec_str empty_mp;
     unsigned long j;
-    unsigned long __fv266;
-    unsigned long __fe266;
+    unsigned long __fv275;
+    unsigned long __fe275;
     unsigned long dk;
-    unsigned long __fv267;
-    unsigned long __fe267;
+    unsigned long __fv276;
+    unsigned long __fe276;
     unsigned long li;
     unsigned long k;
     struct ex_Slice_typecheck__GenJob gsl;
@@ -72471,8 +73055,8 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
     unsigned long di;
     unsigned long dj;
     struct ex_Vec_str move_snames;
-    unsigned long __fv268;
-    unsigned long __fe268;
+    unsigned long __fv277;
+    unsigned long __fe277;
     struct ex_Vec_typecheck__DeclPos dbg_decls;
     struct ex_Vec_str mu_enames;
     unsigned long mue;
@@ -72491,6 +73075,7 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
     int uses_default_alloc;
     int uses_string_h;
     struct ex_Vec_ir__RuneGlobal tprunes;
+    struct ex_Vec_str vfns;
     struct ex_Vec_str __lift_0;
     struct typecheck__FieldPos __lift_1;
     struct typecheck__FieldPos __lift_2;
@@ -72498,10 +73083,10 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
     struct ex_Vec_str __lift_4;
     struct typecheck__FieldPos __lift_5;
     struct ir__Tprogram __lift_6;
-    struct ex_Result_ir__Tprogram_cptr_error__CompileError __drop_ret_24305_19;
-    struct ex_Result_ir__Tprogram_cptr_error__CompileError __drop_ret_24309_9;
-    struct ex_Result_ir__Tprogram_cptr_error__CompileError __drop_ret_24786_31;
-    struct ex_Result_ir__Tprogram_cptr_error__CompileError __drop_ret_24787_5;
+    struct ex_Result_ir__Tprogram_cptr_error__CompileError __drop_ret_24560_19;
+    struct ex_Result_ir__Tprogram_cptr_error__CompileError __drop_ret_24564_9;
+    struct ex_Result_ir__Tprogram_cptr_error__CompileError __drop_ret_25041_31;
+    struct ex_Result_ir__Tprogram_cptr_error__CompileError __drop_ret_25043_5;
     tc_err.tag = ex_Option_cptr_error__CompileError_None;
     tc_tuples = Vec__with_capacity_ir__TupleSite(a, 8);
     tc_main_method.tag = ex_Option_pos__Pos_None;
@@ -72550,7 +73135,7 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
     xfields = Vec__with_capacity_typecheck__StructField(a, ((unsigned long)8));
     taliases = Vec__with_capacity_typecheck__TypeAlias(a, ((unsigned long)8));
     tydefs = Vec__with_capacity_ast__TypeAliasDecl(a, ((unsigned long)8));
-    typecheck__collect_type_defs(items, &tydefs);
+    typecheck__collect_type_defs(a, items, &tydefs);
     tyvisited = Vec__with_capacity_str(a, ((unsigned long)8));
     tydepth = ((unsigned long)0);
     typecheck__collect_type_aliases(a, ar, items, &top_modpath, &snames, &enames, &taliases);
@@ -72722,8 +73307,8 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
         }
     }
     if (reported) {
-        __drop_ret_24305_19.tag = ex_Result_ir__Tprogram_cptr_error__CompileError_Err;
-        __drop_ret_24305_19.data.Err._0 = typecheck__err_unwrap(ar, tc_err);
+        __drop_ret_24560_19.tag = ex_Result_ir__Tprogram_cptr_error__CompileError_Err;
+        __drop_ret_24560_19.data.Err._0 = typecheck__err_unwrap(ar, tc_err);
         __drop_vec_16(&decls);
         __drop_vec_13(&efields);
         __drop_vec_15(&etags);
@@ -72788,15 +73373,15 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
         (sites.alloc.free_fn)(sites.alloc.state, ((void *)(sites.ptr)), sites.cap * ((unsigned long)(sizeof(struct typecheck__LambdaSite))));
         __drop_vec_10(&no_methods);
         (tc_tuples.alloc.free_fn)(tc_tuples.alloc.state, ((void *)(tc_tuples.ptr)), tc_tuples.cap * ((unsigned long)(sizeof(struct ir__TupleSite))));
-        return __drop_ret_24305_19;
+        return __drop_ret_24560_19;
     }
     typecheck__check_value_cycles(a, ar, &cycle_scope, items, &decls, &sinfo, &efields);
     if (held) {
         if (!(typecheck__err_latched(&tc_err))) {
             typecheck__check_poly_recursion(a, ar, &base_scope, items, 1);
         }
-        __drop_ret_24309_9.tag = ex_Result_ir__Tprogram_cptr_error__CompileError_Err;
-        __drop_ret_24309_9.data.Err._0 = typecheck__err_unwrap(ar, tc_err);
+        __drop_ret_24564_9.tag = ex_Result_ir__Tprogram_cptr_error__CompileError_Err;
+        __drop_ret_24564_9.data.Err._0 = typecheck__err_unwrap(ar, tc_err);
         __drop_vec_16(&decls);
         __drop_vec_13(&efields);
         __drop_vec_15(&etags);
@@ -72861,7 +73446,7 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
         (sites.alloc.free_fn)(sites.alloc.state, ((void *)(sites.ptr)), sites.cap * ((unsigned long)(sizeof(struct typecheck__LambdaSite))));
         __drop_vec_10(&no_methods);
         (tc_tuples.alloc.free_fn)(tc_tuples.alloc.state, ((void *)(tc_tuples.ptr)), tc_tuples.cap * ((unsigned long)(sizeof(struct ir__TupleSite))));
-        return __drop_ret_24309_9;
+        return __drop_ret_24564_9;
     }
     typecheck__refresh_enum_instances(a, ar, &cycle_scope);
     skel_sig_scope = typecheck__scope_with_skeleton(&base_scope, &sinfo, &etags, &efields);
@@ -72980,10 +73565,10 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
         typecheck__elaborate_item(a, ar, &globals, &gensym, &idx, &(sl.ptr[i]), &funcs);
         i = i + ((unsigned long)1);
     }
-    __fe265 = lambdas_end;
-    __fv265 = lambdas_at;
-    for (; __fv265 < __fe265; __fv265 = __fv265 + 1) {
-        typecheck__drain_lifted_at(a, ar, &globals, &gensym, &idx, &lifted_lambdas, __fv265, &funcs);
+    __fe274 = lambdas_end;
+    __fv274 = lambdas_at;
+    for (; __fv274 < __fe274; __fv274 = __fv274 + 1) {
+        typecheck__drain_lifted_at(a, ar, &globals, &gensym, &idx, &lifted_lambdas, __fv274, &funcs);
     }
     free_end = Vec__length_ir__Tfunc(&funcs);
     empty_mp = Vec__with_capacity_str(a, ((unsigned long)8));
@@ -72992,20 +73577,20 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
         typecheck__elaborate_impl_item(a, ar, &globals, &gensym, &idx, items, &prelude_items, &empty_mp, &(sl.ptr[j]), &funcs);
         j = j + ((unsigned long)1);
     }
-    __fe266 = derived_at;
-    __fv266 = ((unsigned long)0);
-    for (; __fv266 < __fe266; __fv266 = __fv266 + 1) {
-        typecheck__drain_lifted_at(a, ar, &globals, &gensym, &idx, &lifted_lambdas, __fv266, &funcs);
+    __fe275 = derived_at;
+    __fv275 = ((unsigned long)0);
+    for (; __fv275 < __fe275; __fv275 = __fv275 + 1) {
+        typecheck__drain_lifted_at(a, ar, &globals, &gensym, &idx, &lifted_lambdas, __fv275, &funcs);
     }
     dk = user_n;
     while (dk < n) {
         typecheck__elaborate_impl_item(a, ar, &globals, &gensym, &idx, items, &prelude_items, &empty_mp, &(sl.ptr[dk]), &funcs);
         dk = dk + ((unsigned long)1);
     }
-    __fe267 = lambdas_at;
-    __fv267 = derived_at;
-    for (; __fv267 < __fe267; __fv267 = __fv267 + 1) {
-        typecheck__drain_lifted_at(a, ar, &globals, &gensym, &idx, &lifted_lambdas, __fv267, &funcs);
+    __fe276 = lambdas_at;
+    __fv276 = derived_at;
+    for (; __fv276 < __fe276; __fv276 = __fv276 + 1) {
+        typecheck__drain_lifted_at(a, ar, &globals, &gensym, &idx, &lifted_lambdas, __fv276, &funcs);
     }
     li = lambdas_end;
     while (li < Vec__length_typecheck__LiftedLambda(&lifted_lambdas)) {
@@ -73195,10 +73780,10 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
     }
     move_snames = Vec__with_capacity_str(a, 8);
     typecheck__collect_move_names(a, ar, &dbg_root, items, &move_snames);
-    __fe268 = Vec__length_ir__StructSig(&structs);
-    __fv268 = ((unsigned long)0);
-    for (; __fv268 < __fe268; __fv268 = __fv268 + 1) {
-        typecheck__mark_struct_move(a, ar, &structs, __fv268, &move_snames);
+    __fe277 = Vec__length_ir__StructSig(&structs);
+    __fv277 = ((unsigned long)0);
+    for (; __fv277 < __fe277; __fv277 = __fv277 + 1) {
+        typecheck__mark_struct_move(a, ar, &structs, __fv277, &move_snames);
     }
     dbg_decls = Vec__with_capacity_typecheck__DeclPos(a, ((unsigned long)8));
     typecheck__collect_decl_pos(a, &dbg_root, items, &dbg_decls);
@@ -73238,8 +73823,8 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
     tprunes = Vec__with_capacity_ir__RuneGlobal(a, ((unsigned long)8));
     typecheck__build_rune_globals(a, ar, &globals, &base_scope, &tprunes);
     if (typecheck__err_latched(&tc_err)) {
-        __drop_ret_24786_31.tag = ex_Result_ir__Tprogram_cptr_error__CompileError_Err;
-        __drop_ret_24786_31.data.Err._0 = typecheck__err_unwrap(ar, tc_err);
+        __drop_ret_25041_31.tag = ex_Result_ir__Tprogram_cptr_error__CompileError_Err;
+        __drop_ret_25041_31.data.Err._0 = typecheck__err_unwrap(ar, tc_err);
         (tprunes.alloc.free_fn)(tprunes.alloc.state, ((void *)(tprunes.ptr)), tprunes.cap * ((unsigned long)(sizeof(struct ir__RuneGlobal))));
         (arrays.alloc.free_fn)(arrays.alloc.state, ((void *)(arrays.ptr)), arrays.cap * ((unsigned long)(sizeof(struct ir__FieldTy))));
         (fnptrs.alloc.free_fn)(fnptrs.alloc.state, ((void *)(fnptrs.ptr)), fnptrs.cap * ((unsigned long)(sizeof(struct ir__FieldTy))));
@@ -73343,8 +73928,9 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
         (sites.alloc.free_fn)(sites.alloc.state, ((void *)(sites.ptr)), sites.cap * ((unsigned long)(sizeof(struct typecheck__LambdaSite))));
         __drop_vec_10(&no_methods);
         (tc_tuples.alloc.free_fn)(tc_tuples.alloc.state, ((void *)(tc_tuples.ptr)), tc_tuples.cap * ((unsigned long)(sizeof(struct ir__TupleSite))));
-        return __drop_ret_24786_31;
+        return __drop_ret_25041_31;
     }
+    vfns = typecheck__view_fns(a, &structs, &enums, &funcs, &pfree, &pmeth);
     __lift_6.tp_funcs = funcs;
     __lift_6.tp_pfree = pfree;
     __lift_6.tp_pmeth = pmeth;
@@ -73367,8 +73953,9 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
     __lift_6.tp_runes = tprunes;
     __lift_6.tp_tuple_sites = tc_tuples;
     __lift_6.tp_main_method = tc_main_method;
-    __drop_ret_24787_5.tag = ex_Result_ir__Tprogram_cptr_error__CompileError_Ok;
-    __drop_ret_24787_5.data.Ok._0 = __lift_6;
+    __lift_6.tp_view_fns = vfns;
+    __drop_ret_25043_5.tag = ex_Result_ir__Tprogram_cptr_error__CompileError_Ok;
+    __drop_ret_25043_5.data.Ok._0 = __lift_6;
     (ftr.tup.alloc.free_fn)(ftr.tup.alloc.state, ((void *)(ftr.tup.ptr)), ftr.tup.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
     (ftr.fnp.alloc.free_fn)(ftr.fnp.alloc.state, ((void *)(ftr.fnp.ptr)), ftr.fnp.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
     (ftr.arr.alloc.free_fn)(ftr.arr.alloc.state, ((void *)(ftr.arr.ptr)), ftr.arr.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
@@ -73455,7 +74042,7 @@ struct ex_Result_ir__Tprogram_cptr_error__CompileError typecheck__check_program(
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
     (sites.alloc.free_fn)(sites.alloc.state, ((void *)(sites.ptr)), sites.cap * ((unsigned long)(sizeof(struct typecheck__LambdaSite))));
     __drop_vec_10(&no_methods);
-    return __drop_ret_24787_5;
+    return __drop_ret_25043_5;
 }
 
 int typecheck__expr_diverges(const struct ir__Texpr *te) {
@@ -73686,68 +74273,6 @@ struct ex_Vec_move__MoveBinding move__set_consumed(struct ex_Allocator a, const 
         i = i + ((unsigned long)1);
     }
     return out;
-}
-
-int move__is_affine_typ(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *t) {
-    struct ex_Slice_ir__StructSig sl;
-    unsigned long i;
-    int found;
-    int result;
-    struct ex_Slice_ir__FieldTy fs;
-    unsigned long j;
-    {
-        int __exile_ret;
-        {
-            struct ir__Typ __m;
-            __m = *t;
-            switch (__m.tag) {
-            case ir__Typ_TOwnPtr:
-                {
-                    __exile_ret = 1;
-                    break;
-                }
-            case ir__Typ_TStruct:
-                {
-                    struct ex_Vec_str path = __m.data.TStruct._0;
-                    sl = Vec__as_slice_ir__StructSig(structs);
-                    i = ((unsigned long)0);
-                    found = 0;
-                    result = 0;
-                    while (i < Vec__length_ir__StructSig(structs)) {
-                        if (!found && ir__path_eq(&sl.ptr[i].sname_path, &path)) {
-                            found = 1;
-                            if (sl.ptr[i].ss_is_move) {
-                                result = 1;
-                            } else {
-                                fs = Vec__as_slice_ir__FieldTy(&sl.ptr[i].sfields_ty);
-                                j = ((unsigned long)0);
-                                while (j < Vec__length_ir__FieldTy(&sl.ptr[i].sfields_ty)) {
-                                    if (move__is_affine_typ(structs, fs.ptr[j].ty)) {
-                                        result = 1;
-                                    }
-                                    j = j + ((unsigned long)1);
-                                }
-                            }
-                        }
-                        i = i + ((unsigned long)1);
-                    }
-                    __exile_ret = result;
-                    break;
-                }
-            case ir__Typ_TArray:
-                {
-                    __exile_ret = move__owns_its_elements(structs, t);
-                    break;
-                }
-            default:
-                {
-                    __exile_ret = 0;
-                    break;
-                }
-            }
-        }
-        return __exile_ret;
-    }
 }
 
 static struct ex_Vec_move__MoveBinding move__seed_live(struct ex_Allocator a, const struct ex_Vec_str *names) {
@@ -74234,21 +74759,39 @@ static int move__path_in_list(const struct ex_Vec_ex_Vec_str *v, const struct ex
     return 0;
 }
 
+static struct ex_Vec_str move__path_copy(struct ex_Allocator a, const struct ex_Vec_str *p) {
+    struct ex_Vec_str out;
+    struct ex_VecIter_str __it278;
+    out = Vec__with_capacity_str(a, 8);
+    __it278 = Vec__iter_str(p);
+    while (1) {
+        {
+            struct ex_Option_str __m;
+            __m = VecIter__next_str(&__it278);
+            if (__m.tag == ex_Option_str_Some) {
+                const char *__fv278 = __m.data.Some._0;
+                Vec__push_str(&out, __fv278);
+            }
+            else {
+                break;
+            }
+        }
+    }
+    return out;
+}
+
 static int move__enum_owns(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, const struct ex_Vec_ex_Vec_str *visited, const struct ex_Vec_str *p) {
     struct ex_Slice_ir__EnumSig el;
     unsigned long i;
     struct ex_Vec_ex_Vec_str v2;
     struct ex_Slice_ex_Vec_str vs;
     unsigned long k;
-    struct ex_Vec_str pc;
-    struct ex_Slice_str ps;
-    unsigned long q;
     struct ex_Slice_ir__VariantSig vars;
     unsigned long j;
     struct ex_Slice_ir__FieldTy fs;
     unsigned long f;
-    int __drop_ret_429_76;
-    int __drop_ret_434_13;
+    int __drop_ret_406_76;
+    int __drop_ret_411_13;
     if (move__path_in_list(visited, p)) {
         return 0;
     }
@@ -74260,17 +74803,10 @@ static int move__enum_owns(const struct ex_Vec_ir__StructSig *structs, const str
             vs = Vec__as_slice_ex_Vec_str(visited);
             k = ((unsigned long)0);
             while (k < Vec__length_ex_Vec_str(visited)) {
-                Vec__push_ex_Vec_str(&v2, vs.ptr[k]);
+                Vec__push_ex_Vec_str(&v2, move__path_copy(a, &(vs.ptr[k])));
                 k = k + ((unsigned long)1);
             }
-            pc = Vec__with_capacity_str(a, ((unsigned long)8));
-            ps = Vec__as_slice_str(p);
-            q = ((unsigned long)0);
-            while (q < Vec__length_str(p)) {
-                Vec__push_str(&pc, ps.ptr[q]);
-                q = q + ((unsigned long)1);
-            }
-            Vec__push_ex_Vec_str(&v2, pc);
+            Vec__push_ex_Vec_str(&v2, move__path_copy(a, p));
             vars = Vec__as_slice_ir__VariantSig(&el.ptr[i].evariants);
             j = ((unsigned long)0);
             while (j < Vec__length_ir__VariantSig(&el.ptr[i].evariants)) {
@@ -74278,17 +74814,17 @@ static int move__enum_owns(const struct ex_Vec_ir__StructSig *structs, const str
                 f = ((unsigned long)0);
                 while (f < Vec__length_ir__FieldTy(&vars.ptr[j].vsfields)) {
                     if (move__pointee_owns_go(structs, enums, a, &v2, fs.ptr[f].ty)) {
-                        __drop_ret_429_76 = 1;
+                        __drop_ret_406_76 = 1;
                         __drop_vec_2(&v2);
-                        return __drop_ret_429_76;
+                        return __drop_ret_406_76;
                     }
                     f = f + ((unsigned long)1);
                 }
                 j = j + ((unsigned long)1);
             }
-            __drop_ret_434_13 = 0;
+            __drop_ret_411_13 = 0;
             __drop_vec_2(&v2);
-            return __drop_ret_434_13;
+            return __drop_ret_411_13;
         }
         i = i + ((unsigned long)1);
     }
@@ -74309,7 +74845,7 @@ static int move__pointee_owns_go(const struct ex_Vec_ir__StructSig *structs, con
                 }
             case ir__Typ_TStruct:
                 {
-                    __exile_ret = move__is_affine_typ(structs, t);
+                    __exile_ret = ir__is_affine_typ(structs, t);
                     break;
                 }
             case ir__Typ_TEnum:
@@ -74337,11 +74873,11 @@ static int move__pointee_owns_go(const struct ex_Vec_ir__StructSig *structs, con
 
 static int move__pointee_owns(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, const struct ir__Typ *t) {
     struct ex_Vec_ex_Vec_str seen;
-    int __drop_ret_455_5;
+    int __drop_ret_432_5;
     seen = Vec__with_capacity_ex_Vec_str(a, ((unsigned long)8));
-    __drop_ret_455_5 = move__pointee_owns_go(structs, enums, a, &seen, t);
+    __drop_ret_432_5 = move__pointee_owns_go(structs, enums, a, &seen, t);
     __drop_vec_2(&seen);
-    return __drop_ret_455_5;
+    return __drop_ret_432_5;
 }
 
 static void move__fail_repeat_affine(struct ex_Arena *ar, const struct move__Mv *mv, struct pos__Pos pos) {
@@ -74661,7 +75197,7 @@ static int move__slot_owning(const struct ex_Vec_ir__StructSig *structs, const s
                 }
             case ir__Typ_TStruct:
                 {
-                    __exile_ret = move__is_affine_typ(structs, t);
+                    __exile_ret = ir__is_affine_typ(structs, t);
                     break;
                 }
             default:
@@ -74885,7 +75421,7 @@ static void move__push_slot(const struct ex_Vec_ir__StructSig *structs, const st
 
 static void move__push_bind(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *sty, const char *n, struct ex_Vec_ir__FieldTy *out) {
     struct ir__FieldTy __lift_0;
-    if (move__is_affine_typ(structs, sty)) {
+    if (ir__is_affine_typ(structs, sty)) {
         __lift_0.name = n;
         __lift_0.ty = sty;
         Vec__push_ir__FieldTy(out, __lift_0);
@@ -75032,8 +75568,8 @@ static struct ex_Vec_move__MoveBinding move__mark_root(struct ex_Allocator a, co
     struct ex_Vec_str root;
     struct move__MoveState __lift_0;
     struct move__MoveState __lift_1;
-    struct ex_Vec_move__MoveBinding __drop_ret_821_36;
-    struct ex_Vec_move__MoveBinding __drop_ret_822_5;
+    struct ex_Vec_move__MoveBinding __drop_ret_798_36;
+    struct ex_Vec_move__MoveBinding __drop_ret_799_5;
     is_var = 0;
     vn = "";
     {
@@ -75061,15 +75597,15 @@ static struct ex_Vec_move__MoveBinding move__mark_root(struct ex_Allocator a, co
     root = Vec__with_capacity_str(a, ((unsigned long)8));
     move__scrutinee_root(scrutinee, &root);
     if (Vec__length_str(&root) == ((unsigned long)0)) {
-        __drop_ret_821_36 = move__copy_live(a, live);
+        __drop_ret_798_36 = move__copy_live(a, live);
         (root.alloc.free_fn)(root.alloc.state, ((void *)(root.ptr)), root.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_821_36;
+        return __drop_ret_798_36;
     }
     __lift_1.tag = move__MoveState_PartialMoved;
     __lift_1.data.PartialMoved._0 = scrutinee->pos;
-    __drop_ret_822_5 = move__put_state(a, live, (Vec__as_slice_str(&root)).ptr[((unsigned long)0)], __lift_1);
+    __drop_ret_799_5 = move__put_state(a, live, (Vec__as_slice_str(&root)).ptr[((unsigned long)0)], __lift_1);
     (root.alloc.free_fn)(root.alloc.state, ((void *)(root.ptr)), root.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_822_5;
+    return __drop_ret_799_5;
 }
 
 static struct ex_Vec_move__MoveBinding move__put_state(struct ex_Allocator a, const struct ex_Vec_move__MoveBinding *live, const char *name, struct move__MoveState st) {
@@ -75113,224 +75649,191 @@ static int move__borrowed_hop_ty(const struct ir__Texpr *inner) {
     }
 }
 
-int move__has_drop_deep(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *t) {
-    {
-        int __exile_ret;
-        {
-            struct ir__Typ __m;
-            __m = *t;
-            switch (__m.tag) {
-            case ir__Typ_TStruct:
-                {
-                    struct ex_Vec_str path = __m.data.TStruct._0;
-                    __exile_ret = move__struct_owns_by_path(structs, &path);
-                    break;
-                }
-            default:
-                {
-                    __exile_ret = 0;
-                    break;
-                }
-            }
-        }
-        return __exile_ret;
-    }
-}
-
-static int move__struct_owns_by_path(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_str *path) {
-    struct ex_Slice_ir__StructSig sl;
-    unsigned long __fv269;
-    unsigned long __fe269;
-    sl = Vec__as_slice_ir__StructSig(structs);
-    __fe269 = Vec__length_ir__StructSig(structs);
-    __fv269 = ((unsigned long)0);
-    for (; __fv269 < __fe269; __fv269 = __fv269 + 1) {
-        if (ir__path_eq(&sl.ptr[__fv269].sname_path, path)) {
-            return move__fields_own(structs, &sl.ptr[__fv269].sfields_ty);
-        }
-    }
-    return 0;
-}
-
-static int move__fields_own(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__FieldTy *fields) {
-    struct ex_Slice_ir__FieldTy fl;
-    unsigned long __fv270;
-    unsigned long __fe270;
-    fl = Vec__as_slice_ir__FieldTy(fields);
-    __fe270 = Vec__length_ir__FieldTy(fields);
-    __fv270 = ((unsigned long)0);
-    for (; __fv270 < __fe270; __fv270 = __fv270 + 1) {
-        if (move__released_at_scope_end(structs, fl.ptr[__fv270].ty)) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-int move__released_at_scope_end(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *ft) {
-    {
-        int __exile_ret;
-        {
-            struct ir__Typ __m;
-            __m = *ft;
-            switch (__m.tag) {
-            case ir__Typ_TOwnPtr:
-                {
-                    __exile_ret = 1;
-                    break;
-                }
-            case ir__Typ_TStruct:
-                {
-                    __exile_ret = move__has_drop_deep(structs, ft);
-                    break;
-                }
-            case ir__Typ_TArray:
-                {
-                    __exile_ret = move__owns_its_elements(structs, ft);
-                    break;
-                }
-            default:
-                {
-                    __exile_ret = 0;
-                    break;
-                }
-            }
-        }
-        return __exile_ret;
-    }
-}
-
-int move__owns_its_elements(const struct ex_Vec_ir__StructSig *structs, const struct ir__Typ *t) {
-    {
-        int __exile_ret;
-        {
-            struct ir__Typ __m;
-            __m = *t;
-            switch (__m.tag) {
-            case ir__Typ_TArray:
-                {
-                    const struct ir__Typ *elem = __m.data.TArray.elem;
-                    __exile_ret = move__has_drop_deep(structs, elem) || move__owns_its_elements(structs, elem);
-                    break;
-                }
-            default:
-                {
-                    __exile_ret = 0;
-                    break;
-                }
-            }
-        }
-        return __exile_ret;
-    }
-}
-
-int move__holds_owner(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ir__Typ *t) {
-    if (move__released_at_scope_end(structs, t)) {
-        return 1;
-    }
-    {
-        int __exile_ret;
-        {
-            struct ir__Typ __m;
-            __m = *t;
-            switch (__m.tag) {
-            case ir__Typ_TStruct:
-                {
-                    struct ex_Vec_str p = __m.data.TStruct._0;
-                    __exile_ret = move__struct_fields_hold(structs, enums, &p);
-                    break;
-                }
-            case ir__Typ_TEnum:
-                {
-                    struct ex_Vec_str p = __m.data.TEnum._0;
-                    __exile_ret = move__payloads_hold(structs, enums, &p);
-                    break;
-                }
-            case ir__Typ_TEnumApp:
-                {
-                    struct ex_Vec_str path = __m.data.TEnumApp.path;
-                    __exile_ret = move__payloads_hold(structs, enums, &path);
-                    break;
-                }
-            case ir__Typ_TArray:
-                {
-                    const struct ir__Typ *elem = __m.data.TArray.elem;
-                    __exile_ret = move__holds_owner(structs, enums, elem);
-                    break;
-                }
-            default:
-                {
-                    __exile_ret = 0;
-                    break;
-                }
-            }
-        }
-        return __exile_ret;
-    }
-}
-
-static int move__struct_fields_hold(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_str *path) {
-    struct ex_Slice_ir__StructSig sl;
-    unsigned long __fv271;
-    unsigned long __fe271;
-    sl = Vec__as_slice_ir__StructSig(structs);
-    __fe271 = Vec__length_ir__StructSig(structs);
-    __fv271 = ((unsigned long)0);
-    for (; __fv271 < __fe271; __fv271 = __fv271 + 1) {
-        if (ir__path_eq(&sl.ptr[__fv271].sname_path, path)) {
-            return move__fields_hold(structs, enums, &sl.ptr[__fv271].sfields_ty);
-        }
-    }
-    return 0;
-}
-
-static int move__payloads_hold(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_str *path) {
-    struct ex_Slice_ir__EnumSig el;
-    unsigned long __fv272;
-    unsigned long __fe272;
-    struct ex_Slice_ir__VariantSig vl;
-    unsigned long __fv273;
-    unsigned long __fe273;
-    el = Vec__as_slice_ir__EnumSig(enums);
-    __fe272 = Vec__length_ir__EnumSig(enums);
-    __fv272 = ((unsigned long)0);
-    for (; __fv272 < __fe272; __fv272 = __fv272 + 1) {
-        if (ir__path_eq(&el.ptr[__fv272].ename_path, path)) {
-            vl = Vec__as_slice_ir__VariantSig(&el.ptr[__fv272].evariants);
-            __fe273 = Vec__length_ir__VariantSig(&el.ptr[__fv272].evariants);
-            __fv273 = ((unsigned long)0);
-            for (; __fv273 < __fe273; __fv273 = __fv273 + 1) {
-                if (move__fields_hold(structs, enums, &vl.ptr[__fv273].vsfields)) {
-                    return 1;
-                }
-            }
-            return 0;
-        }
-    }
-    return 0;
-}
-
-static int move__fields_hold(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_ir__FieldTy *fields) {
-    struct ex_Slice_ir__FieldTy fl;
-    unsigned long __fv274;
-    unsigned long __fe274;
-    fl = Vec__as_slice_ir__FieldTy(fields);
-    __fe274 = Vec__length_ir__FieldTy(fields);
-    __fv274 = ((unsigned long)0);
-    for (; __fv274 < __fe274; __fv274 = __fv274 + 1) {
-        if (move__holds_owner(structs, enums, fl.ptr[__fv274].ty)) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
 static void move__fail_move_out_of_field(struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, struct pos__Pos pos, const struct ir__Typ *ty) {
     struct ex_StringBuilder sb;
-    sb = StringBuilder__with_capacity(a, ((unsigned long)192));
+    sb = StringBuilder__with_capacity(a, 192);
     StringBuilder__push_str(&sb, "cannot move ");
     StringBuilder__push_str(&sb, ir__typ_name(a, ar, ty));
     StringBuilder__push_str(&sb, " out of a field — the parent struct still owns (and will drop) this storage; move the whole struct, or borrow the field instead");
+    move__raise_mv(ar, mv, pos, str__from_slice(ar, StringBuilder__as_slice(&sb)));
+    (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
+    return;
+}
+
+static struct ex_Vec_move__MoveBinding move__consume_named(struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *te, const char *n) {
+    if (move__is_view_of(mv, n) && move__moves_here(mv, te)) {
+        move__fail_view_moved(a, ar, mv, te->pos, move__view_named(ar, mv, n));
+    }
+    return move__set_consumed(a, live, n, te->pos);
+}
+
+static int move__moves_here(const struct move__Mv *mv, const struct ir__Texpr *te) {
+    struct ex_VecIter_cptr_ir__Texpr __it279;
+    if (str__eq(te->pos.file, "<prelude>")) {
+        return 0;
+    }
+    __it279 = Vec__iter_cptr_ir__Texpr(mv->mv_tails);
+    while (1) {
+        {
+            struct ex_Option_cptr_ir__Texpr __m;
+            __m = VecIter__next_cptr_ir__Texpr(&__it279);
+            if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
+                const struct ir__Texpr *__fv279 = __m.data.Some._0;
+                if (__fv279 == te) {
+                    return 0;
+                }
+            }
+            else {
+                break;
+            }
+        }
+    }
+    return 1;
+}
+
+static const char *move__unnamed_view(const struct move__Mv *mv, const struct ir__Texpr *te) {
+    int called;
+    struct ex_VecIter_str __it280;
+    {
+        const char * __exile_ret;
+        {
+            struct ir__TexprNode __m;
+            __m = te->e;
+            switch (__m.tag) {
+            case ir__TexprNode_TCall:
+                {
+                    const char *mangled = __m.data.TCall.mangled;
+                    called = 0;
+                    __it280 = Vec__iter_str(mv->mv_view_fns);
+                    while (1) {
+                        {
+                            struct ex_Option_str __m;
+                            __m = VecIter__next_str(&__it280);
+                            if (__m.tag == ex_Option_str_Some) {
+                                const char *__fv280 = __m.data.Some._0;
+                                called = called || str__eq(__fv280, mangled);
+                            }
+                            else {
+                                break;
+                            }
+                        }
+                    }
+                    if (called) {
+                        __exile_ret = "the value of this call";
+                    } else {
+                        __exile_ret = "";
+                    }
+                    break;
+                }
+            case ir__TexprNode_TIndex:
+                {
+                    const struct ir__Texpr *base = __m.data.TIndex.base;
+                    if (move__ty_is_array(base->ty)) {
+                        __exile_ret = "";
+                    } else {
+                        __exile_ret = "this element";
+                    }
+                    break;
+                }
+            case ir__TexprNode_TDeref:
+                {
+                    const struct ir__Texpr *p = __m.data.TDeref._0;
+                    {
+                        struct ir__Typ __m;
+                        __m = *p->ty;
+                        switch (__m.tag) {
+                        case ir__Typ_TOwnPtr:
+                            {
+                                __exile_ret = "";
+                                break;
+                            }
+                        default:
+                            {
+                                __exile_ret = "this value";
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                }
+            default:
+                {
+                    __exile_ret = "";
+                    break;
+                }
+            }
+        }
+        return __exile_ret;
+    }
+}
+
+static const char *move__view_named(struct ex_Arena *ar, const struct move__Mv *mv, const char *n) {
+    const char *d;
+    struct ex_StringBuilder sb;
+    const char *__drop_ret_865_5;
+    d = move__mv_disp(mv, n);
+    if (move__minted_as(d, "__fv")) {
+        return "this `for` element";
+    }
+    if (move__minted_as(d, "__")) {
+        return "this value";
+    }
+    sb = StringBuilder__with_capacity(exile_default_allocator(), 32);
+    StringBuilder__push_str(&sb, "'");
+    StringBuilder__push_str(&sb, d);
+    StringBuilder__push_str(&sb, "'");
+    __drop_ret_865_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
+    return __drop_ret_865_5;
+}
+
+static int move__minted_as(const char *n, const char *prefix) {
+    struct ex_Slice_u8 nb;
+    struct ex_Slice_u8 pb;
+    unsigned long __fv281;
+    unsigned long __fe281;
+    nb = str__as_bytes(n);
+    pb = str__as_bytes(prefix);
+    if (str__length(n) < str__length(prefix)) {
+        return 0;
+    }
+    __fe281 = str__length(prefix);
+    __fv281 = ((unsigned long)0);
+    for (; __fv281 < __fe281; __fv281 = __fv281 + 1) {
+        if (nb.ptr[__fv281] != pb.ptr[__fv281]) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int move__is_view_of(const struct move__Mv *mv, const char *n) {
+    struct ex_VecIter_str __it282;
+    __it282 = Vec__iter_str(mv->mv_views);
+    while (1) {
+        {
+            struct ex_Option_str __m;
+            __m = VecIter__next_str(&__it282);
+            if (__m.tag == ex_Option_str_Some) {
+                const char *__fv282 = __m.data.Some._0;
+                if (str__eq(__fv282, n)) {
+                    return 1;
+                }
+            }
+            else {
+                break;
+            }
+        }
+    }
+    return 0;
+}
+
+static void move__fail_view_moved(struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, struct pos__Pos pos, const char *what) {
+    struct ex_StringBuilder sb;
+    sb = StringBuilder__with_capacity(a, 224);
+    StringBuilder__push_str(&sb, "cannot move ");
+    StringBuilder__push_str(&sb, what);
+    StringBuilder__push_str(&sb, " - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over");
     move__raise_mv(ar, mv, pos, str__from_slice(ar, StringBuilder__as_slice(&sb)));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
     return;
@@ -75346,8 +75849,8 @@ static struct ex_Vec_move__MoveBinding move__consume_var(const struct ex_Vec_ir_
             case ir__TexprNode_TVar:
                 {
                     const char *n = __m.data.TVar._0;
-                    if (move__is_affine_typ(structs, te->ty)) {
-                        __exile_ret = move__set_consumed(a, live, n, te->pos);
+                    if (ir__is_affine_typ(structs, te->ty)) {
+                        __exile_ret = move__consume_named(a, ar, mv, live, te, n);
                     } else {
                         __exile_ret = move__copy_live(a, live);
                     }
@@ -75365,7 +75868,7 @@ static struct ex_Vec_move__MoveBinding move__consume_var(const struct ex_Vec_ir_
                     if (move__ty_is_array(base->ty)) {
                         move__refuse_move_out_of_element(structs, a, ar, mv, te);
                     }
-                    __exile_ret = move__copy_live(a, live);
+                    __exile_ret = move__consume_unnamed(structs, a, ar, mv, live, te);
                     break;
                 }
             case ir__TexprNode_TIfExpr:
@@ -75385,7 +75888,7 @@ static struct ex_Vec_move__MoveBinding move__consume_var(const struct ex_Vec_ir_
                 }
             default:
                 {
-                    __exile_ret = move__copy_live(a, live);
+                    __exile_ret = move__consume_unnamed(structs, a, ar, mv, live, te);
                     break;
                 }
             }
@@ -75394,18 +75897,27 @@ static struct ex_Vec_move__MoveBinding move__consume_var(const struct ex_Vec_ir_
     }
 }
 
+static struct ex_Vec_move__MoveBinding move__consume_unnamed(const struct ex_Vec_ir__StructSig *structs, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *te) {
+    const char *what;
+    what = move__unnamed_view(mv, te);
+    if (!(str__eq(what, "")) && ir__is_affine_typ(structs, te->ty) && move__moves_here(mv, te)) {
+        move__fail_view_moved(a, ar, mv, te->pos, what);
+    }
+    return move__copy_live(a, live);
+}
+
 static struct ex_Vec_move__MoveBinding move__consume_tails(const struct ex_Vec_ir__StructSig *structs, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *te) {
     struct ex_Vec_move__MoveBinding t;
     struct ex_Vec_move__MoveBinding e;
     int have;
     struct ex_Vec_move__MoveBinding acc;
     struct ex_Slice_ir__TmatchArm al;
-    unsigned long __fv275;
-    unsigned long __fe275;
+    unsigned long __fv283;
+    unsigned long __fe283;
     struct ex_Vec_move__MoveBinding s_arm;
-    struct ex_Vec_move__MoveBinding __drop_ret_985_13;
-    struct ex_Vec_move__MoveBinding __drop_old_994_31;
-    struct ex_Vec_move__MoveBinding __drop_old_995_28;
+    struct ex_Vec_move__MoveBinding __drop_ret_935_13;
+    struct ex_Vec_move__MoveBinding __drop_old_944_31;
+    struct ex_Vec_move__MoveBinding __drop_old_945_28;
     {
         struct ex_Vec_move__MoveBinding __exile_ret;
         {
@@ -75418,10 +75930,10 @@ static struct ex_Vec_move__MoveBinding move__consume_tails(const struct ex_Vec_i
                     const struct ir__Texpr *else_val = __m.data.TIfExpr.else_val;
                     t = move__consume_tails(structs, a, ar, mv, live, then_val);
                     e = move__consume_tails(structs, a, ar, mv, live, else_val);
-                    __drop_ret_985_13 = move__merge_states(a, &t, &e);
+                    __drop_ret_935_13 = move__merge_states(a, &t, &e);
                     (e.alloc.free_fn)(e.alloc.state, ((void *)(e.ptr)), e.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
                     (t.alloc.free_fn)(t.alloc.state, ((void *)(t.ptr)), t.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                    __exile_ret = __drop_ret_985_13;
+                    __exile_ret = __drop_ret_935_13;
                     break;
                 }
             case ir__TexprNode_TMatch:
@@ -75430,19 +75942,19 @@ static struct ex_Vec_move__MoveBinding move__consume_tails(const struct ex_Vec_i
                     have = 0;
                     acc = move__copy_live(a, live);
                     al = Vec__as_slice_ir__TmatchArm(&arms);
-                    __fe275 = Vec__length_ir__TmatchArm(&arms);
-                    __fv275 = ((unsigned long)0);
-                    for (; __fv275 < __fe275; __fv275 = __fv275 + 1) {
-                        if (!(al.ptr[__fv275].tdiverges || typecheck__expr_diverges(al.ptr[__fv275].tbody))) {
-                            s_arm = move__consume_tails(structs, a, ar, mv, live, al.ptr[__fv275].tbody);
+                    __fe283 = Vec__length_ir__TmatchArm(&arms);
+                    __fv283 = ((unsigned long)0);
+                    for (; __fv283 < __fe283; __fv283 = __fv283 + 1) {
+                        if (!(al.ptr[__fv283].tdiverges || typecheck__expr_diverges(al.ptr[__fv283].tbody))) {
+                            s_arm = move__consume_tails(structs, a, ar, mv, live, al.ptr[__fv283].tbody);
                             if (have) {
-                                __drop_old_994_31 = move__merge_states(a, &acc, &s_arm);
+                                __drop_old_944_31 = move__merge_states(a, &acc, &s_arm);
                                 (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                                acc = __drop_old_994_31;
+                                acc = __drop_old_944_31;
                             } else {
-                                __drop_old_995_28 = move__copy_live(a, &s_arm);
+                                __drop_old_945_28 = move__copy_live(a, &s_arm);
                                 (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                                acc = __drop_old_995_28;
+                                acc = __drop_old_945_28;
                                 have = 1;
                             }
                             (s_arm.alloc.free_fn)(s_arm.alloc.state, ((void *)(s_arm.ptr)), s_arm.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
@@ -75489,7 +76001,7 @@ static void move__refuse_move_out_of_field(const struct ex_Vec_ir__StructSig *st
     if (str__eq(te->pos.file, "<prelude>")) {
         return;
     }
-    if (move__is_affine_typ(structs, te->ty)) {
+    if (ir__is_affine_typ(structs, te->ty)) {
         move__fail_move_out_of_field(a, ar, mv, te->pos, te->ty);
     }
 }
@@ -75498,7 +76010,7 @@ static void move__refuse_move_out_of_element(const struct ex_Vec_ir__StructSig *
     if (str__eq(te->pos.file, "<prelude>")) {
         return;
     }
-    if (move__is_affine_typ(structs, te->ty)) {
+    if (ir__is_affine_typ(structs, te->ty)) {
         move__fail_move_out_of_element(a, ar, mv, te->pos, te->ty);
     }
 }
@@ -75540,14 +76052,14 @@ static struct ex_Vec_move__MoveBinding move__fold_walk(const struct ex_Vec_ir__S
     struct ex_Vec_move__MoveBinding acc;
     struct ex_Slice_cptr_ir__Texpr al;
     unsigned long i;
-    struct ex_Vec_move__MoveBinding __drop_old_1033_9;
+    struct ex_Vec_move__MoveBinding __drop_old_983_9;
     acc = move__copy_live(a, live);
     al = Vec__as_slice_cptr_ir__Texpr(args);
     i = ((unsigned long)0);
     while (i < Vec__length_cptr_ir__Texpr(args)) {
-        __drop_old_1033_9 = move__walk_expr(structs, enums, a, ar, mv, &acc, al.ptr[i]);
+        __drop_old_983_9 = move__walk_expr(structs, enums, a, ar, mv, &acc, al.ptr[i]);
         (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-        acc = __drop_old_1033_9;
+        acc = __drop_old_983_9;
         i = i + ((unsigned long)1);
     }
     return acc;
@@ -75585,13 +76097,13 @@ static void move__fail_free_leaks(struct ex_Allocator a, struct ex_Arena *ar, co
 static struct ex_Vec_move__MoveBinding move__walk_free(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const struct ex_Vec_cptr_ir__Texpr *args) {
     struct ex_Slice_cptr_ir__Texpr al;
     struct ex_Vec_move__MoveBinding acc;
-    struct ex_Vec_move__MoveBinding __drop_ret_1070_5;
+    struct ex_Vec_move__MoveBinding __drop_ret_1020_5;
     al = Vec__as_slice_cptr_ir__Texpr(args);
     acc = move__walk_expr(structs, enums, a, ar, mv, live, al.ptr[0]);
     move__free_gates(structs, enums, a, ar, mv, &acc, al.ptr[1]);
-    __drop_ret_1070_5 = move__consume_var(structs, a, ar, mv, &acc, al.ptr[1]);
+    __drop_ret_1020_5 = move__consume_var(structs, a, ar, mv, &acc, al.ptr[1]);
     (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-    return __drop_ret_1070_5;
+    return __drop_ret_1020_5;
 }
 
 static void move__free_gates(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *ptr) {
@@ -75689,18 +76201,18 @@ static struct ex_Vec_move__MoveBinding move__consume_args(const struct ex_Vec_ir
     struct ex_Vec_move__MoveBinding acc;
     struct ex_Slice_cptr_ir__Texpr al;
     unsigned long i;
-    struct ex_Vec_move__MoveBinding __drop_old_1120_9;
-    struct ex_Vec_move__MoveBinding __drop_old_1121_9;
+    struct ex_Vec_move__MoveBinding __drop_old_1070_9;
+    struct ex_Vec_move__MoveBinding __drop_old_1071_9;
     acc = move__copy_live(a, live);
     al = Vec__as_slice_cptr_ir__Texpr(args);
     i = ((unsigned long)0);
     while (i < Vec__length_cptr_ir__Texpr(args)) {
-        __drop_old_1120_9 = move__walk_expr(structs, enums, a, ar, mv, &acc, al.ptr[i]);
+        __drop_old_1070_9 = move__walk_expr(structs, enums, a, ar, mv, &acc, al.ptr[i]);
         (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-        acc = __drop_old_1120_9;
-        __drop_old_1121_9 = move__consume_var(structs, a, ar, mv, &acc, al.ptr[i]);
+        acc = __drop_old_1070_9;
+        __drop_old_1071_9 = move__consume_var(structs, a, ar, mv, &acc, al.ptr[i]);
         (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-        acc = __drop_old_1121_9;
+        acc = __drop_old_1071_9;
         i = i + ((unsigned long)1);
     }
     return acc;
@@ -75817,13 +76329,13 @@ static struct ex_Vec_move__MoveBinding move__walk_expr(const struct ex_Vec_ir__S
     struct ex_Vec_move__MoveBinding dacc;
     struct ex_Slice_cptr_ir__Texpr kl;
     unsigned long ki;
-    struct ex_Vec_move__MoveBinding __drop_old_1166_46;
-    struct ex_Vec_move__MoveBinding __drop_ret_1215_13;
-    struct ex_Vec_move__MoveBinding __drop_old_1239_31;
-    struct ex_Vec_move__MoveBinding __drop_old_1240_28;
-    struct ex_Vec_move__MoveBinding __drop_ret_1244_13;
-    struct ex_Vec_move__MoveBinding __drop_ret_1252_13;
-    struct ex_Vec_move__MoveBinding __drop_old_1265_17;
+    struct ex_Vec_move__MoveBinding __drop_old_1116_46;
+    struct ex_Vec_move__MoveBinding __drop_ret_1165_13;
+    struct ex_Vec_move__MoveBinding __drop_old_1189_31;
+    struct ex_Vec_move__MoveBinding __drop_old_1190_28;
+    struct ex_Vec_move__MoveBinding __drop_ret_1194_13;
+    struct ex_Vec_move__MoveBinding __drop_ret_1202_13;
+    struct ex_Vec_move__MoveBinding __drop_old_1215_17;
     move__check_reads(a, ar, mv, live, te);
     {
         struct ex_Vec_move__MoveBinding __exile_ret;
@@ -75848,9 +76360,9 @@ static struct ex_Vec_move__MoveBinding move__walk_expr(const struct ex_Vec_ir__S
                             case ex_Option_cptr_ir__Texpr_Some:
                                 {
                                     const struct ir__Texpr *inner = __m.data.Some._0;
-                                    __drop_old_1166_46 = move__consume_var(structs, a, ar, mv, &result, inner);
+                                    __drop_old_1116_46 = move__consume_var(structs, a, ar, mv, &result, inner);
                                     (result.alloc.free_fn)(result.alloc.state, ((void *)(result.ptr)), result.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                                    result = __drop_old_1166_46;
+                                    result = __drop_old_1116_46;
                                     break;
                                 }
                             case ex_Option_cptr_ir__Texpr_None:
@@ -75922,10 +76434,10 @@ static struct ex_Vec_move__MoveBinding move__walk_expr(const struct ex_Vec_ir__S
                     const struct ir__Texpr *value = __m.data.TArrayRepeat.value;
                     int bare_variant = __m.data.TArrayRepeat.bare_variant;
                     w = move__walk_expr(structs, enums, a, ar, mv, live, value);
-                    if (move__is_affine_typ(structs, value->ty)) {
+                    if (ir__is_affine_typ(structs, value->ty)) {
                         move__fail_repeat_affine(ar, mv, value->pos);
                     } else {
-                        if (!bare_variant && move__holds_owner(structs, enums, value->ty)) {
+                        if (!bare_variant && ir__holds_owner(structs, enums, value->ty)) {
                             move__fail_repeat_holds_owner(ar, mv, value->pos);
                         }
                     }
@@ -75945,19 +76457,19 @@ static struct ex_Vec_move__MoveBinding move__walk_expr(const struct ex_Vec_ir__S
                         case ex_Option_cptr_ir__Texpr_Some:
                             {
                                 const struct ir__Texpr *t = __m.data.Some._0;
-                                __drop_ret_1215_13 = move__walk_expr(structs, enums, a, ar, mv, &after, t);
+                                __drop_ret_1165_13 = move__walk_expr(structs, enums, a, ar, mv, &after, t);
                                 break;
                             }
                         case ex_Option_cptr_ir__Texpr_None:
                         default:
                             {
-                                __drop_ret_1215_13 = move__copy_live(a, &after);
+                                __drop_ret_1165_13 = move__copy_live(a, &after);
                                 break;
                             }
                         }
                     }
                     (after.alloc.free_fn)(after.alloc.state, ((void *)(after.ptr)), after.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                    __exile_ret = __drop_ret_1215_13;
+                    __exile_ret = __drop_ret_1165_13;
                     break;
                 }
             case ir__TexprNode_TMatch:
@@ -75983,13 +76495,13 @@ static struct ex_Vec_move__MoveBinding move__walk_expr(const struct ex_Vec_ir__S
                             cleaned0 = move__drop_binds(a, &after_arm, &binds);
                             cleaned = move__mark_root_if(a, &cleaned0, scrutinee, &binds, &after_arm);
                             if (have) {
-                                __drop_old_1239_31 = move__merge_states(a, &acc, &cleaned);
+                                __drop_old_1189_31 = move__merge_states(a, &acc, &cleaned);
                                 (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                                acc = __drop_old_1239_31;
+                                acc = __drop_old_1189_31;
                             } else {
-                                __drop_old_1240_28 = move__copy_live(a, &cleaned);
+                                __drop_old_1190_28 = move__copy_live(a, &cleaned);
                                 (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                                acc = __drop_old_1240_28;
+                                acc = __drop_old_1190_28;
                                 have = 1;
                             }
                             (cleaned.alloc.free_fn)(cleaned.alloc.state, ((void *)(cleaned.ptr)), cleaned.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
@@ -76001,12 +76513,12 @@ static struct ex_Vec_move__MoveBinding move__walk_expr(const struct ex_Vec_ir__S
                         (binds.alloc.free_fn)(binds.alloc.state, ((void *)(binds.ptr)), binds.cap * ((unsigned long)(sizeof(struct ir__FieldTy))));
                     }
                     if (have) {
-                        __drop_ret_1244_13 = acc;
+                        __drop_ret_1194_13 = acc;
                     } else {
-                        __drop_ret_1244_13 = move__copy_live(a, &base);
+                        __drop_ret_1194_13 = move__copy_live(a, &base);
                     }
                     (base.alloc.free_fn)(base.alloc.state, ((void *)(base.ptr)), base.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                    __exile_ret = __drop_ret_1244_13;
+                    __exile_ret = __drop_ret_1194_13;
                     break;
                 }
             case ir__TexprNode_TIfExpr:
@@ -76021,21 +76533,21 @@ static struct ex_Vec_move__MoveBinding move__walk_expr(const struct ex_Vec_ir__S
                     ed = typecheck__expr_diverges(else_val);
                     if (td) {
                         if (ed) {
-                            __drop_ret_1252_13 = move__copy_live(a, &lc);
+                            __drop_ret_1202_13 = move__copy_live(a, &lc);
                         } else {
-                            __drop_ret_1252_13 = move__copy_live(a, &s_else);
+                            __drop_ret_1202_13 = move__copy_live(a, &s_else);
                         }
                     } else {
                         if (ed) {
-                            __drop_ret_1252_13 = move__copy_live(a, &s_then);
+                            __drop_ret_1202_13 = move__copy_live(a, &s_then);
                         } else {
-                            __drop_ret_1252_13 = move__merge_states(a, &s_then, &s_else);
+                            __drop_ret_1202_13 = move__merge_states(a, &s_then, &s_else);
                         }
                     }
                     (s_else.alloc.free_fn)(s_else.alloc.state, ((void *)(s_else.ptr)), s_else.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
                     (s_then.alloc.free_fn)(s_then.alloc.state, ((void *)(s_then.ptr)), s_then.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
                     (lc.alloc.free_fn)(lc.alloc.state, ((void *)(lc.ptr)), lc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                    __exile_ret = __drop_ret_1252_13;
+                    __exile_ret = __drop_ret_1202_13;
                     break;
                 }
             default:
@@ -76046,9 +76558,9 @@ static struct ex_Vec_move__MoveBinding move__walk_expr(const struct ex_Vec_ir__S
                     kl = Vec__as_slice_cptr_ir__Texpr(&kids);
                     ki = ((unsigned long)0);
                     while (ki < Vec__length_cptr_ir__Texpr(&kids)) {
-                        __drop_old_1265_17 = move__walk_expr(structs, enums, a, ar, mv, &dacc, kl.ptr[ki]);
+                        __drop_old_1215_17 = move__walk_expr(structs, enums, a, ar, mv, &dacc, kl.ptr[ki]);
                         (dacc.alloc.free_fn)(dacc.alloc.state, ((void *)(dacc.ptr)), dacc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                        dacc = __drop_old_1265_17;
+                        dacc = __drop_old_1215_17;
                         ki = ki + ((unsigned long)1);
                     }
                     (kids.alloc.free_fn)(kids.alloc.state, ((void *)(kids.ptr)), kids.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
@@ -76065,18 +76577,18 @@ static struct ex_Vec_move__MoveBinding move__walk_field_values(const struct ex_V
     struct ex_Vec_move__MoveBinding acc;
     struct ex_Slice_ir__TexprField fl;
     unsigned long i;
-    struct ex_Vec_move__MoveBinding __drop_old_1282_9;
-    struct ex_Vec_move__MoveBinding __drop_old_1283_9;
+    struct ex_Vec_move__MoveBinding __drop_old_1232_9;
+    struct ex_Vec_move__MoveBinding __drop_old_1233_9;
     acc = move__copy_live(a, live);
     fl = Vec__as_slice_ir__TexprField(fields);
     i = ((unsigned long)0);
     while (i < Vec__length_ir__TexprField(fields)) {
-        __drop_old_1282_9 = move__walk_expr(structs, enums, a, ar, mv, &acc, fl.ptr[i].value);
+        __drop_old_1232_9 = move__walk_expr(structs, enums, a, ar, mv, &acc, fl.ptr[i].value);
         (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-        acc = __drop_old_1282_9;
-        __drop_old_1283_9 = move__consume_var(structs, a, ar, mv, &acc, fl.ptr[i].value);
+        acc = __drop_old_1232_9;
+        __drop_old_1233_9 = move__consume_var(structs, a, ar, mv, &acc, fl.ptr[i].value);
         (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-        acc = __drop_old_1283_9;
+        acc = __drop_old_1233_9;
         i = i + ((unsigned long)1);
     }
     return acc;
@@ -76084,8 +76596,8 @@ static struct ex_Vec_move__MoveBinding move__walk_field_values(const struct ex_V
 
 static struct ex_Vec_move__MoveBinding move__walk_lit_fields(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const struct ex_Vec_ir__TexprField *fields, struct ex_Option_cptr_ir__Texpr base) {
     struct ex_Vec_move__MoveBinding acc;
-    struct ex_Vec_move__MoveBinding __drop_old_1296_13;
-    struct ex_Vec_move__MoveBinding __drop_old_1297_13;
+    struct ex_Vec_move__MoveBinding __drop_old_1246_13;
+    struct ex_Vec_move__MoveBinding __drop_old_1247_13;
     acc = move__walk_field_values(structs, enums, a, ar, mv, live, fields);
     {
         struct ex_Option_cptr_ir__Texpr __m;
@@ -76094,12 +76606,12 @@ static struct ex_Vec_move__MoveBinding move__walk_lit_fields(const struct ex_Vec
         case ex_Option_cptr_ir__Texpr_Some:
             {
                 const struct ir__Texpr *b = __m.data.Some._0;
-                __drop_old_1296_13 = move__walk_expr(structs, enums, a, ar, mv, &acc, b);
+                __drop_old_1246_13 = move__walk_expr(structs, enums, a, ar, mv, &acc, b);
                 (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                acc = __drop_old_1296_13;
-                __drop_old_1297_13 = move__consume_var(structs, a, ar, mv, &acc, b);
+                acc = __drop_old_1246_13;
+                __drop_old_1247_13 = move__consume_var(structs, a, ar, mv, &acc, b);
                 (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                acc = __drop_old_1297_13;
+                acc = __drop_old_1247_13;
                 break;
             }
         case ex_Option_cptr_ir__Texpr_None:
@@ -76133,35 +76645,35 @@ static struct ex_Vec_move__MoveBinding move__walk_stmts_e(const struct ex_Vec_ir
 }
 
 static struct ex_Vec_move__MoveBinding move__walk_non_defer(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, struct ex_Option_cptr_ir__Typ ret_ty, struct ex_Vec_move__MoveBinding acc, const struct ir__Tstmt *s) {
-    struct ex_Vec_move__MoveBinding __drop_ret_1330_5;
+    struct ex_Vec_move__MoveBinding __drop_ret_1280_5;
     {
         struct ir__Tstmt __m;
         __m = *s;
         switch (__m.tag) {
         case ir__Tstmt_TDefer:
             {
-                __drop_ret_1330_5 = move__copy_live(a, &acc);
+                __drop_ret_1280_5 = move__copy_live(a, &acc);
                 break;
             }
         case ir__Tstmt_TSeal:
             {
                 struct ex_Vec_ir__Tstmt body = __m.data.TSeal.body;
-                __drop_ret_1330_5 = move__walk_stmts_e(structs, enums, a, ar, mv, ret_ty, &acc, &body);
+                __drop_ret_1280_5 = move__walk_stmts_e(structs, enums, a, ar, mv, ret_ty, &acc, &body);
                 break;
             }
         default:
             {
-                __drop_ret_1330_5 = move__walk_stmt_e(structs, enums, a, ar, mv, ret_ty, &acc, s);
+                __drop_ret_1280_5 = move__walk_stmt_e(structs, enums, a, ar, mv, ret_ty, &acc, s);
                 break;
             }
         }
     }
     (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-    return __drop_ret_1330_5;
+    return __drop_ret_1280_5;
 }
 
 static struct ex_Vec_move__MoveBinding move__walk_defer_body(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, struct ex_Option_cptr_ir__Typ ret_ty, struct ex_Vec_move__MoveBinding acc, const struct ir__Tstmt *s) {
-    struct ex_Vec_move__MoveBinding __drop_ret_1338_5;
+    struct ex_Vec_move__MoveBinding __drop_ret_1288_5;
     {
         struct ir__Tstmt __m;
         __m = *s;
@@ -76169,24 +76681,24 @@ static struct ex_Vec_move__MoveBinding move__walk_defer_body(const struct ex_Vec
         case ir__Tstmt_TDefer:
             {
                 struct ex_Vec_ir__Tstmt body = __m.data.TDefer.body;
-                __drop_ret_1338_5 = move__walk_stmts_e(structs, enums, a, ar, mv, ret_ty, &acc, &body);
+                __drop_ret_1288_5 = move__walk_stmts_e(structs, enums, a, ar, mv, ret_ty, &acc, &body);
                 break;
             }
         case ir__Tstmt_TSeal:
             {
                 struct ex_Vec_ir__Tstmt body = __m.data.TSeal.body;
-                __drop_ret_1338_5 = move__walk_stmts_e(structs, enums, a, ar, mv, ret_ty, &acc, &body);
+                __drop_ret_1288_5 = move__walk_stmts_e(structs, enums, a, ar, mv, ret_ty, &acc, &body);
                 break;
             }
         default:
             {
-                __drop_ret_1338_5 = move__copy_live(a, &acc);
+                __drop_ret_1288_5 = move__copy_live(a, &acc);
                 break;
             }
         }
     }
     (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-    return __drop_ret_1338_5;
+    return __drop_ret_1288_5;
 }
 
 static struct ex_Vec_move__MoveBinding move__walk_stmt_e(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, struct ex_Option_cptr_ir__Typ ret_ty, const struct ex_Vec_move__MoveBinding *live, const struct ir__Tstmt *s) {
@@ -76205,10 +76717,10 @@ static struct ex_Vec_move__MoveBinding move__walk_stmt_e(const struct ex_Vec_ir_
     struct ex_Vec_move__MoveBinding lc__1;
     struct ex_Vec_move__MoveBinding ab;
     struct ex_Vec_move__MoveBinding after;
-    struct ex_Vec_move__MoveBinding __drop_ret_1354_13;
-    struct ex_Vec_move__MoveBinding __drop_ret_1360_13;
-    struct ex_Vec_move__MoveBinding __drop_ret_1365_13;
-    struct ex_Vec_move__MoveBinding __drop_ret_1381_13;
+    struct ex_Vec_move__MoveBinding __drop_ret_1304_13;
+    struct ex_Vec_move__MoveBinding __drop_ret_1310_13;
+    struct ex_Vec_move__MoveBinding __drop_ret_1315_13;
+    struct ex_Vec_move__MoveBinding __drop_ret_1331_13;
     {
         struct ex_Vec_move__MoveBinding __exile_ret;
         {
@@ -76242,10 +76754,10 @@ static struct ex_Vec_move__MoveBinding move__walk_stmt_e(const struct ex_Vec_ir_
                     const struct ir__Texpr *value = __m.data.TAssignField.value;
                     af = move__walk_expr(structs, enums, a, ar, mv, live, target);
                     af2 = move__walk_expr(structs, enums, a, ar, mv, &af, value);
-                    __drop_ret_1354_13 = move__consume_var(structs, a, ar, mv, &af2, value);
+                    __drop_ret_1304_13 = move__consume_var(structs, a, ar, mv, &af2, value);
                     (af2.alloc.free_fn)(af2.alloc.state, ((void *)(af2.ptr)), af2.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
                     (af.alloc.free_fn)(af.alloc.state, ((void *)(af.ptr)), af.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                    __exile_ret = __drop_ret_1354_13;
+                    __exile_ret = __drop_ret_1304_13;
                     break;
                 }
             case ir__Tstmt_TAssignIndex:
@@ -76256,11 +76768,11 @@ static struct ex_Vec_move__MoveBinding move__walk_stmt_e(const struct ex_Vec_ir_
                     ai = move__walk_expr(structs, enums, a, ar, mv, live, base);
                     ai2 = move__walk_expr(structs, enums, a, ar, mv, &ai, index);
                     ai3 = move__walk_expr(structs, enums, a, ar, mv, &ai2, value);
-                    __drop_ret_1360_13 = move__consume_var(structs, a, ar, mv, &ai3, value);
+                    __drop_ret_1310_13 = move__consume_var(structs, a, ar, mv, &ai3, value);
                     (ai3.alloc.free_fn)(ai3.alloc.state, ((void *)(ai3.ptr)), ai3.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
                     (ai2.alloc.free_fn)(ai2.alloc.state, ((void *)(ai2.ptr)), ai2.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
                     (ai.alloc.free_fn)(ai.alloc.state, ((void *)(ai.ptr)), ai.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                    __exile_ret = __drop_ret_1360_13;
+                    __exile_ret = __drop_ret_1310_13;
                     break;
                 }
             case ir__Tstmt_TAssignDeref:
@@ -76269,10 +76781,10 @@ static struct ex_Vec_move__MoveBinding move__walk_stmt_e(const struct ex_Vec_ir_
                     const struct ir__Texpr *value = __m.data.TAssignDeref.value;
                     ad = move__walk_expr(structs, enums, a, ar, mv, live, target);
                     ad2 = move__walk_expr(structs, enums, a, ar, mv, &ad, value);
-                    __drop_ret_1365_13 = move__consume_var(structs, a, ar, mv, &ad2, value);
+                    __drop_ret_1315_13 = move__consume_var(structs, a, ar, mv, &ad2, value);
                     (ad2.alloc.free_fn)(ad2.alloc.state, ((void *)(ad2.ptr)), ad2.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
                     (ad.alloc.free_fn)(ad.alloc.state, ((void *)(ad.ptr)), ad.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                    __exile_ret = __drop_ret_1365_13;
+                    __exile_ret = __drop_ret_1315_13;
                     break;
                 }
             case ir__Tstmt_TExprStmt:
@@ -76316,21 +76828,21 @@ static struct ex_Vec_move__MoveBinding move__walk_stmt_e(const struct ex_Vec_ir_
                     ed = typecheck__stmts_diverge(&else_body);
                     if (td) {
                         if (ed) {
-                            __drop_ret_1381_13 = move__copy_live(a, &lc);
+                            __drop_ret_1331_13 = move__copy_live(a, &lc);
                         } else {
-                            __drop_ret_1381_13 = move__copy_live(a, &s_else);
+                            __drop_ret_1331_13 = move__copy_live(a, &s_else);
                         }
                     } else {
                         if (ed) {
-                            __drop_ret_1381_13 = move__copy_live(a, &s_then);
+                            __drop_ret_1331_13 = move__copy_live(a, &s_then);
                         } else {
-                            __drop_ret_1381_13 = move__merge_states(a, &s_then, &s_else);
+                            __drop_ret_1331_13 = move__merge_states(a, &s_then, &s_else);
                         }
                     }
                     (s_else.alloc.free_fn)(s_else.alloc.state, ((void *)(s_else.ptr)), s_else.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
                     (s_then.alloc.free_fn)(s_then.alloc.state, ((void *)(s_then.ptr)), s_then.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
                     (lc.alloc.free_fn)(lc.alloc.state, ((void *)(lc.ptr)), lc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-                    __exile_ret = __drop_ret_1381_13;
+                    __exile_ret = __drop_ret_1331_13;
                     break;
                 }
             case ir__Tstmt_TWhile:
@@ -76365,9 +76877,12 @@ static struct ex_Vec_move__MoveBinding move__walk_let_e(const struct ex_Vec_ir__
     struct ex_Vec_move__MoveBinding acc;
     struct move__MoveState __lift_0;
     struct move__MoveBinding __lift_1;
+    if (typecheck__is_view_let(mv->mv_view_lets, name)) {
+        return move__walk_view_let(structs, enums, a, ar, mv, live, name, value);
+    }
     w = move__walk_expr(structs, enums, a, ar, mv, live, value);
     acc = move__consume_var(structs, a, ar, mv, &w, value);
-    if (move__is_affine_typ(structs, value->ty)) {
+    if (ir__is_affine_typ(structs, value->ty)) {
         __lift_0.tag = move__MoveState_Live;
         __lift_1.mb_name = name;
         __lift_1.mb_state = __lift_0;
@@ -76377,9 +76892,27 @@ static struct ex_Vec_move__MoveBinding move__walk_let_e(const struct ex_Vec_ir__
     return acc;
 }
 
-static struct ex_Vec_move__MoveBinding move__walk_let_tuple_e(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const struct ex_Vec_str *names, const struct ir__Texpr *value) {
+static struct ex_Vec_move__MoveBinding move__walk_view_let(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, const struct ex_Vec_move__MoveBinding *live, const char *name, const struct ir__Texpr *value) {
     struct ex_Vec_move__MoveBinding acc;
-    acc = move__walk_expr(structs, enums, a, ar, mv, live, value);
+    struct move__MoveState __lift_0;
+    struct move__MoveBinding __lift_1;
+    acc = move__walk_carrying(structs, enums, a, ar, mv, live, value);
+    if (ir__is_affine_typ(structs, value->ty)) {
+        __lift_0.tag = move__MoveState_Live;
+        __lift_1.mb_name = name;
+        __lift_1.mb_state = __lift_0;
+        Vec__push_move__MoveBinding(&acc, __lift_1);
+    }
+    return acc;
+}
+
+static struct ex_Vec_move__MoveBinding move__walk_let_tuple_e(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *lmv, const struct ex_Vec_move__MoveBinding *live, const struct ex_Vec_str *names, const struct ir__Texpr *value) {
+    struct ex_Vec_move__MoveBinding acc;
+    if (typecheck__is_view_let(lmv->mv_view_lets, (Vec__as_slice_str(names)).ptr[((unsigned long)0)])) {
+        acc = move__walk_carrying(structs, enums, a, ar, lmv, live, value);
+    } else {
+        acc = move__walk_expr(structs, enums, a, ar, lmv, live, value);
+    }
     {
         struct ir__Typ __m;
         __m = *value->ty;
@@ -76402,18 +76935,18 @@ static struct ex_Vec_move__MoveBinding move__walk_let_tuple_e(const struct ex_Ve
 static void move__push_member_bindings(const struct ex_Vec_ir__StructSig *structs, struct ex_Vec_move__MoveBinding *acc, const struct ex_Vec_str *names, const struct ex_Vec_cptr_ir__Typ *tys) {
     struct ex_Slice_str nl;
     struct ex_Slice_cptr_ir__Typ tl;
-    unsigned long __fv276;
-    unsigned long __fe276;
+    unsigned long __fv284;
+    unsigned long __fe284;
     struct move__MoveState __lift_0;
     struct move__MoveBinding __lift_1;
     nl = Vec__as_slice_str(names);
     tl = Vec__as_slice_cptr_ir__Typ(tys);
-    __fe276 = Vec__length_str(names);
-    __fv276 = ((unsigned long)0);
-    for (; __fv276 < __fe276; __fv276 = __fv276 + 1) {
-        if (move__is_affine_typ(structs, tl.ptr[__fv276])) {
+    __fe284 = Vec__length_str(names);
+    __fv284 = ((unsigned long)0);
+    for (; __fv284 < __fe284; __fv284 = __fv284 + 1) {
+        if (ir__is_affine_typ(structs, tl.ptr[__fv284])) {
             __lift_0.tag = move__MoveState_Live;
-            __lift_1.mb_name = nl.ptr[__fv276];
+            __lift_1.mb_name = nl.ptr[__fv284];
             __lift_1.mb_state = __lift_0;
             Vec__push_move__MoveBinding(acc, __lift_1);
         }
@@ -76425,27 +76958,38 @@ static struct ex_Vec_move__MoveBinding move__walk_assign_e(const struct ex_Vec_i
     struct ex_Vec_move__MoveBinding acc;
     struct ex_Slice_str pl;
     struct move__MoveState __lift_0;
-    struct ex_Vec_move__MoveBinding __drop_old_1439_41;
+    struct ex_Vec_move__MoveBinding __drop_old_1402_41;
     w = move__walk_expr(structs, enums, a, ar, mv, live, value);
     acc = move__consume_var(structs, a, ar, mv, &w, value);
     if (Vec__length_str(path) == ((unsigned long)1)) {
         pl = Vec__as_slice_str(path);
         if (move__mb_is_tracked(&acc, pl.ptr[0])) {
             __lift_0.tag = move__MoveState_Live;
-            __drop_old_1439_41 = move__set_state(a, &acc, pl.ptr[0], __lift_0);
+            __drop_old_1402_41 = move__set_state(a, &acc, pl.ptr[0], __lift_0);
             (acc.alloc.free_fn)(acc.alloc.state, ((void *)(acc.ptr)), acc.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-            acc = __drop_old_1439_41;
+            acc = __drop_old_1402_41;
         }
     }
     (w.alloc.free_fn)(w.alloc.state, ((void *)(w.ptr)), w.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
     return acc;
 }
 
-static struct ex_Vec_move__MoveBinding move__ret_consume(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *mv, struct ex_Option_cptr_ir__Typ ret_ty, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *v) {
+static struct ex_Vec_move__MoveBinding move__ret_consume(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *rmv, struct ex_Option_cptr_ir__Typ ret_ty, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *v) {
+    struct ex_Vec_cptr_ir__Texpr tails;
+    struct move__Mv mv;
     struct ex_Vec_move__MoveBinding after;
     int affine;
-    struct ex_Vec_move__MoveBinding __drop_ret_1461_17;
-    after = move__walk_expr(structs, enums, a, ar, mv, live, v);
+    struct ex_Vec_move__MoveBinding __drop_ret_1429_5;
+    tails = Vec__with_capacity_cptr_ir__Texpr(a, 8);
+    move__tail_exprs(v, &tails);
+    mv.mv_report = rmv->mv_report;
+    mv.mv_err = rmv->mv_err;
+    mv.mv_srcnames = rmv->mv_srcnames;
+    mv.mv_views = rmv->mv_views;
+    mv.mv_view_lets = rmv->mv_view_lets;
+    mv.mv_view_fns = rmv->mv_view_fns;
+    mv.mv_tails = &tails;
+    after = move__walk_expr(structs, enums, a, ar, &mv, live, v);
     affine = 0;
     {
         struct ex_Option_cptr_ir__Typ __m;
@@ -76454,7 +76998,7 @@ static struct ex_Vec_move__MoveBinding move__ret_consume(const struct ex_Vec_ir_
         case ex_Option_cptr_ir__Typ_Some:
             {
                 const struct ir__Typ *rt = __m.data.Some._0;
-                affine = move__is_affine_typ(structs, rt);
+                affine = ir__is_affine_typ(structs, rt);
                 break;
             }
         case ex_Option_cptr_ir__Typ_None:
@@ -76464,12 +77008,174 @@ static struct ex_Vec_move__MoveBinding move__ret_consume(const struct ex_Vec_ir_
             }
         }
     }
-    if (affine) {
-        __drop_ret_1461_17 = move__consume_var(structs, a, ar, mv, &after, v);
-        (after.alloc.free_fn)(after.alloc.state, ((void *)(after.ptr)), after.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
-        return __drop_ret_1461_17;
+    if (!affine) {
+        (tails.alloc.free_fn)(tails.alloc.state, ((void *)(tails.ptr)), tails.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
+        return after;
     }
-    return after;
+    __drop_ret_1429_5 = move__consume_var(structs, a, ar, &mv, &after, v);
+    (after.alloc.free_fn)(after.alloc.state, ((void *)(after.ptr)), after.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
+    (tails.alloc.free_fn)(tails.alloc.state, ((void *)(tails.ptr)), tails.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
+    return __drop_ret_1429_5;
+}
+
+static struct ex_Vec_move__MoveBinding move__walk_carrying(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct move__Mv *lmv, const struct ex_Vec_move__MoveBinding *live, const struct ir__Texpr *value) {
+    struct ex_Vec_cptr_ir__Texpr tails;
+    struct move__Mv mv;
+    struct ex_Vec_move__MoveBinding __drop_ret_1439_5;
+    tails = Vec__with_capacity_cptr_ir__Texpr(a, 8);
+    move__tail_exprs(value, &tails);
+    mv.mv_report = lmv->mv_report;
+    mv.mv_err = lmv->mv_err;
+    mv.mv_srcnames = lmv->mv_srcnames;
+    mv.mv_views = lmv->mv_views;
+    mv.mv_view_lets = lmv->mv_view_lets;
+    mv.mv_view_fns = lmv->mv_view_fns;
+    mv.mv_tails = &tails;
+    __drop_ret_1439_5 = move__walk_expr(structs, enums, a, ar, &mv, live, value);
+    (tails.alloc.free_fn)(tails.alloc.state, ((void *)(tails.ptr)), tails.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
+    return __drop_ret_1439_5;
+}
+
+static void move__tail_exprs(const struct ir__Texpr *e, struct ex_Vec_cptr_ir__Texpr *out) {
+    struct ex_VecIter_ir__TexprField __it285;
+    struct ex_VecIter_ir__TexprField __it286;
+    struct ex_VecIter_cptr_ir__Texpr __it287;
+    struct ex_VecIter_ir__TmatchArm __it288;
+    {
+        struct ir__TexprNode __m;
+        __m = e->e;
+        switch (__m.tag) {
+        case ir__TexprNode_TEnumLit:
+            {
+                struct ex_Vec_ir__TexprField args = __m.data.TEnumLit.args;
+                __it285 = Vec__iter_ir__TexprField(&args);
+                while (1) {
+                    {
+                        struct ex_Option_ir__TexprField __m;
+                        __m = VecIter__next_ir__TexprField(&__it285);
+                        if (__m.tag == ex_Option_ir__TexprField_Some) {
+                            struct ir__TexprField __fv285 = __m.data.Some._0;
+                            move__tail_exprs(__fv285.value, out);
+                        }
+                        else {
+                            break;
+                        }
+                    }
+                }
+                break;
+            }
+        case ir__TexprNode_TStructLit:
+            {
+                struct ex_Vec_ir__TexprField fields = __m.data.TStructLit.fields;
+                struct ex_Option_cptr_ir__Texpr base = __m.data.TStructLit.base;
+                __it286 = Vec__iter_ir__TexprField(&fields);
+                while (1) {
+                    {
+                        struct ex_Option_ir__TexprField __m;
+                        __m = VecIter__next_ir__TexprField(&__it286);
+                        if (__m.tag == ex_Option_ir__TexprField_Some) {
+                            struct ir__TexprField __fv286 = __m.data.Some._0;
+                            move__tail_exprs(__fv286.value, out);
+                        }
+                        else {
+                            break;
+                        }
+                    }
+                }
+                {
+                    struct ex_Option_cptr_ir__Texpr __m;
+                    __m = base;
+                    switch (__m.tag) {
+                    case ex_Option_cptr_ir__Texpr_Some:
+                        {
+                            const struct ir__Texpr *b = __m.data.Some._0;
+                            move__tail_exprs(b, out);
+                            break;
+                        }
+                    case ex_Option_cptr_ir__Texpr_None:
+                    default:
+                        {
+                            break;
+                        }
+                    }
+                }
+                break;
+            }
+        case ir__TexprNode_TTupleLit:
+            {
+                struct ex_Vec_cptr_ir__Texpr es = __m.data.TTupleLit._0;
+                __it287 = Vec__iter_cptr_ir__Texpr(&es);
+                while (1) {
+                    {
+                        struct ex_Option_cptr_ir__Texpr __m;
+                        __m = VecIter__next_cptr_ir__Texpr(&__it287);
+                        if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
+                            const struct ir__Texpr *__fv287 = __m.data.Some._0;
+                            move__tail_exprs(__fv287, out);
+                        }
+                        else {
+                            break;
+                        }
+                    }
+                }
+                break;
+            }
+        case ir__TexprNode_TMatch:
+            {
+                struct ex_Vec_ir__TmatchArm arms = __m.data.TMatch.arms;
+                __it288 = Vec__iter_ir__TmatchArm(&arms);
+                while (1) {
+                    {
+                        struct ex_Option_ir__TmatchArm __m;
+                        __m = VecIter__next_ir__TmatchArm(&__it288);
+                        if (__m.tag == ex_Option_ir__TmatchArm_Some) {
+                            struct ir__TmatchArm __fv288 = __m.data.Some._0;
+                            move__tail_exprs(__fv288.tbody, out);
+                        }
+                        else {
+                            break;
+                        }
+                    }
+                }
+                break;
+            }
+        case ir__TexprNode_TIfExpr:
+            {
+                const struct ir__Texpr *then_val = __m.data.TIfExpr.then_val;
+                const struct ir__Texpr *else_val = __m.data.TIfExpr.else_val;
+                move__tail_exprs(then_val, out);
+                move__tail_exprs(else_val, out);
+                break;
+            }
+        case ir__TexprNode_TBlock:
+            {
+                struct ex_Option_cptr_ir__Texpr trailing = __m.data.TBlock.trailing;
+                {
+                    struct ex_Option_cptr_ir__Texpr __m;
+                    __m = trailing;
+                    switch (__m.tag) {
+                    case ex_Option_cptr_ir__Texpr_Some:
+                        {
+                            const struct ir__Texpr *t = __m.data.Some._0;
+                            move__tail_exprs(t, out);
+                            break;
+                        }
+                    case ex_Option_cptr_ir__Texpr_None:
+                    default:
+                        {
+                            break;
+                        }
+                    }
+                }
+                break;
+            }
+        default:
+            {
+                Vec__push_cptr_ir__Texpr(out, e);
+                break;
+            }
+        }
+    }
 }
 
 struct move__ConsumeResult move__states_by(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *names, const struct ir__Texpr *te) {
@@ -76483,33 +77189,53 @@ struct move__ConsumeResult move__moved_by(const struct ex_Vec_ir__StructSig *str
 static struct move__ConsumeResult move__silent_states(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *names, const struct ir__Texpr *te, int moved) {
     struct ex_Option_cptr_error__CompileError no_err;
     struct ex_Vec_ir__StrPair no_names;
+    struct ex_Vec_str no_views;
+    struct ex_Vec_str no_lets;
+    struct ex_Vec_str no_fns;
+    struct ex_Vec_cptr_ir__Texpr no_tails;
     struct move__Mv mv;
     struct ex_Vec_move__MoveBinding seed;
     struct ex_Vec_move__MoveBinding after;
     struct ex_Vec_move__MoveBinding after_move;
-    struct move__ConsumeResult __drop_ret_1483_17;
-    struct move__ConsumeResult __drop_ret_1485_5;
+    struct move__ConsumeResult __drop_ret_1482_17;
+    struct move__ConsumeResult __drop_ret_1484_5;
     no_err.tag = ex_Option_cptr_error__CompileError_None;
     no_names = Vec__with_capacity_ir__StrPair(a, ((unsigned long)8));
+    no_views = Vec__with_capacity_str(a, 8);
+    no_lets = Vec__with_capacity_str(a, 8);
+    no_fns = Vec__with_capacity_str(a, 8);
+    no_tails = Vec__with_capacity_cptr_ir__Texpr(a, 8);
     mv.mv_report = 0;
     mv.mv_err = &no_err;
     mv.mv_srcnames = &no_names;
+    mv.mv_views = &no_views;
+    mv.mv_view_lets = &no_lets;
+    mv.mv_view_fns = &no_fns;
+    mv.mv_tails = &no_tails;
     seed = move__seed_live(a, names);
     after = move__walk_expr(structs, enums, a, ar, &mv, &seed, te);
     if (!moved) {
-        __drop_ret_1483_17 = move__consume_result(a, &after);
+        __drop_ret_1482_17 = move__consume_result(a, &after);
         (after.alloc.free_fn)(after.alloc.state, ((void *)(after.ptr)), after.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
         (seed.alloc.free_fn)(seed.alloc.state, ((void *)(seed.ptr)), seed.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
+        (no_tails.alloc.free_fn)(no_tails.alloc.state, ((void *)(no_tails.ptr)), no_tails.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
+        (no_fns.alloc.free_fn)(no_fns.alloc.state, ((void *)(no_fns.ptr)), no_fns.cap * ((unsigned long)(sizeof(const char *))));
+        (no_lets.alloc.free_fn)(no_lets.alloc.state, ((void *)(no_lets.ptr)), no_lets.cap * ((unsigned long)(sizeof(const char *))));
+        (no_views.alloc.free_fn)(no_views.alloc.state, ((void *)(no_views.ptr)), no_views.cap * ((unsigned long)(sizeof(const char *))));
         (no_names.alloc.free_fn)(no_names.alloc.state, ((void *)(no_names.ptr)), no_names.cap * ((unsigned long)(sizeof(struct ir__StrPair))));
-        return __drop_ret_1483_17;
+        return __drop_ret_1482_17;
     }
     after_move = move__consume_var(structs, a, ar, &mv, &after, te);
-    __drop_ret_1485_5 = move__consume_result(a, &after_move);
+    __drop_ret_1484_5 = move__consume_result(a, &after_move);
     (after_move.alloc.free_fn)(after_move.alloc.state, ((void *)(after_move.ptr)), after_move.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
     (after.alloc.free_fn)(after.alloc.state, ((void *)(after.ptr)), after.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
     (seed.alloc.free_fn)(seed.alloc.state, ((void *)(seed.ptr)), seed.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
+    (no_tails.alloc.free_fn)(no_tails.alloc.state, ((void *)(no_tails.ptr)), no_tails.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
+    (no_fns.alloc.free_fn)(no_fns.alloc.state, ((void *)(no_fns.ptr)), no_fns.cap * ((unsigned long)(sizeof(const char *))));
+    (no_lets.alloc.free_fn)(no_lets.alloc.state, ((void *)(no_lets.ptr)), no_lets.cap * ((unsigned long)(sizeof(const char *))));
+    (no_views.alloc.free_fn)(no_views.alloc.state, ((void *)(no_views.ptr)), no_views.cap * ((unsigned long)(sizeof(const char *))));
     (no_names.alloc.free_fn)(no_names.alloc.state, ((void *)(no_names.ptr)), no_names.cap * ((unsigned long)(sizeof(struct ir__StrPair))));
-    return __drop_ret_1485_5;
+    return __drop_ret_1484_5;
 }
 
 static struct move__ConsumeResult move__consume_result(struct ex_Allocator a, const struct ex_Vec_move__MoveBinding *after) {
@@ -76553,7 +77279,9 @@ static struct move__ConsumeResult move__consume_result(struct ex_Allocator a, co
     }
 }
 
-static void move__check_fn(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const struct ir__Tfunc *tf) {
+static void move__check_fn(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_error__CompileError *err, const struct ex_Vec_str *vfns, const struct ir__Tfunc *tf) {
+    struct typecheck__FnViews views;
+    struct ex_Vec_cptr_ir__Texpr no_tails;
     struct move__Mv mv;
     struct ex_Vec_move__MoveBinding live;
     struct ex_Slice_ast__Param ps;
@@ -76562,15 +77290,21 @@ static void move__check_fn(const struct ex_Vec_ir__StructSig *structs, const str
     struct ex_Vec_move__MoveBinding _after;
     struct move__MoveState __lift_0;
     struct move__MoveBinding __lift_1;
+    views = typecheck__fn_views(a, structs, enums, vfns, &tf->tf_body);
+    no_tails = Vec__with_capacity_cptr_ir__Texpr(a, 8);
     mv.mv_report = 1;
     mv.mv_err = err;
     mv.mv_srcnames = &tf->tf_srcnames;
+    mv.mv_views = &views.fv_names;
+    mv.mv_view_lets = &views.fv_lets;
+    mv.mv_view_fns = vfns;
+    mv.mv_tails = &no_tails;
     live = Vec__with_capacity_move__MoveBinding(a, ((unsigned long)8));
     ps = Vec__as_slice_ast__Param(&tf->tf_func.params);
     ts = Vec__as_slice_cptr_ir__Typ(&tf->tf_param_tys);
     i = ((unsigned long)0);
     while (i < Vec__length_ast__Param(&tf->tf_func.params) && i < Vec__length_cptr_ir__Typ(&tf->tf_param_tys)) {
-        if (move__is_affine_typ(structs, ts.ptr[i])) {
+        if (ir__is_affine_typ(structs, ts.ptr[i])) {
             __lift_0.tag = move__MoveState_Live;
             __lift_1.mb_name = ps.ptr[i].pname;
             __lift_1.mb_state = __lift_0;
@@ -76581,6 +77315,9 @@ static void move__check_fn(const struct ex_Vec_ir__StructSig *structs, const str
     _after = move__walk_stmts_e(structs, enums, a, ar, &mv, tf->tf_ret_ty, &live, &tf->tf_body);
     (_after.alloc.free_fn)(_after.alloc.state, ((void *)(_after.ptr)), _after.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
     (live.alloc.free_fn)(live.alloc.state, ((void *)(live.ptr)), live.cap * ((unsigned long)(sizeof(struct move__MoveBinding))));
+    (no_tails.alloc.free_fn)(no_tails.alloc.state, ((void *)(no_tails.ptr)), no_tails.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
+    (views.fv_names.alloc.free_fn)(views.fv_names.alloc.state, ((void *)(views.fv_names.ptr)), views.fv_names.cap * ((unsigned long)(sizeof(const char *))));
+    (views.fv_lets.alloc.free_fn)(views.fv_lets.alloc.state, ((void *)(views.fv_lets.ptr)), views.fv_lets.cap * ((unsigned long)(sizeof(const char *))));
     return;
 }
 
@@ -76595,7 +77332,7 @@ struct ex_Option_cptr_error__CompileError move__check(struct ex_Allocator a, str
     fl = Vec__as_slice_ir__Tfunc(&tp->tp_funcs);
     i = ((unsigned long)0);
     while (i < Vec__length_ir__Tfunc(&tp->tp_funcs)) {
-        move__check_fn(&tp->tp_struct_index, &tp->tp_enum_index, a, ar, &err, &(fl.ptr[i]));
+        move__check_fn(&tp->tp_struct_index, &tp->tp_enum_index, a, ar, &err, &tp->tp_view_fns, &(fl.ptr[i]));
         i = i + ((unsigned long)1);
     }
     return err;
@@ -76615,7 +77352,7 @@ static int move__any_affine(const struct ex_Vec_ir__StructSig *structs) {
         fs = Vec__as_slice_ir__FieldTy(&sl.ptr[i].sfields_ty);
         j = ((unsigned long)0);
         while (j < Vec__length_ir__FieldTy(&sl.ptr[i].sfields_ty)) {
-            if (move__is_affine_typ(structs, fs.ptr[j].ty)) {
+            if (ir__is_affine_typ(structs, fs.ptr[j].ty)) {
                 return 1;
             }
             j = j + ((unsigned long)1);
@@ -77449,14 +78186,14 @@ static const char *escape__invalidation_reason(struct ex_Allocator a, struct ex_
 
 static void escape__analyzable_names(const struct ex_Vec_ir__Tfunc *fs, struct ex_Vec_str *out) {
     struct ex_Slice_ir__Tfunc fl;
-    unsigned long __fv277;
-    unsigned long __fe277;
+    unsigned long __fv289;
+    unsigned long __fe289;
     fl = Vec__as_slice_ir__Tfunc(fs);
-    __fe277 = Vec__length_ir__Tfunc(fs);
-    __fv277 = ((unsigned long)0);
-    for (; __fv277 < __fe277; __fv277 = __fv277 + 1) {
-        if (escape__fn_is_analyzable(&(fl.ptr[__fv277]))) {
-            Vec__push_str(out, fl.ptr[__fv277].tf_mangled);
+    __fe289 = Vec__length_ir__Tfunc(fs);
+    __fv289 = ((unsigned long)0);
+    for (; __fv289 < __fe289; __fv289 = __fv289 + 1) {
+        if (escape__fn_is_analyzable(&(fl.ptr[__fv289]))) {
+            Vec__push_str(out, fl.ptr[__fv289].tf_mangled);
         }
     }
 }
@@ -79269,21 +80006,21 @@ static void escape__pat_names(const struct ir__Tpattern *p, struct ex_Vec_str *o
 static void escape__bind_pattern(struct ex_Allocator a, struct ex_Vec_escape__Binding *st, const struct ir__Tpattern *pat, struct escape__Prov is, struct escape__Prov hd, struct escape__Prov store) {
     struct ex_Vec_str names;
     struct ex_Vec_str none;
-    struct ex_VecIter_str __it278;
+    struct ex_VecIter_str __it290;
     long i;
     struct escape__Binding *b__with17;
     names = Vec__with_capacity_str(a, ((unsigned long)8));
     escape__pat_names(pat, &names);
     none = escape__no_owners(a);
-    __it278 = Vec__iter_str(&names);
+    __it290 = Vec__iter_str(&names);
     while (1) {
         {
             struct ex_Option_str __m;
-            __m = VecIter__next_str(&__it278);
+            __m = VecIter__next_str(&__it290);
             if (__m.tag == ex_Option_str_Some) {
-                const char *__fv278 = __m.data.Some._0;
-                escape__bind_var(a, st, __fv278, is, hd, 0, &none, 0);
-                i = escape__find_binding(st, __fv278);
+                const char *__fv290 = __m.data.Some._0;
+                escape__bind_var(a, st, __fv290, is, hd, 0, &none, 0);
+                i = escape__find_binding(st, __fv290);
                 b__with17 = &((*st).ptr[((unsigned long)i)]);
                 b__with17->bpat = 1;
                 b__with17->bstore = store;
@@ -80579,17 +81316,17 @@ void escape__esc_children(struct ex_Allocator a, const struct ir__Texpr *te, str
 
 static struct ex_Option_cptr_ir__Typ escape__local_ty(const struct escape__Esc *esc, const char *n) {
     struct ex_Slice_ir__FieldTy sl;
-    unsigned long __fv279;
-    unsigned long __fe279;
+    unsigned long __fv291;
+    unsigned long __fe291;
     sl = Vec__as_slice_ir__FieldTy(esc->e_lets);
-    __fe279 = Vec__length_ir__FieldTy(esc->e_lets);
-    __fv279 = ((unsigned long)0);
-    for (; __fv279 < __fe279; __fv279 = __fv279 + 1) {
-        if (str__eq(sl.ptr[__fv279].name, n)) {
+    __fe291 = Vec__length_ir__FieldTy(esc->e_lets);
+    __fv291 = ((unsigned long)0);
+    for (; __fv291 < __fe291; __fv291 = __fv291 + 1) {
+        if (str__eq(sl.ptr[__fv291].name, n)) {
             {
                 struct ex_Option_cptr_ir__Typ __exile_ret;
                 __exile_ret.tag = ex_Option_cptr_ir__Typ_Some;
-                __exile_ret.data.Some._0 = sl.ptr[__fv279].ty;
+                __exile_ret.data.Some._0 = sl.ptr[__fv291].ty;
                 return __exile_ret;
             }
         }
@@ -80604,23 +81341,23 @@ static struct ex_Option_cptr_ir__Typ escape__local_ty(const struct escape__Esc *
 static struct ex_Vec_str escape__block_releases(struct ex_Allocator a, const struct escape__Esc *esc, const struct ex_Vec_escape__Binding *outer, const struct ex_Vec_escape__Binding *inner) {
     struct ex_Vec_str out;
     struct ex_Slice_escape__Binding il;
-    unsigned long __fv280;
-    unsigned long __fe280;
+    unsigned long __fv292;
+    unsigned long __fe292;
     out = Vec__with_capacity_str(a, 8);
     il = Vec__as_slice_escape__Binding(inner);
-    __fe280 = Vec__length_escape__Binding(inner);
-    __fv280 = ((unsigned long)0);
-    for (; __fv280 < __fe280; __fv280 = __fv280 + 1) {
-        if (!(il.ptr[__fv280].bpat) && escape__find_binding(outer, il.ptr[__fv280].bname) < 0) {
+    __fe292 = Vec__length_escape__Binding(inner);
+    __fv292 = ((unsigned long)0);
+    for (; __fv292 < __fe292; __fv292 = __fv292 + 1) {
+        if (!(il.ptr[__fv292].bpat) && escape__find_binding(outer, il.ptr[__fv292].bname) < 0) {
             {
                 struct ex_Option_cptr_ir__Typ __m;
-                __m = escape__local_ty(esc, il.ptr[__fv280].bname);
+                __m = escape__local_ty(esc, il.ptr[__fv292].bname);
                 switch (__m.tag) {
                 case ex_Option_cptr_ir__Typ_Some:
                     {
                         const struct ir__Typ *t = __m.data.Some._0;
-                        if (move__released_at_scope_end(esc->e_structs, t)) {
-                            Vec__push_str(&out, il.ptr[__fv280].bname);
+                        if (ir__released_at_scope_end(esc->e_structs, t)) {
+                            Vec__push_str(&out, il.ptr[__fv292].bname);
                         }
                         break;
                     }
@@ -80641,8 +81378,8 @@ static void escape__block_keeps_views(struct ex_Allocator a, struct ex_Arena *ar
     const char *holder;
     struct ex_Slice_str rl;
     const char *owner;
-    unsigned long __fv281;
-    unsigned long __fe281;
+    unsigned long __fv293;
+    unsigned long __fe293;
     struct ex_Vec_str one;
     const char *h1;
     struct pos__Pos at;
@@ -80662,14 +81399,14 @@ static void escape__block_keeps_views(struct ex_Allocator a, struct ex_Arena *ar
     rl = Vec__as_slice_str(&rel);
     owner = rl.ptr[0];
     if (Vec__length_str(&rel) > 1) {
-        __fe281 = Vec__length_str(&rel);
-        __fv281 = ((unsigned long)0);
-        for (; __fv281 < __fe281; __fv281 = __fv281 + 1) {
+        __fe293 = Vec__length_str(&rel);
+        __fv293 = ((unsigned long)0);
+        for (; __fv293 < __fe293; __fv293 = __fv293 + 1) {
             one = Vec__with_capacity_str(a, 8);
-            Vec__push_str(&one, rl.ptr[__fv281]);
+            Vec__push_str(&one, rl.ptr[__fv293]);
             h1 = "";
             if (escape__block_leaks(a, ar, esc, outer, &one, body, post, vals, &h1)) {
-                owner = rl.ptr[__fv281];
+                owner = rl.ptr[__fv293];
                 (one.alloc.free_fn)(one.alloc.state, ((void *)(one.ptr)), one.cap * ((unsigned long)(sizeof(const char *))));
                 break;
             }
@@ -80696,11 +81433,11 @@ static int escape__block_leaks(struct ex_Allocator a, struct ex_Arena *ar, const
     struct escape__Esc bq;
     struct ex_Vec_escape__Binding st;
     struct ex_Slice_cptr_ir__Texpr vl;
-    unsigned long __fv282;
-    unsigned long __fe282;
+    unsigned long __fv294;
+    unsigned long __fe294;
     struct ex_Slice_escape__Binding sl;
-    unsigned long __fv283;
-    unsigned long __fe283;
+    unsigned long __fv295;
+    unsigned long __fe295;
     unsigned long i;
     int reaches;
     int __drop_ret_1905_62;
@@ -80735,10 +81472,10 @@ static int escape__block_leaks(struct ex_Allocator a, struct ex_Arena *ar, const
     escape__walk_stmts(a, ar, &bq, &st, body);
     escape__walk_stmts(a, ar, &bq, &st, post);
     vl = Vec__as_slice_cptr_ir__Texpr(vals);
-    __fe282 = Vec__length_cptr_ir__Texpr(vals);
-    __fv282 = ((unsigned long)0);
-    for (; __fv282 < __fe282; __fv282 = __fv282 + 1) {
-        if (escape__reaches_local(a, &bq, &st, vl.ptr[__fv282])) {
+    __fe294 = Vec__length_cptr_ir__Texpr(vals);
+    __fv294 = ((unsigned long)0);
+    for (; __fv294 < __fe294; __fv294 = __fv294 + 1) {
+        if (escape__reaches_local(a, &bq, &st, vl.ptr[__fv294])) {
             *holder = "";
             __drop_ret_1905_62 = 1;
             __drop_vec_36(&st);
@@ -80748,10 +81485,10 @@ static int escape__block_leaks(struct ex_Allocator a, struct ex_Arena *ar, const
         }
     }
     sl = Vec__as_slice_escape__Binding(&st);
-    __fe283 = Vec__length_escape__Binding(&st);
-    __fv283 = ((unsigned long)0);
-    for (; __fv283 < __fe283; __fv283 = __fv283 + 1) {
-        i = Vec__length_escape__Binding(&st) - 1 - __fv283;
+    __fe295 = Vec__length_escape__Binding(&st);
+    __fv295 = ((unsigned long)0);
+    for (; __fv295 < __fe295; __fv295 = __fv295 + 1) {
+        i = Vec__length_escape__Binding(&st) - 1 - __fv295;
         reaches = sl.ptr[i].bprov.pk == escape__PROV_LOCAL || sl.ptr[i].belem.pk == escape__PROV_LOCAL;
         if (reaches && escape__find_binding(outer, sl.ptr[i].bname) >= 0 && !(escape__holds_no_address(esc, sl.ptr[i].bname))) {
             *holder = sl.ptr[i].bname;
@@ -80771,14 +81508,14 @@ static int escape__block_leaks(struct ex_Allocator a, struct ex_Arena *ar, const
 
 static struct ex_Vec_escape__Binding escape__as_callers(struct ex_Allocator a, const struct ex_Vec_escape__Binding *outer) {
     struct ex_Vec_escape__Binding st;
-    unsigned long __fv284;
-    unsigned long __fe284;
+    unsigned long __fv296;
+    unsigned long __fe296;
     struct escape__Binding *b__with19;
     st = escape__clone_state(a, outer);
-    __fe284 = Vec__length_escape__Binding(&st);
-    __fv284 = ((unsigned long)0);
-    for (; __fv284 < __fe284; __fv284 = __fv284 + 1) {
-        b__with19 = &(st.ptr[__fv284]);
+    __fe296 = Vec__length_escape__Binding(&st);
+    __fv296 = ((unsigned long)0);
+    for (; __fv296 < __fe296; __fv296 = __fv296 + 1) {
+        b__with19 = &(st.ptr[__fv296]);
         b__with19->bprov = escape__prov_cs();
         b__with19->belem = escape__prov_cs();
         b__with19->bstore = escape__prov_cs();
@@ -82624,7 +83361,7 @@ int drop__droppable_deep(const struct ex_Vec_ir__StructSig *structs, const struc
                 }
             case ir__Typ_TStruct:
                 {
-                    __exile_ret = move__has_drop_deep(structs, t);
+                    __exile_ret = ir__has_drop_deep(structs, t);
                     break;
                 }
             case ir__Typ_TEnum:
@@ -82641,7 +83378,7 @@ int drop__droppable_deep(const struct ex_Vec_ir__StructSig *structs, const struc
                 }
             case ir__Typ_TArray:
                 {
-                    __exile_ret = move__owns_its_elements(structs, t);
+                    __exile_ret = ir__owns_its_elements(structs, t);
                     break;
                 }
             default:
@@ -82690,7 +83427,7 @@ static const char *drop__join_colons(struct ex_Allocator a, struct ex_Arena *ar,
     struct ex_StringBuilder sb;
     struct ex_Slice_str sl;
     unsigned long i;
-    const char *__drop_ret_197_5;
+    const char *__drop_ret_200_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)16));
     sl = Vec__as_slice_str(path);
     i = ((unsigned long)0);
@@ -82701,9 +83438,9 @@ static const char *drop__join_colons(struct ex_Allocator a, struct ex_Arena *ar,
         StringBuilder__push_str(&sb, sl.ptr[i]);
         i = i + ((unsigned long)1);
     }
-    __drop_ret_197_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_200_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_197_5;
+    return __drop_ret_200_5;
 }
 
 static const char *drop__type_key(struct ex_Allocator a, struct ex_Arena *ar, const struct ir__Typ *t) {
@@ -82793,13 +83530,13 @@ static const char *drop__request_glue(struct ex_Allocator a, struct ex_Arena *ar
 
 static const char *drop__key_with_prefix(struct ex_Allocator a, struct ex_Arena *ar, const char *pfx, const char *body) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_247_5;
+    const char *__drop_ret_250_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)20));
     StringBuilder__push_str(&sb, pfx);
     StringBuilder__push_str(&sb, body);
-    __drop_ret_247_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_250_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_247_5;
+    return __drop_ret_250_5;
 }
 
 static const char *drop__request_ptr_glue(struct ex_Allocator a, struct ex_Arena *ar, struct drop__GlueState *gs, const struct ir__Typ *pointee) {
@@ -83275,13 +84012,13 @@ static long drop__find_enum_idx(const struct ex_Vec_ir__EnumSig *enums, const st
 
 static const char *drop__bind_name(struct ex_Allocator a, struct ex_Arena *ar, const char *fname) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_421_5;
+    const char *__drop_ret_424_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)16));
     StringBuilder__push_str(&sb, "__d_");
     StringBuilder__push_str(&sb, fname);
-    __drop_ret_421_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_424_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_421_5;
+    return __drop_ret_424_5;
 }
 
 static const struct ir__Texpr *drop__null_lit_d(struct ex_Arena *ar, struct pos__Pos pos) {
@@ -83373,12 +84110,12 @@ static struct ir__TmatchArm drop__build_enum_arm(struct ex_Allocator a, struct e
                 }
             case ir__Typ_TStruct:
                 {
-                    want = move__has_drop_deep(structs, fl.ptr[fi].ty);
+                    want = ir__has_drop_deep(structs, fl.ptr[fi].ty);
                     break;
                 }
             case ir__Typ_TArray:
                 {
-                    want = move__owns_its_elements(structs, fl.ptr[fi].ty);
+                    want = ir__owns_its_elements(structs, fl.ptr[fi].ty);
                     break;
                 }
             default:
@@ -83498,17 +84235,17 @@ static int drop__ptr_glue_struct(struct ex_Allocator a, struct ex_Arena *ar, con
     struct ast__BinOp __lift_1;
     struct ir__Tstmt __lift_2;
     struct ir__FieldTy __lift_3;
-    int __drop_ret_542_9;
-    int __drop_ret_553_5;
+    int __drop_ret_545_9;
+    int __drop_ret_556_5;
     sidx = drop__find_struct_idx(structs, sp);
     selfs = drop__self_struct_fields(a, structs, sidx, sp);
     if (Vec__length_str(&selfs) != ((unsigned long)1)) {
         Vec__push_ir__Tstmt(body, drop__null_guard(a, ar, pv, pos));
         drop__drop_stmts_for_struct(a, ar, structs, enums, gs, deref, sidx, pos, body);
         Vec__push_ir__Tstmt(body, drop__free_via(a, ar, av, pv, drop__size_of_u32(ar, pointee, pos), pos));
-        __drop_ret_542_9 = 0;
+        __drop_ret_545_9 = 0;
         (selfs.alloc.free_fn)(selfs.alloc.state, ((void *)(selfs.ptr)), selfs.cap * ((unsigned long)(sizeof(const char *))));
-        return __drop_ret_542_9;
+        return __drop_ret_545_9;
     }
     self_fn = (Vec__as_slice_str(&selfs)).ptr[((unsigned long)0)];
     wb = Vec__with_capacity_ir__Tstmt(a, ((unsigned long)8));
@@ -83528,9 +84265,9 @@ static int drop__ptr_glue_struct(struct ex_Allocator a, struct ex_Arena *ar, con
     __lift_3.name = "__next";
     __lift_3.ty = pty;
     Vec__push_ir__FieldTy(lets, __lift_3);
-    __drop_ret_553_5 = 1;
+    __drop_ret_556_5 = 1;
     (selfs.alloc.free_fn)(selfs.alloc.state, ((void *)(selfs.ptr)), selfs.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_553_5;
+    return __drop_ret_556_5;
 }
 
 static int drop__ptr_glue_enum(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct drop__GlueState *gs, const struct ir__Texpr *av, const struct ir__Texpr *pv, const struct ir__Typ *pty, const struct ir__Texpr *deref, const struct ir__Typ *pointee, const struct ex_Vec_str *ep, struct pos__Pos pos, struct ex_Vec_ir__Tstmt *body, struct ex_Vec_ir__FieldTy *lets) {
@@ -83693,7 +84430,7 @@ static struct ir__Tfunc drop__build_hm_glue(struct ex_Allocator a, struct ex_Are
     struct ast__BinOp __lift_18;
     struct ir__TexprNode __lift_19;
     struct ir__FieldTy __lift_20;
-    struct ir__Tfunc __drop_ret_654_5;
+    struct ir__Tfunc __drop_ret_657_5;
     pos = drop__glue_pos();
     sidx = drop__find_struct_idx(structs, inst_path);
     sl = Vec__as_slice_ir__StructSig(structs);
@@ -83793,9 +84530,9 @@ static struct ir__Tfunc drop__build_hm_glue(struct ex_Allocator a, struct ex_Are
     __lift_20.name = "__i";
     __lift_20.ty = drop__ty_u32(ar);
     Vec__push_ir__FieldTy(&lets, __lift_20);
-    __drop_ret_654_5 = drop__mk_glue_tfunc(a, ar, name, params, ptys, lets, body);
+    __drop_ret_657_5 = drop__mk_glue_tfunc(a, ar, name, params, ptys, lets, body);
     (__lift_16.alloc.free_fn)(__lift_16.alloc.state, ((void *)(__lift_16.ptr)), __lift_16.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_654_5;
+    return __drop_ret_657_5;
 }
 
 static struct ex_Vec_str drop__slot_path_of(struct ex_Allocator a, const struct ir__Typ *slot) {
@@ -84044,7 +84781,7 @@ static const char *drop__dp_disp(const struct drop__GlueState *gs, const char *n
 }
 
 static void drop__discarded_struct(const struct ex_Vec_ir__StructSig *structs, struct ex_Arena *ar, struct drop__GlueState *gs, const struct ir__Texpr *e) {
-    if (!(move__has_drop_deep(structs, e->ty))) {
+    if (!(ir__has_drop_deep(structs, e->ty))) {
         return;
     }
     drop__raise_dp(ar, gs, e->pos, "this expression produces an owning value that is silently discarded (and leaked) — bind it with `let` so it can be dropped or consumed");
@@ -84159,7 +84896,7 @@ static struct ex_Option_drop__DEntry drop__entry_for(const struct ex_Vec_ir__Str
     struct drop__DKind __lift_1;
     struct drop__DEntry __lift_2;
     none_e.tag = ex_Option_drop__DEntry_None;
-    if (!(move__released_at_scope_end(structs, ty))) {
+    if (!(ir__released_at_scope_end(structs, ty))) {
         return none_e;
     }
     {
@@ -84623,7 +85360,7 @@ static void drop__drop_one_field(struct ex_Allocator a, struct ex_Arena *ar, con
 
 static void drop__emit_struct_field(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct drop__GlueState *gs, const struct ir__Texpr *base, const char *fname, const struct ir__Typ *fty, struct pos__Pos pos, struct ex_Vec_ir__Tstmt *out) {
     const struct ir__Texpr *sub;
-    if (!(move__has_drop_deep(structs, fty))) {
+    if (!(ir__has_drop_deep(structs, fty))) {
         return;
     }
     sub = drop__field_access(ar, base, fname, fty, pos);
@@ -84772,26 +85509,26 @@ static void drop__drop_value(struct ex_Allocator a, struct ex_Arena *ar, const s
 }
 
 static void drop__drop_struct_value(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct drop__GlueState *gs, const struct ir__Texpr *lv, const struct ex_Vec_str *path, struct pos__Pos pos, struct ex_Vec_ir__Tstmt *out) {
-    if (!(move__has_drop_deep(structs, lv->ty))) {
+    if (!(ir__has_drop_deep(structs, lv->ty))) {
         return;
     }
     drop__drop_stmts_for_struct(a, ar, structs, enums, gs, lv, drop__find_struct_idx(structs, path), pos, out);
 }
 
 static void drop__drop_elems(struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct drop__GlueState *gs, const struct ir__Texpr *lv, const struct ir__Typ *elem, long size, struct pos__Pos pos, struct ex_Vec_ir__Tstmt *out) {
-    long __fv285;
-    long __fe285;
+    long __fv297;
+    long __fe297;
     const struct ir__Texpr *idx;
     struct ir__TexprNode __lift_0;
     struct ir__TexprNode __lift_1;
-    if (!(move__owns_its_elements(structs, lv->ty))) {
+    if (!(ir__owns_its_elements(structs, lv->ty))) {
         return;
     }
-    __fe285 = size;
-    __fv285 = 0;
-    for (; __fv285 < __fe285; __fv285 = __fv285 + 1) {
+    __fe297 = size;
+    __fv297 = 0;
+    for (; __fv297 < __fe297; __fv297 = __fv297 + 1) {
         __lift_0.tag = ir__TexprNode_TIntLit;
-        __lift_0.data.TIntLit._0 = __fv285;
+        __lift_0.data.TIntLit._0 = __fv297;
         idx = drop__d_te(ar, __lift_0, drop__ty_u32(ar), pos);
         __lift_1.tag = ir__TexprNode_TIndex;
         __lift_1.data.TIndex.base = lv;
@@ -85008,16 +85745,16 @@ static struct ex_Vec_drop__DEntry drop__apply_expr(const struct ex_Vec_ir__Struc
     struct ex_Vec_str names;
     struct move__ConsumeResult res;
     struct ex_Vec_drop__DEntry st2;
-    struct ex_Vec_drop__DEntry __drop_ret_1236_5;
+    struct ex_Vec_drop__DEntry __drop_ret_1239_5;
     names = drop__names_of(a, st);
     res = move__states_by(structs, enums, a, ar, &names, te);
     st2 = drop__mark_consumed(a, st, &res.cr_consumed);
-    __drop_ret_1236_5 = drop__mark_partial(a, &st2, &res.cr_partial);
+    __drop_ret_1239_5 = drop__mark_partial(a, &st2, &res.cr_partial);
     (st2.alloc.free_fn)(st2.alloc.state, ((void *)(st2.ptr)), st2.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
     (res.cr_consumed.alloc.free_fn)(res.cr_consumed.alloc.state, ((void *)(res.cr_consumed.ptr)), res.cr_consumed.cap * ((unsigned long)(sizeof(const char *))));
     (res.cr_partial.alloc.free_fn)(res.cr_partial.alloc.state, ((void *)(res.cr_partial.ptr)), res.cr_partial.cap * ((unsigned long)(sizeof(const char *))));
     (names.alloc.free_fn)(names.alloc.state, ((void *)(names.ptr)), names.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_1236_5;
+    return __drop_ret_1239_5;
 }
 
 static struct ex_Vec_drop__DEntry drop__consume_rhs_var(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_drop__DEntry *st, const struct ir__Texpr *value) {
@@ -85030,7 +85767,7 @@ static struct ex_Vec_drop__DEntry drop__consume_rhs_var(const struct ex_Vec_ir__
             case ir__TexprNode_TVar:
                 {
                     const char *n = __m.data.TVar._0;
-                    if (move__is_affine_typ(structs, value->ty)) {
+                    if (ir__is_affine_typ(structs, value->ty)) {
                         __exile_ret = drop__consume_one(a, st, n);
                     } else {
                         __exile_ret = drop__copy_dentries(a, st);
@@ -85061,24 +85798,24 @@ static struct ex_Vec_drop__DEntry drop__consume_rhs_var(const struct ex_Vec_ir__
 static struct ex_Vec_drop__DEntry drop__consume_tails_d(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_drop__DEntry *st, const struct ir__Texpr *value) {
     struct ex_Vec_str names;
     struct move__ConsumeResult moved;
-    struct ex_Vec_drop__DEntry __drop_ret_1258_5;
+    struct ex_Vec_drop__DEntry __drop_ret_1261_5;
     names = drop__names_of(a, st);
     moved = move__moved_by(structs, enums, a, ar, &names, value);
-    __drop_ret_1258_5 = drop__mark_consumed(a, st, &moved.cr_consumed);
+    __drop_ret_1261_5 = drop__mark_consumed(a, st, &moved.cr_consumed);
     (moved.cr_consumed.alloc.free_fn)(moved.cr_consumed.alloc.state, ((void *)(moved.cr_consumed.ptr)), moved.cr_consumed.cap * ((unsigned long)(sizeof(const char *))));
     (moved.cr_partial.alloc.free_fn)(moved.cr_partial.alloc.state, ((void *)(moved.cr_partial.ptr)), moved.cr_partial.cap * ((unsigned long)(sizeof(const char *))));
     (names.alloc.free_fn)(names.alloc.state, ((void *)(names.ptr)), names.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_1258_5;
+    return __drop_ret_1261_5;
 }
 
 static struct ex_Vec_drop__DEntry drop__consume_one(struct ex_Allocator a, const struct ex_Vec_drop__DEntry *st, const char *n) {
     struct ex_Vec_str names;
-    struct ex_Vec_drop__DEntry __drop_ret_1264_5;
+    struct ex_Vec_drop__DEntry __drop_ret_1267_5;
     names = Vec__with_capacity_str(a, ((unsigned long)8));
     Vec__push_str(&names, n);
-    __drop_ret_1264_5 = drop__mark_consumed(a, st, &names);
+    __drop_ret_1267_5 = drop__mark_consumed(a, st, &names);
     (names.alloc.free_fn)(names.alloc.state, ((void *)(names.ptr)), names.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_1264_5;
+    return __drop_ret_1267_5;
 }
 
 static int drop__ends_in_return(const struct ex_Vec_ir__Tstmt *out) {
@@ -85128,9 +85865,9 @@ static struct ex_Vec_drop__DEntry drop__apply_stmt_consumes(const struct ex_Vec_
     struct ex_Vec_drop__DEntry s2;
     struct ex_Vec_drop__DEntry s1__1;
     struct ex_Vec_drop__DEntry s2__1;
-    struct ex_Vec_drop__DEntry __drop_ret_1310_13;
-    struct ex_Vec_drop__DEntry __drop_ret_1315_13;
-    struct ex_Vec_drop__DEntry __drop_ret_1298_5;
+    struct ex_Vec_drop__DEntry __drop_ret_1313_13;
+    struct ex_Vec_drop__DEntry __drop_ret_1318_13;
+    struct ex_Vec_drop__DEntry __drop_ret_1301_5;
     {
         struct ir__Tstmt __m;
         __m = *s;
@@ -85138,33 +85875,33 @@ static struct ex_Vec_drop__DEntry drop__apply_stmt_consumes(const struct ex_Vec_
         case ir__Tstmt_TLet:
             {
                 const struct ir__Texpr *value = __m.data.TLet.value;
-                __drop_ret_1298_5 = drop__apply_expr(structs, enums, a, ar, &st, value);
+                __drop_ret_1301_5 = drop__apply_expr(structs, enums, a, ar, &st, value);
                 break;
             }
         case ir__Tstmt_TLetTuple:
             {
                 const struct ir__Texpr *value = __m.data.TLetTuple.value;
-                __drop_ret_1298_5 = drop__apply_expr(structs, enums, a, ar, &st, value);
+                __drop_ret_1301_5 = drop__apply_expr(structs, enums, a, ar, &st, value);
                 break;
             }
         case ir__Tstmt_TAssign:
             {
                 const struct ir__Texpr *value = __m.data.TAssign.value;
-                __drop_ret_1298_5 = drop__apply_expr(structs, enums, a, ar, &st, value);
+                __drop_ret_1301_5 = drop__apply_expr(structs, enums, a, ar, &st, value);
                 break;
             }
         case ir__Tstmt_TAssignField:
             {
                 const struct ir__Texpr *target = __m.data.TAssignField.target;
                 const struct ir__Texpr *value = __m.data.TAssignField.value;
-                __drop_ret_1298_5 = drop__apply_two(structs, enums, a, ar, &st, target, value);
+                __drop_ret_1301_5 = drop__apply_two(structs, enums, a, ar, &st, target, value);
                 break;
             }
         case ir__Tstmt_TAssignDeref:
             {
                 const struct ir__Texpr *target = __m.data.TAssignDeref.target;
                 const struct ir__Texpr *value = __m.data.TAssignDeref.value;
-                __drop_ret_1298_5 = drop__apply_two(structs, enums, a, ar, &st, target, value);
+                __drop_ret_1301_5 = drop__apply_two(structs, enums, a, ar, &st, target, value);
                 break;
             }
         case ir__Tstmt_TAssignIndex:
@@ -85172,19 +85909,19 @@ static struct ex_Vec_drop__DEntry drop__apply_stmt_consumes(const struct ex_Vec_
                 const struct ir__Texpr *base = __m.data.TAssignIndex.base;
                 const struct ir__Texpr *index = __m.data.TAssignIndex.index;
                 const struct ir__Texpr *value = __m.data.TAssignIndex.value;
-                __drop_ret_1298_5 = drop__apply_three(structs, enums, a, ar, &st, base, index, value);
+                __drop_ret_1301_5 = drop__apply_three(structs, enums, a, ar, &st, base, index, value);
                 break;
             }
         case ir__Tstmt_TReturn:
             {
                 struct ex_Option_cptr_ir__Texpr value = __m.data.TReturn.value;
-                __drop_ret_1298_5 = drop__apply_opt(structs, enums, a, ar, &st, value);
+                __drop_ret_1301_5 = drop__apply_opt(structs, enums, a, ar, &st, value);
                 break;
             }
         case ir__Tstmt_TExprStmt:
             {
                 const struct ir__Texpr *e = __m.data.TExprStmt._0;
-                __drop_ret_1298_5 = drop__apply_expr(structs, enums, a, ar, &st, e);
+                __drop_ret_1301_5 = drop__apply_expr(structs, enums, a, ar, &st, e);
                 break;
             }
         case ir__Tstmt_TIf:
@@ -85194,10 +85931,10 @@ static struct ex_Vec_drop__DEntry drop__apply_stmt_consumes(const struct ex_Vec_
                 struct ex_Vec_ir__Tstmt else_body = __m.data.TIf.else_body;
                 s1 = drop__apply_expr(structs, enums, a, ar, &st, cond);
                 s2 = drop__apply_stmts_consumes(structs, enums, a, ar, &s1, &then_body);
-                __drop_ret_1310_13 = drop__apply_stmts_consumes(structs, enums, a, ar, &s2, &else_body);
+                __drop_ret_1313_13 = drop__apply_stmts_consumes(structs, enums, a, ar, &s2, &else_body);
                 (s2.alloc.free_fn)(s2.alloc.state, ((void *)(s2.ptr)), s2.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
                 (s1.alloc.free_fn)(s1.alloc.state, ((void *)(s1.ptr)), s1.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-                __drop_ret_1298_5 = __drop_ret_1310_13;
+                __drop_ret_1301_5 = __drop_ret_1313_13;
                 break;
             }
         case ir__Tstmt_TWhile:
@@ -85207,69 +85944,69 @@ static struct ex_Vec_drop__DEntry drop__apply_stmt_consumes(const struct ex_Vec_
                 struct ex_Vec_ir__Tstmt post = __m.data.TWhile.post;
                 s1__1 = drop__apply_expr(structs, enums, a, ar, &st, cond);
                 s2__1 = drop__apply_stmts_consumes(structs, enums, a, ar, &s1__1, &body);
-                __drop_ret_1315_13 = drop__apply_stmts_consumes(structs, enums, a, ar, &s2__1, &post);
+                __drop_ret_1318_13 = drop__apply_stmts_consumes(structs, enums, a, ar, &s2__1, &post);
                 (s2__1.alloc.free_fn)(s2__1.alloc.state, ((void *)(s2__1.ptr)), s2__1.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
                 (s1__1.alloc.free_fn)(s1__1.alloc.state, ((void *)(s1__1.ptr)), s1__1.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-                __drop_ret_1298_5 = __drop_ret_1315_13;
+                __drop_ret_1301_5 = __drop_ret_1318_13;
                 break;
             }
         case ir__Tstmt_TDefer:
             {
                 struct ex_Vec_ir__Tstmt body = __m.data.TDefer.body;
-                __drop_ret_1298_5 = drop__apply_stmts_consumes(structs, enums, a, ar, &st, &body);
+                __drop_ret_1301_5 = drop__apply_stmts_consumes(structs, enums, a, ar, &st, &body);
                 break;
             }
         case ir__Tstmt_TSeal:
             {
                 struct ex_Vec_ir__Tstmt body = __m.data.TSeal.body;
-                __drop_ret_1298_5 = drop__apply_stmts_consumes(structs, enums, a, ar, &st, &body);
+                __drop_ret_1301_5 = drop__apply_stmts_consumes(structs, enums, a, ar, &st, &body);
                 break;
             }
         case ir__Tstmt_TFor:
             {
                 struct ex_Vec_ir__Tstmt body = __m.data.TFor.body;
-                __drop_ret_1298_5 = drop__apply_stmts_consumes(structs, enums, a, ar, &st, &body);
+                __drop_ret_1301_5 = drop__apply_stmts_consumes(structs, enums, a, ar, &st, &body);
                 break;
             }
         case ir__Tstmt_TForEach:
             {
                 struct ex_Vec_ir__Tstmt body = __m.data.TForEach.body;
-                __drop_ret_1298_5 = drop__apply_stmts_consumes(structs, enums, a, ar, &st, &body);
+                __drop_ret_1301_5 = drop__apply_stmts_consumes(structs, enums, a, ar, &st, &body);
                 break;
             }
         case ir__Tstmt_TBreak:
             {
-                __drop_ret_1298_5 = drop__copy_dentries(a, &st);
+                __drop_ret_1301_5 = drop__copy_dentries(a, &st);
                 break;
             }
         case ir__Tstmt_TContinue:
         default:
             {
-                __drop_ret_1298_5 = drop__copy_dentries(a, &st);
+                __drop_ret_1301_5 = drop__copy_dentries(a, &st);
                 break;
             }
         }
     }
     (st.alloc.free_fn)(st.alloc.state, ((void *)(st.ptr)), st.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-    return __drop_ret_1298_5;
+    return __drop_ret_1301_5;
 }
 
 static struct ex_Vec_drop__DEntry drop__apply_two(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_drop__DEntry *st, const struct ir__Texpr *x, const struct ir__Texpr *y) {
     struct ex_Vec_drop__DEntry s1;
-    struct ex_Vec_drop__DEntry __drop_ret_1330_5;
+    struct ex_Vec_drop__DEntry __drop_ret_1333_5;
     s1 = drop__apply_expr(structs, enums, a, ar, st, x);
-    __drop_ret_1330_5 = drop__apply_expr(structs, enums, a, ar, &s1, y);
+    __drop_ret_1333_5 = drop__apply_expr(structs, enums, a, ar, &s1, y);
     (s1.alloc.free_fn)(s1.alloc.state, ((void *)(s1.ptr)), s1.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-    return __drop_ret_1330_5;
+    return __drop_ret_1333_5;
 }
 
 static struct ex_Vec_drop__DEntry drop__apply_three(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_drop__DEntry *st, const struct ir__Texpr *x, const struct ir__Texpr *y, const struct ir__Texpr *z) {
     struct ex_Vec_drop__DEntry s1;
-    struct ex_Vec_drop__DEntry __drop_ret_1335_5;
+    struct ex_Vec_drop__DEntry __drop_ret_1338_5;
     s1 = drop__apply_two(structs, enums, a, ar, st, x, y);
-    __drop_ret_1335_5 = drop__apply_expr(structs, enums, a, ar, &s1, z);
+    __drop_ret_1338_5 = drop__apply_expr(structs, enums, a, ar, &s1, z);
     (s1.alloc.free_fn)(s1.alloc.state, ((void *)(s1.ptr)), s1.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-    return __drop_ret_1335_5;
+    return __drop_ret_1338_5;
 }
 
 static struct ex_Vec_drop__DEntry drop__apply_opt(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_drop__DEntry *st, struct ex_Option_cptr_ir__Texpr v) {
@@ -85301,7 +86038,7 @@ static struct ex_Vec_drop__DEntry drop__apply_block_defers(const struct ex_Vec_i
     struct ex_Vec_drop__DEntry cur;
     struct ex_Slice_ir__Tstmt sl;
     unsigned long i;
-    struct ex_Vec_drop__DEntry __drop_old_1354_46;
+    struct ex_Vec_drop__DEntry __drop_old_1357_46;
     cur = drop__copy_dentries(a, st);
     sl = Vec__as_slice_ir__Tstmt(stmts);
     i = ((unsigned long)0);
@@ -85313,9 +86050,9 @@ static struct ex_Vec_drop__DEntry drop__apply_block_defers(const struct ex_Vec_i
             case ir__Tstmt_TDefer:
                 {
                     struct ex_Vec_ir__Tstmt body = __m.data.TDefer.body;
-                    __drop_old_1354_46 = drop__apply_stmts_consumes(structs, enums, a, ar, &cur, &body);
+                    __drop_old_1357_46 = drop__apply_stmts_consumes(structs, enums, a, ar, &cur, &body);
                     (cur.alloc.free_fn)(cur.alloc.state, ((void *)(cur.ptr)), cur.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-                    cur = __drop_old_1354_46;
+                    cur = __drop_old_1357_46;
                     break;
                 }
             default:
@@ -85494,7 +86231,7 @@ static struct ex_Vec_drop__DEntry drop__walk_stmts(const struct ex_Vec_ir__Struc
     struct ex_Vec_drop__DEntry locals;
     struct ex_Slice_drop__DEntry es;
     unsigned long j;
-    struct ex_Vec_drop__DEntry __drop_old_1449_5;
+    struct ex_Vec_drop__DEntry __drop_old_1452_5;
     mark = Vec__length_str(gs->gs_pending);
     baseline = drop__names_of(a, st_in);
     st = drop__copy_dentries(a, st_in);
@@ -85505,9 +86242,9 @@ static struct ex_Vec_drop__DEntry drop__walk_stmts(const struct ex_Vec_ir__Struc
         i = i + ((unsigned long)1);
     }
     ret = drop__ends_in_return(out);
-    __drop_old_1449_5 = drop__apply_block_defers(structs, enums, a, ar, &st, stmts);
+    __drop_old_1452_5 = drop__apply_block_defers(structs, enums, a, ar, &st, stmts);
     (st.alloc.free_fn)(st.alloc.state, ((void *)(st.ptr)), st.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-    st = __drop_old_1449_5;
+    st = __drop_old_1452_5;
     survivors = Vec__with_capacity_drop__DEntry(a, Vec__length_drop__DEntry(&st) + ((unsigned long)1));
     locals = Vec__with_capacity_drop__DEntry(a, Vec__length_drop__DEntry(&st) + ((unsigned long)1));
     es = Vec__as_slice_drop__DEntry(&st);
@@ -85889,16 +86626,16 @@ static void drop__arm_split_fail(struct ex_Allocator a, struct ex_Arena *ar, str
 
 static int drop__is_orelse_match(const struct ex_Vec_ir__TmatchArm *arms) {
     struct ex_Slice_ir__TmatchArm al;
-    unsigned long __fv286;
-    unsigned long __fe286;
+    unsigned long __fv298;
+    unsigned long __fe298;
     int hit;
     al = Vec__as_slice_ir__TmatchArm(arms);
-    __fe286 = Vec__length_ir__TmatchArm(arms);
-    __fv286 = ((unsigned long)0);
-    for (; __fv286 < __fe286; __fv286 = __fv286 + 1) {
+    __fe298 = Vec__length_ir__TmatchArm(arms);
+    __fv298 = ((unsigned long)0);
+    for (; __fv298 < __fe298; __fv298 = __fv298 + 1) {
         {
             struct ir__TexprNode __m;
-            __m = al.ptr[__fv286].tbody->e;
+            __m = al.ptr[__fv298].tbody->e;
             switch (__m.tag) {
             case ir__TexprNode_TVar:
                 {
@@ -85926,7 +86663,7 @@ static struct ex_Vec_drop__DEntry drop__loop_jumps_agree(const struct ex_Vec_ir_
     const struct drop__LoopFrame *frp;
     struct ex_Vec_str pend;
     struct ex_Option_cptr_drop__LoopFrame __lift_0;
-    struct ex_Vec_drop__DEntry __drop_ret_1674_5;
+    struct ex_Vec_drop__DEntry __drop_ret_1677_5;
     st0 = drop__apply_expr(structs, enums, a, ar, st, cond);
     fr.lf_head = st;
     fr.lf_exit = &st0;
@@ -85934,10 +86671,10 @@ static struct ex_Vec_drop__DEntry drop__loop_jumps_agree(const struct ex_Vec_ir_
     pend = Vec__with_capacity_str(a, ((unsigned long)8));
     __lift_0.tag = ex_Option_cptr_drop__LoopFrame_Some;
     __lift_0.data.Some._0 = frp;
-    __drop_ret_1674_5 = drop__lx_stmts(structs, enums, a, ar, gs, &st0, body, &pend, __lift_0, all_loops);
+    __drop_ret_1677_5 = drop__lx_stmts(structs, enums, a, ar, gs, &st0, body, &pend, __lift_0, all_loops);
     (pend.alloc.free_fn)(pend.alloc.state, ((void *)(pend.ptr)), pend.cap * ((unsigned long)(sizeof(const char *))));
     (st0.alloc.free_fn)(st0.alloc.state, ((void *)(st0.ptr)), st0.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-    return __drop_ret_1674_5;
+    return __drop_ret_1677_5;
 }
 
 static void drop__loop_round_agrees(struct ex_Allocator a, struct ex_Arena *ar, struct drop__GlueState *gs, const struct ex_Vec_drop__DEntry *st, const struct ex_Vec_drop__DEntry *st_round, const struct ir__Texpr *cond, const struct ex_Vec_ir__Tstmt *body) {
@@ -86064,7 +86801,7 @@ static struct ex_Vec_drop__DEntry drop__lx_stmts(const struct ex_Vec_ir__StructS
     struct ex_Vec_drop__DEntry cur;
     struct ex_Slice_ir__Tstmt sl;
     unsigned long i;
-    struct ex_Vec_drop__DEntry __drop_ret_1729_5;
+    struct ex_Vec_drop__DEntry __drop_ret_1732_5;
     mark = Vec__length_str(pend);
     cur = drop__copy_dentries(a, st);
     sl = Vec__as_slice_ir__Tstmt(stmts);
@@ -86074,13 +86811,13 @@ static struct ex_Vec_drop__DEntry drop__lx_stmts(const struct ex_Vec_ir__StructS
         i = i + ((unsigned long)1);
     }
     drop__truncate_strs(a, pend, mark);
-    __drop_ret_1729_5 = drop__apply_block_defers(structs, enums, a, ar, &cur, stmts);
+    __drop_ret_1732_5 = drop__apply_block_defers(structs, enums, a, ar, &cur, stmts);
     (cur.alloc.free_fn)(cur.alloc.state, ((void *)(cur.ptr)), cur.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-    return __drop_ret_1729_5;
+    return __drop_ret_1732_5;
 }
 
 static struct ex_Vec_drop__DEntry drop__lx_step(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, struct drop__GlueState *gs, struct ex_Vec_drop__DEntry cur, const struct ir__Tstmt *s, struct ex_Vec_str *pend, struct ex_Option_cptr_drop__LoopFrame fr, int all_loops) {
-    struct ex_Vec_drop__DEntry __drop_ret_1735_5;
+    struct ex_Vec_drop__DEntry __drop_ret_1738_5;
     {
         struct ir__Tstmt __m;
         __m = *s;
@@ -86089,14 +86826,14 @@ static struct ex_Vec_drop__DEntry drop__lx_step(const struct ex_Vec_ir__StructSi
             {
                 const struct ir__Texpr *value = __m.data.TLet.value;
                 drop__lx_expr(structs, enums, a, ar, gs, &cur, value, pend, fr, all_loops);
-                __drop_ret_1735_5 = drop__lx_apply(structs, enums, a, ar, &cur, value);
+                __drop_ret_1738_5 = drop__lx_apply(structs, enums, a, ar, &cur, value);
                 break;
             }
         case ir__Tstmt_TLetTuple:
             {
                 const struct ir__Texpr *value = __m.data.TLetTuple.value;
                 drop__lx_expr(structs, enums, a, ar, gs, &cur, value, pend, fr, all_loops);
-                __drop_ret_1735_5 = drop__copy_dentries(a, &cur);
+                __drop_ret_1738_5 = drop__copy_dentries(a, &cur);
                 break;
             }
         case ir__Tstmt_TAssign:
@@ -86104,35 +86841,35 @@ static struct ex_Vec_drop__DEntry drop__lx_step(const struct ex_Vec_ir__StructSi
                 struct ex_Vec_str path = __m.data.TAssign.path;
                 const struct ir__Texpr *value = __m.data.TAssign.value;
                 drop__lx_expr(structs, enums, a, ar, gs, &cur, value, pend, fr, all_loops);
-                __drop_ret_1735_5 = drop__lx_assign(structs, enums, a, ar, &cur, &path, value);
+                __drop_ret_1738_5 = drop__lx_assign(structs, enums, a, ar, &cur, &path, value);
                 break;
             }
         case ir__Tstmt_TAssignField:
             {
                 const struct ir__Texpr *value = __m.data.TAssignField.value;
                 drop__lx_expr(structs, enums, a, ar, gs, &cur, value, pend, fr, all_loops);
-                __drop_ret_1735_5 = drop__lx_apply(structs, enums, a, ar, &cur, value);
+                __drop_ret_1738_5 = drop__lx_apply(structs, enums, a, ar, &cur, value);
                 break;
             }
         case ir__Tstmt_TAssignIndex:
             {
                 const struct ir__Texpr *value = __m.data.TAssignIndex.value;
                 drop__lx_expr(structs, enums, a, ar, gs, &cur, value, pend, fr, all_loops);
-                __drop_ret_1735_5 = drop__lx_apply(structs, enums, a, ar, &cur, value);
+                __drop_ret_1738_5 = drop__lx_apply(structs, enums, a, ar, &cur, value);
                 break;
             }
         case ir__Tstmt_TAssignDeref:
             {
                 const struct ir__Texpr *value = __m.data.TAssignDeref.value;
                 drop__lx_expr(structs, enums, a, ar, gs, &cur, value, pend, fr, all_loops);
-                __drop_ret_1735_5 = drop__lx_apply(structs, enums, a, ar, &cur, value);
+                __drop_ret_1738_5 = drop__lx_apply(structs, enums, a, ar, &cur, value);
                 break;
             }
         case ir__Tstmt_TExprStmt:
             {
                 const struct ir__Texpr *e = __m.data.TExprStmt._0;
                 drop__lx_expr(structs, enums, a, ar, gs, &cur, e, pend, fr, all_loops);
-                __drop_ret_1735_5 = drop__apply_expr(structs, enums, a, ar, &cur, e);
+                __drop_ret_1738_5 = drop__apply_expr(structs, enums, a, ar, &cur, e);
                 break;
             }
         case ir__Tstmt_TReturn:
@@ -86155,7 +86892,7 @@ static struct ex_Vec_drop__DEntry drop__lx_step(const struct ex_Vec_ir__StructSi
                         }
                     }
                 }
-                __drop_ret_1735_5 = drop__copy_dentries(a, &cur);
+                __drop_ret_1738_5 = drop__copy_dentries(a, &cur);
                 break;
             }
         case ir__Tstmt_TIf:
@@ -86163,51 +86900,51 @@ static struct ex_Vec_drop__DEntry drop__lx_step(const struct ex_Vec_ir__StructSi
                 const struct ir__Texpr *cond = __m.data.TIf.cond;
                 struct ex_Vec_ir__Tstmt then_body = __m.data.TIf.then_body;
                 struct ex_Vec_ir__Tstmt else_body = __m.data.TIf.else_body;
-                __drop_ret_1735_5 = drop__lx_if(structs, enums, a, ar, gs, &cur, cond, &then_body, &else_body, pend, fr, all_loops);
+                __drop_ret_1738_5 = drop__lx_if(structs, enums, a, ar, gs, &cur, cond, &then_body, &else_body, pend, fr, all_loops);
                 break;
             }
         case ir__Tstmt_TWhile:
             {
                 const struct ir__Texpr *cond = __m.data.TWhile.cond;
                 struct ex_Vec_ir__Tstmt body = __m.data.TWhile.body;
-                __drop_ret_1735_5 = drop__lx_while(structs, enums, a, ar, gs, &cur, cond, &body, all_loops);
+                __drop_ret_1738_5 = drop__lx_while(structs, enums, a, ar, gs, &cur, cond, &body, all_loops);
                 break;
             }
         case ir__Tstmt_TDefer:
             {
                 struct ex_Vec_ir__Tstmt body = __m.data.TDefer.body;
-                __drop_ret_1735_5 = drop__lx_defer(structs, enums, a, ar, gs, &cur, &body, pend, all_loops);
+                __drop_ret_1738_5 = drop__lx_defer(structs, enums, a, ar, gs, &cur, &body, pend, all_loops);
                 break;
             }
         case ir__Tstmt_TSeal:
             {
                 struct ex_Vec_ir__Tstmt body = __m.data.TSeal.body;
-                __drop_ret_1735_5 = drop__lx_stmts(structs, enums, a, ar, gs, &cur, &body, pend, fr, all_loops);
+                __drop_ret_1738_5 = drop__lx_stmts(structs, enums, a, ar, gs, &cur, &body, pend, fr, all_loops);
                 break;
             }
         case ir__Tstmt_TBreak:
             {
                 struct pos__Pos p = __m.data.TBreak._0;
                 drop__lx_jump(a, ar, gs, &cur, pend, fr, 0, p);
-                __drop_ret_1735_5 = drop__copy_dentries(a, &cur);
+                __drop_ret_1738_5 = drop__copy_dentries(a, &cur);
                 break;
             }
         case ir__Tstmt_TContinue:
             {
                 struct pos__Pos p = __m.data.TContinue._0;
                 drop__lx_jump(a, ar, gs, &cur, pend, fr, 1, p);
-                __drop_ret_1735_5 = drop__copy_dentries(a, &cur);
+                __drop_ret_1738_5 = drop__copy_dentries(a, &cur);
                 break;
             }
         default:
             {
-                __drop_ret_1735_5 = drop__copy_dentries(a, &cur);
+                __drop_ret_1738_5 = drop__copy_dentries(a, &cur);
                 break;
             }
         }
     }
     (cur.alloc.free_fn)(cur.alloc.state, ((void *)(cur.ptr)), cur.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-    return __drop_ret_1735_5;
+    return __drop_ret_1738_5;
 }
 
 static void drop__lx_expr(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, struct drop__GlueState *gs, const struct ex_Vec_drop__DEntry *st, const struct ir__Texpr *e, struct ex_Vec_str *pend, struct ex_Option_cptr_drop__LoopFrame fr, int all_loops) {
@@ -86248,42 +86985,42 @@ static void drop__lx_expr(const struct ex_Vec_ir__StructSig *structs, const stru
 
 static struct ex_Vec_drop__DEntry drop__lx_apply(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_drop__DEntry *st, const struct ir__Texpr *value) {
     struct ex_Vec_drop__DEntry st1;
-    struct ex_Vec_drop__DEntry __drop_ret_1795_5;
+    struct ex_Vec_drop__DEntry __drop_ret_1798_5;
     st1 = drop__apply_expr(structs, enums, a, ar, st, value);
-    __drop_ret_1795_5 = drop__consume_rhs_var(structs, enums, a, ar, &st1, value);
+    __drop_ret_1798_5 = drop__consume_rhs_var(structs, enums, a, ar, &st1, value);
     (st1.alloc.free_fn)(st1.alloc.state, ((void *)(st1.ptr)), st1.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-    return __drop_ret_1795_5;
+    return __drop_ret_1798_5;
 }
 
 static struct ex_Vec_drop__DEntry drop__lx_if(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, struct drop__GlueState *gs, const struct ex_Vec_drop__DEntry *st, const struct ir__Texpr *cond, const struct ex_Vec_ir__Tstmt *then_body, const struct ex_Vec_ir__Tstmt *else_body, struct ex_Vec_str *pend, struct ex_Option_cptr_drop__LoopFrame fr, int all_loops) {
     struct ex_Vec_drop__DEntry c;
     struct ex_Vec_drop__DEntry t;
     struct ex_Vec_drop__DEntry e;
-    struct ex_Vec_drop__DEntry __drop_ret_1804_39;
-    struct ex_Vec_drop__DEntry __drop_ret_1805_9;
-    struct ex_Vec_drop__DEntry __drop_ret_1807_5;
+    struct ex_Vec_drop__DEntry __drop_ret_1807_39;
+    struct ex_Vec_drop__DEntry __drop_ret_1808_9;
+    struct ex_Vec_drop__DEntry __drop_ret_1810_5;
     c = drop__apply_expr(structs, enums, a, ar, st, cond);
     t = drop__lx_stmts(structs, enums, a, ar, gs, &c, then_body, pend, fr, all_loops);
     e = drop__lx_stmts(structs, enums, a, ar, gs, &c, else_body, pend, fr, all_loops);
     if (typecheck__stmts_diverge(then_body)) {
         if (typecheck__stmts_diverge(else_body)) {
-            __drop_ret_1804_39 = drop__copy_dentries(a, &c);
+            __drop_ret_1807_39 = drop__copy_dentries(a, &c);
             (e.alloc.free_fn)(e.alloc.state, ((void *)(e.ptr)), e.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
             (t.alloc.free_fn)(t.alloc.state, ((void *)(t.ptr)), t.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
             (c.alloc.free_fn)(c.alloc.state, ((void *)(c.ptr)), c.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-            return __drop_ret_1804_39;
+            return __drop_ret_1807_39;
         }
-        __drop_ret_1805_9 = drop__copy_dentries(a, &e);
+        __drop_ret_1808_9 = drop__copy_dentries(a, &e);
         (e.alloc.free_fn)(e.alloc.state, ((void *)(e.ptr)), e.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
         (t.alloc.free_fn)(t.alloc.state, ((void *)(t.ptr)), t.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
         (c.alloc.free_fn)(c.alloc.state, ((void *)(c.ptr)), c.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-        return __drop_ret_1805_9;
+        return __drop_ret_1808_9;
     }
-    __drop_ret_1807_5 = drop__copy_dentries(a, &t);
+    __drop_ret_1810_5 = drop__copy_dentries(a, &t);
     (e.alloc.free_fn)(e.alloc.state, ((void *)(e.ptr)), e.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
     (t.alloc.free_fn)(t.alloc.state, ((void *)(t.ptr)), t.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
     (c.alloc.free_fn)(c.alloc.state, ((void *)(c.ptr)), c.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-    return __drop_ret_1807_5;
+    return __drop_ret_1810_5;
 }
 
 static struct ex_Vec_drop__DEntry drop__lx_while(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, struct drop__GlueState *gs, const struct ex_Vec_drop__DEntry *st, const struct ir__Texpr *cond, const struct ex_Vec_ir__Tstmt *body, int all_loops) {
@@ -86298,15 +87035,15 @@ static struct ex_Vec_drop__DEntry drop__lx_while(const struct ex_Vec_ir__StructS
 
 static struct ex_Vec_drop__DEntry drop__lx_defer(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, struct drop__GlueState *gs, const struct ex_Vec_drop__DEntry *st, const struct ex_Vec_ir__Tstmt *body, struct ex_Vec_str *pend, int all_loops) {
     struct ex_Vec_str __lift_0;
-    struct ex_Vec_drop__DEntry __drop_ret_1821_5;
+    struct ex_Vec_drop__DEntry __drop_ret_1824_5;
     if (all_loops) {
         drop__loops_in_defer(structs, enums, a, ar, gs, st, body);
     }
     __lift_0 = drop__defer_consumes(structs, enums, a, ar, st, body);
     drop__push_strs(&__lift_0, pend);
-    __drop_ret_1821_5 = drop__copy_dentries(a, st);
+    __drop_ret_1824_5 = drop__copy_dentries(a, st);
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_1821_5;
+    return __drop_ret_1824_5;
 }
 
 static void drop__lx_arms(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, struct drop__GlueState *gs, const struct ex_Vec_drop__DEntry *st, const struct ir__Texpr *scrutinee, const struct ex_Vec_ir__TmatchArm *arms, struct ex_Vec_str *pend, struct ex_Option_cptr_drop__LoopFrame fr, int all_loops) {
@@ -86806,14 +87543,14 @@ static const struct ir__Texpr *drop__scope_value(const struct ex_Vec_ir__StructS
     struct ex_Vec_drop__DEntry st_arm;
     struct ex_Vec_ir__TmatchArm out;
     struct ex_Slice_ir__TmatchArm al;
-    unsigned long __fv287;
-    unsigned long __fe287;
+    unsigned long __fv299;
+    unsigned long __fe299;
     struct ex_Vec_drop__DEntry st0;
     struct ir__TmatchArm __lift_0;
     struct ir__TexprNode __lift_1;
     struct ir__TexprNode __lift_2;
-    const struct ir__Texpr *__drop_ret_2005_13;
-    const struct ir__Texpr *__drop_ret_2009_13;
+    const struct ir__Texpr *__drop_ret_2008_13;
+    const struct ir__Texpr *__drop_ret_2012_13;
     {
         const struct ir__Texpr * __exile_ret;
         {
@@ -86828,23 +87565,23 @@ static const struct ir__Texpr *drop__scope_value(const struct ex_Vec_ir__StructS
                     st_arm = drop__apply_expr(structs, enums, a, ar, st, scrutinee);
                     out = Vec__with_capacity_ir__TmatchArm(a, Vec__length_ir__TmatchArm(&arms) + 1);
                     al = Vec__as_slice_ir__TmatchArm(&arms);
-                    __fe287 = Vec__length_ir__TmatchArm(&arms);
-                    __fv287 = ((unsigned long)0);
-                    for (; __fv287 < __fe287; __fv287 = __fv287 + 1) {
-                        __lift_0.tpat = al.ptr[__fv287].tpat;
-                        __lift_0.tguard = drop__scope_opt(structs, enums, a, ar, gs, &st_arm, 1, al.ptr[__fv287].tguard);
-                        __lift_0.tbody = drop__scope_value(structs, enums, a, ar, gs, &st_arm, yields, al.ptr[__fv287].tbody);
-                        __lift_0.tdiverges = al.ptr[__fv287].tdiverges;
-                        __lift_0.tarm_pos = al.ptr[__fv287].tarm_pos;
+                    __fe299 = Vec__length_ir__TmatchArm(&arms);
+                    __fv299 = ((unsigned long)0);
+                    for (; __fv299 < __fe299; __fv299 = __fv299 + 1) {
+                        __lift_0.tpat = al.ptr[__fv299].tpat;
+                        __lift_0.tguard = drop__scope_opt(structs, enums, a, ar, gs, &st_arm, 1, al.ptr[__fv299].tguard);
+                        __lift_0.tbody = drop__scope_value(structs, enums, a, ar, gs, &st_arm, yields, al.ptr[__fv299].tbody);
+                        __lift_0.tdiverges = al.ptr[__fv299].tdiverges;
+                        __lift_0.tarm_pos = al.ptr[__fv299].tarm_pos;
                         Vec__push_ir__TmatchArm(&out, __lift_0);
                     }
                     __lift_1.tag = ir__TexprNode_TMatch;
                     __lift_1.data.TMatch.scrutinee = scrutinee;
                     __lift_1.data.TMatch.ename_path = ename_path;
                     __lift_1.data.TMatch.arms = out;
-                    __drop_ret_2005_13 = drop__d_te(ar, __lift_1, e->ty, e->pos);
+                    __drop_ret_2008_13 = drop__d_te(ar, __lift_1, e->ty, e->pos);
                     (st_arm.alloc.free_fn)(st_arm.alloc.state, ((void *)(st_arm.ptr)), st_arm.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-                    __exile_ret = __drop_ret_2005_13;
+                    __exile_ret = __drop_ret_2008_13;
                     break;
                 }
             case ir__TexprNode_TIfExpr:
@@ -86859,9 +87596,9 @@ static const struct ir__Texpr *drop__scope_value(const struct ex_Vec_ir__StructS
                     __lift_2.data.TIfExpr.then_val = drop__scope_value(structs, enums, a, ar, gs, &st0, yields, then_val);
                     __lift_2.data.TIfExpr.else_val = drop__scope_value(structs, enums, a, ar, gs, &st0, yields, else_val);
                     __lift_2.data.TIfExpr.short_circuit = short_circuit;
-                    __drop_ret_2009_13 = drop__d_te(ar, __lift_2, e->ty, e->pos);
+                    __drop_ret_2012_13 = drop__d_te(ar, __lift_2, e->ty, e->pos);
                     (st0.alloc.free_fn)(st0.alloc.state, ((void *)(st0.ptr)), st0.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-                    __exile_ret = __drop_ret_2009_13;
+                    __exile_ret = __drop_ret_2012_13;
                     break;
                 }
             case ir__TexprNode_TBlock:
@@ -86888,45 +87625,45 @@ static const struct ir__Texpr *drop__scope_block(const struct ex_Vec_ir__StructS
     struct ex_Vec_drop__DEntry cur;
     struct ex_Vec_ir__Tstmt out;
     struct ex_Slice_ir__Tstmt sl;
-    unsigned long __fv288;
-    unsigned long __fe288;
+    unsigned long __fv300;
+    unsigned long __fe300;
     int ret;
     struct ex_Option_cptr_ir__Texpr tail;
     struct ex_Vec_drop__DEntry locals;
     struct ex_Slice_drop__DEntry es;
-    unsigned long __fv289;
-    unsigned long __fe289;
+    unsigned long __fv301;
+    unsigned long __fe301;
     struct ex_Vec_ir__Tstmt drops;
     struct ex_Option_cptr_ir__Texpr value;
     struct ir__TexprNode __lift_0;
-    struct ex_Vec_drop__DEntry __drop_old_2029_5;
-    struct ex_Vec_drop__DEntry __drop_old_2031_5;
-    const struct ir__Texpr *__drop_ret_2040_5;
+    struct ex_Vec_drop__DEntry __drop_old_2032_5;
+    struct ex_Vec_drop__DEntry __drop_old_2034_5;
+    const struct ir__Texpr *__drop_ret_2043_5;
     mark = Vec__length_str(gs->gs_pending);
     baseline = drop__names_of(a, st);
     cur = drop__copy_dentries(a, st);
     out = Vec__with_capacity_ir__Tstmt(a, Vec__length_ir__Tstmt(stmts) + 4);
     sl = Vec__as_slice_ir__Tstmt(stmts);
-    __fe288 = Vec__length_ir__Tstmt(stmts);
-    __fv288 = ((unsigned long)0);
-    for (; __fv288 < __fe288; __fv288 = __fv288 + 1) {
-        cur = drop__step(structs, enums, a, ar, gs, cur, &(sl.ptr[__fv288]), &out);
+    __fe300 = Vec__length_ir__Tstmt(stmts);
+    __fv300 = ((unsigned long)0);
+    for (; __fv300 < __fe300; __fv300 = __fv300 + 1) {
+        cur = drop__step(structs, enums, a, ar, gs, cur, &(sl.ptr[__fv300]), &out);
     }
     ret = drop__ends_in_return(&out);
-    __drop_old_2029_5 = drop__apply_block_defers(structs, enums, a, ar, &cur, stmts);
+    __drop_old_2032_5 = drop__apply_block_defers(structs, enums, a, ar, &cur, stmts);
     (cur.alloc.free_fn)(cur.alloc.state, ((void *)(cur.ptr)), cur.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-    cur = __drop_old_2029_5;
+    cur = __drop_old_2032_5;
     tail = drop__scope_opt(structs, enums, a, ar, gs, &cur, yields, trailing);
-    __drop_old_2031_5 = drop__settle_tail(structs, enums, a, ar, &cur, yields, tail);
+    __drop_old_2034_5 = drop__settle_tail(structs, enums, a, ar, &cur, yields, tail);
     (cur.alloc.free_fn)(cur.alloc.state, ((void *)(cur.ptr)), cur.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-    cur = __drop_old_2031_5;
+    cur = __drop_old_2034_5;
     locals = Vec__with_capacity_drop__DEntry(a, Vec__length_drop__DEntry(&cur) + 1);
     es = Vec__as_slice_drop__DEntry(&cur);
-    __fe289 = Vec__length_drop__DEntry(&cur);
-    __fv289 = ((unsigned long)0);
-    for (; __fv289 < __fe289; __fv289 = __fv289 + 1) {
-        if (!(drop__name_in(&baseline, es.ptr[__fv289].den_name))) {
-            Vec__push_drop__DEntry(&locals, es.ptr[__fv289]);
+    __fe301 = Vec__length_drop__DEntry(&cur);
+    __fv301 = ((unsigned long)0);
+    for (; __fv301 < __fe301; __fv301 = __fv301 + 1) {
+        if (!(drop__name_in(&baseline, es.ptr[__fv301].den_name))) {
+            Vec__push_drop__DEntry(&locals, es.ptr[__fv301]);
         }
     }
     drops = Vec__with_capacity_ir__Tstmt(a, 8);
@@ -86943,12 +87680,12 @@ static const struct ir__Texpr *drop__scope_block(const struct ex_Vec_ir__StructS
     __lift_0.tag = ir__TexprNode_TBlock;
     __lift_0.data.TBlock.stmts = out;
     __lift_0.data.TBlock.trailing = value;
-    __drop_ret_2040_5 = drop__d_te(ar, __lift_0, blk->ty, blk->pos);
+    __drop_ret_2043_5 = drop__d_te(ar, __lift_0, blk->ty, blk->pos);
     __drop_vec_5(&drops);
     (locals.alloc.free_fn)(locals.alloc.state, ((void *)(locals.ptr)), locals.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
     (cur.alloc.free_fn)(cur.alloc.state, ((void *)(cur.ptr)), cur.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
     (baseline.alloc.free_fn)(baseline.alloc.state, ((void *)(baseline.ptr)), baseline.cap * ((unsigned long)(sizeof(const char *))));
-    return __drop_ret_2040_5;
+    return __drop_ret_2043_5;
 }
 
 static struct ex_Vec_drop__DEntry drop__settle_tail(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_drop__DEntry *st, int yields, struct ex_Option_cptr_ir__Texpr tail) {
@@ -86978,7 +87715,7 @@ static struct ex_Vec_drop__DEntry drop__settle_tail(const struct ex_Vec_ir__Stru
 
 static struct ex_Vec_drop__DEntry drop__settle_value(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_drop__DEntry *st, int yields, const struct ir__Texpr *t) {
     struct ex_Vec_drop__DEntry __lift_0;
-    struct ex_Vec_drop__DEntry __drop_ret_2057_17;
+    struct ex_Vec_drop__DEntry __drop_ret_2060_17;
     if (!yields) {
         return drop__apply_expr(structs, enums, a, ar, st, t);
     }
@@ -86997,9 +87734,9 @@ static struct ex_Vec_drop__DEntry drop__settle_value(const struct ex_Vec_ir__Str
             default:
                 {
                     __lift_0 = drop__apply_expr(structs, enums, a, ar, st, t);
-                    __drop_ret_2057_17 = drop__consume_rhs_var(structs, enums, a, ar, &__lift_0, t);
+                    __drop_ret_2060_17 = drop__consume_rhs_var(structs, enums, a, ar, &__lift_0, t);
                     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-                    __exile_ret = __drop_ret_2057_17;
+                    __exile_ret = __drop_ret_2060_17;
                     break;
                 }
             }
@@ -87086,8 +87823,8 @@ static void drop__short_ops_hold(const struct ex_Vec_ir__StructSig *structs, con
     struct ex_Vec_str names;
     struct ex_Vec_cptr_ir__Texpr es;
     struct ex_Slice_cptr_ir__Texpr el;
-    unsigned long __fv290;
-    unsigned long __fe290;
+    unsigned long __fv302;
+    unsigned long __fe302;
     names = drop__live_names_of(a, st);
     if (Vec__length_str(&names) == 0) {
         (names.alloc.free_fn)(names.alloc.state, ((void *)(names.ptr)), names.cap * ((unsigned long)(sizeof(const char *))));
@@ -87096,10 +87833,10 @@ static void drop__short_ops_hold(const struct ex_Vec_ir__StructSig *structs, con
     es = Vec__with_capacity_cptr_ir__Texpr(a, 8);
     ir__stmt_exprs_into(s, &es);
     el = Vec__as_slice_cptr_ir__Texpr(&es);
-    __fe290 = Vec__length_cptr_ir__Texpr(&es);
-    __fv290 = ((unsigned long)0);
-    for (; __fv290 < __fe290; __fv290 = __fv290 + 1) {
-        drop__short_ops_in(structs, enums, a, ar, gs, &names, el.ptr[__fv290]);
+    __fe302 = Vec__length_cptr_ir__Texpr(&es);
+    __fv302 = ((unsigned long)0);
+    for (; __fv302 < __fe302; __fv302 = __fv302 + 1) {
+        drop__short_ops_in(structs, enums, a, ar, gs, &names, el.ptr[__fv302]);
     }
     (es.alloc.free_fn)(es.alloc.state, ((void *)(es.ptr)), es.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
     (names.alloc.free_fn)(names.alloc.state, ((void *)(names.ptr)), names.cap * ((unsigned long)(sizeof(const char *))));
@@ -87110,8 +87847,8 @@ static void drop__short_ops_in(const struct ex_Vec_ir__StructSig *structs, const
     int is_or;
     struct ex_Vec_cptr_ir__Texpr kids;
     struct ex_Slice_cptr_ir__Texpr kl;
-    unsigned long __fv291;
-    unsigned long __fe291;
+    unsigned long __fv303;
+    unsigned long __fe303;
     struct ast__BinOp __lift_0;
     struct ast__BinOp __lift_1;
     {
@@ -87168,10 +87905,10 @@ static void drop__short_ops_in(const struct ex_Vec_ir__StructSig *structs, const
     kids = Vec__with_capacity_cptr_ir__Texpr(a, 8);
     ir__texpr_kids_into(e, &kids);
     kl = Vec__as_slice_cptr_ir__Texpr(&kids);
-    __fe291 = Vec__length_cptr_ir__Texpr(&kids);
-    __fv291 = ((unsigned long)0);
-    for (; __fv291 < __fe291; __fv291 = __fv291 + 1) {
-        drop__short_ops_in(structs, enums, a, ar, gs, names, kl.ptr[__fv291]);
+    __fe303 = Vec__length_cptr_ir__Texpr(&kids);
+    __fv303 = ((unsigned long)0);
+    for (; __fv303 < __fe303; __fv303 = __fv303 + 1) {
+        drop__short_ops_in(structs, enums, a, ar, gs, names, kl.ptr[__fv303]);
     }
     (kids.alloc.free_fn)(kids.alloc.state, ((void *)(kids.ptr)), kids.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
     return;
@@ -87265,7 +88002,7 @@ static struct ex_Vec_drop__DEntry drop__walk_stmt(const struct ex_Vec_ir__Struct
     struct ex_Vec_drop__DEntry st2__1;
     struct ex_Vec_str __lift_0;
     struct ir__Tstmt __lift_1;
-    struct ex_Vec_drop__DEntry __drop_ret_2164_13;
+    struct ex_Vec_drop__DEntry __drop_ret_2167_13;
     rs = drop__scope_stmt(structs, enums, a, ar, gs, st, s0);
     s = &rs;
     {
@@ -87340,9 +88077,9 @@ static struct ex_Vec_drop__DEntry drop__walk_stmt(const struct ex_Vec_ir__Struct
                     __lift_0 = drop__defer_consumes(structs, enums, a, ar, st, &body);
                     drop__push_strs(&__lift_0, gs->gs_pending);
                     Vec__push_ir__Tstmt(out, rs);
-                    __drop_ret_2164_13 = drop__copy_dentries(a, st);
+                    __drop_ret_2167_13 = drop__copy_dentries(a, st);
                     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-                    __exile_ret = __drop_ret_2164_13;
+                    __exile_ret = __drop_ret_2167_13;
                     break;
                 }
             case ir__Tstmt_TSeal:
@@ -87482,7 +88219,7 @@ static struct ex_Vec_drop__DEntry drop__walk_let(const struct ex_Vec_ir__StructS
         m = m + ((unsigned long)1);
     }
     drop__check_array_of_own(ar, gs, value->ty, pos);
-    if (is_view || drop__untracked_var(st, value)) {
+    if (is_view || drop__untracked_var(st, value) || typecheck__is_view_let(gs->gs_view_lets, name)) {
         (st2.alloc.free_fn)(st2.alloc.state, ((void *)(st2.ptr)), st2.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
         (st1.alloc.free_fn)(st1.alloc.state, ((void *)(st1.ptr)), st1.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
         return st3;
@@ -87536,10 +88273,10 @@ static struct ex_Vec_drop__DEntry drop__walk_let(const struct ex_Vec_ir__StructS
 
 static struct ex_Vec_drop__DEntry drop__walk_let_tuple(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, struct drop__GlueState *gs, const struct ex_Vec_drop__DEntry *st, const struct ex_Vec_str *names, const struct ir__Texpr *value, struct pos__Pos pos, int is_view, const struct ir__Tstmt *s, struct ex_Vec_ir__Tstmt *out) {
     struct ex_Vec_drop__DEntry cur;
-    struct ex_Vec_drop__DEntry __drop_ret_2259_5;
+    struct ex_Vec_drop__DEntry __drop_ret_2262_5;
     cur = drop__apply_expr(structs, enums, a, ar, st, value);
     Vec__push_ir__Tstmt(out, *s);
-    if (is_view || drop__untracked_var(st, value)) {
+    if (is_view || drop__untracked_var(st, value) || typecheck__is_view_let(gs->gs_view_lets, (Vec__as_slice_str(names)).ptr[((unsigned long)0)])) {
         return cur;
     }
     {
@@ -87549,36 +88286,36 @@ static struct ex_Vec_drop__DEntry drop__walk_let_tuple(const struct ex_Vec_ir__S
         case ir__Typ_TTuple:
             {
                 struct ex_Vec_cptr_ir__Typ ts = __m.data.TTuple._0;
-                __drop_ret_2259_5 = drop__with_members(structs, a, gs, &cur, names, &ts, pos);
+                __drop_ret_2262_5 = drop__with_members(structs, a, gs, &cur, names, &ts, pos);
                 break;
             }
         default:
             {
-                __drop_ret_2259_5 = drop__copy_dentries(a, &cur);
+                __drop_ret_2262_5 = drop__copy_dentries(a, &cur);
                 break;
             }
         }
     }
     (cur.alloc.free_fn)(cur.alloc.state, ((void *)(cur.ptr)), cur.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-    return __drop_ret_2259_5;
+    return __drop_ret_2262_5;
 }
 
 static struct ex_Vec_drop__DEntry drop__with_members(const struct ex_Vec_ir__StructSig *structs, struct ex_Allocator a, struct drop__GlueState *gs, const struct ex_Vec_drop__DEntry *st, const struct ex_Vec_str *names, const struct ex_Vec_cptr_ir__Typ *tys, struct pos__Pos pos) {
     struct ex_Vec_drop__DEntry out;
     struct ex_Slice_str nl;
     struct ex_Slice_cptr_ir__Typ tl;
-    unsigned long __fv292;
-    unsigned long __fe292;
+    unsigned long __fv304;
+    unsigned long __fe304;
     struct drop__DEntry __lift_0;
     out = drop__copy_dentries(a, st);
     nl = Vec__as_slice_str(names);
     tl = Vec__as_slice_cptr_ir__Typ(tys);
-    __fe292 = Vec__length_str(names);
-    __fv292 = ((unsigned long)0);
-    for (; __fv292 < __fe292; __fv292 = __fv292 + 1) {
+    __fe304 = Vec__length_str(names);
+    __fv304 = ((unsigned long)0);
+    for (; __fv304 < __fe304; __fv304 = __fv304 + 1) {
         {
             struct ex_Option_drop__DEntry __m;
-            __m = drop__entry_for(structs, nl.ptr[__fv292], tl.ptr[__fv292], pos);
+            __m = drop__entry_for(structs, nl.ptr[__fv304], tl.ptr[__fv304], pos);
             switch (__m.tag) {
             case ex_Option_drop__DEntry_Some:
                 {
@@ -87743,8 +88480,8 @@ static struct ex_Vec_drop__DEntry drop__walk_return(const struct ex_Vec_ir__Stru
     struct ex_Vec_ir__Tstmt drop_buf;
     struct ex_Vec_drop__DEntry __lift_0;
     struct ir__Tstmt __lift_1;
-    struct ex_Vec_drop__DEntry __drop_ret_2349_17;
-    struct ex_Vec_drop__DEntry __drop_ret_2351_21;
+    struct ex_Vec_drop__DEntry __drop_ret_2352_17;
+    struct ex_Vec_drop__DEntry __drop_ret_2354_21;
     {
         struct ex_Option_cptr_ir__Texpr __m;
         __m = value;
@@ -87761,17 +88498,17 @@ static struct ex_Vec_drop__DEntry drop__walk_return(const struct ex_Vec_ir__Stru
                             const char *n = __m.data.TVar._0;
                             names = Vec__with_capacity_str(a, ((unsigned long)8));
                             Vec__push_str(&names, n);
-                            __drop_ret_2349_17 = drop__mark_consumed(a, st, &names);
+                            __drop_ret_2352_17 = drop__mark_consumed(a, st, &names);
                             (names.alloc.free_fn)(names.alloc.state, ((void *)(names.ptr)), names.cap * ((unsigned long)(sizeof(const char *))));
-                            st1 = __drop_ret_2349_17;
+                            st1 = __drop_ret_2352_17;
                             break;
                         }
                     default:
                         {
                             __lift_0 = drop__apply_expr(structs, enums, a, ar, st, v);
-                            __drop_ret_2351_21 = drop__consume_rhs_var(structs, enums, a, ar, &__lift_0, v);
+                            __drop_ret_2354_21 = drop__consume_rhs_var(structs, enums, a, ar, &__lift_0, v);
                             (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-                            st1 = __drop_ret_2351_21;
+                            st1 = __drop_ret_2354_21;
                             break;
                         }
                     }
@@ -87880,28 +88617,28 @@ static void drop__push_all(const struct ex_Vec_ir__Tstmt *src, struct ex_Vec_ir_
 
 static const char *drop__mk_drop_tmp(struct ex_Allocator a, struct ex_Arena *ar, struct pos__Pos pos) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_2398_5;
+    const char *__drop_ret_2401_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)24));
     StringBuilder__push_str(&sb, "__drop_ret_");
     StringBuilder__push_int(&sb, pos.line);
     StringBuilder__push_str(&sb, "_");
     StringBuilder__push_int(&sb, pos.col);
-    __drop_ret_2398_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_2401_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_2398_5;
+    return __drop_ret_2401_5;
 }
 
 static const char *drop__mk_drop_old_tmp(struct ex_Allocator a, struct ex_Arena *ar, struct pos__Pos pos) {
     struct ex_StringBuilder sb;
-    const char *__drop_ret_2407_5;
+    const char *__drop_ret_2410_5;
     sb = StringBuilder__with_capacity(a, ((unsigned long)24));
     StringBuilder__push_str(&sb, "__drop_old_");
     StringBuilder__push_int(&sb, pos.line);
     StringBuilder__push_str(&sb, "_");
     StringBuilder__push_int(&sb, pos.col);
-    __drop_ret_2407_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
+    __drop_ret_2410_5 = str__from_slice(ar, StringBuilder__as_slice(&sb));
     (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-    return __drop_ret_2407_5;
+    return __drop_ret_2410_5;
 }
 
 static void drop__emit_ret_temp(struct ex_Allocator a, struct ex_Arena *ar, struct ex_Option_cptr_ir__Texpr value, struct pos__Pos pos, const struct ex_Vec_ir__Tstmt *drop_buf, struct ex_Vec_ir__Tstmt *out) {
@@ -87957,7 +88694,7 @@ static struct ex_Vec_drop__DEntry drop__walk_if(const struct ex_Vec_ir__StructSi
     int td;
     int ed;
     struct ir__Tstmt __lift_0;
-    struct ex_Vec_drop__DEntry __drop_ret_2440_5;
+    struct ex_Vec_drop__DEntry __drop_ret_2443_5;
     st0 = drop__apply_expr(structs, enums, a, ar, st, cond);
     then_out = Vec__with_capacity_ir__Tstmt(a, ((unsigned long)8));
     st_then = drop__walk_stmts(structs, enums, a, ar, gs, &st0, then_body, &then_out);
@@ -87972,21 +88709,21 @@ static struct ex_Vec_drop__DEntry drop__walk_if(const struct ex_Vec_ir__StructSi
     ed = typecheck__stmts_diverge(else_body);
     if (td) {
         if (ed) {
-            __drop_ret_2440_5 = drop__copy_dentries(a, &st0);
+            __drop_ret_2443_5 = drop__copy_dentries(a, &st0);
         } else {
-            __drop_ret_2440_5 = drop__copy_dentries(a, &st_else);
+            __drop_ret_2443_5 = drop__copy_dentries(a, &st_else);
         }
     } else {
         if (ed) {
-            __drop_ret_2440_5 = drop__copy_dentries(a, &st_then);
+            __drop_ret_2443_5 = drop__copy_dentries(a, &st_then);
         } else {
-            __drop_ret_2440_5 = drop__merge_branches(a, ar, gs, cond->pos, &st_then, &st_else);
+            __drop_ret_2443_5 = drop__merge_branches(a, ar, gs, cond->pos, &st_then, &st_else);
         }
     }
     (st_else.alloc.free_fn)(st_else.alloc.state, ((void *)(st_else.ptr)), st_else.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
     (st_then.alloc.free_fn)(st_then.alloc.state, ((void *)(st_then.ptr)), st_then.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
     (st0.alloc.free_fn)(st0.alloc.state, ((void *)(st0.ptr)), st0.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-    return __drop_ret_2440_5;
+    return __drop_ret_2443_5;
 }
 
 static struct ex_Vec_drop__DEntry drop__merge_branches(struct ex_Allocator a, struct ex_Arena *ar, struct drop__GlueState *gs, struct pos__Pos pos, const struct ex_Vec_drop__DEntry *st_then, const struct ex_Vec_drop__DEntry *st_else) {
@@ -88105,7 +88842,7 @@ static struct ex_Vec_drop__DEntry drop__walk_jump(const struct ex_Vec_ir__Struct
     struct ex_Vec_drop__DEntry born_here;
     struct ex_Slice_drop__DEntry es;
     unsigned long i;
-    struct ex_Vec_drop__DEntry __drop_ret_2505_5;
+    struct ex_Vec_drop__DEntry __drop_ret_2508_5;
     depth = *gs->gs_loopdepth;
     st_exit = drop__mark_consumed(a, st, gs->gs_pending);
     born_here = Vec__with_capacity_drop__DEntry(a, Vec__length_drop__DEntry(st) + ((unsigned long)1));
@@ -88119,10 +88856,10 @@ static struct ex_Vec_drop__DEntry drop__walk_jump(const struct ex_Vec_ir__Struct
     }
     drop__drops_for_live(a, ar, structs, enums, gs, &born_here, out);
     Vec__push_ir__Tstmt(out, *s);
-    __drop_ret_2505_5 = drop__copy_dentries(a, st);
+    __drop_ret_2508_5 = drop__copy_dentries(a, st);
     (born_here.alloc.free_fn)(born_here.alloc.state, ((void *)(born_here.ptr)), born_here.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
     (st_exit.alloc.free_fn)(st_exit.alloc.state, ((void *)(st_exit.ptr)), st_exit.cap * ((unsigned long)(sizeof(struct drop__DEntry))));
-    return __drop_ret_2505_5;
+    return __drop_ret_2508_5;
 }
 
 static struct ex_Vec_drop__DEntry drop__walk_while(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, struct ex_Allocator a, struct ex_Arena *ar, struct drop__GlueState *gs, const struct ex_Vec_drop__DEntry *st, const struct ir__Texpr *cond, const struct ex_Vec_ir__Tstmt *body, const struct ex_Vec_ir__Tstmt *post, const struct ir__Tstmt *_s, struct ex_Vec_ir__Tstmt *out) {
@@ -88196,26 +88933,26 @@ static void drop__collect_drop_temps(struct ex_Allocator a, const struct ex_Vec_
 }
 
 static void drop__collect_temps_in(struct ex_Allocator a, struct ex_Slice_ir__Tstmt stmts, struct ex_Vec_ir__FieldTy *lets) {
-    unsigned long __fv293;
-    unsigned long __fe293;
+    unsigned long __fv305;
+    unsigned long __fe305;
     const struct ir__Tstmt *s;
     struct ex_Vec_cptr_ir__Texpr es;
     struct ex_Slice_cptr_ir__Texpr el;
-    unsigned long __fv294;
-    unsigned long __fe294;
-    unsigned long __fv295;
-    unsigned long __fe295;
-    __fe293 = stmts.len;
-    __fv293 = ((unsigned long)0);
-    for (; __fv293 < __fe293; __fv293 = __fv293 + 1) {
-        s = &(stmts.ptr[__fv293]);
+    unsigned long __fv306;
+    unsigned long __fe306;
+    unsigned long __fv307;
+    unsigned long __fe307;
+    __fe305 = stmts.len;
+    __fv305 = ((unsigned long)0);
+    for (; __fv305 < __fe305; __fv305 = __fv305 + 1) {
+        s = &(stmts.ptr[__fv305]);
         es = Vec__with_capacity_cptr_ir__Texpr(a, 8);
         ir__stmt_exprs_into(s, &es);
         el = Vec__as_slice_cptr_ir__Texpr(&es);
-        __fe294 = Vec__length_cptr_ir__Texpr(&es);
-        __fv294 = ((unsigned long)0);
-        for (; __fv294 < __fe294; __fv294 = __fv294 + 1) {
-            drop__collect_drop_temps_expr(a, el.ptr[__fv294], lets);
+        __fe306 = Vec__length_cptr_ir__Texpr(&es);
+        __fv306 = ((unsigned long)0);
+        for (; __fv306 < __fe306; __fv306 = __fv306 + 1) {
+            drop__collect_drop_temps_expr(a, el.ptr[__fv306], lets);
         }
         {
             struct ir__Tstmt __m;
@@ -88234,10 +88971,10 @@ static void drop__collect_temps_in(struct ex_Allocator a, struct ex_Slice_ir__Ts
                 }
             }
         }
-        __fe295 = ir__nested_count(s);
-        __fv295 = ((unsigned long)0);
-        for (; __fv295 < __fe295; __fv295 = __fv295 + 1) {
-            drop__collect_temps_in(a, ir__nested(s, __fv295).body, lets);
+        __fe307 = ir__nested_count(s);
+        __fv307 = ((unsigned long)0);
+        for (; __fv307 < __fe307; __fv307 = __fv307 + 1) {
+            drop__collect_temps_in(a, ir__nested(s, __fv307).body, lets);
         }
         (es.alloc.free_fn)(es.alloc.state, ((void *)(es.ptr)), es.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
     }
@@ -88246,8 +88983,8 @@ static void drop__collect_temps_in(struct ex_Allocator a, struct ex_Slice_ir__Ts
 
 static void drop__collect_drop_temps_expr(struct ex_Allocator a, const struct ir__Texpr *e, struct ex_Vec_ir__FieldTy *lets) {
     struct ex_Slice_ir__TmatchArm al;
-    unsigned long __fv296;
-    unsigned long __fe296;
+    unsigned long __fv308;
+    unsigned long __fe308;
     {
         struct ir__TexprNode __m;
         __m = e->e;
@@ -88256,12 +88993,12 @@ static void drop__collect_drop_temps_expr(struct ex_Allocator a, const struct ir
             {
                 struct ex_Vec_ir__TmatchArm arms = __m.data.TMatch.arms;
                 al = Vec__as_slice_ir__TmatchArm(&arms);
-                __fe296 = Vec__length_ir__TmatchArm(&arms);
-                __fv296 = ((unsigned long)0);
-                for (; __fv296 < __fe296; __fv296 = __fv296 + 1) {
+                __fe308 = Vec__length_ir__TmatchArm(&arms);
+                __fv308 = ((unsigned long)0);
+                for (; __fv308 < __fe308; __fv308 = __fv308 + 1) {
                     {
                         struct ex_Option_cptr_ir__Texpr __m;
-                        __m = al.ptr[__fv296].tguard;
+                        __m = al.ptr[__fv308].tguard;
                         switch (__m.tag) {
                         case ex_Option_cptr_ir__Texpr_Some:
                             {
@@ -88276,7 +89013,7 @@ static void drop__collect_drop_temps_expr(struct ex_Allocator a, const struct ir
                             }
                         }
                     }
-                    drop__collect_drop_temps_expr(a, al.ptr[__fv296].tbody, lets);
+                    drop__collect_drop_temps_expr(a, al.ptr[__fv308].tbody, lets);
                 }
                 break;
             }
@@ -88377,10 +89114,14 @@ struct ex_Option_cptr_error__CompileError drop__drop_insert(struct ex_Allocator 
     struct ex_Vec_ir__StrPair srcnames;
     unsigned long loopdepth;
     struct ex_Vec_str pending;
+    struct ex_Vec_str no_names;
+    struct ex_Vec_str no_lets;
+    struct typecheck__FnViews fviews;
     struct drop__GlueState glue;
     unsigned long n;
     unsigned long i;
     struct ir__Tfunc *f__with25;
+    struct typecheck__FnViews __drop_old_2649_13;
     gk = Vec__with_capacity_str(a, ((unsigned long)8));
     gn = Vec__with_capacity_str(a, ((unsigned long)8));
     gm = Vec__with_capacity_cptr_ir__Typ(a, ((unsigned long)8));
@@ -88389,6 +89130,10 @@ struct ex_Option_cptr_error__CompileError drop__drop_insert(struct ex_Allocator 
     srcnames = Vec__with_capacity_ir__StrPair(a, ((unsigned long)8));
     loopdepth = ((unsigned long)0);
     pending = Vec__with_capacity_str(a, ((unsigned long)8));
+    no_names = Vec__with_capacity_str(a, 8);
+    no_lets = Vec__with_capacity_str(a, 8);
+    fviews.fv_names = no_names;
+    fviews.fv_lets = no_lets;
     glue.gs_err = &err;
     glue.gs_srcnames = &srcnames;
     glue.gs_keys = gk;
@@ -88397,11 +89142,16 @@ struct ex_Option_cptr_error__CompileError drop__drop_insert(struct ex_Allocator 
     glue.gs_kind = gkd;
     glue.gs_loopdepth = &loopdepth;
     glue.gs_pending = &pending;
+    glue.gs_view_lets = &fviews.fv_lets;
     n = Vec__length_ir__Tfunc(&tp->tp_funcs);
     i = ((unsigned long)0);
     while (i < n) {
         f__with25 = &(tp->tp_funcs.ptr[i]);
         glue.gs_srcnames = &f__with25->tf_srcnames;
+        __drop_old_2649_13 = typecheck__fn_views(a, &tp->tp_struct_index, &tp->tp_enum_index, &tp->tp_view_fns, &f__with25->tf_body);
+        (fviews.fv_names.alloc.free_fn)(fviews.fv_names.alloc.state, ((void *)(fviews.fv_names.ptr)), fviews.fv_names.cap * ((unsigned long)(sizeof(const char *))));
+        (fviews.fv_lets.alloc.free_fn)(fviews.fv_lets.alloc.state, ((void *)(fviews.fv_lets.ptr)), fviews.fv_lets.cap * ((unsigned long)(sizeof(const char *))));
+        fviews = __drop_old_2649_13;
         drop__rewrite_fn(&tp->tp_struct_index, &tp->tp_enum_index, a, ar, &glue, f__with25);
         i = i + ((unsigned long)1);
     }
@@ -88410,6 +89160,8 @@ struct ex_Option_cptr_error__CompileError drop__drop_insert(struct ex_Allocator 
     (glue.gs_names.alloc.free_fn)(glue.gs_names.alloc.state, ((void *)(glue.gs_names.ptr)), glue.gs_names.cap * ((unsigned long)(sizeof(const char *))));
     (glue.gs_meta.alloc.free_fn)(glue.gs_meta.alloc.state, ((void *)(glue.gs_meta.ptr)), glue.gs_meta.cap * ((unsigned long)(sizeof(const struct ir__Typ *))));
     (glue.gs_kind.alloc.free_fn)(glue.gs_kind.alloc.state, ((void *)(glue.gs_kind.ptr)), glue.gs_kind.cap * ((unsigned long)(sizeof(unsigned long))));
+    (fviews.fv_names.alloc.free_fn)(fviews.fv_names.alloc.state, ((void *)(fviews.fv_names.ptr)), fviews.fv_names.cap * ((unsigned long)(sizeof(const char *))));
+    (fviews.fv_lets.alloc.free_fn)(fviews.fv_lets.alloc.state, ((void *)(fviews.fv_lets.ptr)), fviews.fv_lets.cap * ((unsigned long)(sizeof(const char *))));
     (pending.alloc.free_fn)(pending.alloc.state, ((void *)(pending.ptr)), pending.cap * ((unsigned long)(sizeof(const char *))));
     (srcnames.alloc.free_fn)(srcnames.alloc.state, ((void *)(srcnames.ptr)), srcnames.cap * ((unsigned long)(sizeof(struct ir__StrPair))));
     return err;
@@ -92034,12 +92786,12 @@ static int codegen__stmt_has_var(const struct ir__Tstmt *s, const char *name) {
 }
 
 static int codegen__bodies_have_var(const struct ir__Tstmt *s, const char *name) {
-    unsigned long __fv297;
-    unsigned long __fe297;
-    __fe297 = ir__nested_count(s);
-    __fv297 = ((unsigned long)0);
-    for (; __fv297 < __fe297; __fv297 = __fv297 + 1) {
-        if (codegen__stmts_have_var(ir__nested(s, __fv297).body, name)) {
+    unsigned long __fv309;
+    unsigned long __fe309;
+    __fe309 = ir__nested_count(s);
+    __fv309 = ((unsigned long)0);
+    for (; __fv309 < __fe309; __fv309 = __fv309 + 1) {
+        if (codegen__stmts_have_var(ir__nested(s, __fv309).body, name)) {
             return 1;
         }
     }
@@ -92047,12 +92799,12 @@ static int codegen__bodies_have_var(const struct ir__Tstmt *s, const char *name)
 }
 
 static int codegen__stmts_have_var(struct ex_Slice_ir__Tstmt stmts, const char *name) {
-    unsigned long __fv298;
-    unsigned long __fe298;
-    __fe298 = stmts.len;
-    __fv298 = ((unsigned long)0);
-    for (; __fv298 < __fe298; __fv298 = __fv298 + 1) {
-        if (codegen__stmt_has_var(&(stmts.ptr[__fv298]), name)) {
+    unsigned long __fv310;
+    unsigned long __fe310;
+    __fe310 = stmts.len;
+    __fv310 = ((unsigned long)0);
+    for (; __fv310 < __fe310; __fv310 = __fv310 + 1) {
+        if (codegen__stmt_has_var(&(stmts.ptr[__fv310]), name)) {
             return 1;
         }
     }
@@ -93049,12 +93801,12 @@ static int codegen__arm_reaches_defer(const struct ir__Texpr *tbody) {
 }
 
 static int codegen__stmts_reach_defer(struct ex_Slice_ir__Tstmt stmts) {
-    unsigned long __fv299;
-    unsigned long __fe299;
-    __fe299 = stmts.len;
-    __fv299 = ((unsigned long)0);
-    for (; __fv299 < __fe299; __fv299 = __fv299 + 1) {
-        if (codegen__stmt_reaches_defer(&(stmts.ptr[__fv299]))) {
+    unsigned long __fv311;
+    unsigned long __fe311;
+    __fe311 = stmts.len;
+    __fv311 = ((unsigned long)0);
+    for (; __fv311 < __fe311; __fv311 = __fv311 + 1) {
+        if (codegen__stmt_reaches_defer(&(stmts.ptr[__fv311]))) {
             return 1;
         }
     }
@@ -93063,8 +93815,8 @@ static int codegen__stmts_reach_defer(struct ex_Slice_ir__Tstmt stmts) {
 
 static int codegen__stmt_reaches_defer(const struct ir__Tstmt *st) {
     int is_defer;
-    unsigned long __fv300;
-    unsigned long __fe300;
+    unsigned long __fv312;
+    unsigned long __fe312;
     struct ir__Nested nb;
     int enters;
     {
@@ -93086,10 +93838,10 @@ static int codegen__stmt_reaches_defer(const struct ir__Tstmt *st) {
     if (is_defer) {
         return 1;
     }
-    __fe300 = ir__nested_count(st);
-    __fv300 = ((unsigned long)0);
-    for (; __fv300 < __fe300; __fv300 = __fv300 + 1) {
-        nb = ir__nested(st, __fv300);
+    __fe312 = ir__nested_count(st);
+    __fv312 = ((unsigned long)0);
+    for (; __fv312 < __fe312; __fv312 = __fv312 + 1) {
+        nb = ir__nested(st, __fv312);
         {
             struct ir__Nest __m;
             __m = nb.nest;
@@ -93590,7 +94342,6 @@ static void codegen__emit_case_labels(struct ex_Allocator a, struct ex_StringBui
     }
     if (has_wild) {
         StringBuilder__push_str(out, "default:\n");
-        __drop_vec_39(&alts);
         return;
     }
     j = ((unsigned long)0);
@@ -93645,7 +94396,6 @@ static void codegen__emit_case_labels(struct ex_Allocator a, struct ex_StringBui
         StringBuilder__push_str(out, inner);
         StringBuilder__push_str(out, "default:\n");
     }
-    __drop_vec_39(&alts);
 }
 
 static struct ex_Vec_ir__Tpattern codegen__single_pat(struct ex_Allocator a, struct ir__Tpattern pat) {
@@ -94405,15 +95155,15 @@ static int codegen__fn_concrete(const struct ir__Tfunc *tf) {
 }
 
 static void codegen__args_calls_cg(const struct ex_Vec_cptr_ir__Texpr *args, struct ex_Vec_str *out) {
-    struct ex_VecIter_cptr_ir__Texpr __it301;
-    __it301 = Vec__iter_cptr_ir__Texpr(args);
+    struct ex_VecIter_cptr_ir__Texpr __it313;
+    __it313 = Vec__iter_cptr_ir__Texpr(args);
     while (1) {
         {
             struct ex_Option_cptr_ir__Texpr __m;
-            __m = VecIter__next_cptr_ir__Texpr(&__it301);
+            __m = VecIter__next_cptr_ir__Texpr(&__it313);
             if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
-                const struct ir__Texpr *__fv301 = __m.data.Some._0;
-                codegen__expr_calls_cg(__fv301, out);
+                const struct ir__Texpr *__fv313 = __m.data.Some._0;
+                codegen__expr_calls_cg(__fv313, out);
             }
             else {
                 break;
@@ -94424,26 +95174,26 @@ static void codegen__args_calls_cg(const struct ex_Vec_cptr_ir__Texpr *args, str
 
 static void codegen__arms_calls_cg(const struct ex_Vec_ir__TmatchArm *arms, struct ex_Vec_str *out) {
     struct ex_Slice_ir__TmatchArm sl;
-    unsigned long __fv302;
-    unsigned long __fe302;
+    unsigned long __fv314;
+    unsigned long __fe314;
     sl = Vec__as_slice_ir__TmatchArm(arms);
-    __fe302 = Vec__length_ir__TmatchArm(arms);
-    __fv302 = ((unsigned long)0);
-    for (; __fv302 < __fe302; __fv302 = __fv302 + 1) {
-        codegen__expr_calls_cg(sl.ptr[__fv302].tbody, out);
-        codegen__opt_calls_cg(sl.ptr[__fv302].tguard, out);
+    __fe314 = Vec__length_ir__TmatchArm(arms);
+    __fv314 = ((unsigned long)0);
+    for (; __fv314 < __fe314; __fv314 = __fv314 + 1) {
+        codegen__expr_calls_cg(sl.ptr[__fv314].tbody, out);
+        codegen__opt_calls_cg(sl.ptr[__fv314].tguard, out);
     }
 }
 
 static void codegen__fields_calls_cg(const struct ex_Vec_ir__TexprField *fields, struct ex_Vec_str *out) {
     struct ex_Slice_ir__TexprField sl;
-    unsigned long __fv303;
-    unsigned long __fe303;
+    unsigned long __fv315;
+    unsigned long __fe315;
     sl = Vec__as_slice_ir__TexprField(fields);
-    __fe303 = Vec__length_ir__TexprField(fields);
-    __fv303 = ((unsigned long)0);
-    for (; __fv303 < __fe303; __fv303 = __fv303 + 1) {
-        codegen__expr_calls_cg(sl.ptr[__fv303].value, out);
+    __fe315 = Vec__length_ir__TexprField(fields);
+    __fv315 = ((unsigned long)0);
+    for (; __fv315 < __fe315; __fv315 = __fv315 + 1) {
+        codegen__expr_calls_cg(sl.ptr[__fv315].value, out);
     }
 }
 
@@ -94468,18 +95218,18 @@ static void codegen__opt_calls_cg(struct ex_Option_cptr_ir__Texpr o, struct ex_V
 }
 
 static void codegen__stmts_calls_cg(struct ex_Slice_ir__Tstmt stmts, struct ex_Vec_str *out) {
-    unsigned long __fv304;
-    unsigned long __fe304;
-    __fe304 = stmts.len;
-    __fv304 = ((unsigned long)0);
-    for (; __fv304 < __fe304; __fv304 = __fv304 + 1) {
-        codegen__stmt_calls_cg(&(stmts.ptr[__fv304]), out);
+    unsigned long __fv316;
+    unsigned long __fe316;
+    __fe316 = stmts.len;
+    __fv316 = ((unsigned long)0);
+    for (; __fv316 < __fe316; __fv316 = __fv316 + 1) {
+        codegen__stmt_calls_cg(&(stmts.ptr[__fv316]), out);
     }
 }
 
 static void codegen__stmt_calls_cg(const struct ir__Tstmt *s, struct ex_Vec_str *out) {
-    unsigned long __fv305;
-    unsigned long __fe305;
+    unsigned long __fv317;
+    unsigned long __fe317;
     {
         struct ir__Tstmt __m;
         __m = *s;
@@ -94558,10 +95308,10 @@ static void codegen__stmt_calls_cg(const struct ir__Tstmt *s, struct ex_Vec_str 
             }
         }
     }
-    __fe305 = ir__nested_count(s);
-    __fv305 = ((unsigned long)0);
-    for (; __fv305 < __fe305; __fv305 = __fv305 + 1) {
-        codegen__stmts_calls_cg(ir__nested(s, __fv305).body, out);
+    __fe317 = ir__nested_count(s);
+    __fv317 = ((unsigned long)0);
+    for (; __fv317 < __fe317; __fv317 = __fv317 + 1) {
+        codegen__stmts_calls_cg(ir__nested(s, __fv317).body, out);
     }
 }
 
@@ -94737,64 +95487,64 @@ static void codegen__expr_calls_cg(const struct ir__Texpr *te, struct ex_Vec_str
 void codegen__void_spellings(struct ex_Allocator a, const struct ir__Tprogram *tp, struct ex_Vec_pos__Pos *at) {
     struct codegen__DeadPrelude dead;
     struct ex_Slice_ir__Tfunc pfl;
-    unsigned long __fv306;
-    unsigned long __fe306;
+    unsigned long __fv318;
+    unsigned long __fe318;
     struct ex_Slice_ir__Tfunc fsl;
-    unsigned long __fv307;
-    unsigned long __fe307;
+    unsigned long __fv319;
+    unsigned long __fe319;
     struct ex_Slice_ir__Tfunc pml;
-    unsigned long __fv308;
-    unsigned long __fe308;
-    unsigned long __fv309;
-    unsigned long __fe309;
-    struct ex_VecIter_ir__FieldTy __it310;
+    unsigned long __fv320;
+    unsigned long __fe320;
+    unsigned long __fv321;
+    unsigned long __fe321;
+    struct ex_VecIter_ir__FieldTy __it322;
     struct ex_Slice_ir__StructSig ssl;
-    unsigned long __fv311;
-    unsigned long __fe311;
+    unsigned long __fv323;
+    unsigned long __fe323;
     struct ex_Slice_ir__EnumSig esl;
-    unsigned long __fv312;
-    unsigned long __fe312;
-    struct ex_VecIter_ir__ConstDef __it313;
+    unsigned long __fv324;
+    unsigned long __fe324;
+    struct ex_VecIter_ir__ConstDef __it325;
     dead = codegen__DeadPrelude__of(a, tp);
     pfl = Vec__as_slice_ir__Tfunc(&tp->tp_pfree);
-    __fe306 = Vec__length_ir__Tfunc(&tp->tp_pfree);
-    __fv306 = ((unsigned long)0);
-    for (; __fv306 < __fe306; __fv306 = __fv306 + 1) {
-        if (codegen__fn_concrete(&(pfl.ptr[__fv306]))) {
-            codegen__void_in_fn(&(pfl.ptr[__fv306]), at);
+    __fe318 = Vec__length_ir__Tfunc(&tp->tp_pfree);
+    __fv318 = ((unsigned long)0);
+    for (; __fv318 < __fe318; __fv318 = __fv318 + 1) {
+        if (codegen__fn_concrete(&(pfl.ptr[__fv318]))) {
+            codegen__void_in_fn(&(pfl.ptr[__fv318]), at);
         }
     }
     fsl = Vec__as_slice_ir__Tfunc(&tp->tp_funcs);
-    __fe307 = tp->tp_free_end;
-    __fv307 = ((unsigned long)0);
-    for (; __fv307 < __fe307; __fv307 = __fv307 + 1) {
-        if (__fv307 < Vec__length_ir__Tfunc(&tp->tp_funcs) && codegen__fn_concrete(&(fsl.ptr[__fv307])) && !(codegen__DeadPrelude__is_dead(&dead, &(fsl.ptr[__fv307]), ((long)__fv307)))) {
-            codegen__void_in_fn(&(fsl.ptr[__fv307]), at);
+    __fe319 = tp->tp_free_end;
+    __fv319 = ((unsigned long)0);
+    for (; __fv319 < __fe319; __fv319 = __fv319 + 1) {
+        if (__fv319 < Vec__length_ir__Tfunc(&tp->tp_funcs) && codegen__fn_concrete(&(fsl.ptr[__fv319])) && !(codegen__DeadPrelude__is_dead(&dead, &(fsl.ptr[__fv319]), ((long)__fv319)))) {
+            codegen__void_in_fn(&(fsl.ptr[__fv319]), at);
         }
     }
     pml = Vec__as_slice_ir__Tfunc(&tp->tp_pmeth);
-    __fe308 = Vec__length_ir__Tfunc(&tp->tp_pmeth);
-    __fv308 = ((unsigned long)0);
-    for (; __fv308 < __fe308; __fv308 = __fv308 + 1) {
-        if (codegen__fn_concrete(&(pml.ptr[__fv308]))) {
-            codegen__void_in_fn(&(pml.ptr[__fv308]), at);
+    __fe320 = Vec__length_ir__Tfunc(&tp->tp_pmeth);
+    __fv320 = ((unsigned long)0);
+    for (; __fv320 < __fe320; __fv320 = __fv320 + 1) {
+        if (codegen__fn_concrete(&(pml.ptr[__fv320]))) {
+            codegen__void_in_fn(&(pml.ptr[__fv320]), at);
         }
     }
-    __fe309 = Vec__length_ir__Tfunc(&tp->tp_funcs);
-    __fv309 = tp->tp_free_end;
-    for (; __fv309 < __fe309; __fv309 = __fv309 + 1) {
-        if (codegen__fn_concrete(&(fsl.ptr[__fv309])) && !(codegen__DeadPrelude__is_dead(&dead, &(fsl.ptr[__fv309]), ((long)__fv309)))) {
-            codegen__void_in_fn(&(fsl.ptr[__fv309]), at);
+    __fe321 = Vec__length_ir__Tfunc(&tp->tp_funcs);
+    __fv321 = tp->tp_free_end;
+    for (; __fv321 < __fe321; __fv321 = __fv321 + 1) {
+        if (codegen__fn_concrete(&(fsl.ptr[__fv321])) && !(codegen__DeadPrelude__is_dead(&dead, &(fsl.ptr[__fv321]), ((long)__fv321)))) {
+            codegen__void_in_fn(&(fsl.ptr[__fv321]), at);
         }
     }
-    __it310 = Vec__iter_ir__FieldTy(&tp->tp_fnptr_types);
+    __it322 = Vec__iter_ir__FieldTy(&tp->tp_fnptr_types);
     while (1) {
         {
             struct ex_Option_ir__FieldTy __m;
-            __m = VecIter__next_ir__FieldTy(&__it310);
+            __m = VecIter__next_ir__FieldTy(&__it322);
             if (__m.tag == ex_Option_ir__FieldTy_Some) {
-                struct ir__FieldTy __fv310 = __m.data.Some._0;
-                codegen__void_in_typedef(__fv310.ty, at);
+                struct ir__FieldTy __fv322 = __m.data.Some._0;
+                codegen__void_in_typedef(__fv322.ty, at);
             }
             else {
                 break;
@@ -94802,31 +95552,31 @@ void codegen__void_spellings(struct ex_Allocator a, const struct ir__Tprogram *t
         }
     }
     ssl = Vec__as_slice_ir__StructSig(&tp->tp_struct_index);
-    __fe311 = Vec__length_ir__StructSig(&tp->tp_struct_index);
-    __fv311 = ((unsigned long)0);
-    for (; __fv311 < __fe311; __fv311 = __fv311 + 1) {
-        if (codegen__fields_concrete(&ssl.ptr[__fv311].sfields_ty)) {
-            codegen__void_in_fields(&ssl.ptr[__fv311].sfields_ty, at);
+    __fe323 = Vec__length_ir__StructSig(&tp->tp_struct_index);
+    __fv323 = ((unsigned long)0);
+    for (; __fv323 < __fe323; __fv323 = __fv323 + 1) {
+        if (codegen__fields_concrete(&ssl.ptr[__fv323].sfields_ty)) {
+            codegen__void_in_fields(&ssl.ptr[__fv323].sfields_ty, at);
         }
     }
     esl = Vec__as_slice_ir__EnumSig(&tp->tp_enum_index);
-    __fe312 = Vec__length_ir__EnumSig(&tp->tp_enum_index);
-    __fv312 = ((unsigned long)0);
-    for (; __fv312 < __fe312; __fv312 = __fv312 + 1) {
-        if (codegen__enum_concrete(&(esl.ptr[__fv312]))) {
-            codegen__void_in_payloads(&esl.ptr[__fv312].evariants, at);
+    __fe324 = Vec__length_ir__EnumSig(&tp->tp_enum_index);
+    __fv324 = ((unsigned long)0);
+    for (; __fv324 < __fe324; __fv324 = __fv324 + 1) {
+        if (codegen__enum_concrete(&(esl.ptr[__fv324]))) {
+            codegen__void_in_payloads(&esl.ptr[__fv324].evariants, at);
         }
     }
     codegen__void_in_fields(&tp->tp_tuple_types, at);
     codegen__void_in_fields(&tp->tp_array_types, at);
-    __it313 = Vec__iter_ir__ConstDef(&tp->tp_consts);
+    __it325 = Vec__iter_ir__ConstDef(&tp->tp_consts);
     while (1) {
         {
             struct ex_Option_ir__ConstDef __m;
-            __m = VecIter__next_ir__ConstDef(&__it313);
+            __m = VecIter__next_ir__ConstDef(&__it325);
             if (__m.tag == ex_Option_ir__ConstDef_Some) {
-                struct ir__ConstDef __fv313 = __m.data.Some._0;
-                codegen__void_in_const(__fv313.cd_val, at);
+                struct ir__ConstDef __fv325 = __m.data.Some._0;
+                codegen__void_in_const(__fv325.cd_val, at);
             }
             else {
                 break;
@@ -94847,15 +95597,15 @@ static void codegen__void_at(const struct ir__Typ *t, struct pos__Pos p, struct 
 }
 
 static void codegen__void_in_fields(const struct ex_Vec_ir__FieldTy *fs, struct ex_Vec_pos__Pos *at) {
-    struct ex_VecIter_ir__FieldTy __it314;
-    __it314 = Vec__iter_ir__FieldTy(fs);
+    struct ex_VecIter_ir__FieldTy __it326;
+    __it326 = Vec__iter_ir__FieldTy(fs);
     while (1) {
         {
             struct ex_Option_ir__FieldTy __m;
-            __m = VecIter__next_ir__FieldTy(&__it314);
+            __m = VecIter__next_ir__FieldTy(&__it326);
             if (__m.tag == ex_Option_ir__FieldTy_Some) {
-                struct ir__FieldTy __fv314 = __m.data.Some._0;
-                codegen__void_at(__fv314.ty, pos__Pos__prelude(), at);
+                struct ir__FieldTy __fv326 = __m.data.Some._0;
+                codegen__void_at(__fv326.ty, pos__Pos__prelude(), at);
             }
             else {
                 break;
@@ -94866,13 +95616,13 @@ static void codegen__void_in_fields(const struct ex_Vec_ir__FieldTy *fs, struct 
 
 static void codegen__void_in_payloads(const struct ex_Vec_ir__VariantSig *vs, struct ex_Vec_pos__Pos *at) {
     struct ex_Slice_ir__VariantSig vsl;
-    unsigned long __fv315;
-    unsigned long __fe315;
+    unsigned long __fv327;
+    unsigned long __fe327;
     vsl = Vec__as_slice_ir__VariantSig(vs);
-    __fe315 = Vec__length_ir__VariantSig(vs);
-    __fv315 = ((unsigned long)0);
-    for (; __fv315 < __fe315; __fv315 = __fv315 + 1) {
-        codegen__void_in_fields(&vsl.ptr[__fv315].vsfields, at);
+    __fe327 = Vec__length_ir__VariantSig(vs);
+    __fv327 = ((unsigned long)0);
+    for (; __fv327 < __fe327; __fv327 = __fv327 + 1) {
+        codegen__void_in_fields(&vsl.ptr[__fv327].vsfields, at);
     }
 }
 
@@ -94931,16 +95681,16 @@ static void codegen__void_in_const(const struct ir__ConstC *c, struct ex_Vec_pos
 }
 
 static void codegen__void_in_fn(const struct ir__Tfunc *tf, struct ex_Vec_pos__Pos *at) {
-    struct ex_VecIter_cptr_ir__Typ __it316;
-    struct ex_VecIter_ir__FieldTy __it317;
-    __it316 = Vec__iter_cptr_ir__Typ(&tf->tf_param_tys);
+    struct ex_VecIter_cptr_ir__Typ __it328;
+    struct ex_VecIter_ir__FieldTy __it329;
+    __it328 = Vec__iter_cptr_ir__Typ(&tf->tf_param_tys);
     while (1) {
         {
             struct ex_Option_cptr_ir__Typ __m;
-            __m = VecIter__next_cptr_ir__Typ(&__it316);
+            __m = VecIter__next_cptr_ir__Typ(&__it328);
             if (__m.tag == ex_Option_cptr_ir__Typ_Some) {
-                const struct ir__Typ *__fv316 = __m.data.Some._0;
-                codegen__void_at(__fv316, tf->tf_func.pos, at);
+                const struct ir__Typ *__fv328 = __m.data.Some._0;
+                codegen__void_at(__fv328, tf->tf_func.pos, at);
             }
             else {
                 break;
@@ -94966,14 +95716,14 @@ static void codegen__void_in_fn(const struct ir__Tfunc *tf, struct ex_Vec_pos__P
     }
     if (!(tf->tf_func.is_extern)) {
         codegen__void_in_stmts(Vec__as_slice_ir__Tstmt(&tf->tf_body), at);
-        __it317 = Vec__iter_ir__FieldTy(&tf->tf_lets);
+        __it329 = Vec__iter_ir__FieldTy(&tf->tf_lets);
         while (1) {
             {
                 struct ex_Option_ir__FieldTy __m;
-                __m = VecIter__next_ir__FieldTy(&__it317);
+                __m = VecIter__next_ir__FieldTy(&__it329);
                 if (__m.tag == ex_Option_ir__FieldTy_Some) {
-                    struct ir__FieldTy __fv317 = __m.data.Some._0;
-                    codegen__void_at(__fv317.ty, tf->tf_func.pos, at);
+                    struct ir__FieldTy __fv329 = __m.data.Some._0;
+                    codegen__void_at(__fv329.ty, tf->tf_func.pos, at);
                 }
                 else {
                     break;
@@ -94984,30 +95734,30 @@ static void codegen__void_in_fn(const struct ir__Tfunc *tf, struct ex_Vec_pos__P
 }
 
 static void codegen__void_in_stmts(struct ex_Slice_ir__Tstmt stmts, struct ex_Vec_pos__Pos *at) {
-    unsigned long __fv318;
-    unsigned long __fe318;
-    __fe318 = stmts.len;
-    __fv318 = ((unsigned long)0);
-    for (; __fv318 < __fe318; __fv318 = __fv318 + 1) {
-        codegen__void_in_stmt(&(stmts.ptr[__fv318]), at);
+    unsigned long __fv330;
+    unsigned long __fe330;
+    __fe330 = stmts.len;
+    __fv330 = ((unsigned long)0);
+    for (; __fv330 < __fe330; __fv330 = __fv330 + 1) {
+        codegen__void_in_stmt(&(stmts.ptr[__fv330]), at);
     }
 }
 
 static void codegen__void_in_stmt(const struct ir__Tstmt *s, struct ex_Vec_pos__Pos *at) {
     struct ex_Vec_cptr_ir__Texpr es;
-    struct ex_VecIter_cptr_ir__Texpr __it319;
-    unsigned long __fv320;
-    unsigned long __fe320;
+    struct ex_VecIter_cptr_ir__Texpr __it331;
+    unsigned long __fv332;
+    unsigned long __fe332;
     es = Vec__with_capacity_cptr_ir__Texpr(exile_default_allocator(), 8);
     ir__stmt_exprs_into(s, &es);
-    __it319 = Vec__iter_cptr_ir__Texpr(&es);
+    __it331 = Vec__iter_cptr_ir__Texpr(&es);
     while (1) {
         {
             struct ex_Option_cptr_ir__Texpr __m;
-            __m = VecIter__next_cptr_ir__Texpr(&__it319);
+            __m = VecIter__next_cptr_ir__Texpr(&__it331);
             if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
-                const struct ir__Texpr *__fv319 = __m.data.Some._0;
-                codegen__void_in_expr(__fv319, at);
+                const struct ir__Texpr *__fv331 = __m.data.Some._0;
+                codegen__void_in_expr(__fv331, at);
             }
             else {
                 break;
@@ -95061,17 +95811,17 @@ static void codegen__void_in_stmt(const struct ir__Tstmt *s, struct ex_Vec_pos__
             }
         }
     }
-    __fe320 = ir__nested_count(s);
-    __fv320 = ((unsigned long)0);
-    for (; __fv320 < __fe320; __fv320 = __fv320 + 1) {
-        codegen__void_in_stmts(ir__nested(s, __fv320).body, at);
+    __fe332 = ir__nested_count(s);
+    __fv332 = ((unsigned long)0);
+    for (; __fv332 < __fe332; __fv332 = __fv332 + 1) {
+        codegen__void_in_stmts(ir__nested(s, __fv332).body, at);
     }
     (es.alloc.free_fn)(es.alloc.state, ((void *)(es.ptr)), es.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
 }
 
 static void codegen__void_in_expr(const struct ir__Texpr *e, struct ex_Vec_pos__Pos *at) {
     struct ex_Vec_cptr_ir__Texpr kids;
-    struct ex_VecIter_cptr_ir__Texpr __it321;
+    struct ex_VecIter_cptr_ir__Texpr __it333;
     {
         struct ir__TexprNode __m;
         __m = e->e;
@@ -95103,14 +95853,14 @@ static void codegen__void_in_expr(const struct ir__Texpr *e, struct ex_Vec_pos__
     codegen__void_in_stmts(ir__block_stmts(e), at);
     kids = Vec__with_capacity_cptr_ir__Texpr(exile_default_allocator(), 8);
     ir__texpr_kids_into(e, &kids);
-    __it321 = Vec__iter_cptr_ir__Texpr(&kids);
+    __it333 = Vec__iter_cptr_ir__Texpr(&kids);
     while (1) {
         {
             struct ex_Option_cptr_ir__Texpr __m;
-            __m = VecIter__next_cptr_ir__Texpr(&__it321);
+            __m = VecIter__next_cptr_ir__Texpr(&__it333);
             if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
-                const struct ir__Texpr *__fv321 = __m.data.Some._0;
-                codegen__void_in_expr(__fv321, at);
+                const struct ir__Texpr *__fv333 = __m.data.Some._0;
+                codegen__void_in_expr(__fv333, at);
             }
             else {
                 break;
@@ -95855,7 +96605,7 @@ void codegen__gen_program(struct ex_Allocator a, struct ex_Arena *ar, const stru
     struct codegen__DeadPrelude dead;
     struct ex_Slice_str cin;
     unsigned long ci;
-    struct ex_VecIter_ir__ConstDef __it322;
+    struct ex_VecIter_ir__ConstDef __it334;
     struct ex_Slice_ir__FieldTy es;
     unsigned long eci;
     struct ex_Slice_ir__FieldTy vs;
@@ -95906,17 +96656,17 @@ void codegen__gen_program(struct ex_Allocator a, struct ex_Arena *ar, const stru
     }
     if (Vec__length_ir__ConstDef(&tp->tp_consts) > ((unsigned long)0)) {
         StringBuilder__push_str(out, "\n");
-        __it322 = Vec__iter_ir__ConstDef(&tp->tp_consts);
+        __it334 = Vec__iter_ir__ConstDef(&tp->tp_consts);
         while (1) {
             {
                 struct ex_Option_ir__ConstDef __m;
-                __m = VecIter__next_ir__ConstDef(&__it322);
+                __m = VecIter__next_ir__ConstDef(&__it334);
                 if (__m.tag == ex_Option_ir__ConstDef_Some) {
-                    struct ir__ConstDef __fv322 = __m.data.Some._0;
+                    struct ir__ConstDef __fv334 = __m.data.Some._0;
                     StringBuilder__push_str(out, "#define ");
-                    StringBuilder__push_str(out, __fv322.cd_name);
+                    StringBuilder__push_str(out, __fv334.cd_name);
                     StringBuilder__push_str(out, " ");
-                    codegen__push_const_c(a, ar, out, __fv322.cd_val);
+                    codegen__push_const_c(a, ar, out, __fv334.cd_val);
                     StringBuilder__push_str(out, "\n");
                 }
                 else {
@@ -96488,7 +97238,7 @@ static int lint__is_prelude_fn(const struct ir__Tfunc *tf) {
 
 static void lint__reads_in_expr(struct ex_Allocator a, const struct ir__Texpr *te, struct ex_Vec_str *out) {
     struct ex_Vec_cptr_ir__Texpr kids;
-    struct ex_VecIter_cptr_ir__Texpr __it323;
+    struct ex_VecIter_cptr_ir__Texpr __it335;
     {
         struct ir__TexprNode __m;
         __m = te->e;
@@ -96549,14 +97299,14 @@ static void lint__reads_in_expr(struct ex_Allocator a, const struct ir__Texpr *t
             {
                 kids = Vec__with_capacity_cptr_ir__Texpr(a, ((unsigned long)8));
                 escape__esc_children(a, te, &kids);
-                __it323 = Vec__iter_cptr_ir__Texpr(&kids);
+                __it335 = Vec__iter_cptr_ir__Texpr(&kids);
                 while (1) {
                     {
                         struct ex_Option_cptr_ir__Texpr __m;
-                        __m = VecIter__next_cptr_ir__Texpr(&__it323);
+                        __m = VecIter__next_cptr_ir__Texpr(&__it335);
                         if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
-                            const struct ir__Texpr *__fv323 = __m.data.Some._0;
-                            lint__reads_in_expr(a, __fv323, out);
+                            const struct ir__Texpr *__fv335 = __m.data.Some._0;
+                            lint__reads_in_expr(a, __fv335, out);
                         }
                         else {
                             break;
@@ -96589,15 +97339,15 @@ static void lint__reads_in_expr(struct ex_Allocator a, const struct ir__Texpr *t
 
 static void lint__reads_in_guards(struct ex_Allocator a, const struct ex_Vec_ir__TmatchArm *arms, struct ex_Vec_str *out) {
     struct ex_Slice_ir__TmatchArm sl;
-    unsigned long __fv324;
-    unsigned long __fe324;
+    unsigned long __fv336;
+    unsigned long __fe336;
     sl = Vec__as_slice_ir__TmatchArm(arms);
-    __fe324 = Vec__length_ir__TmatchArm(arms);
-    __fv324 = ((unsigned long)0);
-    for (; __fv324 < __fe324; __fv324 = __fv324 + 1) {
+    __fe336 = Vec__length_ir__TmatchArm(arms);
+    __fv336 = ((unsigned long)0);
+    for (; __fv336 < __fe336; __fv336 = __fv336 + 1) {
         {
             struct ex_Option_cptr_ir__Texpr __m;
-            __m = sl.ptr[__fv324].tguard;
+            __m = sl.ptr[__fv336].tguard;
             switch (__m.tag) {
             case ex_Option_cptr_ir__Texpr_Some:
                 {
@@ -97601,22 +98351,22 @@ struct ex_Vec_lint__LWarn lint__collect(struct ex_Allocator a, struct ex_Arena *
 static void lint__unused_fn_warnings(struct ex_Allocator a, struct ex_Arena *ar, const struct ir__Tprogram *tp, struct ex_Vec_lint__LWarn *out) {
     struct lint__UnusedCandidates cands;
     struct ex_Slice_ir__Tfunc fl;
-    unsigned long __fv325;
-    unsigned long __fe325;
+    unsigned long __fv337;
+    unsigned long __fe337;
     struct ex_StringBuilder sb;
     struct lint__LWarn __lift_0;
     cands = lint__UnusedCandidates__of(a, tp);
     lint__UnusedCandidates__mark_reads(&cands, a, tp);
     fl = Vec__as_slice_ir__Tfunc(&tp->tp_funcs);
-    __fe325 = Vec__length_ir__Tfunc(&tp->tp_funcs);
-    __fv325 = ((unsigned long)0);
-    for (; __fv325 < __fe325; __fv325 = __fv325 + 1) {
-        if (lint__fn_warn_candidate(&(fl.ptr[__fv325])) && !(lint__UnusedCandidates__is_read(&cands, fl.ptr[__fv325].tf_mangled))) {
+    __fe337 = Vec__length_ir__Tfunc(&tp->tp_funcs);
+    __fv337 = ((unsigned long)0);
+    for (; __fv337 < __fe337; __fv337 = __fv337 + 1) {
+        if (lint__fn_warn_candidate(&(fl.ptr[__fv337])) && !(lint__UnusedCandidates__is_read(&cands, fl.ptr[__fv337].tf_mangled))) {
             sb = StringBuilder__with_capacity(a, ((unsigned long)96));
             StringBuilder__push_str(&sb, "unused function '");
-            StringBuilder__push_str(&sb, fl.ptr[__fv325].tf_func.name);
+            StringBuilder__push_str(&sb, fl.ptr[__fv337].tf_func.name);
             StringBuilder__push_str(&sb, "' (mark `pub` if intended for external use)");
-            __lift_0.lw_pos = fl.ptr[__fv325].tf_func.pos;
+            __lift_0.lw_pos = fl.ptr[__fv337].tf_func.pos;
             __lift_0.lw_msg = str__from_slice(ar, StringBuilder__as_slice(&sb));
             Vec__push_lint__LWarn(out, __lift_0);
             (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
@@ -102073,22 +102823,22 @@ static void ex_run_codegen_checked(struct ex_Allocator a, struct ex_Arena *ar, c
 
 static struct ex_Option_cptr_error__CompileError ex_no_c_type_error(struct ex_Allocator a, struct ex_Arena *ar, const struct ir__Tprogram *tp) {
     struct ex_Option_cptr_error__CompileError first;
-    struct ex_VecIter_ir__TupleSite __it326;
+    struct ex_VecIter_ir__TupleSite __it338;
     first.tag = ex_Option_cptr_error__CompileError_None;
-    __it326 = Vec__iter_ir__TupleSite(&tp->tp_tuple_sites);
+    __it338 = Vec__iter_ir__TupleSite(&tp->tp_tuple_sites);
     while (1) {
         {
             struct ex_Option_ir__TupleSite __m;
-            __m = VecIter__next_ir__TupleSite(&__it326);
+            __m = VecIter__next_ir__TupleSite(&__it338);
             if (__m.tag == ex_Option_ir__TupleSite_Some) {
-                struct ir__TupleSite __fv326 = __m.data.Some._0;
+                struct ir__TupleSite __fv338 = __m.data.Some._0;
                 {
                     struct ex_Option_cptr_error__CompileError __m;
                     __m = first;
                     switch (__m.tag) {
                     case ex_Option_cptr_error__CompileError_None:
                         {
-                            first = ex_site_refusal(a, ar, tp, __fv326);
+                            first = ex_site_refusal(a, ar, tp, __fv338);
                             break;
                         }
                     case ex_Option_cptr_error__CompileError_Some:
@@ -102145,19 +102895,19 @@ static struct ex_Option_cptr_error__CompileError ex_site_refusal(struct ex_Alloc
 
 static int ex_void_typedef_named(const struct ir__Tprogram *tp, const struct ir__Typ *t) {
     int named;
-    struct ex_VecIter_ir__FieldTy __it327;
-    long __fv328;
-    long __fe328;
+    struct ex_VecIter_ir__FieldTy __it339;
+    long __fv340;
+    long __fe340;
     named = 0;
     if (ir__Typ__is_void_fnptr(t)) {
-        __it327 = Vec__iter_ir__FieldTy(&tp->tp_fnptr_types);
+        __it339 = Vec__iter_ir__FieldTy(&tp->tp_fnptr_types);
         while (1) {
             {
                 struct ex_Option_ir__FieldTy __m;
-                __m = VecIter__next_ir__FieldTy(&__it327);
+                __m = VecIter__next_ir__FieldTy(&__it339);
                 if (__m.tag == ex_Option_ir__FieldTy_Some) {
-                    struct ir__FieldTy __fv327 = __m.data.Some._0;
-                    named = named || ir__typ_eq(__fv327.ty, t);
+                    struct ir__FieldTy __fv339 = __m.data.Some._0;
+                    named = named || ir__typ_eq(__fv339.ty, t);
                 }
                 else {
                     break;
@@ -102165,10 +102915,10 @@ static int ex_void_typedef_named(const struct ir__Tprogram *tp, const struct ir_
             }
         }
     }
-    __fe328 = ir__Typ__kid_count(t);
-    __fv328 = 0;
-    for (; __fv328 < __fe328; __fv328 = __fv328 + 1) {
-        named = named || ex_void_typedef_named(tp, ir__Typ__kid(t, __fv328));
+    __fe340 = ir__Typ__kid_count(t);
+    __fv340 = 0;
+    for (; __fv340 < __fe340; __fv340 = __fv340 + 1) {
+        named = named || ex_void_typedef_named(tp, ir__Typ__kid(t, __fv340));
     }
     return named;
 }
@@ -102242,17 +102992,17 @@ static struct ex_Option_cptr_error__CompileError ex_port_refusal(struct ex_Arena
 
 static struct ex_Option_cptr_error__CompileError ex_owner_tuple_error(struct ex_Arena *ar, const struct ir__Tprogram *tp) {
     struct ex_Slice_ir__TupleSite sl;
-    unsigned long __fv329;
-    unsigned long __fe329;
+    unsigned long __fv341;
+    unsigned long __fe341;
     sl = Vec__as_slice_ir__TupleSite(&tp->tp_tuple_sites);
-    __fe329 = Vec__length_ir__TupleSite(&tp->tp_tuple_sites);
-    __fv329 = ((unsigned long)0);
-    for (; __fv329 < __fe329; __fv329 = __fv329 + 1) {
-        if (ex_tuple_holds_owner(&tp->tp_struct_index, &tp->tp_enum_index, sl.ptr[__fv329].ts_ty)) {
+    __fe341 = Vec__length_ir__TupleSite(&tp->tp_tuple_sites);
+    __fv341 = ((unsigned long)0);
+    for (; __fv341 < __fe341; __fv341 = __fv341 + 1) {
+        if (ex_tuple_holds_owner(&tp->tp_struct_index, &tp->tp_enum_index, sl.ptr[__fv341].ts_ty)) {
             {
                 struct ex_Option_cptr_error__CompileError __exile_ret;
                 __exile_ret.tag = ex_Option_cptr_error__CompileError_Some;
-                __exile_ret.data.Some._0 = error__alloc(ar, sl.ptr[__fv329].ts_pos, "a tuple cannot carry an owner - use a struct");
+                __exile_ret.data.Some._0 = error__alloc(ar, sl.ptr[__fv341].ts_pos, "a tuple cannot carry an owner - use a struct");
                 return __exile_ret;
             }
         }
@@ -102290,13 +103040,13 @@ static int ex_tuple_holds_owner(const struct ex_Vec_ir__StructSig *structs, cons
 
 static int ex_members_hold_owner(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ex_Vec_cptr_ir__Typ *ts) {
     struct ex_Slice_cptr_ir__Typ sl;
-    unsigned long __fv330;
-    unsigned long __fe330;
+    unsigned long __fv342;
+    unsigned long __fe342;
     sl = Vec__as_slice_cptr_ir__Typ(ts);
-    __fe330 = Vec__length_cptr_ir__Typ(ts);
-    __fv330 = ((unsigned long)0);
-    for (; __fv330 < __fe330; __fv330 = __fv330 + 1) {
-        if (ex_owns_something(structs, enums, sl.ptr[__fv330]) || ex_tuple_holds_owner(structs, enums, sl.ptr[__fv330])) {
+    __fe342 = Vec__length_cptr_ir__Typ(ts);
+    __fv342 = ((unsigned long)0);
+    for (; __fv342 < __fe342; __fv342 = __fv342 + 1) {
+        if (ex_owns_something(structs, enums, sl.ptr[__fv342]) || ex_tuple_holds_owner(structs, enums, sl.ptr[__fv342])) {
             return 1;
         }
     }
@@ -102304,7 +103054,7 @@ static int ex_members_hold_owner(const struct ex_Vec_ir__StructSig *structs, con
 }
 
 static int ex_owns_something(const struct ex_Vec_ir__StructSig *structs, const struct ex_Vec_ir__EnumSig *enums, const struct ir__Typ *t) {
-    return drop__droppable_deep(structs, enums, t) || move__is_affine_typ(structs, t);
+    return drop__droppable_deep(structs, enums, t) || ir__is_affine_typ(structs, t);
 }
 
 static struct ex_Option_cptr_error__CompileError ex_main_method_error(struct ex_Arena *ar, const struct ir__Tprogram *tp) {
@@ -102340,53 +103090,53 @@ static struct ex_Option_cptr_error__CompileError ex_main_method_error(struct ex_
 static struct ex_Option_cptr_error__CompileError ex_defer_jump_error(struct ex_Arena *ar, const struct ir__Tprogram *tp) {
     struct ex_Option_cptr_error__CompileError found;
     struct ex_Slice_ir__Tfunc fl;
-    unsigned long __fv331;
-    unsigned long __fe331;
+    unsigned long __fv343;
+    unsigned long __fe343;
     found.tag = ex_Option_cptr_error__CompileError_None;
     fl = Vec__as_slice_ir__Tfunc(&tp->tp_funcs);
-    __fe331 = Vec__length_ir__Tfunc(&tp->tp_funcs);
-    __fv331 = ((unsigned long)0);
-    for (; __fv331 < __fe331; __fv331 = __fv331 + 1) {
-        ex_find_defers(ar, Vec__as_slice_ir__Tstmt(&fl.ptr[__fv331].tf_body), &found);
+    __fe343 = Vec__length_ir__Tfunc(&tp->tp_funcs);
+    __fv343 = ((unsigned long)0);
+    for (; __fv343 < __fe343; __fv343 = __fv343 + 1) {
+        ex_find_defers(ar, Vec__as_slice_ir__Tstmt(&fl.ptr[__fv343].tf_body), &found);
     }
     return found;
 }
 
 static void ex_find_defers(struct ex_Arena *ar, struct ex_Slice_ir__Tstmt stmts, struct ex_Option_cptr_error__CompileError *found) {
-    unsigned long __fv332;
-    unsigned long __fe332;
-    __fe332 = stmts.len;
-    __fv332 = ((unsigned long)0);
-    for (; __fv332 < __fe332; __fv332 = __fv332 + 1) {
-        ex_find_defers_stmt(ar, &(stmts.ptr[__fv332]), found);
+    unsigned long __fv344;
+    unsigned long __fe344;
+    __fe344 = stmts.len;
+    __fv344 = ((unsigned long)0);
+    for (; __fv344 < __fe344; __fv344 = __fv344 + 1) {
+        ex_find_defers_stmt(ar, &(stmts.ptr[__fv344]), found);
     }
 }
 
 static void ex_find_defers_stmt(struct ex_Arena *ar, const struct ir__Tstmt *s, struct ex_Option_cptr_error__CompileError *found) {
     struct ex_Vec_cptr_ir__Texpr es;
-    struct ex_VecIter_cptr_ir__Texpr __it333;
-    unsigned long __fv334;
-    unsigned long __fe334;
+    struct ex_VecIter_cptr_ir__Texpr __it345;
+    unsigned long __fv346;
+    unsigned long __fe346;
     es = Vec__with_capacity_cptr_ir__Texpr(exile_default_allocator(), 8);
     ir__stmt_exprs_into(s, &es);
-    __it333 = Vec__iter_cptr_ir__Texpr(&es);
+    __it345 = Vec__iter_cptr_ir__Texpr(&es);
     while (1) {
         {
             struct ex_Option_cptr_ir__Texpr __m;
-            __m = VecIter__next_cptr_ir__Texpr(&__it333);
+            __m = VecIter__next_cptr_ir__Texpr(&__it345);
             if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
-                const struct ir__Texpr *__fv333 = __m.data.Some._0;
-                ex_find_defers_expr(ar, __fv333, found);
+                const struct ir__Texpr *__fv345 = __m.data.Some._0;
+                ex_find_defers_expr(ar, __fv345, found);
             }
             else {
                 break;
             }
         }
     }
-    __fe334 = ir__nested_count(s);
-    __fv334 = ((unsigned long)0);
-    for (; __fv334 < __fe334; __fv334 = __fv334 + 1) {
-        ex_find_defers_in(ar, ir__nested(s, __fv334), found);
+    __fe346 = ir__nested_count(s);
+    __fv346 = ((unsigned long)0);
+    for (; __fv346 < __fe346; __fv346 = __fv346 + 1) {
+        ex_find_defers_in(ar, ir__nested(s, __fv346), found);
     }
     (es.alloc.free_fn)(es.alloc.state, ((void *)(es.ptr)), es.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
 }
@@ -102400,18 +103150,18 @@ static void ex_find_defers_in(struct ex_Arena *ar, struct ir__Nested nb, struct 
 
 static void ex_find_defers_expr(struct ex_Arena *ar, const struct ir__Texpr *e, struct ex_Option_cptr_error__CompileError *found) {
     struct ex_Vec_cptr_ir__Texpr kids;
-    struct ex_VecIter_cptr_ir__Texpr __it335;
+    struct ex_VecIter_cptr_ir__Texpr __it347;
     ex_find_defers(ar, ir__block_stmts(e), found);
     kids = Vec__with_capacity_cptr_ir__Texpr(exile_default_allocator(), 8);
     ir__texpr_kids_into(e, &kids);
-    __it335 = Vec__iter_cptr_ir__Texpr(&kids);
+    __it347 = Vec__iter_cptr_ir__Texpr(&kids);
     while (1) {
         {
             struct ex_Option_cptr_ir__Texpr __m;
-            __m = VecIter__next_cptr_ir__Texpr(&__it335);
+            __m = VecIter__next_cptr_ir__Texpr(&__it347);
             if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
-                const struct ir__Texpr *__fv335 = __m.data.Some._0;
-                ex_find_defers_expr(ar, __fv335, found);
+                const struct ir__Texpr *__fv347 = __m.data.Some._0;
+                ex_find_defers_expr(ar, __fv347, found);
             }
             else {
                 break;
@@ -102422,41 +103172,41 @@ static void ex_find_defers_expr(struct ex_Arena *ar, const struct ir__Texpr *e, 
 }
 
 static void ex_leaving_jumps(struct ex_Arena *ar, struct ex_Slice_ir__Tstmt stmts, struct ex_Option_cptr_error__CompileError *found) {
-    unsigned long __fv336;
-    unsigned long __fe336;
-    __fe336 = stmts.len;
-    __fv336 = ((unsigned long)0);
-    for (; __fv336 < __fe336; __fv336 = __fv336 + 1) {
-        ex_leaving_jumps_stmt(ar, &(stmts.ptr[__fv336]), found);
+    unsigned long __fv348;
+    unsigned long __fe348;
+    __fe348 = stmts.len;
+    __fv348 = ((unsigned long)0);
+    for (; __fv348 < __fe348; __fv348 = __fv348 + 1) {
+        ex_leaving_jumps_stmt(ar, &(stmts.ptr[__fv348]), found);
     }
 }
 
 static void ex_leaving_jumps_stmt(struct ex_Arena *ar, const struct ir__Tstmt *s, struct ex_Option_cptr_error__CompileError *found) {
     struct ex_Vec_cptr_ir__Texpr es;
-    struct ex_VecIter_cptr_ir__Texpr __it337;
-    unsigned long __fv338;
-    unsigned long __fe338;
+    struct ex_VecIter_cptr_ir__Texpr __it349;
+    unsigned long __fv350;
+    unsigned long __fe350;
     ex_refuse_own_jump(ar, s, found);
     es = Vec__with_capacity_cptr_ir__Texpr(exile_default_allocator(), 8);
     ir__stmt_exprs_into(s, &es);
-    __it337 = Vec__iter_cptr_ir__Texpr(&es);
+    __it349 = Vec__iter_cptr_ir__Texpr(&es);
     while (1) {
         {
             struct ex_Option_cptr_ir__Texpr __m;
-            __m = VecIter__next_cptr_ir__Texpr(&__it337);
+            __m = VecIter__next_cptr_ir__Texpr(&__it349);
             if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
-                const struct ir__Texpr *__fv337 = __m.data.Some._0;
-                ex_leaving_jumps_expr(ar, __fv337, found);
+                const struct ir__Texpr *__fv349 = __m.data.Some._0;
+                ex_leaving_jumps_expr(ar, __fv349, found);
             }
             else {
                 break;
             }
         }
     }
-    __fe338 = ir__nested_count(s);
-    __fv338 = ((unsigned long)0);
-    for (; __fv338 < __fe338; __fv338 = __fv338 + 1) {
-        ex_leaving_jumps_in(ar, ir__nested(s, __fv338), found);
+    __fe350 = ir__nested_count(s);
+    __fv350 = ((unsigned long)0);
+    for (; __fv350 < __fe350; __fv350 = __fv350 + 1) {
+        ex_leaving_jumps_in(ar, ir__nested(s, __fv350), found);
     }
     (es.alloc.free_fn)(es.alloc.state, ((void *)(es.ptr)), es.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
 }
@@ -102469,18 +103219,18 @@ static void ex_leaving_jumps_in(struct ex_Arena *ar, struct ir__Nested nb, struc
 
 static void ex_leaving_jumps_expr(struct ex_Arena *ar, const struct ir__Texpr *e, struct ex_Option_cptr_error__CompileError *found) {
     struct ex_Vec_cptr_ir__Texpr kids;
-    struct ex_VecIter_cptr_ir__Texpr __it339;
+    struct ex_VecIter_cptr_ir__Texpr __it351;
     ex_leaving_jumps(ar, ir__block_stmts(e), found);
     kids = Vec__with_capacity_cptr_ir__Texpr(exile_default_allocator(), 8);
     ir__texpr_kids_into(e, &kids);
-    __it339 = Vec__iter_cptr_ir__Texpr(&kids);
+    __it351 = Vec__iter_cptr_ir__Texpr(&kids);
     while (1) {
         {
             struct ex_Option_cptr_ir__Texpr __m;
-            __m = VecIter__next_cptr_ir__Texpr(&__it339);
+            __m = VecIter__next_cptr_ir__Texpr(&__it351);
             if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
-                const struct ir__Texpr *__fv339 = __m.data.Some._0;
-                ex_leaving_jumps_expr(ar, __fv339, found);
+                const struct ir__Texpr *__fv351 = __m.data.Some._0;
+                ex_leaving_jumps_expr(ar, __fv351, found);
             }
             else {
                 break;
@@ -103350,8 +104100,8 @@ unsigned char ir__JoinedPath__take(struct ir__JoinedPath *self) {
 struct ir__SortedNames ir__SortedNames__of(struct ex_Allocator a, const struct ex_Vec_str *given) {
     struct ex_Vec_str names;
     struct ex_Slice_str gl;
-    unsigned long __fv340;
-    unsigned long __fe340;
+    unsigned long __fv352;
+    unsigned long __fe352;
     unsigned long k;
     const char *lower;
     const char *upper;
@@ -103359,11 +104109,11 @@ struct ir__SortedNames ir__SortedNames__of(struct ex_Allocator a, const struct e
     const char * *y__with27;
     names = Vec__with_capacity_str(a, Vec__length_str(given));
     gl = Vec__as_slice_str(given);
-    __fe340 = Vec__length_str(given);
-    __fv340 = ((unsigned long)0);
-    for (; __fv340 < __fe340; __fv340 = __fv340 + 1) {
-        Vec__push_str(&names, gl.ptr[__fv340]);
-        k = __fv340;
+    __fe352 = Vec__length_str(given);
+    __fv352 = ((unsigned long)0);
+    for (; __fv352 < __fe352; __fv352 = __fv352 + 1) {
+        Vec__push_str(&names, gl.ptr[__fv352]);
+        k = __fv352;
         while (k > 0 && str__cmp((Vec__as_slice_str(&names)).ptr[k - 1], (Vec__as_slice_str(&names)).ptr[k]) > 0) {
             lower = (Vec__as_slice_str(&names)).ptr[k];
             upper = (Vec__as_slice_str(&names)).ptr[k - 1];
@@ -103853,8 +104603,8 @@ int ir__Typ__nodes_over(const struct ir__Typ *self, long limit) {
 static int ir__Typ__count_nodes(const struct ir__Typ *self, long limit, long *n) {
     int counted;
     int over;
-    long __fv341;
-    long __fe341;
+    long __fv353;
+    long __fe353;
     *n = *n + 1;
     if (*n > limit) {
         return 1;
@@ -103897,10 +104647,10 @@ static int ir__Typ__count_nodes(const struct ir__Typ *self, long limit, long *n)
     }
     over = 0;
     if (counted) {
-        __fe341 = ir__Typ__kid_count(self);
-        __fv341 = 0;
-        for (; __fv341 < __fe341; __fv341 = __fv341 + 1) {
-            over = over || ir__Typ__count_nodes(ir__Typ__kid(self, __fv341), limit, n);
+        __fe353 = ir__Typ__kid_count(self);
+        __fv353 = 0;
+        for (; __fv353 < __fe353; __fv353 = __fv353 + 1) {
+            over = over || ir__Typ__count_nodes(ir__Typ__kid(self, __fv353), limit, n);
         }
     }
     return over;
@@ -103908,24 +104658,24 @@ static int ir__Typ__count_nodes(const struct ir__Typ *self, long limit, long *n)
 
 int ir__Typ__holds_null(const struct ir__Typ *self) {
     int held;
-    long __fv342;
-    long __fe342;
+    long __fv354;
+    long __fe354;
     if (ir__is_nullish(self)) {
         return 1;
     }
     held = 0;
-    __fe342 = ir__Typ__kid_count(self);
-    __fv342 = 0;
-    for (; __fv342 < __fe342; __fv342 = __fv342 + 1) {
-        held = held || ir__Typ__holds_null(ir__Typ__kid(self, __fv342));
+    __fe354 = ir__Typ__kid_count(self);
+    __fv354 = 0;
+    for (; __fv354 < __fe354; __fv354 = __fv354 + 1) {
+        held = held || ir__Typ__holds_null(ir__Typ__kid(self, __fv354));
     }
     return held;
 }
 
 int ir__Typ__nulls_agree(const struct ir__Typ *self, const struct ir__Typ *other) {
     int agree;
-    long __fv343;
-    long __fe343;
+    long __fv355;
+    long __fe355;
     if (ir__is_nullish(self) || ir__is_nullish(other)) {
         return ir__is_nullish(self) && ir__is_nullish(other);
     }
@@ -103933,10 +104683,10 @@ int ir__Typ__nulls_agree(const struct ir__Typ *self, const struct ir__Typ *other
         return 1;
     }
     agree = 1;
-    __fe343 = ir__Typ__kid_count(self);
-    __fv343 = 0;
-    for (; __fv343 < __fe343; __fv343 = __fv343 + 1) {
-        agree = agree && ir__Typ__nulls_agree(ir__Typ__kid(self, __fv343), ir__Typ__kid(other, __fv343));
+    __fe355 = ir__Typ__kid_count(self);
+    __fv355 = 0;
+    for (; __fv355 < __fe355; __fv355 = __fv355 + 1) {
+        agree = agree && ir__Typ__nulls_agree(ir__Typ__kid(self, __fv355), ir__Typ__kid(other, __fv355));
     }
     return agree;
 }
@@ -104051,26 +104801,26 @@ int ir__Typ__is_void_fnptr(const struct ir__Typ *self) {
 
 int ir__Typ__mentions_void_fnptr(const struct ir__Typ *self) {
     int seen;
-    long __fv344;
-    long __fe344;
+    long __fv356;
+    long __fe356;
     seen = ir__Typ__is_void_fnptr(self);
-    __fe344 = ir__Typ__kid_count(self);
-    __fv344 = 0;
-    for (; __fv344 < __fe344; __fv344 = __fv344 + 1) {
-        seen = seen || ir__Typ__mentions_void_fnptr(ir__Typ__kid(self, __fv344));
+    __fe356 = ir__Typ__kid_count(self);
+    __fv356 = 0;
+    for (; __fv356 < __fe356; __fv356 = __fv356 + 1) {
+        seen = seen || ir__Typ__mentions_void_fnptr(ir__Typ__kid(self, __fv356));
     }
     return seen;
 }
 
 static int ir__Typ__kid_spells_void(const struct ir__Typ *self) {
     int held;
-    long __fv345;
-    long __fe345;
+    long __fv357;
+    long __fe357;
     held = 0;
-    __fe345 = ir__Typ__kid_count(self);
-    __fv345 = 0;
-    for (; __fv345 < __fe345; __fv345 = __fv345 + 1) {
-        held = held || ir__Typ__spells_void(ir__Typ__kid(self, __fv345));
+    __fe357 = ir__Typ__kid_count(self);
+    __fv357 = 0;
+    for (; __fv357 < __fe357; __fv357 = __fv357 + 1) {
+        held = held || ir__Typ__spells_void(ir__Typ__kid(self, __fv357));
     }
     return held;
 }
@@ -104501,16 +105251,16 @@ const struct ast__Expr *typecheck__CapSubst__expr(const struct typecheck__CapSub
 
 static struct ex_Vec_cptr_ast__Expr typecheck__CapSubst__exprs(const struct typecheck__CapSubst *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *bound, const struct ex_Vec_cptr_ast__Expr *es) {
     struct ex_Vec_cptr_ast__Expr out;
-    struct ex_VecIter_cptr_ast__Expr __it346;
+    struct ex_VecIter_cptr_ast__Expr __it358;
     out = Vec__with_capacity_cptr_ast__Expr(a, 8);
-    __it346 = Vec__iter_cptr_ast__Expr(es);
+    __it358 = Vec__iter_cptr_ast__Expr(es);
     while (1) {
         {
             struct ex_Option_cptr_ast__Expr __m;
-            __m = VecIter__next_cptr_ast__Expr(&__it346);
+            __m = VecIter__next_cptr_ast__Expr(&__it358);
             if (__m.tag == ex_Option_cptr_ast__Expr_Some) {
-                const struct ast__Expr *__fv346 = __m.data.Some._0;
-                Vec__push_cptr_ast__Expr(&out, typecheck__CapSubst__expr(self, a, ar, bound, __fv346));
+                const struct ast__Expr *__fv358 = __m.data.Some._0;
+                Vec__push_cptr_ast__Expr(&out, typecheck__CapSubst__expr(self, a, ar, bound, __fv358));
             }
             else {
                 break;
@@ -104549,16 +105299,16 @@ static struct ex_Option_cptr_ast__Expr typecheck__CapSubst__opt(const struct typ
 static struct ex_Vec_ast__Field typecheck__CapSubst__fields(const struct typecheck__CapSubst *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *bound, const struct ex_Vec_ast__Field *fields) {
     struct ex_Vec_ast__Field out;
     struct ex_Slice_ast__Field sl;
-    unsigned long __fv347;
-    unsigned long __fe347;
+    unsigned long __fv359;
+    unsigned long __fe359;
     struct ast__Field __lift_0;
     out = Vec__with_capacity_ast__Field(a, 8);
     sl = Vec__as_slice_ast__Field(fields);
-    __fe347 = Vec__length_ast__Field(fields);
-    __fv347 = ((unsigned long)0);
-    for (; __fv347 < __fe347; __fv347 = __fv347 + 1) {
-        __lift_0.name = sl.ptr[__fv347].name;
-        __lift_0.value = typecheck__CapSubst__expr(self, a, ar, bound, sl.ptr[__fv347].value);
+    __fe359 = Vec__length_ast__Field(fields);
+    __fv359 = ((unsigned long)0);
+    for (; __fv359 < __fe359; __fv359 = __fv359 + 1) {
+        __lift_0.name = sl.ptr[__fv359].name;
+        __lift_0.value = typecheck__CapSubst__expr(self, a, ar, bound, sl.ptr[__fv359].value);
         Vec__push_ast__Field(&out, __lift_0);
     }
     return out;
@@ -104595,21 +105345,21 @@ static struct ast__EnumLitArgs typecheck__CapSubst__enum_args(const struct typec
 static struct ex_Vec_ast__MatchArm typecheck__CapSubst__arms(const struct typecheck__CapSubst *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *bound, const struct ex_Vec_ast__MatchArm *arms) {
     struct ex_Vec_ast__MatchArm out;
     struct ex_Slice_ast__MatchArm sl;
-    unsigned long __fv348;
-    unsigned long __fe348;
+    unsigned long __fv360;
+    unsigned long __fe360;
     struct ex_Vec_str b;
     struct ast__MatchArm __lift_0;
     out = Vec__with_capacity_ast__MatchArm(a, 8);
     sl = Vec__as_slice_ast__MatchArm(arms);
-    __fe348 = Vec__length_ast__MatchArm(arms);
-    __fv348 = ((unsigned long)0);
-    for (; __fv348 < __fe348; __fv348 = __fv348 + 1) {
+    __fe360 = Vec__length_ast__MatchArm(arms);
+    __fv360 = ((unsigned long)0);
+    for (; __fv360 < __fe360; __fv360 = __fv360 + 1) {
         b = typecheck__copy_strs(a, bound);
-        typecheck__pat_bound_names(a, &sl.ptr[__fv348].pat, &b);
-        __lift_0.pat = sl.ptr[__fv348].pat;
-        __lift_0.guard = typecheck__CapSubst__opt(self, a, ar, &b, sl.ptr[__fv348].guard);
-        __lift_0.body = typecheck__CapSubst__expr(self, a, ar, &b, sl.ptr[__fv348].body);
-        __lift_0.arm_pos = sl.ptr[__fv348].arm_pos;
+        typecheck__pat_bound_names(a, &sl.ptr[__fv360].pat, &b);
+        __lift_0.pat = sl.ptr[__fv360].pat;
+        __lift_0.guard = typecheck__CapSubst__opt(self, a, ar, &b, sl.ptr[__fv360].guard);
+        __lift_0.body = typecheck__CapSubst__expr(self, a, ar, &b, sl.ptr[__fv360].body);
+        __lift_0.arm_pos = sl.ptr[__fv360].arm_pos;
         Vec__push_ast__MatchArm(&out, __lift_0);
         (b.alloc.free_fn)(b.alloc.state, ((void *)(b.ptr)), b.cap * ((unsigned long)(sizeof(const char *))));
     }
@@ -104653,7 +105403,7 @@ static const struct ast__Expr *typecheck__CapSubst__lambda(const struct typechec
 
 static const struct ast__Expr *typecheck__CapSubst__closure_lit(const struct typecheck__CapSubst *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *bound, const struct typecheck__LiftedLambda *ll, struct pos__Pos p) {
     struct ex_Vec_ast__Field fields;
-    struct ex_VecIter_str __it349;
+    struct ex_VecIter_str __it361;
     const struct ast__Expr *v;
     const struct ast__Expr *init;
     struct ex_Option_cptr_ast__Expr no_base;
@@ -104664,18 +105414,18 @@ static const struct ast__Expr *typecheck__CapSubst__closure_lit(const struct typ
     struct ast__Field __lift_4;
     struct ast__Expr __lift_5;
     fields = Vec__with_capacity_ast__Field(a, 8);
-    __it349 = Vec__iter_str(&ll->ll_caps);
+    __it361 = Vec__iter_str(&ll->ll_caps);
     while (1) {
         {
             struct ex_Option_str __m;
-            __m = VecIter__next_str(&__it349);
+            __m = VecIter__next_str(&__it361);
             if (__m.tag == ex_Option_str_Some) {
-                const char *__fv349 = __m.data.Some._0;
+                const char *__fv361 = __m.data.Some._0;
                 __lift_0.tag = ast__Expr_Var;
-                __lift_0.data.Var._0 = __fv349;
+                __lift_0.data.Var._0 = __fv361;
                 __lift_0.data.Var._1 = p;
-                v = typecheck__CapSubst__read(self, ar, bound, __fv349, p, typecheck__ast_node(ar, __lift_0));
-                if (typecheck__name_in(&ll->ll_brefs, __fv349)) {
+                v = typecheck__CapSubst__read(self, ar, bound, __fv361, p, typecheck__ast_node(ar, __lift_0));
+                if (typecheck__name_in(&ll->ll_brefs, __fv361)) {
                     __lift_1.tag = ast__Expr_Ref;
                     __lift_1.data.Ref._0 = v;
                     __lift_1.data.Ref._1 = p;
@@ -104683,7 +105433,7 @@ static const struct ast__Expr *typecheck__CapSubst__closure_lit(const struct typ
                 } else {
                     init = v;
                 }
-                __lift_2.name = __fv349;
+                __lift_2.name = __fv361;
                 __lift_2.value = init;
                 Vec__push_ast__Field(&fields, __lift_2);
             }
@@ -104713,15 +105463,15 @@ static struct ex_Vec_ast__Stmt typecheck__CapSubst__stmts(const struct typecheck
     struct ex_Vec_str b;
     struct ex_Vec_ast__Stmt out;
     struct ex_Slice_ast__Stmt sl;
-    unsigned long __fv350;
-    unsigned long __fe350;
+    unsigned long __fv362;
+    unsigned long __fe362;
     b = typecheck__copy_strs(a, bound);
     out = Vec__with_capacity_ast__Stmt(a, 8);
     sl = Vec__as_slice_ast__Stmt(stmts);
-    __fe350 = Vec__length_ast__Stmt(stmts);
-    __fv350 = ((unsigned long)0);
-    for (; __fv350 < __fe350; __fv350 = __fv350 + 1) {
-        Vec__push_ast__Stmt(&out, typecheck__CapSubst__stmt(self, a, ar, &b, &(sl.ptr[__fv350])));
+    __fe362 = Vec__length_ast__Stmt(stmts);
+    __fv362 = ((unsigned long)0);
+    for (; __fv362 < __fe362; __fv362 = __fv362 + 1) {
+        Vec__push_ast__Stmt(&out, typecheck__CapSubst__stmt(self, a, ar, &b, &(sl.ptr[__fv362])));
     }
     (b.alloc.free_fn)(b.alloc.state, ((void *)(b.ptr)), b.cap * ((unsigned long)(sizeof(const char *))));
     return out;
@@ -104730,7 +105480,7 @@ static struct ex_Vec_ast__Stmt typecheck__CapSubst__stmts(const struct typecheck
 static struct ast__Stmt typecheck__CapSubst__stmt(const struct typecheck__CapSubst *self, struct ex_Allocator a, struct ex_Arena *ar, struct ex_Vec_str *b, const struct ast__Stmt *s) {
     const struct ast__Expr *v;
     const struct ast__Expr *v__1;
-    struct ex_VecIter_str __it351;
+    struct ex_VecIter_str __it363;
     const struct ast__Expr *v__2;
     struct ex_Vec_ast__Stmt eb;
     const struct ast__Expr *r;
@@ -104739,8 +105489,8 @@ static struct ast__Stmt typecheck__CapSubst__stmt(const struct typecheck__CapSub
     struct ex_Vec_str wb;
     const struct ast__Expr *ad;
     const struct ast__Expr *ad__1;
-    struct ast__Stmt __drop_ret_10569_146;
-    struct ast__Stmt __drop_ret_10572_142;
+    struct ast__Stmt __drop_ret_10573_146;
+    struct ast__Stmt __drop_ret_10576_142;
     {
         struct ast__Stmt __exile_ret;
         {
@@ -104771,14 +105521,14 @@ static struct ast__Stmt typecheck__CapSubst__stmt(const struct typecheck__CapSub
                     int is_mut = __m.data.LetTuple.is_mut;
                     struct pos__Pos pos = __m.data.LetTuple.pos;
                     v__1 = typecheck__CapSubst__expr(self, a, ar, b, value);
-                    __it351 = Vec__iter_str(&names);
+                    __it363 = Vec__iter_str(&names);
                     while (1) {
                         {
                             struct ex_Option_str __m;
-                            __m = VecIter__next_str(&__it351);
+                            __m = VecIter__next_str(&__it363);
                             if (__m.tag == ex_Option_str_Some) {
-                                const char *__fv351 = __m.data.Some._0;
-                                Vec__push_str(b, __fv351);
+                                const char *__fv363 = __m.data.Some._0;
+                                Vec__push_str(b, __fv363);
                             }
                             else {
                                 break;
@@ -104897,13 +105647,13 @@ static struct ast__Stmt typecheck__CapSubst__stmt(const struct typecheck__CapSub
                     r = typecheck__CapSubst__expr(self, a, ar, b, range);
                     fb = typecheck__copy_strs(a, b);
                     Vec__push_str(&fb, iter_var);
-                    __drop_ret_10569_146.tag = ast__Stmt_For;
-                    __drop_ret_10569_146.data.For.iter_var = iter_var;
-                    __drop_ret_10569_146.data.For.range = r;
-                    __drop_ret_10569_146.data.For.body = typecheck__CapSubst__stmts(self, a, ar, &fb, &body);
-                    __drop_ret_10569_146.data.For.pos = pos;
+                    __drop_ret_10573_146.tag = ast__Stmt_For;
+                    __drop_ret_10573_146.data.For.iter_var = iter_var;
+                    __drop_ret_10573_146.data.For.range = r;
+                    __drop_ret_10573_146.data.For.body = typecheck__CapSubst__stmts(self, a, ar, &fb, &body);
+                    __drop_ret_10573_146.data.For.pos = pos;
                     (fb.alloc.free_fn)(fb.alloc.state, ((void *)(fb.ptr)), fb.cap * ((unsigned long)(sizeof(const char *))));
-                    __exile_ret = __drop_ret_10569_146;
+                    __exile_ret = __drop_ret_10573_146;
                     break;
                 }
             case ast__Stmt_Defer:
@@ -104933,13 +105683,13 @@ static struct ast__Stmt typecheck__CapSubst__stmt(const struct typecheck__CapSub
                     tg = typecheck__CapSubst__expr(self, a, ar, b, target);
                     wb = typecheck__copy_strs(a, b);
                     Vec__push_str(&wb, name);
-                    __drop_ret_10572_142.tag = ast__Stmt_With;
-                    __drop_ret_10572_142.data.With.target = tg;
-                    __drop_ret_10572_142.data.With.name = name;
-                    __drop_ret_10572_142.data.With.body = typecheck__CapSubst__stmts(self, a, ar, &wb, &body);
-                    __drop_ret_10572_142.data.With.pos = pos;
+                    __drop_ret_10576_142.tag = ast__Stmt_With;
+                    __drop_ret_10576_142.data.With.target = tg;
+                    __drop_ret_10576_142.data.With.name = name;
+                    __drop_ret_10576_142.data.With.body = typecheck__CapSubst__stmts(self, a, ar, &wb, &body);
+                    __drop_ret_10576_142.data.With.pos = pos;
                     (wb.alloc.free_fn)(wb.alloc.state, ((void *)(wb.ptr)), wb.cap * ((unsigned long)(sizeof(const char *))));
-                    __exile_ret = __drop_ret_10572_142;
+                    __exile_ret = __drop_ret_10576_142;
                     break;
                 }
             case ast__Stmt_Break:
@@ -104995,6 +105745,592 @@ static struct ast__Stmt typecheck__CapSubst__stmt(const struct typecheck__CapSub
     }
 }
 
+struct typecheck__Yield typecheck__Yield__join(const struct typecheck__Yield *self, struct typecheck__Yield y) {
+    {
+        struct typecheck__Yield __exile_ret;
+        {
+            struct typecheck__Yield __m;
+            __m = *self;
+            switch (__m.tag) {
+            case typecheck__Yield_View:
+                {
+                    __exile_ret.tag = typecheck__Yield_View;
+                    break;
+                }
+            case typecheck__Yield_Owner:
+                {
+                    {
+                        struct typecheck__Yield __m;
+                        __m = y;
+                        switch (__m.tag) {
+                        case typecheck__Yield_View:
+                            {
+                                __exile_ret.tag = typecheck__Yield_View;
+                                break;
+                            }
+                        default:
+                            {
+                                __exile_ret.tag = typecheck__Yield_Owner;
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                }
+            case typecheck__Yield_Nothing:
+            default:
+                {
+                    __exile_ret = y;
+                    break;
+                }
+            }
+        }
+        return __exile_ret;
+    }
+}
+
+static int typecheck__ViewScan__tagged_view(const struct typecheck__ViewScan *self, const char *n) {
+    int viewed;
+    struct ex_VecIter_ir__StrPair __it364;
+    viewed = 0;
+    __it364 = Vec__iter_ir__StrPair(self->vs_local);
+    while (1) {
+        {
+            struct ex_Option_ir__StrPair __m;
+            __m = VecIter__next_ir__StrPair(&__it364);
+            if (__m.tag == ex_Option_ir__StrPair_Some) {
+                struct ir__StrPair __fv364 = __m.data.Some._0;
+                if (str__eq(__fv364.a, n)) {
+                    viewed = str__eq(__fv364.b, "v");
+                } else {
+                    viewed = viewed;
+                }
+            }
+            else {
+                break;
+            }
+        }
+    }
+    return viewed;
+}
+
+int typecheck__ViewScan__views(const struct typecheck__ViewScan *self, const struct ir__Texpr *e) {
+    {
+        int __exile_ret;
+        {
+            struct typecheck__Yield __m;
+            __m = typecheck__ViewScan__yield_of(self, e);
+            switch (__m.tag) {
+            case typecheck__Yield_View:
+                {
+                    __exile_ret = 1;
+                    break;
+                }
+            default:
+                {
+                    __exile_ret = 0;
+                    break;
+                }
+            }
+        }
+        return __exile_ret;
+    }
+}
+
+static struct typecheck__Yield typecheck__ViewScan__yield_of(const struct typecheck__ViewScan *self, const struct ir__Texpr *e) {
+    if (!(ir__is_affine_typ(self->vs_structs, e->ty)) && !(ir__holds_owner(self->vs_structs, self->vs_enums, e->ty))) {
+        {
+            struct typecheck__Yield __exile_ret;
+            __exile_ret.tag = typecheck__Yield_Nothing;
+            return __exile_ret;
+        }
+    }
+    {
+        struct typecheck__Yield __exile_ret;
+        {
+            struct ir__TexprNode __m;
+            __m = e->e;
+            switch (__m.tag) {
+            case ir__TexprNode_TVar:
+                {
+                    const char *n = __m.data.TVar._0;
+                    if (typecheck__ViewScan__tagged_view(self, n)) {
+                        __exile_ret.tag = typecheck__Yield_View;
+                    } else {
+                        __exile_ret.tag = typecheck__Yield_Owner;
+                    }
+                    break;
+                }
+            case ir__TexprNode_TDeref:
+                {
+                    __exile_ret.tag = typecheck__Yield_View;
+                    break;
+                }
+            case ir__TexprNode_TFieldAccess:
+                {
+                    const struct ir__Texpr *target = __m.data.TFieldAccess.target;
+                    if (typecheck__is_ptr_ty(target->ty)) {
+                        __exile_ret.tag = typecheck__Yield_View;
+                    } else {
+                        __exile_ret = typecheck__ViewScan__yield_of(self, target);
+                    }
+                    break;
+                }
+            case ir__TexprNode_TIndex:
+                {
+                    const struct ir__Texpr *base = __m.data.TIndex.base;
+                    if (typecheck__is_array_ty(base->ty)) {
+                        __exile_ret = typecheck__ViewScan__yield_of(self, base);
+                    } else {
+                        __exile_ret.tag = typecheck__Yield_View;
+                    }
+                    break;
+                }
+            case ir__TexprNode_TCall:
+                {
+                    const char *mangled = __m.data.TCall.mangled;
+                    if (typecheck__name_in(self->vs_fns, mangled)) {
+                        __exile_ret.tag = typecheck__Yield_View;
+                    } else {
+                        __exile_ret.tag = typecheck__Yield_Owner;
+                    }
+                    break;
+                }
+            case ir__TexprNode_TEnumLit:
+                {
+                    struct ex_Vec_ir__TexprField args = __m.data.TEnumLit.args;
+                    __exile_ret = typecheck__ViewScan__fields_yield(self, &args);
+                    break;
+                }
+            case ir__TexprNode_TStructLit:
+                {
+                    struct ex_Vec_ir__TexprField fields = __m.data.TStructLit.fields;
+                    struct ex_Option_cptr_ir__Texpr base = __m.data.TStructLit.base;
+                    __exile_ret = typecheck__ViewScan__struct_yield(self, &fields, base);
+                    break;
+                }
+            case ir__TexprNode_TTupleLit:
+                {
+                    struct ex_Vec_cptr_ir__Texpr es = __m.data.TTupleLit._0;
+                    __exile_ret = typecheck__ViewScan__exprs_yield(self, &es);
+                    break;
+                }
+            case ir__TexprNode_TIfExpr:
+                {
+                    const struct ir__Texpr *then_val = __m.data.TIfExpr.then_val;
+                    const struct ir__Texpr *else_val = __m.data.TIfExpr.else_val;
+                    __exile_ret = typecheck__ViewScan__joined(self, then_val, else_val);
+                    break;
+                }
+            case ir__TexprNode_TMatch:
+                {
+                    struct ex_Vec_ir__TmatchArm arms = __m.data.TMatch.arms;
+                    __exile_ret = typecheck__ViewScan__arms_yield(self, &arms);
+                    break;
+                }
+            case ir__TexprNode_TBlock:
+                {
+                    struct ex_Option_cptr_ir__Texpr trailing = __m.data.TBlock.trailing;
+                    {
+                        struct ex_Option_cptr_ir__Texpr __m;
+                        __m = trailing;
+                        switch (__m.tag) {
+                        case ex_Option_cptr_ir__Texpr_Some:
+                            {
+                                const struct ir__Texpr *t = __m.data.Some._0;
+                                __exile_ret = typecheck__ViewScan__yield_of(self, t);
+                                break;
+                            }
+                        case ex_Option_cptr_ir__Texpr_None:
+                        default:
+                            {
+                                __exile_ret.tag = typecheck__Yield_Nothing;
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                }
+            default:
+                {
+                    __exile_ret.tag = typecheck__Yield_Owner;
+                    break;
+                }
+            }
+        }
+        return __exile_ret;
+    }
+}
+
+static struct typecheck__Yield typecheck__ViewScan__joined(const struct typecheck__ViewScan *self, const struct ir__Texpr *x, const struct ir__Texpr *y) {
+    struct typecheck__Yield t;
+    t = typecheck__ViewScan__yield_of(self, x);
+    return typecheck__Yield__join(&t, typecheck__ViewScan__yield_of(self, y));
+}
+
+static struct typecheck__Yield typecheck__ViewScan__fields_yield(const struct typecheck__ViewScan *self, const struct ex_Vec_ir__TexprField *fs) {
+    struct typecheck__Yield y;
+    struct ex_VecIter_ir__TexprField __it365;
+    y.tag = typecheck__Yield_Nothing;
+    __it365 = Vec__iter_ir__TexprField(fs);
+    while (1) {
+        {
+            struct ex_Option_ir__TexprField __m;
+            __m = VecIter__next_ir__TexprField(&__it365);
+            if (__m.tag == ex_Option_ir__TexprField_Some) {
+                struct ir__TexprField __fv365 = __m.data.Some._0;
+                y = typecheck__Yield__join(&y, typecheck__ViewScan__yield_of(self, __fv365.value));
+            }
+            else {
+                break;
+            }
+        }
+    }
+    return y;
+}
+
+static struct typecheck__Yield typecheck__ViewScan__struct_yield(const struct typecheck__ViewScan *self, const struct ex_Vec_ir__TexprField *fs, struct ex_Option_cptr_ir__Texpr base) {
+    struct typecheck__Yield y;
+    y = typecheck__ViewScan__fields_yield(self, fs);
+    {
+        struct typecheck__Yield __exile_ret;
+        {
+            struct ex_Option_cptr_ir__Texpr __m;
+            __m = base;
+            switch (__m.tag) {
+            case ex_Option_cptr_ir__Texpr_Some:
+                {
+                    const struct ir__Texpr *b = __m.data.Some._0;
+                    __exile_ret = typecheck__Yield__join(&y, typecheck__ViewScan__yield_of(self, b));
+                    break;
+                }
+            case ex_Option_cptr_ir__Texpr_None:
+            default:
+                {
+                    __exile_ret = y;
+                    break;
+                }
+            }
+        }
+        return __exile_ret;
+    }
+}
+
+static struct typecheck__Yield typecheck__ViewScan__exprs_yield(const struct typecheck__ViewScan *self, const struct ex_Vec_cptr_ir__Texpr *es) {
+    struct typecheck__Yield y;
+    struct ex_VecIter_cptr_ir__Texpr __it366;
+    y.tag = typecheck__Yield_Nothing;
+    __it366 = Vec__iter_cptr_ir__Texpr(es);
+    while (1) {
+        {
+            struct ex_Option_cptr_ir__Texpr __m;
+            __m = VecIter__next_cptr_ir__Texpr(&__it366);
+            if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
+                const struct ir__Texpr *__fv366 = __m.data.Some._0;
+                y = typecheck__Yield__join(&y, typecheck__ViewScan__yield_of(self, __fv366));
+            }
+            else {
+                break;
+            }
+        }
+    }
+    return y;
+}
+
+static struct typecheck__Yield typecheck__ViewScan__arms_yield(const struct typecheck__ViewScan *self, const struct ex_Vec_ir__TmatchArm *arms) {
+    struct typecheck__Yield y;
+    struct ex_VecIter_ir__TmatchArm __it367;
+    y.tag = typecheck__Yield_Nothing;
+    __it367 = Vec__iter_ir__TmatchArm(arms);
+    while (1) {
+        {
+            struct ex_Option_ir__TmatchArm __m;
+            __m = VecIter__next_ir__TmatchArm(&__it367);
+            if (__m.tag == ex_Option_ir__TmatchArm_Some) {
+                struct ir__TmatchArm __fv367 = __m.data.Some._0;
+                if (__fv367.tdiverges) {
+                    y = y;
+                } else {
+                    y = typecheck__Yield__join(&y, typecheck__ViewScan__yield_of(self, __fv367.tbody));
+                }
+            }
+            else {
+                break;
+            }
+        }
+    }
+    return y;
+}
+
+void typecheck__ViewScan__scan_body(const struct typecheck__ViewScan *self, struct ex_Allocator a, struct ex_Slice_ir__Tstmt stmts) {
+    unsigned long __fv368;
+    unsigned long __fe368;
+    __fe368 = stmts.len;
+    __fv368 = ((unsigned long)0);
+    for (; __fv368 < __fe368; __fv368 = __fv368 + 1) {
+        typecheck__ViewScan__scan_stmt(self, a, &(stmts.ptr[__fv368]));
+    }
+}
+
+static void typecheck__ViewScan__scan_stmt(const struct typecheck__ViewScan *self, struct ex_Allocator a, const struct ir__Tstmt *s) {
+    struct ex_Vec_cptr_ir__Texpr exprs;
+    struct ex_VecIter_cptr_ir__Texpr __it369;
+    struct ex_VecIter_str __it370;
+    unsigned long __fv371;
+    unsigned long __fe371;
+    struct ir__Nested nb;
+    exprs = Vec__with_capacity_cptr_ir__Texpr(a, 8);
+    ir__stmt_exprs_into(s, &exprs);
+    __it369 = Vec__iter_cptr_ir__Texpr(&exprs);
+    while (1) {
+        {
+            struct ex_Option_cptr_ir__Texpr __m;
+            __m = VecIter__next_cptr_ir__Texpr(&__it369);
+            if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
+                const struct ir__Texpr *__fv369 = __m.data.Some._0;
+                typecheck__ViewScan__scan_expr(self, a, __fv369);
+            }
+            else {
+                break;
+            }
+        }
+    }
+    {
+        struct ir__Tstmt __m;
+        __m = *s;
+        switch (__m.tag) {
+        case ir__Tstmt_TLet:
+            {
+                const char *name = __m.data.TLet.name;
+                const struct ir__Texpr *value = __m.data.TLet.value;
+                int is_view = __m.data.TLet.is_view;
+                typecheck__ViewScan__note(self, name, is_view, value);
+                typecheck__ViewScan__note_let(self, name, is_view, value);
+                break;
+            }
+        case ir__Tstmt_TLetTuple:
+            {
+                struct ex_Vec_str names = __m.data.TLetTuple.names;
+                const struct ir__Texpr *value = __m.data.TLetTuple.value;
+                int is_view = __m.data.TLetTuple.is_view;
+                __it370 = Vec__iter_str(&names);
+                while (1) {
+                    {
+                        struct ex_Option_str __m;
+                        __m = VecIter__next_str(&__it370);
+                        if (__m.tag == ex_Option_str_Some) {
+                            const char *__fv370 = __m.data.Some._0;
+                            typecheck__ViewScan__note(self, __fv370, is_view, value);
+                        }
+                        else {
+                            break;
+                        }
+                    }
+                }
+                typecheck__ViewScan__note_let(self, (Vec__as_slice_str(&names)).ptr[((unsigned long)0)], is_view, value);
+                break;
+            }
+        case ir__Tstmt_TReturn:
+            {
+                struct ex_Option_cptr_ir__Texpr value = __m.data.TReturn.value;
+                {
+                    struct ex_Option_cptr_ir__Texpr __m;
+                    __m = value;
+                    switch (__m.tag) {
+                    case ex_Option_cptr_ir__Texpr_Some:
+                        {
+                            const struct ir__Texpr *v = __m.data.Some._0;
+                            Vec__push_cptr_ir__Texpr(self->vs_rets, v);
+                            break;
+                        }
+                    case ex_Option_cptr_ir__Texpr_None:
+                    default:
+                        {
+                            break;
+                        }
+                    }
+                }
+                break;
+            }
+        default:
+            {
+                break;
+            }
+        }
+    }
+    __fe371 = ir__nested_count(s);
+    __fv371 = ((unsigned long)0);
+    for (; __fv371 < __fe371; __fv371 = __fv371 + 1) {
+        nb = ir__nested(s, __fv371);
+        typecheck__ViewScan__scan_body(self, a, nb.body);
+    }
+    (exprs.alloc.free_fn)(exprs.alloc.state, ((void *)(exprs.ptr)), exprs.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
+}
+
+static void typecheck__ViewScan__scan_expr(const struct typecheck__ViewScan *self, struct ex_Allocator a, const struct ir__Texpr *e) {
+    struct ex_Vec_cptr_ir__Texpr kids;
+    struct ex_VecIter_cptr_ir__Texpr __it372;
+    {
+        struct ir__TexprNode __m;
+        __m = e->e;
+        switch (__m.tag) {
+        case ir__TexprNode_TMatch:
+            {
+                const struct ir__Texpr *scrutinee = __m.data.TMatch.scrutinee;
+                struct ex_Vec_ir__TmatchArm arms = __m.data.TMatch.arms;
+                typecheck__ViewScan__scan_match(self, a, scrutinee, &arms);
+                break;
+            }
+        default:
+            {
+                typecheck__ViewScan__scan_body(self, a, ir__block_stmts(e));
+                kids = Vec__with_capacity_cptr_ir__Texpr(a, 8);
+                ir__texpr_kids_into(e, &kids);
+                __it372 = Vec__iter_cptr_ir__Texpr(&kids);
+                while (1) {
+                    {
+                        struct ex_Option_cptr_ir__Texpr __m;
+                        __m = VecIter__next_cptr_ir__Texpr(&__it372);
+                        if (__m.tag == ex_Option_cptr_ir__Texpr_Some) {
+                            const struct ir__Texpr *__fv372 = __m.data.Some._0;
+                            typecheck__ViewScan__scan_expr(self, a, __fv372);
+                        }
+                        else {
+                            break;
+                        }
+                    }
+                }
+                (kids.alloc.free_fn)(kids.alloc.state, ((void *)(kids.ptr)), kids.cap * ((unsigned long)(sizeof(const struct ir__Texpr *))));
+                break;
+            }
+        }
+    }
+}
+
+static void typecheck__ViewScan__scan_match(const struct typecheck__ViewScan *self, struct ex_Allocator a, const struct ir__Texpr *scrutinee, const struct ex_Vec_ir__TmatchArm *arms) {
+    int viewed;
+    int boxed;
+    struct ex_VecIter_ir__TmatchArm __it373;
+    typecheck__ViewScan__scan_expr(self, a, scrutinee);
+    viewed = typecheck__ViewScan__views(self, scrutinee);
+    boxed = typecheck__reads_a_box(scrutinee);
+    __it373 = Vec__iter_ir__TmatchArm(arms);
+    while (1) {
+        {
+            struct ex_Option_ir__TmatchArm __m;
+            __m = VecIter__next_ir__TmatchArm(&__it373);
+            if (__m.tag == ex_Option_ir__TmatchArm_Some) {
+                struct ir__TmatchArm __fv373 = __m.data.Some._0;
+                typecheck__ViewScan__note_pattern(self, &__fv373.tpat, viewed, boxed);
+                {
+                    struct ex_Option_cptr_ir__Texpr __m;
+                    __m = __fv373.tguard;
+                    switch (__m.tag) {
+                    case ex_Option_cptr_ir__Texpr_Some:
+                        {
+                            const struct ir__Texpr *g = __m.data.Some._0;
+                            typecheck__ViewScan__scan_expr(self, a, g);
+                            break;
+                        }
+                    case ex_Option_cptr_ir__Texpr_None:
+                    default:
+                        {
+                            break;
+                        }
+                    }
+                }
+                typecheck__ViewScan__scan_expr(self, a, __fv373.tbody);
+            }
+            else {
+                break;
+            }
+        }
+    }
+}
+
+static void typecheck__ViewScan__note(const struct typecheck__ViewScan *self, const char *n, int is_view, const struct ir__Texpr *value) {
+    int viewed;
+    struct ir__StrPair __lift_0;
+    viewed = is_view || typecheck__ViewScan__views(self, value);
+    __lift_0.a = n;
+    __lift_0.b = typecheck__owns_tag(!viewed);
+    Vec__push_ir__StrPair(self->vs_local, __lift_0);
+    if (viewed && !(typecheck__reads_a_box(value))) {
+        Vec__push_str(self->vs_views, n);
+    }
+}
+
+static void typecheck__ViewScan__note_let(const struct typecheck__ViewScan *self, const char *n, int is_view, const struct ir__Texpr *value) {
+    if ((is_view || typecheck__ViewScan__views(self, value)) && !(typecheck__reads_a_box(value))) {
+        Vec__push_str(self->vs_view_lets, n);
+    }
+}
+
+static void typecheck__ViewScan__note_pattern(const struct typecheck__ViewScan *self, const struct ir__Tpattern *p, int viewed, int boxed) {
+    struct ex_VecIter_ir__TFieldPat __it374;
+    struct ex_VecIter_ir__Tpattern __it375;
+    struct ir__StrPair __lift_0;
+    {
+        struct ir__Tpattern __m;
+        __m = *p;
+        switch (__m.tag) {
+        case ir__Tpattern_TPVar:
+            {
+                const char *n = __m.data.TPVar._0;
+                __lift_0.a = n;
+                __lift_0.b = typecheck__owns_tag(!viewed);
+                Vec__push_ir__StrPair(self->vs_local, __lift_0);
+                if (viewed && !boxed) {
+                    Vec__push_str(self->vs_views, n);
+                }
+                break;
+            }
+        case ir__Tpattern_TPVariant:
+            {
+                struct ex_Vec_ir__TFieldPat binds = __m.data.TPVariant.binds;
+                __it374 = Vec__iter_ir__TFieldPat(&binds);
+                while (1) {
+                    {
+                        struct ex_Option_ir__TFieldPat __m;
+                        __m = VecIter__next_ir__TFieldPat(&__it374);
+                        if (__m.tag == ex_Option_ir__TFieldPat_Some) {
+                            struct ir__TFieldPat __fv374 = __m.data.Some._0;
+                            typecheck__ViewScan__note_pattern(self, &__fv374.pat, viewed, boxed);
+                        }
+                        else {
+                            break;
+                        }
+                    }
+                }
+                break;
+            }
+        case ir__Tpattern_TPOr:
+            {
+                struct ex_Vec_ir__Tpattern xs = __m.data.TPOr._0;
+                __it375 = Vec__iter_ir__Tpattern(&xs);
+                while (1) {
+                    {
+                        struct ex_Option_ir__Tpattern __m;
+                        __m = VecIter__next_ir__Tpattern(&__it375);
+                        if (__m.tag == ex_Option_ir__Tpattern_Some) {
+                            struct ir__Tpattern __fv375 = __m.data.Some._0;
+                            typecheck__ViewScan__note_pattern(self, &__fv375, viewed, boxed);
+                        }
+                        else {
+                            break;
+                        }
+                    }
+                }
+                break;
+            }
+        default:
+            {
+                break;
+            }
+        }
+    }
+}
+
 int typecheck__WardFieldEntry__is_of(const struct typecheck__WardFieldEntry *self, const struct ex_Vec_str *path) {
     return Vec__length_str(path) == Vec__length_str(&self->wfe_modpath) + 1 && typecheck__head_eq(path, &self->wfe_modpath, Vec__length_str(&self->wfe_modpath)) && str__eq(typecheck__path_last(path), self->wfe_ward);
 }
@@ -105007,14 +106343,14 @@ const struct ir__Typ *typecheck__WardFieldEntry__elem_ty(const struct typecheck_
 
 long typecheck__TyScope__lifted_lambda(const struct typecheck__TyScope *self, const struct ast__Expr *e) {
     struct ex_Slice_typecheck__LiftedLambda sl;
-    unsigned long __fv352;
-    unsigned long __fe352;
+    unsigned long __fv376;
+    unsigned long __fe376;
     sl = Vec__as_slice_typecheck__LiftedLambda(self->sc_lifted);
-    __fe352 = Vec__length_typecheck__LiftedLambda(self->sc_lifted);
-    __fv352 = ((unsigned long)0);
-    for (; __fv352 < __fe352; __fv352 = __fv352 + 1) {
-        if (sl.ptr[__fv352].ll_kind == 0 && typecheck__same_lambda(sl.ptr[__fv352].ll_lambda, e) && typecheck__paths_eq(&sl.ptr[__fv352].ll_modpath, self->sc_modpath) && typecheck__paths_eq(&sl.ptr[__fv352].ll_owner, self->sc_owner)) {
-            return ((long)__fv352);
+    __fe376 = Vec__length_typecheck__LiftedLambda(self->sc_lifted);
+    __fv376 = ((unsigned long)0);
+    for (; __fv376 < __fe376; __fv376 = __fv376 + 1) {
+        if (sl.ptr[__fv376].ll_kind == 0 && typecheck__same_lambda(sl.ptr[__fv376].ll_lambda, e) && typecheck__paths_eq(&sl.ptr[__fv376].ll_modpath, self->sc_modpath) && typecheck__paths_eq(&sl.ptr[__fv376].ll_owner, self->sc_owner)) {
+            return ((long)__fv376);
         }
     }
     return -1;
@@ -105055,15 +106391,15 @@ void typecheck__TyScope__activate_closure(const struct typecheck__TyScope *self,
 long typecheck__TyScope__closure_for(const struct typecheck__TyScope *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ast__Expr *e) {
     struct ex_Slice_typecheck__LiftedLambda sl;
     long n;
-    long __fv353;
-    long __fe353;
+    long __fv377;
+    long __fe377;
     sl = Vec__as_slice_typecheck__LiftedLambda(self->sc_lifted);
     n = ((long)(Vec__length_typecheck__LiftedLambda(self->sc_lifted)));
-    __fe353 = n;
-    __fv353 = 0;
-    for (; __fv353 < __fe353; __fv353 = __fv353 + 1) {
-        if (sl.ptr[((unsigned long)__fv353)].ll_kind == 1 && typecheck__same_lambda(sl.ptr[((unsigned long)__fv353)].ll_lambda, e) && typecheck__paths_eq(&sl.ptr[((unsigned long)__fv353)].ll_modpath, self->sc_modpath) && typecheck__made_from(a, ar, self, self->sc_owner, &sl.ptr[((unsigned long)__fv353)].ll_owner)) {
-            return __fv353;
+    __fe377 = n;
+    __fv377 = 0;
+    for (; __fv377 < __fe377; __fv377 = __fv377 + 1) {
+        if (sl.ptr[((unsigned long)__fv377)].ll_kind == 1 && typecheck__same_lambda(sl.ptr[((unsigned long)__fv377)].ll_lambda, e) && typecheck__paths_eq(&sl.ptr[((unsigned long)__fv377)].ll_modpath, self->sc_modpath) && typecheck__made_from(a, ar, self, self->sc_owner, &sl.ptr[((unsigned long)__fv377)].ll_owner)) {
+            return __fv377;
         }
     }
     return -1;
@@ -105073,19 +106409,19 @@ struct ex_Option_ex_Vec_str typecheck__TyScope__ward_type_path(const struct type
     long n;
     long depth;
     long via;
-    long __fv354;
-    long __fe354;
+    long __fv378;
+    long __fe378;
     unsigned long d;
     struct ex_Vec_str out;
     n = ((long)(Vec__length_str(modpath)));
     depth = -1;
     via = -1;
-    __fe354 = n + 1;
-    __fv354 = 0;
-    for (; __fv354 < __fe354; __fv354 = __fv354 + 1) {
-        d = ((unsigned long)(n - __fv354));
+    __fe378 = n + 1;
+    __fv378 = 0;
+    for (; __fv378 < __fe378; __fv378 = __fv378 + 1) {
+        d = ((unsigned long)(n - __fv378));
         if (depth < 0 && via < 0 && typecheck__TyScope__declares_ward(self, modpath, d, name)) {
-            depth = n - __fv354;
+            depth = n - __fv378;
         } else {
             depth = depth;
         }
@@ -105122,16 +106458,16 @@ struct ex_Option_ex_Vec_str typecheck__TyScope__ward_type_path(const struct type
 
 static int typecheck__TyScope__declares_ward(const struct typecheck__TyScope *self, const struct ex_Vec_str *modpath, unsigned long d, const char *name) {
     int found;
-    struct ex_VecIter_typecheck__WardFieldEntry __it355;
+    struct ex_VecIter_typecheck__WardFieldEntry __it379;
     found = 0;
-    __it355 = Vec__iter_typecheck__WardFieldEntry(self->sc_wards);
+    __it379 = Vec__iter_typecheck__WardFieldEntry(self->sc_wards);
     while (1) {
         {
             struct ex_Option_typecheck__WardFieldEntry __m;
-            __m = VecIter__next_typecheck__WardFieldEntry(&__it355);
+            __m = VecIter__next_typecheck__WardFieldEntry(&__it379);
             if (__m.tag == ex_Option_typecheck__WardFieldEntry_Some) {
-                struct typecheck__WardFieldEntry __fv355 = __m.data.Some._0;
-                found = found || (Vec__length_str(&__fv355.wfe_modpath) == d && typecheck__head_eq(&__fv355.wfe_modpath, modpath, d) && str__eq(__fv355.wfe_ward, name));
+                struct typecheck__WardFieldEntry __fv379 = __m.data.Some._0;
+                found = found || (Vec__length_str(&__fv379.wfe_modpath) == d && typecheck__head_eq(&__fv379.wfe_modpath, modpath, d) && str__eq(__fv379.wfe_ward, name));
             }
             else {
                 break;
@@ -105144,15 +106480,15 @@ static int typecheck__TyScope__declares_ward(const struct typecheck__TyScope *se
 static long typecheck__TyScope__ward_type_use(const struct typecheck__TyScope *self, const struct ex_Vec_str *modpath, unsigned long d, const char *name) {
     struct ex_Slice_typecheck__WardUse sl;
     long at;
-    long __fv356;
-    long __fe356;
+    long __fv380;
+    long __fe380;
     sl = Vec__as_slice_typecheck__WardUse(self->sc_warduses);
     at = -1;
-    __fe356 = ((long)(Vec__length_typecheck__WardUse(self->sc_warduses)));
-    __fv356 = 0;
-    for (; __fv356 < __fe356; __fv356 = __fv356 + 1) {
-        if (at < 0 && typecheck__TyScope__imports_ward_type(self, &(sl.ptr[((unsigned long)__fv356)]), modpath, d, name)) {
-            at = __fv356;
+    __fe380 = ((long)(Vec__length_typecheck__WardUse(self->sc_warduses)));
+    __fv380 = 0;
+    for (; __fv380 < __fe380; __fv380 = __fv380 + 1) {
+        if (at < 0 && typecheck__TyScope__imports_ward_type(self, &(sl.ptr[((unsigned long)__fv380)]), modpath, d, name)) {
+            at = __fv380;
         } else {
             at = at;
         }
@@ -105166,16 +106502,16 @@ static int typecheck__TyScope__imports_ward_type(const struct typecheck__TyScope
 
 int typecheck__TyScope__names_ward_item(const struct typecheck__TyScope *self, const struct ex_Vec_str *path) {
     int found;
-    struct ex_VecIter_typecheck__TopWardInst __it357;
+    struct ex_VecIter_typecheck__TopWardInst __it381;
     found = typecheck__TyScope__declares_ward(self, path, Vec__length_str(path) - 1, typecheck__path_last(path));
-    __it357 = Vec__iter_typecheck__TopWardInst(self->sc_wardinsts);
+    __it381 = Vec__iter_typecheck__TopWardInst(self->sc_wardinsts);
     while (1) {
         {
             struct ex_Option_typecheck__TopWardInst __m;
-            __m = VecIter__next_typecheck__TopWardInst(&__it357);
+            __m = VecIter__next_typecheck__TopWardInst(&__it381);
             if (__m.tag == ex_Option_typecheck__TopWardInst_Some) {
-                struct typecheck__TopWardInst __fv357 = __m.data.Some._0;
-                found = found || typecheck__TopWardInst__is_at(&__fv357, path);
+                struct typecheck__TopWardInst __fv381 = __m.data.Some._0;
+                found = found || typecheck__TopWardInst__is_at(&__fv381, path);
             }
             else {
                 break;
@@ -105189,19 +106525,19 @@ static long typecheck__TyScope__gated_closure(const struct typecheck__TyScope *s
     struct ex_Slice_typecheck__LiftedLambda sl;
     long n;
     long gi;
-    long __fv358;
-    long __fe358;
+    long __fv382;
+    long __fe382;
     sl = Vec__as_slice_typecheck__LiftedLambda(self->sc_lifted);
     n = ((long)(Vec__length_typecheck__LiftedLambda(self->sc_lifted)));
     gi = -1;
-    __fe358 = n;
-    __fv358 = 0;
-    for (; __fv358 < __fe358; __fv358 = __fv358 + 1) {
-        if (sl.ptr[((unsigned long)__fv358)].ll_kind == 1 && str__eq(sl.ptr[((unsigned long)__fv358)].ll_closure, name)) {
-            if (!(sl.ptr[((unsigned long)__fv358)].ll_gated)) {
+    __fe382 = n;
+    __fv382 = 0;
+    for (; __fv382 < __fe382; __fv382 = __fv382 + 1) {
+        if (sl.ptr[((unsigned long)__fv382)].ll_kind == 1 && str__eq(sl.ptr[((unsigned long)__fv382)].ll_closure, name)) {
+            if (!(sl.ptr[((unsigned long)__fv382)].ll_gated)) {
                 return -1;
             }
-            gi = __fv358;
+            gi = __fv382;
         }
     }
     return gi;
@@ -105209,17 +106545,17 @@ static long typecheck__TyScope__gated_closure(const struct typecheck__TyScope *s
 
 struct ex_Vec_str typecheck__TyScope__lambda_hidden(const struct typecheck__TyScope *self, struct ex_Allocator a) {
     struct ex_Vec_str out;
-    struct ex_VecIter_typecheck__TVarBind __it359;
-    struct ex_VecIter_str __it360;
+    struct ex_VecIter_typecheck__TVarBind __it383;
+    struct ex_VecIter_str __it384;
     out = typecheck__copy_strs(a, self->sc_tparams);
-    __it359 = Vec__iter_typecheck__TVarBind(self->sc_tbinds);
+    __it383 = Vec__iter_typecheck__TVarBind(self->sc_tbinds);
     while (1) {
         {
             struct ex_Option_typecheck__TVarBind __m;
-            __m = VecIter__next_typecheck__TVarBind(&__it359);
+            __m = VecIter__next_typecheck__TVarBind(&__it383);
             if (__m.tag == ex_Option_typecheck__TVarBind_Some) {
-                struct typecheck__TVarBind __fv359 = __m.data.Some._0;
-                Vec__push_str(&out, __fv359.tvb_name);
+                struct typecheck__TVarBind __fv383 = __m.data.Some._0;
+                Vec__push_str(&out, __fv383.tvb_name);
             }
             else {
                 break;
@@ -105233,14 +106569,14 @@ struct ex_Vec_str typecheck__TyScope__lambda_hidden(const struct typecheck__TySc
         case ex_Option_cptr_ex_Vec_str_Some:
             {
                 const struct ex_Vec_str *hs = __m.data.Some._0;
-                __it360 = Vec__iter_str(hs);
+                __it384 = Vec__iter_str(hs);
                 while (1) {
                     {
                         struct ex_Option_str __m;
-                        __m = VecIter__next_str(&__it360);
+                        __m = VecIter__next_str(&__it384);
                         if (__m.tag == ex_Option_str_Some) {
-                            const char *__fv360 = __m.data.Some._0;
-                            Vec__push_str(&out, __fv360);
+                            const char *__fv384 = __m.data.Some._0;
+                            Vec__push_str(&out, __fv384);
                         }
                         else {
                             break;
@@ -105511,17 +106847,17 @@ static const char *typecheck__TyScope__hidden_in_alias(const struct typecheck__T
 
 static const char *typecheck__TyScope__hidden_in_list(const struct typecheck__TyScope *self, const struct ex_Vec_cptr_ast__TypeAnn *ts, const struct ex_Vec_str *tps, long depth) {
     const char *h;
-    struct ex_VecIter_cptr_ast__TypeAnn __it361;
+    struct ex_VecIter_cptr_ast__TypeAnn __it385;
     h = "";
-    __it361 = Vec__iter_cptr_ast__TypeAnn(ts);
+    __it385 = Vec__iter_cptr_ast__TypeAnn(ts);
     while (1) {
         {
             struct ex_Option_cptr_ast__TypeAnn __m;
-            __m = VecIter__next_cptr_ast__TypeAnn(&__it361);
+            __m = VecIter__next_cptr_ast__TypeAnn(&__it385);
             if (__m.tag == ex_Option_cptr_ast__TypeAnn_Some) {
-                const struct ast__TypeAnn *__fv361 = __m.data.Some._0;
+                const struct ast__TypeAnn *__fv385 = __m.data.Some._0;
                 if (str__eq(h, "")) {
-                    h = typecheck__TyScope__hidden_in(self, __fv361, tps, depth);
+                    h = typecheck__TyScope__hidden_in(self, __fv385, tps, depth);
                 } else {
                     h = h;
                 }
@@ -105642,17 +106978,17 @@ static void typecheck__LamWalk__trait_defaults(const struct typecheck__LamWalk *
 
 static void typecheck__LamWalk__defaults_at(const struct typecheck__LamWalk *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items, const struct ex_Vec_str *tmod, unsigned long depth, unsigned long tidx, const struct ast__ImplBlock *ib) {
     struct ex_Slice_ast__Item sl;
-    long __fv362;
-    long __fe362;
+    long __fv386;
+    long __fe386;
     sl = Vec__as_slice_ast__Item(items);
     if (depth == Vec__length_str(tmod)) {
         typecheck__LamWalk__defaults_of_item(self, a, ar, &(sl.ptr[tidx]), ib);
         return;
     }
-    __fe362 = ((long)(Vec__length_ast__Item(items)));
-    __fv362 = 0;
-    for (; __fv362 < __fe362; __fv362 = __fv362 + 1) {
-        typecheck__LamWalk__defaults_in_module(self, a, ar, &(sl.ptr[((unsigned long)__fv362)]), tmod, depth, tidx, ib);
+    __fe386 = ((long)(Vec__length_ast__Item(items)));
+    __fv386 = 0;
+    for (; __fv386 < __fe386; __fv386 = __fv386 + 1) {
+        typecheck__LamWalk__defaults_in_module(self, a, ar, &(sl.ptr[((unsigned long)__fv386)]), tmod, depth, tidx, ib);
     }
 }
 
@@ -105722,13 +107058,13 @@ static void typecheck__LamWalk__defaults_of_item(const struct typecheck__LamWalk
 
 static void typecheck__LamWalk__defaults_of(const struct typecheck__LamWalk *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ast__TraitDecl *td, const struct ast__ImplBlock *ib) {
     struct ex_Slice_ast__Func sl;
-    long __fv363;
-    long __fe363;
+    long __fv387;
+    long __fe387;
     sl = Vec__as_slice_ast__Func(&td->trmethods);
-    __fe363 = ((long)(Vec__length_ast__Func(&td->trmethods)));
-    __fv363 = 0;
-    for (; __fv363 < __fe363; __fv363 = __fv363 + 1) {
-        typecheck__LamWalk__default_unwritten(self, a, ar, td, &(sl.ptr[((unsigned long)__fv363)]), ib);
+    __fe387 = ((long)(Vec__length_ast__Func(&td->trmethods)));
+    __fv387 = 0;
+    for (; __fv387 < __fe387; __fv387 = __fv387 + 1) {
+        typecheck__LamWalk__default_unwritten(self, a, ar, td, &(sl.ptr[((unsigned long)__fv387)]), ib);
     }
 }
 
@@ -105741,13 +107077,13 @@ static void typecheck__LamWalk__default_unwritten(const struct typecheck__LamWal
 
 void typecheck__LamWalk__items(const struct typecheck__LamWalk *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Item *items) {
     struct ex_Slice_ast__Item sl;
-    unsigned long __fv364;
-    unsigned long __fe364;
+    unsigned long __fv388;
+    unsigned long __fe388;
     sl = Vec__as_slice_ast__Item(items);
-    __fe364 = Vec__length_ast__Item(items);
-    __fv364 = ((unsigned long)0);
-    for (; __fv364 < __fe364; __fv364 = __fv364 + 1) {
-        typecheck__LamWalk__item(self, a, ar, &(sl.ptr[__fv364]));
+    __fe388 = Vec__length_ast__Item(items);
+    __fv388 = ((unsigned long)0);
+    for (; __fv388 < __fe388; __fv388 = __fv388 + 1) {
+        typecheck__LamWalk__item(self, a, ar, &(sl.ptr[__fv388]));
     }
 }
 
@@ -105819,32 +107155,32 @@ static void typecheck__LamWalk__view_body(const struct typecheck__LamWalk *self,
 
 static void typecheck__LamWalk__funcs(const struct typecheck__LamWalk *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_ast__Func *funcs) {
     struct ex_Slice_ast__Func sl;
-    unsigned long __fv365;
-    unsigned long __fe365;
+    unsigned long __fv389;
+    unsigned long __fe389;
     sl = Vec__as_slice_ast__Func(funcs);
-    __fe365 = Vec__length_ast__Func(funcs);
-    __fv365 = ((unsigned long)0);
-    for (; __fv365 < __fe365; __fv365 = __fv365 + 1) {
-        typecheck__LamWalk__func(self, a, ar, &(sl.ptr[__fv365]));
+    __fe389 = Vec__length_ast__Func(funcs);
+    __fv389 = ((unsigned long)0);
+    for (; __fv389 < __fe389; __fv389 = __fv389 + 1) {
+        typecheck__LamWalk__func(self, a, ar, &(sl.ptr[__fv389]));
     }
 }
 
 static void typecheck__LamWalk__func(const struct typecheck__LamWalk *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ast__Func *f) {
     struct ex_Vec_str tps;
-    struct ex_VecIter_str __it366;
+    struct ex_VecIter_str __it390;
     struct typecheck__LamWalk w;
     struct ex_Vec_str names;
     struct ex_Vec_cptr_ast__TypeAnn anns;
-    struct ex_VecIter_ast__Param __it367;
+    struct ex_VecIter_ast__Param __it391;
     tps = typecheck__copy_strs(a, self->lw_hidden);
-    __it366 = Vec__iter_str(&f->tparams);
+    __it390 = Vec__iter_str(&f->tparams);
     while (1) {
         {
             struct ex_Option_str __m;
-            __m = VecIter__next_str(&__it366);
+            __m = VecIter__next_str(&__it390);
             if (__m.tag == ex_Option_str_Some) {
-                const char *__fv366 = __m.data.Some._0;
-                Vec__push_str(&tps, __fv366);
+                const char *__fv390 = __m.data.Some._0;
+                Vec__push_str(&tps, __fv390);
             }
             else {
                 break;
@@ -105862,15 +107198,15 @@ static void typecheck__LamWalk__func(const struct typecheck__LamWalk *self, stru
     w.lw_root = self->lw_root;
     names = Vec__with_capacity_str(a, 8);
     anns = Vec__with_capacity_cptr_ast__TypeAnn(a, 8);
-    __it367 = Vec__iter_ast__Param(&f->params);
+    __it391 = Vec__iter_ast__Param(&f->params);
     while (1) {
         {
             struct ex_Option_ast__Param __m;
-            __m = VecIter__next_ast__Param(&__it367);
+            __m = VecIter__next_ast__Param(&__it391);
             if (__m.tag == ex_Option_ast__Param_Some) {
-                struct ast__Param __fv367 = __m.data.Some._0;
-                Vec__push_str(&names, __fv367.pname);
-                Vec__push_cptr_ast__TypeAnn(&anns, __fv367.pty);
+                struct ast__Param __fv391 = __m.data.Some._0;
+                Vec__push_str(&names, __fv391.pname);
+                Vec__push_cptr_ast__TypeAnn(&anns, __fv391.pty);
             }
             else {
                 break;
@@ -105886,19 +107222,19 @@ static void typecheck__LamWalk__func(const struct typecheck__LamWalk *self, stru
 static void typecheck__LamWalk__at_lambda(const struct typecheck__LamWalk *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *scn, const struct ex_Vec_cptr_ast__TypeAnn *sca, const struct ex_Vec_ast__FieldDef *params, const struct ast__Expr *body, const struct ast__Expr *lambda, int marg) {
     struct ex_Vec_str inner_n;
     struct ex_Vec_cptr_ast__TypeAnn inner_a;
-    struct ex_VecIter_ast__FieldDef __it368;
+    struct ex_VecIter_ast__FieldDef __it392;
     struct typecheck__LambdaSite __lift_0;
     inner_n = typecheck__copy_strs(a, scn);
     inner_a = typecheck__copy_tyanns(a, sca);
-    __it368 = Vec__iter_ast__FieldDef(params);
+    __it392 = Vec__iter_ast__FieldDef(params);
     while (1) {
         {
             struct ex_Option_ast__FieldDef __m;
-            __m = VecIter__next_ast__FieldDef(&__it368);
+            __m = VecIter__next_ast__FieldDef(&__it392);
             if (__m.tag == ex_Option_ast__FieldDef_Some) {
-                struct ast__FieldDef __fv368 = __m.data.Some._0;
-                Vec__push_str(&inner_n, __fv368.name);
-                Vec__push_cptr_ast__TypeAnn(&inner_a, __fv368.ty);
+                struct ast__FieldDef __fv392 = __m.data.Some._0;
+                Vec__push_str(&inner_n, __fv392.name);
+                Vec__push_cptr_ast__TypeAnn(&inner_a, __fv392.ty);
             }
             else {
                 break;
@@ -105921,15 +107257,15 @@ static void typecheck__LamWalk__at_lambda(const struct typecheck__LamWalk *self,
 }
 
 static void typecheck__LamWalk__exprs(const struct typecheck__LamWalk *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *scn, const struct ex_Vec_cptr_ast__TypeAnn *sca, const struct ex_Vec_cptr_ast__Expr *es, int marg) {
-    struct ex_VecIter_cptr_ast__Expr __it369;
-    __it369 = Vec__iter_cptr_ast__Expr(es);
+    struct ex_VecIter_cptr_ast__Expr __it393;
+    __it393 = Vec__iter_cptr_ast__Expr(es);
     while (1) {
         {
             struct ex_Option_cptr_ast__Expr __m;
-            __m = VecIter__next_cptr_ast__Expr(&__it369);
+            __m = VecIter__next_cptr_ast__Expr(&__it393);
             if (__m.tag == ex_Option_cptr_ast__Expr_Some) {
-                const struct ast__Expr *__fv369 = __m.data.Some._0;
-                typecheck__LamWalk__expr(self, a, ar, scn, sca, __fv369, marg);
+                const struct ast__Expr *__fv393 = __m.data.Some._0;
+                typecheck__LamWalk__expr(self, a, ar, scn, sca, __fv393, marg);
             }
             else {
                 break;
@@ -105959,15 +107295,15 @@ static void typecheck__LamWalk__opt(const struct typecheck__LamWalk *self, struc
 }
 
 static void typecheck__LamWalk__fields(const struct typecheck__LamWalk *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *scn, const struct ex_Vec_cptr_ast__TypeAnn *sca, const struct ex_Vec_ast__Field *fields) {
-    struct ex_VecIter_ast__Field __it370;
-    __it370 = Vec__iter_ast__Field(fields);
+    struct ex_VecIter_ast__Field __it394;
+    __it394 = Vec__iter_ast__Field(fields);
     while (1) {
         {
             struct ex_Option_ast__Field __m;
-            __m = VecIter__next_ast__Field(&__it370);
+            __m = VecIter__next_ast__Field(&__it394);
             if (__m.tag == ex_Option_ast__Field_Some) {
-                struct ast__Field __fv370 = __m.data.Some._0;
-                typecheck__LamWalk__expr(self, a, ar, scn, sca, __fv370.value, 0);
+                struct ast__Field __fv394 = __m.data.Some._0;
+                typecheck__LamWalk__expr(self, a, ar, scn, sca, __fv394.value, 0);
             }
             else {
                 break;
@@ -106161,16 +107497,16 @@ static void typecheck__LamWalk__expr(const struct typecheck__LamWalk *self, stru
 }
 
 static void typecheck__LamWalk__arms(const struct typecheck__LamWalk *self, struct ex_Allocator a, struct ex_Arena *ar, const struct ex_Vec_str *scn, const struct ex_Vec_cptr_ast__TypeAnn *sca, const struct ex_Vec_ast__MatchArm *arms) {
-    struct ex_VecIter_ast__MatchArm __it371;
-    __it371 = Vec__iter_ast__MatchArm(arms);
+    struct ex_VecIter_ast__MatchArm __it395;
+    __it395 = Vec__iter_ast__MatchArm(arms);
     while (1) {
         {
             struct ex_Option_ast__MatchArm __m;
-            __m = VecIter__next_ast__MatchArm(&__it371);
+            __m = VecIter__next_ast__MatchArm(&__it395);
             if (__m.tag == ex_Option_ast__MatchArm_Some) {
-                struct ast__MatchArm __fv371 = __m.data.Some._0;
-                typecheck__LamWalk__expr(self, a, ar, scn, sca, __fv371.body, 0);
-                typecheck__LamWalk__opt(self, a, ar, scn, sca, __fv371.guard);
+                struct ast__MatchArm __fv395 = __m.data.Some._0;
+                typecheck__LamWalk__expr(self, a, ar, scn, sca, __fv395.body, 0);
+                typecheck__LamWalk__opt(self, a, ar, scn, sca, __fv395.guard);
             }
             else {
                 break;
@@ -106203,17 +107539,17 @@ static void typecheck__LamWalk__stmts(const struct typecheck__LamWalk *self, str
     struct ex_Vec_str ln;
     struct ex_Vec_cptr_ast__TypeAnn la;
     struct ex_Slice_ast__Stmt sl;
-    unsigned long __fv372;
-    unsigned long __fe372;
+    unsigned long __fv396;
+    unsigned long __fe396;
     ln = typecheck__copy_strs(a, scn);
     la = typecheck__copy_tyanns(a, sca);
     sl = Vec__as_slice_ast__Stmt(stmts);
-    __fe372 = Vec__length_ast__Stmt(stmts);
-    __fv372 = ((unsigned long)0);
-    for (; __fv372 < __fe372; __fv372 = __fv372 + 1) {
+    __fe396 = Vec__length_ast__Stmt(stmts);
+    __fv396 = ((unsigned long)0);
+    for (; __fv396 < __fe396; __fv396 = __fv396 + 1) {
         {
             struct ast__Stmt __m;
-            __m = sl.ptr[__fv372];
+            __m = sl.ptr[__fv396];
             switch (__m.tag) {
             case ast__Stmt_Let:
                 {
@@ -106484,15 +107820,15 @@ struct typecheck__ConstEval typecheck__ConstEval__collect(struct ex_Allocator a,
     struct ex_Vec_bool done;
     struct ex_Vec_bool busy;
     struct ex_Slice_typecheck__ConstEntry el;
-    unsigned long __fv373;
-    unsigned long __fe373;
-    struct ex_VecIter_typecheck__IntConst __it374;
+    unsigned long __fv397;
+    unsigned long __fe397;
+    struct ex_VecIter_typecheck__IntConst __it398;
     struct ex_Vec_cptr_ir__Typ types;
     struct ex_Vec_str __lift_0;
     struct ex_Vec_str __lift_1;
     struct typecheck__IntConst __lift_2;
     struct typecheck__CVal __lift_3;
-    struct typecheck__ConstEval __drop_ret_23187_9;
+    struct typecheck__ConstEval __drop_ret_23442_9;
     entries = Vec__with_capacity_typecheck__ConstEntry(a, 8);
     aliases = Vec__with_capacity_typecheck__IntConst(a, 8);
     __lift_0 = typecheck__empty_strs(a);
@@ -106504,12 +107840,12 @@ struct typecheck__ConstEval typecheck__ConstEval__collect(struct ex_Allocator a,
     done = Vec__with_capacity_bool(a, 8);
     busy = Vec__with_capacity_bool(a, 8);
     el = Vec__as_slice_typecheck__ConstEntry(&entries);
-    __fe373 = Vec__length_typecheck__ConstEntry(&entries);
-    __fv373 = ((unsigned long)0);
-    for (; __fv373 < __fe373; __fv373 = __fv373 + 1) {
-        __lift_2.ic_path = el.ptr[__fv373].ce_abs;
-        __lift_2.ic_mangled = el.ptr[__fv373].ce_mangled;
-        __lift_2.ic_entry = __fv373;
+    __fe397 = Vec__length_typecheck__ConstEntry(&entries);
+    __fv397 = ((unsigned long)0);
+    for (; __fv397 < __fe397; __fv397 = __fv397 + 1) {
+        __lift_2.ic_path = el.ptr[__fv397].ce_abs;
+        __lift_2.ic_mangled = el.ptr[__fv397].ce_mangled;
+        __lift_2.ic_entry = __fv397;
         __lift_2.ic_val = 0;
         __lift_2.ic_known = 0;
         __lift_2.ic_alias = 0;
@@ -106519,14 +107855,14 @@ struct typecheck__ConstEval typecheck__ConstEval__collect(struct ex_Allocator a,
         Vec__push_bool(&done, 0);
         Vec__push_bool(&busy, 0);
     }
-    __it374 = Vec__iter_typecheck__IntConst(&aliases);
+    __it398 = Vec__iter_typecheck__IntConst(&aliases);
     while (1) {
         {
             struct ex_Option_typecheck__IntConst __m;
-            __m = VecIter__next_typecheck__IntConst(&__it374);
+            __m = VecIter__next_typecheck__IntConst(&__it398);
             if (__m.tag == ex_Option_typecheck__IntConst_Some) {
-                struct typecheck__IntConst __fv374 = __m.data.Some._0;
-                Vec__push_typecheck__IntConst(&rows, __fv374);
+                struct typecheck__IntConst __fv398 = __m.data.Some._0;
+                Vec__push_typecheck__IntConst(&rows, __fv398);
             }
             else {
                 break;
@@ -106534,36 +107870,36 @@ struct typecheck__ConstEval typecheck__ConstEval__collect(struct ex_Allocator a,
         }
     }
     types = Vec__with_capacity_cptr_ir__Typ(a, 8);
-    __drop_ret_23187_9.ce_entries = entries;
-    __drop_ret_23187_9.ce_rows = rows;
-    __drop_ret_23187_9.ce_types = types;
-    __drop_ret_23187_9.ce_vals = vals;
-    __drop_ret_23187_9.ce_done = done;
-    __drop_ret_23187_9.ce_busy = busy;
+    __drop_ret_23442_9.ce_entries = entries;
+    __drop_ret_23442_9.ce_rows = rows;
+    __drop_ret_23442_9.ce_types = types;
+    __drop_ret_23442_9.ce_vals = vals;
+    __drop_ret_23442_9.ce_done = done;
+    __drop_ret_23442_9.ce_busy = busy;
     (__lift_1.alloc.free_fn)(__lift_1.alloc.state, ((void *)(__lift_1.ptr)), __lift_1.cap * ((unsigned long)(sizeof(const char *))));
     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
     (aliases.alloc.free_fn)(aliases.alloc.state, ((void *)(aliases.ptr)), aliases.cap * ((unsigned long)(sizeof(struct typecheck__IntConst))));
-    return __drop_ret_23187_9;
+    return __drop_ret_23442_9;
 }
 
 void typecheck__ConstEval__run(struct typecheck__ConstEval *self, struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc) {
     struct ex_Slice_typecheck__ConstEntry el;
-    unsigned long __fv375;
-    unsigned long __fe375;
+    unsigned long __fv399;
+    unsigned long __fe399;
     struct typecheck__TyScope rsc;
-    unsigned long __fv376;
-    unsigned long __fe376;
+    unsigned long __fv400;
+    unsigned long __fe400;
     el = Vec__as_slice_typecheck__ConstEntry(&self->ce_entries);
-    __fe375 = Vec__length_typecheck__ConstEntry(&self->ce_entries);
-    __fv375 = ((unsigned long)0);
-    for (; __fv375 < __fe375; __fv375 = __fv375 + 1) {
-        rsc = typecheck__scope_with_modpath(sc, &el.ptr[__fv375].ce_mod);
-        Vec__push_cptr_ir__Typ(&self->ce_types, typecheck__resolve_sig_ty(a, ar, &rsc, el.ptr[__fv375].ce_decl.kty, el.ptr[__fv375].ce_decl.kpos));
+    __fe399 = Vec__length_typecheck__ConstEntry(&self->ce_entries);
+    __fv399 = ((unsigned long)0);
+    for (; __fv399 < __fe399; __fv399 = __fv399 + 1) {
+        rsc = typecheck__scope_with_modpath(sc, &el.ptr[__fv399].ce_mod);
+        Vec__push_cptr_ir__Typ(&self->ce_types, typecheck__resolve_sig_ty(a, ar, &rsc, el.ptr[__fv399].ce_decl.kty, el.ptr[__fv399].ce_decl.kpos));
     }
-    __fe376 = Vec__length_typecheck__ConstEntry(&self->ce_entries);
-    __fv376 = ((unsigned long)0);
-    for (; __fv376 < __fe376; __fv376 = __fv376 + 1) {
-        typecheck__ConstEval__entry(self, a, ar, sc, __fv376);
+    __fe400 = Vec__length_typecheck__ConstEntry(&self->ce_entries);
+    __fv400 = ((unsigned long)0);
+    for (; __fv400 < __fe400; __fv400 = __fv400 + 1) {
+        typecheck__ConstEval__entry(self, a, ar, sc, __fv400);
     }
 }
 
@@ -106575,7 +107911,7 @@ static struct typecheck__CVal typecheck__ConstEval__entry(struct typecheck__Cons
     int *b__with29;
     int *d__with30;
     struct typecheck__CVal *x__with31;
-    struct typecheck__CVal __drop_ret_23206_13;
+    struct typecheck__CVal __drop_ret_23461_13;
     if ((Vec__as_slice_bool(&self->ce_done)).ptr[i]) {
         return (Vec__as_slice_typecheck__CVal(&self->ce_vals)).ptr[i];
     }
@@ -106586,9 +107922,9 @@ static struct typecheck__CVal typecheck__ConstEval__entry(struct typecheck__Cons
         StringBuilder__push_str(&cb, e->ce_abs);
         StringBuilder__push_str(&cb, "'");
         typecheck__tc_fail(ar, sc, e->ce_decl.kpos, str__from_slice(ar, StringBuilder__as_slice(&cb)));
-        __drop_ret_23206_13.tag = typecheck__CVal_CNone;
+        __drop_ret_23461_13.tag = typecheck__CVal_CNone;
         (cb.alloc.free_fn)(cb.alloc.state, ((void *)(cb.buf)), cb.cap * ((unsigned long)(sizeof(unsigned char))));
-        return __drop_ret_23206_13;
+        return __drop_ret_23461_13;
     }
     b__with28 = &(self->ce_busy.ptr[i]);
     *b__with28 = 1;
@@ -106607,7 +107943,7 @@ static struct typecheck__CVal typecheck__ConstEval__eval(struct typecheck__Const
     struct ex_Vec_str __lift_0;
     struct typecheck__TyScope __lift_1;
     struct ir__ConstC __lift_2;
-    struct typecheck__CVal __drop_ret_23225_38;
+    struct typecheck__CVal __drop_ret_23480_38;
     {
         struct typecheck__CVal __exile_ret;
         {
@@ -106671,9 +108007,9 @@ static struct typecheck__CVal typecheck__ConstEval__eval(struct typecheck__Const
                     const char *n = __m.data.Var._0;
                     struct pos__Pos q = __m.data.Var._1;
                     __lift_0 = typecheck__empty_strs(a);
-                    __drop_ret_23225_38 = typecheck__ConstEval__named(self, a, ar, sc, scope, &__lift_0, n, q);
+                    __drop_ret_23480_38 = typecheck__ConstEval__named(self, a, ar, sc, scope, &__lift_0, n, q);
                     (__lift_0.alloc.free_fn)(__lift_0.alloc.state, ((void *)(__lift_0.ptr)), __lift_0.cap * ((unsigned long)(sizeof(const char *))));
-                    __exile_ret = __drop_ret_23225_38;
+                    __exile_ret = __drop_ret_23480_38;
                     break;
                 }
             case ast__Expr_EnumLit:
@@ -106780,7 +108116,7 @@ static struct typecheck__CVal typecheck__ConstEval__binop(struct typecheck__Cons
 static struct typecheck__CVal typecheck__ConstEval__named(struct typecheck__ConstEval *self, struct ex_Allocator a, struct ex_Arena *ar, const struct typecheck__TyScope *sc, const struct ex_Vec_str *scope, const struct ex_Vec_str *init, const char *last, struct pos__Pos q) {
     long row;
     struct ex_StringBuilder sb;
-    struct typecheck__CVal __drop_ret_23259_13;
+    struct typecheck__CVal __drop_ret_23514_13;
     row = typecheck__iconst_find(a, ar, &self->ce_rows, scope, init, last);
     if (row < 0) {
         sb = StringBuilder__with_capacity(a, 48);
@@ -106788,32 +108124,32 @@ static struct typecheck__CVal typecheck__ConstEval__named(struct typecheck__Cons
         StringBuilder__push_str(&sb, typecheck__join_colons(a, ar, init, last));
         StringBuilder__push_str(&sb, "'");
         typecheck__tc_fail(ar, sc, q, str__from_slice(ar, StringBuilder__as_slice(&sb)));
-        __drop_ret_23259_13.tag = typecheck__CVal_CNone;
+        __drop_ret_23514_13.tag = typecheck__CVal_CNone;
         (sb.alloc.free_fn)(sb.alloc.state, ((void *)(sb.buf)), sb.cap * ((unsigned long)(sizeof(unsigned char))));
-        return __drop_ret_23259_13;
+        return __drop_ret_23514_13;
     }
     return typecheck__ConstEval__entry(self, a, ar, sc, (Vec__as_slice_typecheck__IntConst(&self->ce_rows)).ptr[((unsigned long)row)].ic_entry);
 }
 
 void typecheck__ConstEval__sizes(const struct typecheck__ConstEval *self, struct ex_Vec_typecheck__IntConst *out) {
     struct ex_Slice_typecheck__CVal vl;
-    struct ex_VecIter_typecheck__IntConst __it377;
+    struct ex_VecIter_typecheck__IntConst __it401;
     int known;
     long n;
     struct typecheck__IntConst __lift_0;
     vl = Vec__as_slice_typecheck__CVal(&self->ce_vals);
-    __it377 = Vec__iter_typecheck__IntConst(&self->ce_rows);
+    __it401 = Vec__iter_typecheck__IntConst(&self->ce_rows);
     while (1) {
         {
             struct ex_Option_typecheck__IntConst __m;
-            __m = VecIter__next_typecheck__IntConst(&__it377);
+            __m = VecIter__next_typecheck__IntConst(&__it401);
             if (__m.tag == ex_Option_typecheck__IntConst_Some) {
-                struct typecheck__IntConst __fv377 = __m.data.Some._0;
+                struct typecheck__IntConst __fv401 = __m.data.Some._0;
                 {
                     struct ex_tup2_bool_i32 __t;
                     {
                         struct typecheck__CVal __m;
-                        __m = vl.ptr[__fv377.ic_entry];
+                        __m = vl.ptr[__fv401.ic_entry];
                         switch (__m.tag) {
                         case typecheck__CVal_CInt:
                             {
@@ -106833,12 +108169,12 @@ void typecheck__ConstEval__sizes(const struct typecheck__ConstEval *self, struct
                     known = __t._0;
                     n = __t._1;
                 }
-                __lift_0.ic_path = __fv377.ic_path;
-                __lift_0.ic_mangled = __fv377.ic_mangled;
-                __lift_0.ic_entry = __fv377.ic_entry;
+                __lift_0.ic_path = __fv401.ic_path;
+                __lift_0.ic_mangled = __fv401.ic_mangled;
+                __lift_0.ic_entry = __fv401.ic_entry;
                 __lift_0.ic_val = n;
                 __lift_0.ic_known = known;
-                __lift_0.ic_alias = __fv377.ic_alias;
+                __lift_0.ic_alias = __fv401.ic_alias;
                 Vec__push_typecheck__IntConst(out, __lift_0);
             }
             else {
@@ -106851,8 +108187,8 @@ void typecheck__ConstEval__sizes(const struct typecheck__ConstEval *self, struct
 void typecheck__ConstEval__defines(const struct typecheck__ConstEval *self, struct ex_Allocator a, struct ex_Arena *ar, struct ex_Vec_ir__ConstDef *out) {
     struct ex_Slice_typecheck__ConstEntry el;
     struct ex_Slice_typecheck__CVal vl;
-    unsigned long __fv378;
-    unsigned long __fe378;
+    unsigned long __fv402;
+    unsigned long __fe402;
     const struct ir__ConstC *lit;
     struct ir__ConstC __lift_0;
     const char *__lift_1;
@@ -106862,12 +108198,12 @@ void typecheck__ConstEval__defines(const struct typecheck__ConstEval *self, stru
     struct ir__ConstDef __lift_5;
     el = Vec__as_slice_typecheck__ConstEntry(&self->ce_entries);
     vl = Vec__as_slice_typecheck__CVal(&self->ce_vals);
-    __fe378 = Vec__length_typecheck__ConstEntry(&self->ce_entries);
-    __fv378 = ((unsigned long)0);
-    for (; __fv378 < __fe378; __fv378 = __fv378 + 1) {
+    __fe402 = Vec__length_typecheck__ConstEntry(&self->ce_entries);
+    __fv402 = ((unsigned long)0);
+    for (; __fv402 < __fe402; __fv402 = __fv402 + 1) {
         {
             struct typecheck__CVal __m;
-            __m = vl.ptr[__fv378];
+            __m = vl.ptr[__fv402];
             switch (__m.tag) {
             case typecheck__CVal_CInt:
                 {
@@ -106908,7 +108244,7 @@ void typecheck__ConstEval__defines(const struct typecheck__ConstEval *self, stru
                 }
             }
         }
-        __lift_5.cd_name = el.ptr[__fv378].ce_mangled;
+        __lift_5.cd_name = el.ptr[__fv402].ce_mangled;
         __lift_5.cd_val = lit;
         Vec__push_ir__ConstDef(out, __lift_5);
     }
@@ -106918,8 +108254,8 @@ struct escape__SumIndex escape__SumIndex__of(struct ex_Allocator a, const struct
     struct ex_Vec_str given;
     struct ir__SortedNames names;
     struct ex_Vec_i32 rows;
-    unsigned long __fv379;
-    unsigned long __fe379;
+    unsigned long __fv403;
+    unsigned long __fe403;
     struct escape__SumIndex __drop_ret_617_9;
     given = Vec__with_capacity_str(a, 256);
     escape__analyzable_names(&tp->tp_pmeth, &given);
@@ -106927,9 +108263,9 @@ struct escape__SumIndex escape__SumIndex__of(struct ex_Allocator a, const struct
     escape__analyzable_names(&tp->tp_funcs, &given);
     names = ir__SortedNames__of(a, &given);
     rows = Vec__with_capacity_i32(a, ir__SortedNames__length(&names));
-    __fe379 = ir__SortedNames__length(&names);
-    __fv379 = ((unsigned long)0);
-    for (; __fv379 < __fe379; __fv379 = __fv379 + 1) {
+    __fe403 = ir__SortedNames__length(&names);
+    __fv403 = ((unsigned long)0);
+    for (; __fv403 < __fe403; __fv403 = __fv403 + 1) {
         Vec__push_i32(&rows, -1);
     }
     __drop_ret_617_9.names = names;
@@ -106976,52 +108312,52 @@ void codegen__Cg__mark(const struct codegen__Cg *self, struct ex_StringBuilder *
 struct codegen__DeadPrelude codegen__DeadPrelude__of(struct ex_Allocator a, const struct ir__Tprogram *tp) {
     struct ex_Vec_str given;
     struct ex_Slice_ir__Tfunc fl;
-    unsigned long __fv380;
-    unsigned long __fe380;
+    unsigned long __fv404;
+    unsigned long __fe404;
     struct ir__SortedNames names;
     struct ex_Vec_i32 first;
     struct ex_Vec_bool more;
-    unsigned long __fv381;
-    unsigned long __fe381;
+    unsigned long __fv405;
+    unsigned long __fe405;
     struct codegen__DeadPrelude dp;
-    unsigned long __fv382;
-    unsigned long __fe382;
+    unsigned long __fv406;
+    unsigned long __fe406;
     struct ex_Vec_str calls;
-    struct ex_VecIter_str __it383;
+    struct ex_VecIter_str __it407;
     given = Vec__with_capacity_str(a, 64);
     fl = Vec__as_slice_ir__Tfunc(&tp->tp_funcs);
-    __fe380 = Vec__length_ir__Tfunc(&tp->tp_funcs);
-    __fv380 = ((unsigned long)0);
-    for (; __fv380 < __fe380; __fv380 = __fv380 + 1) {
-        if (str__eq(fl.ptr[__fv380].tf_func.pos.file, "<prelude>")) {
-            Vec__push_str(&given, fl.ptr[__fv380].tf_mangled);
+    __fe404 = Vec__length_ir__Tfunc(&tp->tp_funcs);
+    __fv404 = ((unsigned long)0);
+    for (; __fv404 < __fe404; __fv404 = __fv404 + 1) {
+        if (str__eq(fl.ptr[__fv404].tf_func.pos.file, "<prelude>")) {
+            Vec__push_str(&given, fl.ptr[__fv404].tf_mangled);
         }
     }
     names = ir__SortedNames__of(a, &given);
     first = Vec__with_capacity_i32(a, ir__SortedNames__length(&names));
     more = Vec__with_capacity_bool(a, ir__SortedNames__length(&names));
-    __fe381 = ir__SortedNames__length(&names);
-    __fv381 = ((unsigned long)0);
-    for (; __fv381 < __fe381; __fv381 = __fv381 + 1) {
+    __fe405 = ir__SortedNames__length(&names);
+    __fv405 = ((unsigned long)0);
+    for (; __fv405 < __fe405; __fv405 = __fv405 + 1) {
         Vec__push_i32(&first, -1);
         Vec__push_bool(&more, 0);
     }
     dp.names = names;
     dp.first = first;
     dp.more = more;
-    __fe382 = Vec__length_ir__Tfunc(&tp->tp_funcs);
-    __fv382 = ((unsigned long)0);
-    for (; __fv382 < __fe382; __fv382 = __fv382 + 1) {
+    __fe406 = Vec__length_ir__Tfunc(&tp->tp_funcs);
+    __fv406 = ((unsigned long)0);
+    for (; __fv406 < __fe406; __fv406 = __fv406 + 1) {
         calls = Vec__with_capacity_str(a, 32);
-        codegen__stmts_calls_cg(Vec__as_slice_ir__Tstmt(&fl.ptr[__fv382].tf_body), &calls);
-        __it383 = Vec__iter_str(&calls);
+        codegen__stmts_calls_cg(Vec__as_slice_ir__Tstmt(&fl.ptr[__fv406].tf_body), &calls);
+        __it407 = Vec__iter_str(&calls);
         while (1) {
             {
                 struct ex_Option_str __m;
-                __m = VecIter__next_str(&__it383);
+                __m = VecIter__next_str(&__it407);
                 if (__m.tag == ex_Option_str_Some) {
-                    const char *__fv383 = __m.data.Some._0;
-                    codegen__DeadPrelude__called_by(&dp, __fv383, ((long)__fv382));
+                    const char *__fv407 = __m.data.Some._0;
+                    codegen__DeadPrelude__called_by(&dp, __fv407, ((long)__fv406));
                 }
                 else {
                     break;
@@ -107038,24 +108374,24 @@ struct codegen__DeadPrelude codegen__DeadPrelude__of(struct ex_Allocator a, cons
 
 static void codegen__DeadPrelude__called_from_all(struct codegen__DeadPrelude *self, struct ex_Allocator a, const struct ex_Vec_ir__Tfunc *fs) {
     struct ex_Slice_ir__Tfunc sl;
-    unsigned long __fv384;
-    unsigned long __fe384;
+    unsigned long __fv408;
+    unsigned long __fe408;
     struct ex_Vec_str calls;
-    struct ex_VecIter_str __it385;
+    struct ex_VecIter_str __it409;
     sl = Vec__as_slice_ir__Tfunc(fs);
-    __fe384 = Vec__length_ir__Tfunc(fs);
-    __fv384 = ((unsigned long)0);
-    for (; __fv384 < __fe384; __fv384 = __fv384 + 1) {
+    __fe408 = Vec__length_ir__Tfunc(fs);
+    __fv408 = ((unsigned long)0);
+    for (; __fv408 < __fe408; __fv408 = __fv408 + 1) {
         calls = Vec__with_capacity_str(a, 32);
-        codegen__stmts_calls_cg(Vec__as_slice_ir__Tstmt(&sl.ptr[__fv384].tf_body), &calls);
-        __it385 = Vec__iter_str(&calls);
+        codegen__stmts_calls_cg(Vec__as_slice_ir__Tstmt(&sl.ptr[__fv408].tf_body), &calls);
+        __it409 = Vec__iter_str(&calls);
         while (1) {
             {
                 struct ex_Option_str __m;
-                __m = VecIter__next_str(&__it385);
+                __m = VecIter__next_str(&__it409);
                 if (__m.tag == ex_Option_str_Some) {
-                    const char *__fv385 = __m.data.Some._0;
-                    codegen__DeadPrelude__called_wide(self, __fv385);
+                    const char *__fv409 = __m.data.Some._0;
+                    codegen__DeadPrelude__called_wide(self, __fv409);
                 }
                 else {
                     break;
@@ -107114,27 +108450,27 @@ int codegen__DeadPrelude__is_dead(const struct codegen__DeadPrelude *self, const
 struct lint__UnusedCandidates lint__UnusedCandidates__of(struct ex_Allocator a, const struct ir__Tprogram *tp) {
     struct ex_Vec_str given;
     struct ex_Slice_ir__Tfunc fl;
-    unsigned long __fv386;
-    unsigned long __fe386;
+    unsigned long __fv410;
+    unsigned long __fe410;
     struct ir__SortedNames names;
     struct ex_Vec_bool read;
-    unsigned long __fv387;
-    unsigned long __fe387;
+    unsigned long __fv411;
+    unsigned long __fe411;
     struct lint__UnusedCandidates __drop_ret_695_9;
     given = Vec__with_capacity_str(a, 64);
     fl = Vec__as_slice_ir__Tfunc(&tp->tp_funcs);
-    __fe386 = Vec__length_ir__Tfunc(&tp->tp_funcs);
-    __fv386 = ((unsigned long)0);
-    for (; __fv386 < __fe386; __fv386 = __fv386 + 1) {
-        if (lint__fn_warn_candidate(&(fl.ptr[__fv386]))) {
-            Vec__push_str(&given, fl.ptr[__fv386].tf_mangled);
+    __fe410 = Vec__length_ir__Tfunc(&tp->tp_funcs);
+    __fv410 = ((unsigned long)0);
+    for (; __fv410 < __fe410; __fv410 = __fv410 + 1) {
+        if (lint__fn_warn_candidate(&(fl.ptr[__fv410]))) {
+            Vec__push_str(&given, fl.ptr[__fv410].tf_mangled);
         }
     }
     names = ir__SortedNames__of(a, &given);
     read = Vec__with_capacity_bool(a, ir__SortedNames__length(&names));
-    __fe387 = ir__SortedNames__length(&names);
-    __fv387 = ((unsigned long)0);
-    for (; __fv387 < __fe387; __fv387 = __fv387 + 1) {
+    __fe411 = ir__SortedNames__length(&names);
+    __fv411 = ((unsigned long)0);
+    for (; __fv411 < __fe411; __fv411 = __fv411 + 1) {
         Vec__push_bool(&read, 0);
     }
     __drop_ret_695_9.names = names;
@@ -107145,24 +108481,24 @@ struct lint__UnusedCandidates lint__UnusedCandidates__of(struct ex_Allocator a, 
 
 void lint__UnusedCandidates__mark_reads(struct lint__UnusedCandidates *self, struct ex_Allocator a, const struct ir__Tprogram *tp) {
     struct ex_Slice_ir__Tfunc fl;
-    unsigned long __fv388;
-    unsigned long __fe388;
+    unsigned long __fv412;
+    unsigned long __fe412;
     struct ex_Vec_str reads;
-    struct ex_VecIter_str __it389;
+    struct ex_VecIter_str __it413;
     fl = Vec__as_slice_ir__Tfunc(&tp->tp_funcs);
-    __fe388 = Vec__length_ir__Tfunc(&tp->tp_funcs);
-    __fv388 = ((unsigned long)0);
-    for (; __fv388 < __fe388; __fv388 = __fv388 + 1) {
+    __fe412 = Vec__length_ir__Tfunc(&tp->tp_funcs);
+    __fv412 = ((unsigned long)0);
+    for (; __fv412 < __fe412; __fv412 = __fv412 + 1) {
         reads = Vec__with_capacity_str(a, 32);
-        lint__reads_in_stmts(a, &fl.ptr[__fv388].tf_body, &reads);
-        __it389 = Vec__iter_str(&reads);
+        lint__reads_in_stmts(a, &fl.ptr[__fv412].tf_body, &reads);
+        __it413 = Vec__iter_str(&reads);
         while (1) {
             {
                 struct ex_Option_str __m;
-                __m = VecIter__next_str(&__it389);
+                __m = VecIter__next_str(&__it413);
                 if (__m.tag == ex_Option_str_Some) {
-                    const char *__fv389 = __m.data.Some._0;
-                    lint__UnusedCandidates__mark(self, __fv389, fl.ptr[__fv388].tf_mangled);
+                    const char *__fv413 = __m.data.Some._0;
+                    lint__UnusedCandidates__mark(self, __fv413, fl.ptr[__fv412].tf_mangled);
                 }
                 else {
                     break;
@@ -107404,6 +108740,58 @@ void Vec__push_cptr_ir__Texpr(struct ex_Vec_cptr_ir__Texpr *self, const struct i
 }
 
 unsigned long Vec__length_ir__Tstmt(const struct ex_Vec_ir__Tstmt *self) {
+    return self->count;
+}
+
+struct ex_Slice_ir__StructSig Vec__as_slice_ir__StructSig(const struct ex_Vec_ir__StructSig *self) {
+    {
+        struct ex_Slice_ir__StructSig __exile_ret;
+        __exile_ret.ptr = ((const struct ir__StructSig *)(self->ptr));
+        __exile_ret.len = self->count;
+        return __exile_ret;
+    }
+}
+
+unsigned long Vec__length_ir__StructSig(const struct ex_Vec_ir__StructSig *self) {
+    return self->count;
+}
+
+struct ex_Slice_ir__FieldTy Vec__as_slice_ir__FieldTy(const struct ex_Vec_ir__FieldTy *self) {
+    {
+        struct ex_Slice_ir__FieldTy __exile_ret;
+        __exile_ret.ptr = ((const struct ir__FieldTy *)(self->ptr));
+        __exile_ret.len = self->count;
+        return __exile_ret;
+    }
+}
+
+unsigned long Vec__length_ir__FieldTy(const struct ex_Vec_ir__FieldTy *self) {
+    return self->count;
+}
+
+struct ex_Slice_ir__EnumSig Vec__as_slice_ir__EnumSig(const struct ex_Vec_ir__EnumSig *self) {
+    {
+        struct ex_Slice_ir__EnumSig __exile_ret;
+        __exile_ret.ptr = ((const struct ir__EnumSig *)(self->ptr));
+        __exile_ret.len = self->count;
+        return __exile_ret;
+    }
+}
+
+unsigned long Vec__length_ir__EnumSig(const struct ex_Vec_ir__EnumSig *self) {
+    return self->count;
+}
+
+struct ex_Slice_ir__VariantSig Vec__as_slice_ir__VariantSig(const struct ex_Vec_ir__VariantSig *self) {
+    {
+        struct ex_Slice_ir__VariantSig __exile_ret;
+        __exile_ret.ptr = ((const struct ir__VariantSig *)(self->ptr));
+        __exile_ret.len = self->count;
+        return __exile_ret;
+    }
+}
+
+unsigned long Vec__length_ir__VariantSig(const struct ex_Vec_ir__VariantSig *self) {
     return self->count;
 }
 
@@ -108464,19 +109852,6 @@ struct ir__Texpr *Arena__alloc_borrowed_ir__Texpr(struct ex_Arena *self) {
     p = (self->buf + aligned);
     self->off = aligned + need;
     return ((struct ir__Texpr *)p);
-}
-
-unsigned long Vec__length_ir__FieldTy(const struct ex_Vec_ir__FieldTy *self) {
-    return self->count;
-}
-
-struct ex_Slice_ir__FieldTy Vec__as_slice_ir__FieldTy(const struct ex_Vec_ir__FieldTy *self) {
-    {
-        struct ex_Slice_ir__FieldTy __exile_ret;
-        __exile_ret.ptr = ((const struct ir__FieldTy *)(self->ptr));
-        __exile_ret.len = self->count;
-        return __exile_ret;
-    }
 }
 
 struct ex_Slice_typecheck__GlobalFn Vec__as_slice_typecheck__GlobalFn(const struct ex_Vec_typecheck__GlobalFn *self) {
@@ -109583,6 +110958,70 @@ unsigned long Vec__length_ir__StrPair(const struct ex_Vec_ir__StrPair *self) {
     return self->count;
 }
 
+struct ex_VecIter_cptr_ir__Texpr Vec__iter_cptr_ir__Texpr(const struct ex_Vec_cptr_ir__Texpr *self) {
+    {
+        struct ex_VecIter_cptr_ir__Texpr __exile_ret;
+        __exile_ret.data = ((const struct ir__Texpr * *)(self->ptr));
+        __exile_ret.len = self->count;
+        __exile_ret.pos = ((unsigned long)0);
+        return __exile_ret;
+    }
+}
+
+struct ex_Option_cptr_ir__Texpr VecIter__next_cptr_ir__Texpr(struct ex_VecIter_cptr_ir__Texpr *self) {
+    struct ex_Slice_cptr_ir__Texpr s;
+    const struct ir__Texpr *v;
+    if (self->pos >= self->len) {
+        {
+            struct ex_Option_cptr_ir__Texpr __exile_ret;
+            __exile_ret.tag = ex_Option_cptr_ir__Texpr_None;
+            return __exile_ret;
+        }
+    }
+    s.ptr = self->data;
+    s.len = self->len;
+    v = s.ptr[self->pos];
+    self->pos = self->pos + ((unsigned long)1);
+    {
+        struct ex_Option_cptr_ir__Texpr __exile_ret;
+        __exile_ret.tag = ex_Option_cptr_ir__Texpr_Some;
+        __exile_ret.data.Some._0 = v;
+        return __exile_ret;
+    }
+}
+
+struct ex_VecIter_ir__Tfunc Vec__iter_ir__Tfunc(const struct ex_Vec_ir__Tfunc *self) {
+    {
+        struct ex_VecIter_ir__Tfunc __exile_ret;
+        __exile_ret.data = ((const struct ir__Tfunc *)(self->ptr));
+        __exile_ret.len = self->count;
+        __exile_ret.pos = ((unsigned long)0);
+        return __exile_ret;
+    }
+}
+
+struct ex_Option_ir__Tfunc VecIter__next_ir__Tfunc(struct ex_VecIter_ir__Tfunc *self) {
+    struct ex_Slice_ir__Tfunc s;
+    struct ir__Tfunc v;
+    if (self->pos >= self->len) {
+        {
+            struct ex_Option_ir__Tfunc __exile_ret;
+            __exile_ret.tag = ex_Option_ir__Tfunc_None;
+            return __exile_ret;
+        }
+    }
+    s.ptr = self->data;
+    s.len = self->len;
+    v = s.ptr[self->pos];
+    self->pos = self->pos + ((unsigned long)1);
+    {
+        struct ex_Option_ir__Tfunc __exile_ret;
+        __exile_ret.tag = ex_Option_ir__Tfunc_Some;
+        __exile_ret.data.Some._0 = v;
+        return __exile_ret;
+    }
+}
+
 void Vec__push_ir__StrPair(struct ex_Vec_ir__StrPair *self, struct ir__StrPair x) {
     if (self->count + ((unsigned long)1) > self->cap) {
         Vec__grow_ir__StrPair(self, self->cap * ((unsigned long)2));
@@ -110520,19 +111959,6 @@ void Vec__push_ir__EnumSig(struct ex_Vec_ir__EnumSig *self, struct ir__EnumSig x
     self->count = self->count + ((unsigned long)1);
 }
 
-struct ex_Slice_ir__VariantSig Vec__as_slice_ir__VariantSig(const struct ex_Vec_ir__VariantSig *self) {
-    {
-        struct ex_Slice_ir__VariantSig __exile_ret;
-        __exile_ret.ptr = ((const struct ir__VariantSig *)(self->ptr));
-        __exile_ret.len = self->count;
-        return __exile_ret;
-    }
-}
-
-unsigned long Vec__length_ir__VariantSig(const struct ex_Vec_ir__VariantSig *self) {
-    return self->count;
-}
-
 void Vec__push_ir__VariantSig(struct ex_Vec_ir__VariantSig *self, struct ir__VariantSig x) {
     if (self->count + ((unsigned long)1) > self->cap) {
         Vec__grow_ir__VariantSig(self, self->cap * ((unsigned long)2));
@@ -110552,38 +111978,6 @@ struct ex_Slice_ir__Tfunc Vec__as_slice_ir__Tfunc(const struct ex_Vec_ir__Tfunc 
 
 unsigned long Vec__length_ir__Tfunc(const struct ex_Vec_ir__Tfunc *self) {
     return self->count;
-}
-
-struct ex_VecIter_ir__Tfunc Vec__iter_ir__Tfunc(const struct ex_Vec_ir__Tfunc *self) {
-    {
-        struct ex_VecIter_ir__Tfunc __exile_ret;
-        __exile_ret.data = ((const struct ir__Tfunc *)(self->ptr));
-        __exile_ret.len = self->count;
-        __exile_ret.pos = ((unsigned long)0);
-        return __exile_ret;
-    }
-}
-
-struct ex_Option_ir__Tfunc VecIter__next_ir__Tfunc(struct ex_VecIter_ir__Tfunc *self) {
-    struct ex_Slice_ir__Tfunc s;
-    struct ir__Tfunc v;
-    if (self->pos >= self->len) {
-        {
-            struct ex_Option_ir__Tfunc __exile_ret;
-            __exile_ret.tag = ex_Option_ir__Tfunc_None;
-            return __exile_ret;
-        }
-    }
-    s.ptr = self->data;
-    s.len = self->len;
-    v = s.ptr[self->pos];
-    self->pos = self->pos + ((unsigned long)1);
-    {
-        struct ex_Option_ir__Tfunc __exile_ret;
-        __exile_ret.tag = ex_Option_ir__Tfunc_Some;
-        __exile_ret.data.Some._0 = v;
-        return __exile_ret;
-    }
 }
 
 struct ex_VecIter_ir__FieldTy Vec__iter_ir__FieldTy(const struct ex_Vec_ir__FieldTy *self) {
@@ -110616,19 +112010,6 @@ struct ex_Option_ir__FieldTy VecIter__next_ir__FieldTy(struct ex_VecIter_ir__Fie
         __exile_ret.data.Some._0 = v;
         return __exile_ret;
     }
-}
-
-struct ex_Slice_ir__StructSig Vec__as_slice_ir__StructSig(const struct ex_Vec_ir__StructSig *self) {
-    {
-        struct ex_Slice_ir__StructSig __exile_ret;
-        __exile_ret.ptr = ((const struct ir__StructSig *)(self->ptr));
-        __exile_ret.len = self->count;
-        return __exile_ret;
-    }
-}
-
-unsigned long Vec__length_ir__StructSig(const struct ex_Vec_ir__StructSig *self) {
-    return self->count;
 }
 
 struct ex_VecIter_typecheck__StructField Vec__iter_typecheck__StructField(const struct ex_Vec_typecheck__StructField *self) {
@@ -110695,38 +112076,6 @@ struct ex_Option_typecheck__EnumFieldE VecIter__next_typecheck__EnumFieldE(struc
     }
 }
 
-struct ex_VecIter_cptr_ir__Texpr Vec__iter_cptr_ir__Texpr(const struct ex_Vec_cptr_ir__Texpr *self) {
-    {
-        struct ex_VecIter_cptr_ir__Texpr __exile_ret;
-        __exile_ret.data = ((const struct ir__Texpr * *)(self->ptr));
-        __exile_ret.len = self->count;
-        __exile_ret.pos = ((unsigned long)0);
-        return __exile_ret;
-    }
-}
-
-struct ex_Option_cptr_ir__Texpr VecIter__next_cptr_ir__Texpr(struct ex_VecIter_cptr_ir__Texpr *self) {
-    struct ex_Slice_cptr_ir__Texpr s;
-    const struct ir__Texpr *v;
-    if (self->pos >= self->len) {
-        {
-            struct ex_Option_cptr_ir__Texpr __exile_ret;
-            __exile_ret.tag = ex_Option_cptr_ir__Texpr_None;
-            return __exile_ret;
-        }
-    }
-    s.ptr = self->data;
-    s.len = self->len;
-    v = s.ptr[self->pos];
-    self->pos = self->pos + ((unsigned long)1);
-    {
-        struct ex_Option_cptr_ir__Texpr __exile_ret;
-        __exile_ret.tag = ex_Option_cptr_ir__Texpr_Some;
-        __exile_ret.data.Some._0 = v;
-        return __exile_ret;
-    }
-}
-
 struct ex_Vec_ir__StructSig Vec__with_capacity_ir__StructSig(struct ex_Allocator a, unsigned long hint) {
     unsigned long cap;
     unsigned long bytes;
@@ -110767,19 +112116,6 @@ struct ex_Vec_ir__EnumSig Vec__with_capacity_ir__EnumSig(struct ex_Allocator a, 
         __exile_ret.alloc = a;
         return __exile_ret;
     }
-}
-
-struct ex_Slice_ir__EnumSig Vec__as_slice_ir__EnumSig(const struct ex_Vec_ir__EnumSig *self) {
-    {
-        struct ex_Slice_ir__EnumSig __exile_ret;
-        __exile_ret.ptr = ((const struct ir__EnumSig *)(self->ptr));
-        __exile_ret.len = self->count;
-        return __exile_ret;
-    }
-}
-
-unsigned long Vec__length_ir__EnumSig(const struct ex_Vec_ir__EnumSig *self) {
-    return self->count;
 }
 
 struct ex_Vec_typecheck__PreludeMethod Vec__with_capacity_typecheck__PreludeMethod(struct ex_Allocator a, unsigned long hint) {
@@ -112013,6 +113349,38 @@ void Vec__push_move__OwnSlot(struct ex_Vec_move__OwnSlot *self, struct move__Own
     self->count = self->count + ((unsigned long)1);
 }
 
+struct ex_VecIter_ir__TmatchArm Vec__iter_ir__TmatchArm(const struct ex_Vec_ir__TmatchArm *self) {
+    {
+        struct ex_VecIter_ir__TmatchArm __exile_ret;
+        __exile_ret.data = ((const struct ir__TmatchArm *)(self->ptr));
+        __exile_ret.len = self->count;
+        __exile_ret.pos = ((unsigned long)0);
+        return __exile_ret;
+    }
+}
+
+struct ex_Option_ir__TmatchArm VecIter__next_ir__TmatchArm(struct ex_VecIter_ir__TmatchArm *self) {
+    struct ex_Slice_ir__TmatchArm s;
+    struct ir__TmatchArm v;
+    if (self->pos >= self->len) {
+        {
+            struct ex_Option_ir__TmatchArm __exile_ret;
+            __exile_ret.tag = ex_Option_ir__TmatchArm_None;
+            return __exile_ret;
+        }
+    }
+    s.ptr = self->data;
+    s.len = self->len;
+    v = s.ptr[self->pos];
+    self->pos = self->pos + ((unsigned long)1);
+    {
+        struct ex_Option_ir__TmatchArm __exile_ret;
+        __exile_ret.tag = ex_Option_ir__TmatchArm_Some;
+        __exile_ret.data.Some._0 = v;
+        return __exile_ret;
+    }
+}
+
 struct ex_Slice_escape__Binding Vec__as_slice_escape__Binding(const struct ex_Vec_escape__Binding *self) {
     {
         struct ex_Slice_escape__Binding __exile_ret;
@@ -112586,6 +113954,70 @@ struct ex_Slice_ir__TupleSite Vec__as_slice_ir__TupleSite(const struct ex_Vec_ir
 
 unsigned long Vec__length_ir__TupleSite(const struct ex_Vec_ir__TupleSite *self) {
     return self->count;
+}
+
+struct ex_VecIter_ir__TFieldPat Vec__iter_ir__TFieldPat(const struct ex_Vec_ir__TFieldPat *self) {
+    {
+        struct ex_VecIter_ir__TFieldPat __exile_ret;
+        __exile_ret.data = ((const struct ir__TFieldPat *)(self->ptr));
+        __exile_ret.len = self->count;
+        __exile_ret.pos = ((unsigned long)0);
+        return __exile_ret;
+    }
+}
+
+struct ex_Option_ir__TFieldPat VecIter__next_ir__TFieldPat(struct ex_VecIter_ir__TFieldPat *self) {
+    struct ex_Slice_ir__TFieldPat s;
+    struct ir__TFieldPat v;
+    if (self->pos >= self->len) {
+        {
+            struct ex_Option_ir__TFieldPat __exile_ret;
+            __exile_ret.tag = ex_Option_ir__TFieldPat_None;
+            return __exile_ret;
+        }
+    }
+    s.ptr = self->data;
+    s.len = self->len;
+    v = s.ptr[self->pos];
+    self->pos = self->pos + ((unsigned long)1);
+    {
+        struct ex_Option_ir__TFieldPat __exile_ret;
+        __exile_ret.tag = ex_Option_ir__TFieldPat_Some;
+        __exile_ret.data.Some._0 = v;
+        return __exile_ret;
+    }
+}
+
+struct ex_VecIter_ir__Tpattern Vec__iter_ir__Tpattern(const struct ex_Vec_ir__Tpattern *self) {
+    {
+        struct ex_VecIter_ir__Tpattern __exile_ret;
+        __exile_ret.data = ((const struct ir__Tpattern *)(self->ptr));
+        __exile_ret.len = self->count;
+        __exile_ret.pos = ((unsigned long)0);
+        return __exile_ret;
+    }
+}
+
+struct ex_Option_ir__Tpattern VecIter__next_ir__Tpattern(struct ex_VecIter_ir__Tpattern *self) {
+    struct ex_Slice_ir__Tpattern s;
+    struct ir__Tpattern v;
+    if (self->pos >= self->len) {
+        {
+            struct ex_Option_ir__Tpattern __exile_ret;
+            __exile_ret.tag = ex_Option_ir__Tpattern_None;
+            return __exile_ret;
+        }
+    }
+    s.ptr = self->data;
+    s.len = self->len;
+    v = s.ptr[self->pos];
+    self->pos = self->pos + ((unsigned long)1);
+    {
+        struct ex_Option_ir__Tpattern __exile_ret;
+        __exile_ret.tag = ex_Option_ir__Tpattern_Some;
+        __exile_ret.data.Some._0 = v;
+        return __exile_ret;
+    }
 }
 
 void Vec__push_typecheck__LambdaSite(struct ex_Vec_typecheck__LambdaSite *self, struct typecheck__LambdaSite x) {
@@ -115072,7 +116504,7 @@ static void __drop_vec_33(struct ex_Vec_ir__EnumSig *__v) {
     __i = 0;
     while (__i < __v->count) {
         (__v->ptr[__i].ename_path.alloc.free_fn)(__v->ptr[__i].ename_path.alloc.state, ((void *)(__v->ptr[__i].ename_path.ptr)), __v->ptr[__i].ename_path.cap * ((unsigned long)(sizeof(const char *))));
-        __drop_vec_40(&__v->ptr[__i].evariants);
+        __drop_vec_39(&__v->ptr[__i].evariants);
         (__v->ptr[__i].etparams.alloc.free_fn)(__v->ptr[__i].etparams.alloc.state, ((void *)(__v->ptr[__i].etparams.ptr)), __v->ptr[__i].etparams.cap * ((unsigned long)(sizeof(const char *))));
         __i = __i + 1;
     }
@@ -115140,16 +116572,7 @@ static void __drop_vec_38(struct ex_Vec_ex_Vec_ir__Tstmt *__v) {
     (__v->alloc.free_fn)(__v->alloc.state, ((void *)(__v->ptr)), __v->cap * ((unsigned long)(sizeof(struct ex_Vec_ir__Tstmt))));
 }
 
-static void __drop_vec_39(struct ex_Vec_ir__Tpattern *__v) {
-    unsigned long __i;
-    __i = 0;
-    while (__i < __v->count) {
-        __i = __i + 1;
-    }
-    (__v->alloc.free_fn)(__v->alloc.state, ((void *)(__v->ptr)), __v->cap * ((unsigned long)(sizeof(struct ir__Tpattern))));
-}
-
-static void __drop_vec_40(struct ex_Vec_ir__VariantSig *__v) {
+static void __drop_vec_39(struct ex_Vec_ir__VariantSig *__v) {
     unsigned long __i;
     __i = 0;
     while (__i < __v->count) {

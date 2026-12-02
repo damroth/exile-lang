@@ -1,0 +1,23 @@
+// #314 matrix, its edges: one name, a view in one arm and an owner in the other: the owner is released, the view is not.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn both(p: *const Item, c: int) -> int {
+    return match c {
+        1 => match *p { Item::Trait(td) => td.ms.length() as int | _o => 0 }
+        | _o => { let Item::Trait(td) = mk(9) else { return 0; }; td.ms.length() as int }
+    };
+}
+fn main() {
+    let it = mk(1);
+    println(both(&it, 1));
+    println(both(&it, 2));
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: ledger-live 1

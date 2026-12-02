@@ -1,0 +1,25 @@
+// #314 matrix: deref taken apart in guard scope, its binding param.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn run() -> int {
+    let it = mk(1);
+    let p = &it;
+    let mut n = 0;
+    let sel = 1;
+    match sel {
+        1 if match *p { Item::Trait(td) => take(td) > 0 | _o => false } => { n = n + 1; }
+        | _o => { }
+    }
+    return n;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    println(run());
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_deref_guard_param.exl:15:49: error: cannot move 'td' - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over

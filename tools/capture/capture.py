@@ -100,6 +100,7 @@ SETS = {
     'shortcircuit':      tests('shortcircuit', 'pcv', cc='fixed'),
     'blockscope':        tests('blockscope', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
     'arrayrepeat':       tests('arrayrepeat', 'pcv', cc='fixed'),
+    'viewmatrix':        tests('viewmatrix', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
     'owner-divergence':  tests('ownerdiv', 'ownerdiv', balance='tests/ownerdiv/alloc_balance_stub.c'),
     'loopexit':          tests('loopexit', 'loopexit'),
     'port-errors':       dict(dir='src/lex_errors', kind='firstline', ext='.reference', flags=['--emit-tokens']),

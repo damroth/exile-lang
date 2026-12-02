@@ -1,0 +1,24 @@
+// #314 matrix, its edges: children taken out of an own box the function holds move on: the box is its own.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum Tree { Leaf(Vec<int>) | Node(own *Tree, own *Tree) }
+fn free_tree(al: Allocator, t: own *Tree) -> int {
+    let s = match *t { Tree::Leaf(v) => v.length() as int | Tree::Node(l, r) => free_tree(al, l) + free_tree(al, r) };
+    free(al, t);
+    return s;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let l = new(a) Tree::Leaf(mkv(1));
+    let r = new(a) Tree::Leaf(mkv(2));
+    let t = new(a) Tree::Node(l, r);
+    println(free_tree(a, t));
+}
+// answer: runs
+// answer: 2
+// answer: ledger-live 2

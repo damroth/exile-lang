@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_bound_view_call_to_param.exl:17:18: error: cannot move the value of this call - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over

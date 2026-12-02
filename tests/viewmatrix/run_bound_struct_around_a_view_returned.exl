@@ -1,0 +1,27 @@
+// #314 matrix, its edges: a struct built around a view and handed out by return is a view: the caller releases nothing of it.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+struct Hold { t: TD }
+fn wrap(w: *const Vec<Item>) -> Hold {
+    let Option::Some(it) = w.get(0 as u32) else { return Hold { t: TD { name: 0, ms: mkv(0) } }; };
+    let Item::Trait(td) = it else { return Hold { t: TD { name: 0, ms: mkv(0) } }; };
+    return Hold { t: td };
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut w: Vec<Item> = Vec::with_capacity(a, 8);
+    w.push(mk(1));
+    let h = wrap(&w);
+    println(h.t.ms.length() as int);
+    let k = wrap(&w);
+    println(k.t.name);
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: ledger-live 1

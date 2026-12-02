@@ -2109,7 +2109,7 @@ fn stmt_assign_target(s: *Parser, e: *const Expr, value: *const Expr, pos: Pos) 
         | Expr::FieldAccess(target, field, fp) => mk_assign_field(s, target, field, value, fp)
         | Expr::Index { base, index, pos } => mk_assign_index(s, base, index, value, pos)
         | Expr::Deref(target, dp) => mk_assign_deref(s, target, value, dp)
-        | Expr::EnumLit { tname, variant, pos } => mk_assign_enumpath(s, tname, variant, value, pos)
+        | Expr::EnumLit { tname, variant, pos } => mk_assign_enumpath(s, &tname, variant, value, pos)
         | _ => {
             fail(s, pos, "invalid assignment target");
             mk_exprstmt(s, e)
@@ -2123,7 +2123,7 @@ fn mk_assign_path1(s: *Parser, name: str, value: *const Expr, pos: Pos) -> Stmt 
     return Stmt::Assign { path: path, value: value, pos: pos };
 }
 
-fn mk_assign_enumpath(s: *Parser, tname: Vec<str>, variant: str, value: *const Expr, pos: Pos) -> Stmt {
+fn mk_assign_enumpath(s: *Parser, tname: *const Vec<str>, variant: str, value: *const Expr, pos: Pos) -> Stmt {
     let mut path: Vec<str> = Vec::with_capacity(s.a, 8 as u32);
     let ts = tname.as_slice();
     let mut i = 0 as u32;

@@ -1,1 +1,1 @@
-tests/refdefect/refuse_c_void_vec_by_value_generic_argument.exl:3:45: error: 'c_void' has no values — only `*c_void` is usable as a type
+tests/refdefect/refuse_c_void_vec_by_value_generic_argument.exl:3:53: error: cannot move this value - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over

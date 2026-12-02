@@ -1,0 +1,23 @@
+// #314 matrix: call taken apart in for scope, its binding read.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn run() -> int {
+    let mut n = 0;
+    for _i in 0..1 {
+        let Item::Trait(td) = mk(1) else { return 0; };
+        n = n + td.ms.length() as int;
+    }
+    return n;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    println(run());
+}
+// answer: runs
+// answer: 1
+// answer: ledger-live 0

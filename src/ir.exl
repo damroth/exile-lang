@@ -409,6 +409,10 @@ pub struct Tprogram {
     tp_tuple_sites: Vec<TupleSite>,
     // The first method named `main`, which the C would make a second `main`.
     tp_main_method: Option<Pos>,
+    // The functions whose returned value is a view of what something else still
+    // owns, read from their bodies (`view_fns`): the move and drop passes ask
+    // each function's bindings by it (`fn_views`) - #314.
+    tp_view_fns: Vec<str>,
 }
 
 pub struct TupleSite {
@@ -1457,6 +1461,146 @@ fn arms_jump_to_loop(arms: *const Vec<TmatchArm>, continues: bool) -> bool {
     let al = arms.as_slice();
     for i in 0 as u32..arms.length() {
         if expr_jumps_to_loop(al[i].tbody, continues) { return true; }
+    }
+    return false;
+}
+
+// ===== What a type owns =====
+//
+// The move pass tracks what is affine, the drop pass releases what a scope end
+// releases, and #433 and #314 ask what holds an owner anywhere - one reading of
+// a type, beside the types, for every pass that asks.
+
+// True iff [t] should be tracked by the move-pass.  Borrowed pointers
+// (`*T`, `*const T`) are never affine.  `own *T` is unconditionally
+// affine.  Structs are affine when marked `@move` OR when at least one
+// field carries ownership (transitive).  An array whose elements own something
+// is affine as its elements are (#157, #178).
+pub fn is_affine_typ(structs: *const Vec<StructSig>, t: *const Typ) -> bool {
+    return match *t {
+        Typ::TOwnPtr(_inner) => true
+        | Typ::TStruct(path) => {
+            let sl = structs.as_slice();
+            let mut i = 0 as u32;
+            let mut found = false;
+            let mut result = false;
+            while i < structs.length() {
+                if !found && path_eq(&sl[i].sname_path, &path) {
+                    found = true;
+                    if sl[i].ss_is_move {
+                        result = true;
+                    } else {
+                        let fs = sl[i].sfields_ty.as_slice();
+                        let mut j = 0 as u32;
+                        while j < sl[i].sfields_ty.length() {
+                            if is_affine_typ(structs, fs[j].ty) { result = true; }
+                            j = j + 1 as u32;
+                        }
+                    }
+                }
+                i = i + 1 as u32;
+            }
+            result
+        }
+        | Typ::TArray { elem, size } => owns_its_elements(structs, t)
+        | _other => false
+    };
+}
+
+// Transitive: the struct's field tree (through struct-VALUE fields) reaches
+// an `own *T` (drop.ml:108).  Droppable subset of is_affine (no @move-only).
+pub fn has_drop_deep(structs: *const Vec<StructSig>, t: *const Typ) -> bool {
+    return match *t {
+        Typ::TStruct(path) => struct_owns_by_path(structs, &path)
+        | _other => false
+    };
+}
+
+// Index loops: a for-each body ending in an `if` is refused by the reference (#144).
+fn struct_owns_by_path(structs: *const Vec<StructSig>, path: *const Vec<str>) -> bool {
+    let sl = structs.as_slice();
+    for i in 0 as u32..structs.length() {
+        if path_eq(&sl[i].sname_path, path) { return fields_own(structs, &sl[i].sfields_ty); }
+    }
+    return false;
+}
+
+fn fields_own(structs: *const Vec<StructSig>, fields: *const Vec<FieldTy>) -> bool {
+    let fl = fields.as_slice();
+    for i in 0 as u32..fields.length() {
+        if released_at_scope_end(structs, fl[i].ty) { return true; }
+    }
+    return false;
+}
+
+// What the end of a binding's scope releases - an `own` pointer, a struct with
+// something to release under it, an array whose elements are released - and so
+// what a field owns.  The drop pass registers exactly these, and the escape pass
+// holds a view of one to the scope that releases it (#434).
+pub fn released_at_scope_end(structs: *const Vec<StructSig>, ft: *const Typ) -> bool {
+    return match *ft {
+        Typ::TOwnPtr(_i) => true
+        | Typ::TStruct(_p) => has_drop_deep(structs, ft)
+        | Typ::TArray { elem, size } => owns_its_elements(structs, ft)
+        | _other => false
+    };
+}
+
+// An array whose elements the drop pass releases one by one: a droppable struct,
+// or an array of them at any depth.  Whatever holds one releases it - a
+// binding, a struct's field, an outer array - so it moves as any owner does,
+// where the reference copies it and frees its elements twice or reads them
+// freed (#157, #178).
+pub fn owns_its_elements(structs: *const Vec<StructSig>, t: *const Typ) -> bool {
+    return match *t {
+        Typ::TArray { elem, size } => has_drop_deep(structs, elem) || owns_its_elements(structs, elem)
+        | _o => false
+    };
+}
+
+// A type holds an owner when something the end of a scope releases sits in it
+// at any depth - the type itself, a struct's field, a variant's payload, an
+// array's element. A payload is released by the binding that takes it apart, so
+// an enum the drop pass does not release still holds what its payload owns. A
+// tuple that holds one is refused wherever it is formed, so the walk leaves it
+// to that line; and a value type never contains itself, so the walk ends.
+pub fn holds_owner(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, t: *const Typ) -> bool {
+    if released_at_scope_end(structs, t) { return true; }
+    return match *t {
+        Typ::TStruct(p) => struct_fields_hold(structs, enums, &p)
+        | Typ::TEnum(p) => payloads_hold(structs, enums, &p)
+        | Typ::TEnumApp { path, args } => payloads_hold(structs, enums, &path)
+        | Typ::TArray { elem, size } => holds_owner(structs, enums, elem)
+        | _o => false
+    };
+}
+
+fn struct_fields_hold(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, path: *const Vec<str>) -> bool {
+    let sl = structs.as_slice();
+    for i in 0 as u32..structs.length() {
+        if path_eq(&sl[i].sname_path, path) { return fields_hold(structs, enums, &sl[i].sfields_ty); }
+    }
+    return false;
+}
+
+fn payloads_hold(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, path: *const Vec<str>) -> bool {
+    let el = enums.as_slice();
+    for i in 0 as u32..enums.length() {
+        if path_eq(&el[i].ename_path, path) {
+            let vl = el[i].evariants.as_slice();
+            for j in 0 as u32..el[i].evariants.length() {
+                if fields_hold(structs, enums, &vl[j].vsfields) { return true; }
+            }
+            return false;
+        }
+    }
+    return false;
+}
+
+fn fields_hold(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, fields: *const Vec<FieldTy>) -> bool {
+    let fl = fields.as_slice();
+    for i in 0 as u32..fields.length() {
+        if holds_owner(structs, enums, fl[i].ty) { return true; }
     }
     return false;
 }

@@ -1220,18 +1220,22 @@ fn name_in_tail(xs: *const Vec<str>, name: str, depth: u32) -> bool {
     return false;
 }
 
-fn collect_type_defs(items: *const Vec<Item>, out: *Vec<TypeAliasDecl>) {
+fn collect_type_defs(a: Allocator, items: *const Vec<Item>, out: *Vec<TypeAliasDecl>) {
     let sl = items.as_slice();
     let mut i = 0 as u32;
     while i < items.length() {
-        collect_one_type_def(&sl[i], out);
+        collect_one_type_def(a, &sl[i], out);
         i = i + 1 as u32;
     }
     return;
 }
-fn collect_one_type_def(it: *const Item, out: *Vec<TypeAliasDecl>) {
+// The alias is the AST's: what is kept is a copy, whose parameter list is its own.
+fn collect_one_type_def(a: Allocator, it: *const Item, out: *Vec<TypeAliasDecl>) {
     match *it {
-        Item::TypeAlias(ta) => { out.push(ta); }
+        Item::TypeAlias(ta) => {
+            out.push(TypeAliasDecl { taname: ta.taname, tatparams: copy_strs(a, &ta.tatparams), tatarget: ta.tatarget,
+                                     tais_pub: ta.tais_pub, tapos: ta.tapos });
+        }
         | _o => { }
     }
     return;
@@ -11980,6 +11984,250 @@ fn bind_local(env: *Vec<FieldTy>, b: FieldTy, owns: bool) {
     if !owns { env.push(FieldTy { name: owns_nothing_mark(), ty: b.ty }); }
     return;
 }
+
+// ===== A value read out of what something else owns is a view (#314) =====
+//
+// Read through a pointer, out of a slice, a `Vec`'s buffer or a map's slot, a
+// value is still held by its place: taken apart it binds views, and moved on it
+// would be released twice. The elaboration reads a call's result as an owner
+// (`hands_over_owner`): the callee's body is typed later. Once every instance
+// is, `view_fns` reads each callee by what its body returns and grows the set of
+// those that return a view - `Vec::get`, `VecIter::next`, `HashMap::get`, an
+// adapter passing its iterator's element on - to a fixed point; `fn_views` names
+// a function's bindings that are views, which the move pass refuses to move and
+// the drop pass never releases. A child taken apart through an `own *` box the
+// function holds stays movable: freeing a tree moves the children out of the
+// node before the node goes.
+
+// What a value hands over. Of two branches the further one is theirs - a view
+// over an owner over nothing - so branches that differ leak at worst, and never
+// release one owner twice.
+enum Yield { Nothing | Owner | View }
+
+impl Yield {
+    pub fn join(*const self, y: Yield) -> Yield {
+        return match *self {
+            Yield::View => Yield::View
+            | Yield::Owner => match y { Yield::View => Yield::View | _o => Yield::Owner }
+            | Yield::Nothing => y
+        };
+    }
+}
+
+struct ViewScan {
+    vs_structs: *const Vec<StructSig>,
+    vs_enums: *const Vec<EnumSig>,
+    vs_fns: *const Vec<str>,
+    vs_local: *Vec<StrPair>,
+    vs_views: *Vec<str>,
+    vs_view_lets: *Vec<str>,
+    vs_rets: *Vec<*const Texpr>,
+}
+
+impl ViewScan {
+    // The last word on a name: the walk notes each binding where it is made.
+    fn tagged_view(*const self, n: str) -> bool {
+        let mut viewed = false;
+        for p in self.vs_local.iter() { viewed = if str::eq(p.a, n) { str::eq(p.b, "v") } else { viewed }; }
+        return viewed;
+    }
+    pub fn views(*const self, e: *const Texpr) -> bool {
+        return match self.yield_of(e) { Yield::View => true | _o => false };
+    }
+    fn yield_of(*const self, e: *const Texpr) -> Yield {
+        // A value of a type that holds no owner - a scalar, a `str`, a pointer, a
+        // struct of such - hands over nothing, whatever it is read from.
+        if !is_affine_typ(self.vs_structs, e.ty) && !holds_owner(self.vs_structs, self.vs_enums, e.ty) { return Yield::Nothing; }
+        return match e.e {
+            TexprNode::TVar(n) => if self.tagged_view(n) { Yield::View } else { Yield::Owner }
+            | TexprNode::TDeref(_p) => Yield::View
+            | TexprNode::TFieldAccess { target } => if is_ptr_ty(target.ty) { Yield::View } else { self.yield_of(target) }
+            | TexprNode::TIndex { base } => if is_array_ty(base.ty) { self.yield_of(base) } else { Yield::View }
+            | TexprNode::TCall { mangled } => if name_in(self.vs_fns, mangled) { Yield::View } else { Yield::Owner }
+            | TexprNode::TEnumLit { args } => self.fields_yield(&args)
+            | TexprNode::TStructLit { fields, base } => self.struct_yield(&fields, base)
+            | TexprNode::TTupleLit(es) => self.exprs_yield(&es)
+            | TexprNode::TIfExpr { then_val, else_val } => self.joined(then_val, else_val)
+            | TexprNode::TMatch { arms } => self.arms_yield(&arms)
+            | TexprNode::TBlock { trailing } => match trailing { Option::Some(t) => self.yield_of(t) | Option::None => Yield::Nothing }
+            | _o => Yield::Owner
+        };
+    }
+    fn joined(*const self, x: *const Texpr, y: *const Texpr) -> Yield {
+        let t = self.yield_of(x);
+        return t.join(self.yield_of(y));
+    }
+    fn fields_yield(*const self, fs: *const Vec<TexprField>) -> Yield {
+        let mut y = Yield::Nothing;
+        for f in fs.iter() { y = y.join(self.yield_of(f.value)); }
+        return y;
+    }
+    fn struct_yield(*const self, fs: *const Vec<TexprField>, base: Option<*const Texpr>) -> Yield {
+        let y = self.fields_yield(fs);
+        return match base { Option::Some(b) => y.join(self.yield_of(b)) | Option::None => y };
+    }
+    fn exprs_yield(*const self, es: *const Vec<*const Texpr>) -> Yield {
+        let mut y = Yield::Nothing;
+        for e in es.iter() { y = y.join(self.yield_of(e)); }
+        return y;
+    }
+    fn arms_yield(*const self, arms: *const Vec<TmatchArm>) -> Yield {
+        let mut y = Yield::Nothing;
+        for arm in arms.iter() { y = if arm.tdiverges { y } else { y.join(self.yield_of(arm.tbody)) }; }
+        return y;
+    }
+    // In source order, each binding noted where it is made: a `let`'s once its
+    // value is walked, an arm's before its guard and body.
+    pub fn scan_body(*const self, a: Allocator, stmts: Slice<Tstmt>) {
+        for i in 0 as u32..stmts.len { self.scan_stmt(a, &stmts[i]); }
+    }
+    fn scan_stmt(*const self, a: Allocator, s: *const Tstmt) {
+        let mut exprs: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+        stmt_exprs_into(s, &exprs);
+        for e in exprs.iter() { self.scan_expr(a, e); }
+        match *s {
+            Tstmt::TLet { name, value, is_view } => { self.note(name, is_view, value); self.note_let(name, is_view, value); }
+            | Tstmt::TLetTuple { names, value, is_view } => {
+                for n in names.iter() { self.note(n, is_view, value); }
+                self.note_let(names.as_slice()[0 as u32], is_view, value);
+            }
+            | Tstmt::TReturn { value } => { match value { Option::Some(v) => { self.vs_rets.push(v); } | Option::None => { } } }
+            | _o => { }
+        }
+        for k in 0 as u32..nested_count(s) { let nb = nested(s, k); self.scan_body(a, nb.body); }
+    }
+    fn scan_expr(*const self, a: Allocator, e: *const Texpr) {
+        match e.e {
+            TexprNode::TMatch { scrutinee, arms } => { self.scan_match(a, scrutinee, &arms); }
+            | _o => {
+                self.scan_body(a, block_stmts(e));
+                let mut kids: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+                texpr_kids_into(e, &kids);
+                for k in kids.iter() { self.scan_expr(a, k); }
+            }
+        }
+    }
+    fn scan_match(*const self, a: Allocator, scrutinee: *const Texpr, arms: *const Vec<TmatchArm>) {
+        self.scan_expr(a, scrutinee);
+        let viewed = self.views(scrutinee);
+        let boxed = reads_a_box(scrutinee);
+        for arm in arms.iter() {
+            self.note_pattern(&arm.tpat, viewed, boxed);
+            match arm.tguard { Option::Some(g) => { self.scan_expr(a, g); } | Option::None => { } }
+            self.scan_expr(a, arm.tbody);
+        }
+    }
+    fn note(*const self, n: str, is_view: bool, value: *const Texpr) {
+        let viewed = is_view || self.views(value);
+        self.vs_local.push(StrPair { a: n, b: owns_tag(!viewed) });
+        if viewed && !reads_a_box(value) { self.vs_views.push(n); }
+    }
+    // The `let` itself: a pattern's binding may share its name, an owner there,
+    // but no two `let`s of a function do (disjoint ones are renamed, a nested one
+    // may not shadow), so the release asks the `let`'s name among the `let`s.
+    fn note_let(*const self, n: str, is_view: bool, value: *const Texpr) {
+        if (is_view || self.views(value)) && !reads_a_box(value) { self.vs_view_lets.push(n); }
+    }
+    fn note_pattern(*const self, p: *const Tpattern, viewed: bool, boxed: bool) {
+        match *p {
+            Tpattern::TPVar(n) => {
+                self.vs_local.push(StrPair { a: n, b: owns_tag(!viewed) });
+                if viewed && !boxed { self.vs_views.push(n); }
+            }
+            | Tpattern::TPVariant { binds } => { for fp in binds.iter() { self.note_pattern(&fp.pat, viewed, boxed); } }
+            | Tpattern::TPOr(xs) => { for x in xs.iter() { self.note_pattern(&x, viewed, boxed); } }
+            | _o => { }
+        }
+    }
+}
+
+// Taken apart through an `own *` box the function holds: the box is its own.
+fn reads_a_box(e: *const Texpr) -> bool {
+    return match e.e {
+        TexprNode::TDeref(p) => is_own_ptr(p.ty)
+        | TexprNode::TMatch { scrutinee } => reads_a_box(scrutinee)
+        | _o => false
+    };
+}
+
+fn returns_a_value(ret: Option<*const Typ>) -> bool {
+    let Option::Some(t) = ret else { return false; };
+    return match *t {
+        Typ::TEnum(_p) => true
+        | Typ::TEnumApp { path } => true
+        | Typ::TStruct(_p) => true
+        | Typ::TStructApp { path } => true
+        | Typ::TTuple(_ts) => true
+        | _o => false
+    };
+}
+
+fn returns_a_view(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, set: *const Vec<str>,
+                  tf: *const Tfunc) -> bool {
+    let mut local: Vec<StrPair> = Vec::with_capacity(a, 16);
+    let mut views: Vec<str> = Vec::with_capacity(a, 8);
+    let mut lets: Vec<str> = Vec::with_capacity(a, 8);
+    let mut rets: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+    let vs = ViewScan { vs_structs: structs, vs_enums: enums, vs_fns: set, vs_local: &local, vs_views: &views,
+                        vs_view_lets: &lets, vs_rets: &rets };
+    vs.scan_body(a, tf.tf_body.as_slice());
+    for r in rets.iter() { if vs.views(r) { return true; } }
+    return false;
+}
+
+fn grow_view_fns(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, fl: *const Vec<Tfunc>,
+                  set: *Vec<str>) -> bool {
+    let mut grew = false;
+    for tf in fl.iter() {
+        if returns_a_value(tf.tf_ret_ty) && !name_in(set, tf.tf_mangled) && returns_a_view(a, structs, enums, set, &tf) {
+            set.push(tf.tf_mangled);
+            grew = true;
+        }
+    }
+    return grew;
+}
+
+// The functions whose returned value is a view, grown from none: a call reads as
+// one only once a body shows it, and a body that returns a view on one path
+// returns one.
+pub fn view_fns(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, funcs: *const Vec<Tfunc>,
+                pfree: *const Vec<Tfunc>, pmeth: *const Vec<Tfunc>) -> Vec<str> {
+    let mut set: Vec<str> = Vec::with_capacity(a, 16);
+    let mut grew = true;
+    while grew {
+        let g1 = grow_view_fns(a, structs, enums, funcs, &set);
+        let g2 = grow_view_fns(a, structs, enums, pfree, &set);
+        let g3 = grow_view_fns(a, structs, enums, pmeth, &set);
+        grew = g1 || g2 || g3;
+    }
+    return set;
+}
+
+// A function's bindings that are views of what something else owns: by name,
+// for a move to refuse (a name bound as a view anywhere in the function, so a
+// name bound twice is refused rather than let through), and the `let`s that bind
+// one, for a release to skip and a move to copy.
+pub struct FnViews {
+    fv_names: Vec<str>,
+    fv_lets: Vec<str>,
+}
+
+pub fn fn_views(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, set: *const Vec<str>,
+                body: *const Vec<Tstmt>) -> FnViews {
+    let mut local: Vec<StrPair> = Vec::with_capacity(a, 16);
+    let mut views: Vec<str> = Vec::with_capacity(a, 8);
+    let mut lets: Vec<str> = Vec::with_capacity(a, 8);
+    let mut rets: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+    let vs = ViewScan { vs_structs: structs, vs_enums: enums, vs_fns: set, vs_local: &local, vs_views: &views,
+                        vs_view_lets: &lets, vs_rets: &rets };
+    vs.scan_body(a, body.as_slice());
+    return FnViews { fv_names: views, fv_lets: lets };
+}
+
+pub fn is_view_let(lets: *const Vec<str>, n: str) -> bool {
+    for l in lets.iter() { if str::eq(l, n) { return true; } }
+    return false;
+}
 fn owns_tag(owns: bool) -> str {
     return if owns { "o" } else { "v" };
 }
@@ -18662,11 +18910,18 @@ fn eq_default_ne(a: Allocator, ar: *Arena, target: *const TypeAnn) -> Func {
 fn needs_eq_default(ib: *const ImplBlock, builtin_eq: bool) -> bool {
     return builtin_eq && str::eq(impl_trait_name(ib), "Eq") && !impl_has_method(&ib.iitems, "ne");
 }
+// The impl's own methods, each its own copy: the block made here is a new one.
+fn copy_func(a: Allocator, f: *const Func) -> Func {
+    return Func { name: f.name, c_name: f.c_name, tparams: copy_strs(a, &f.tparams), tbounds: copy_tbounds(a, &f.tbounds),
+                  params: copy_params(a, &f.params), ret_ty: f.ret_ty, body: copy_stmts(a, &f.body), is_pub: f.is_pub,
+                  is_extern: f.is_extern, is_variadic: f.is_variadic, amiga_lib: f.amiga_lib, tier_hint: f.tier_hint,
+                  must_use: f.must_use, escapes_hatch: f.escapes_hatch, pos: f.pos };
+}
 fn with_eq_default(a: Allocator, ar: *Arena, ib: *const ImplBlock) -> ImplBlock {
     let mut methods: Vec<Func> = Vec::with_capacity(a, 8 as u32);
     let sl = ib.iitems.as_slice();
     let mut i = 0 as u32;
-    while i < ib.iitems.length() { methods.push(sl[i]); i = i + 1 as u32; }
+    while i < ib.iitems.length() { methods.push(copy_func(a, &sl[i])); i = i + 1 as u32; }
     methods.push(eq_default_ne(a, ar, dv_target(a, ar, &ib.itarget, &ib.itparams)));
     let tr: Option<Vec<str>> = match ib.itrait {
         Option::Some(tp) => Option::Some(copy_strs(a, &tp))
@@ -24175,7 +24430,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     // and enums, so an alias sharing a name with a type still wins - substitution
     // semantics, not a fallback.
     let mut tydefs: Vec<TypeAliasDecl> = Vec::with_capacity(a, 8 as u32);
-    collect_type_defs(items, &tydefs);
+    collect_type_defs(a, items, &tydefs);
     let mut tyvisited: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let mut tydepth: u32 = 0 as u32;
     collect_type_aliases(a, ar, items, &top_modpath, &snames, &enames, &taliases);
@@ -24784,13 +25039,14 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     // failing sites produced are meaningless, and emitting C from them is exactly
     // the silent-miscompile this pass exists to stop.
     if err_latched(&tc_err) { return Result::Err(err_unwrap(ar, tc_err)); }
+    let vfns = view_fns(a, &structs, &enums, &funcs, &pfree, &pmeth);
     return Result::Ok(Tprogram {
         tp_funcs: funcs, tp_pfree: pfree, tp_pmeth: pmeth, tp_free_end: free_end, tp_struct_decls: sdecls, tp_struct_index: structs,
         tp_enum_index: enums, tp_global: global, tp_modules: modules,
         tp_uses_heap: uses_heap, tp_uses_string_h: uses_string_h, tp_uses_default_allocator: uses_default_alloc,
         tp_tuple_types: tuples, tp_fnptr_types: fnptrs, tp_c_includes: cincludes,
         tp_ext_consts: econsts, tp_ext_vars: evars, tp_array_types: arrays, tp_consts: consts,
-        tp_runes: tprunes, tp_tuple_sites: tc_tuples, tp_main_method: tc_main_method,
+        tp_runes: tprunes, tp_tuple_sites: tc_tuples, tp_main_method: tc_main_method, tp_view_fns: vfns,
     });
 }
 

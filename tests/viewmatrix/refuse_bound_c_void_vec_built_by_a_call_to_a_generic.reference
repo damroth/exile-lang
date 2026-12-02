@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_bound_c_void_vec_built_by_a_call_to_a_generic.exl:11:50: error: 'c_void' has no values — only `*c_void` is usable as a type

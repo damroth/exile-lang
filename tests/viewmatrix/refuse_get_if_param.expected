@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_get_if_param.exl:15:22: error: cannot move 'td' - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over

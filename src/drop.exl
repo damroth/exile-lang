@@ -183,6 +183,9 @@ pub struct GlueState {
     // ones' - consume: the reference's `defers` stack, as the names it marks.
     // A block truncates it back to where it found it.
     gs_pending: *Vec<str>,
+    // The function's `let`s that bind a view of what something else owns
+    // (`fn_views`): none is released (#314).
+    gs_view_lets: *const Vec<str>,
 }
 
 fn join_colons(a: Allocator, ar: *Arena, path: *const Vec<str>) -> str {
@@ -2228,7 +2231,7 @@ fn walk_let(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Alloc
     }
     check_array_of_own(ar, gs, value.ty, pos);
     // A view reads what its place still owns: it is not an owner to release.
-    if is_view || untracked_var(st, value) { return st3; }
+    if is_view || untracked_var(st, value) || is_view_let(gs.gs_view_lets, name) { return st3; }
     match entry_for(structs, name, value.ty, pos) {
         Option::Some(e) => {
             let k2 = match e.den_kind {
@@ -2254,7 +2257,7 @@ fn walk_let_tuple(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a:
                   out: *Vec<Tstmt>) -> Vec<DEntry> {
     let cur = apply_expr(structs, enums, a, ar, st, value);
     out.push(*s);
-    if is_view || untracked_var(st, value) { return cur; }
+    if is_view || untracked_var(st, value) || is_view_let(gs.gs_view_lets, names.as_slice()[0 as u32]) { return cur; }
     // Both arms borrow `cur`: a value moved out of one arm only is refused (#411).
     return match *value.ty {
         Typ::TTuple(ts) => with_members(structs, a, gs, &cur, names, &ts, pos)
@@ -2629,9 +2632,12 @@ pub fn drop_insert(a: Allocator, ar: *Arena, tp: *Tprogram) -> Option<*const Com
     let mut srcnames: Vec<StrPair> = Vec::with_capacity(a, 8 as u32);
     let mut loopdepth = 0 as u32;
     let mut pending: Vec<str> = Vec::with_capacity(a, 8 as u32);
+    let no_names: Vec<str> = Vec::with_capacity(a, 8);
+    let no_lets: Vec<str> = Vec::with_capacity(a, 8);
+    let mut fviews = FnViews { fv_names: no_names, fv_lets: no_lets };
     let mut glue = GlueState { gs_err: &err, gs_srcnames: &srcnames,
                                gs_keys: gk, gs_names: gn, gs_meta: gm, gs_kind: gkd,
-                               gs_loopdepth: &loopdepth, gs_pending: &pending };
+                               gs_loopdepth: &loopdepth, gs_pending: &pending, gs_view_lets: &fviews.fv_lets };
     let n = tp.tp_funcs.length();
     let mut i = 0 as u32;
     while i < n {
@@ -2640,6 +2646,7 @@ pub fn drop_insert(a: Allocator, ar: *Arena, tp: *Tprogram) -> Option<*const Com
             // before walking it, so a diagnostic quotes what the user wrote
             // rather than the minted `v__1`.
             glue.gs_srcnames = &f.tf_srcnames;
+            fviews = fn_views(a, &tp.tp_struct_index, &tp.tp_enum_index, &tp.tp_view_fns, &f.tf_body);
             rewrite_fn(&tp.tp_struct_index, &tp.tp_enum_index, a, ar, &glue, f);
         }
         i = i + 1 as u32;

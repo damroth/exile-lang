@@ -1,0 +1,22 @@
+// #314 matrix, its edges: the value of a call that returns a view, stored into an owner's field.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn pick(w: *const Vec<Item>) -> TD {
+    for it in w.iter() { match it { Item::Trait(td) => { return td; } | Item::Other(_o) => { } } }
+    return TD { name: 0, ms: mkv(0) };
+}
+struct Hold { t: TD }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut w: Vec<Item> = Vec::with_capacity(a, 8);
+    w.push(mk(1));
+    let mut h = Hold { t: TD { name: 0, ms: mkv(0) } };
+    h.t = pick(&w);
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_bound_view_call_stored_in_a_field.exl:19:11: error: cannot move the value of this call - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over
