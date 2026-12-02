@@ -1,0 +1,5 @@
+// #444: a module's constant by its path as the index, past the end is refused.
+mod m { pub const MK: int = 7; }
+fn main() { let a: [int; 3] = [1, 2, 3]; println(a[m::MK]); }
+// answer: refuses
+// answer: tests/consteval/refuse_index_module_constant_past_an_arrays_end.exl:3:52: error: index 7 out of array size 3

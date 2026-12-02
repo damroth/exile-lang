@@ -1,0 +1,4 @@
+// #444: a literal index past an array's end is refused.
+fn main() { let a: [int; 3] = [1, 2, 3]; println(a[5]); }
+// answer: refuses
+// answer: tests/consteval/refuse_index_constant_past_an_arrays_end.exl:2:52: error: index 5 out of array size 3

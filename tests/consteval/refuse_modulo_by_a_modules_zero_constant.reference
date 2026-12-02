@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_modulo_by_a_modules_zero_constant.exl:3:34: error: modulo by zero

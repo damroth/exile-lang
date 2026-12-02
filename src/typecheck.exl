@@ -3086,6 +3086,19 @@ fn no_eq_impl(a: Allocator, ar: *Arena, sc: *const TyScope, op: BinOp, t: *const
     tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
     return defer_expr(ar, p);
 }
+// A divisor the source fixes at zero - a constant by its name or path, or
+// arithmetic over constants (`end_fold`) - is refused as the literal `0` is
+// (#453), once both operands have spoken.
+fn finish_binop_folded(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>, op: BinOp,
+                       l2: *const Texpr, r2: *const Texpr, rexpr: *const Expr, p: Pos) -> *const Texpr {
+    if is_div_or_mod(op) && !div_mod_by_zero(op, rexpr) {
+        match end_fold(a, ar, g, sc, env, rexpr) {
+            Option::Some(k) if k == 0 => { report_div_zero(a, ar, sc, op, p); }
+            | _o => { }
+        }
+    }
+    return finish_binop(a, ar, sc, op, l2, r2, rexpr, p);
+}
 fn finish_binop(a: Allocator, ar: *Arena, sc: *const TyScope, op: BinOp, l2: *const Texpr, r2: *const Texpr,
                 rexpr: *const Expr, p: Pos) -> *const Texpr {
     if is_concat(op) { return fold_concat(a, ar, sc, l2, r2, p); }
@@ -3133,22 +3146,22 @@ fn elab_binop(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySc
         // in the reference and named `nope_a` here.
         let ra = elab_expr(a, ar, g, sc, env, right_expected(op, expected), r);
         let la = elab_expr(a, ar, g, sc, env, le, l);
-        return finish_binop(a, ar, sc, op, la, ra, r, p);
+        return finish_binop_folded(a, ar, g, sc, env, op, la, ra, r, p);
     }
     if expr_is_int_lit(r) && !expr_is_int_lit(l) {
         let lb = elab_expr(a, ar, g, sc, env, none_ty(), l);
         let rb = elab_expr(a, ar, g, sc, env, Option::Some(lb.ty), r);
-        return finish_binop(a, ar, sc, op, lb, rb, r, p);
+        return finish_binop_folded(a, ar, g, sc, env, op, lb, rb, r, p);
     }
     if expr_is_int_lit(l) && !expr_is_int_lit(r) {
         let rc = elab_expr(a, ar, g, sc, env, none_ty(), r);
         let lc = elab_expr(a, ar, g, sc, env, Option::Some(rc.ty), l);
-        return finish_binop(a, ar, sc, op, lc, rc, r, p);
+        return finish_binop_folded(a, ar, g, sc, env, op, lc, rc, r, p);
     }
     // The reference's default branch is a tuple too: right operand first.
     let rd = elab_expr(a, ar, g, sc, env, none_ty(), r);
     let ld = elab_expr(a, ar, g, sc, env, none_ty(), l);
-    return finish_binop(a, ar, sc, op, ld, rd, r, p);
+    return finish_binop_folded(a, ar, g, sc, env, op, ld, rd, r, p);
 }
 
 fn elab_args(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
@@ -9836,7 +9849,60 @@ fn indexed_at(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySc
         tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
         return defer_expr(ar, p);
     }
+    check_array_index(a, ar, g, sc, env, tb.ty, index);
     return te_node(ar, TexprNode::TIndex { base: tb, index: ti }, elem, p);
+}
+
+// An array's index the source fixes is checked against its size (#444) - read or
+// written; one the program computes stays the program's, unchecked. What the
+// source fixes is what a `for` end folds to (`end_fold`): integers, the constants
+// the scope names, by name or path, `len` of an array, and arithmetic and casts
+// over those.
+fn check_array_index(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
+                     t: *const Typ, index: *const Expr) {
+    let size = array_size_of(t);
+    if size < 0 { return; }
+    let Option::Some(k) = end_fold(a, ar, g, sc, env, index) else { return; };
+    if k >= 0 && k < size { return; }
+    index_refused(a, ar, sc, "index ", k, size, expr_pos(index));
+    return;
+}
+fn index_refused(a: Allocator, ar: *Arena, sc: *const TyScope, what: str, k: int, size: int, p: Pos) {
+    let mut sb = StringBuilder::with_capacity(a, 48);
+    sb.push_str(what); push_decimal(&sb, k); sb.push_str(" out of array size "); push_decimal(&sb, size);
+    tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
+    return;
+}
+// A slice of an array whose bounds the source fixes holds inside it: `lo..hi`
+// with 0 <= lo <= hi <= N, `lo..=hi` with 0 <= lo <= hi + 1 and hi < N. The line
+// names the bound.
+fn check_slice_bounds(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
+                      t: *const Typ, lo: *const Expr, hi: *const Expr, inclusive: bool) {
+    let size = array_size_of(t);
+    if size < 0 { return; }
+    let flo = end_fold(a, ar, g, sc, env, lo);
+    let fhi = end_fold(a, ar, g, sc, env, hi);
+    match flo {
+        Option::Some(l) if l < 0 || l > size => { index_refused(a, ar, sc, "slice start ", l, size, expr_pos(lo)); return; }
+        | _o => { }
+    }
+    let end = match fhi { Option::Some(h) => if inclusive { h + 1 } else { h } | Option::None => -1 };
+    match fhi {
+        Option::Some(h) if end > size => { index_refused(a, ar, sc, "slice end ", h, size, expr_pos(hi)); return; }
+        | _o => { }
+    }
+    let Option::Some(l) = flo else { return; };
+    let Option::Some(h) = fhi else { return; };
+    if l <= end { return; }
+    let mut sb = StringBuilder::with_capacity(a, 48);
+    sb.push_str("slice start "); push_decimal(&sb, l); sb.push_str(" past its end "); push_decimal(&sb, h);
+    tc_fail(ar, sc, expr_pos(lo), str::from_slice(ar, sb.as_slice()));
+    return;
+}
+
+// An array's size, -1 for anything else.
+fn array_size_of(t: *const Typ) -> int {
+    return match *t { Typ::TArray { elem, size } => size | _o => -1 };
 }
 
 // The target of `a[i] = v`, asked before the index or the binding's mutability,
@@ -9925,6 +9991,7 @@ fn elab_sub_slice(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const 
     let lo_te = elab_expr(a, ar, g, sc, env, none_ty(), lo);
     let hi_te = elab_expr(a, ar, g, sc, env, none_ty(), hi);
     check_range_bounds(a, ar, sc, lo_te.ty, hi_te.ty, rp);
+    check_slice_bounds(a, ar, g, sc, env, tb.ty, lo, hi, inclusive);
     return build_slice_from_bounds(a, ar, sc, tb, lo_te, hi_te, inclusive, p);
 }
 // `lo..hi` is one Range<T>: both bounds pin the same T.
@@ -11615,6 +11682,18 @@ fn end_fold(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScop
             EnumLitArgs::EATuple(xs) if xs.length() == 0 && tname.length() > 0 => const_value_of(sc, path_item(a, ar, g, sc, &tname, variant, true))
             | _o => Option::None
         }
+        | Expr::Call { callee, args, pos } => len_fold(env, &callee, &args)
+        | _o => Option::None
+    };
+}
+// `len` of an array a name binds is its size, which the compiler writes into the C.
+fn len_fold(env: *const Vec<FieldTy>, callee: *const Vec<str>, args: *const Vec<*const Expr>) -> Option<int> {
+    if callee.length() != 1 || !str::eq(callee.as_slice()[0], "len") || args.length() != 1 { return Option::None; }
+    return match *args.as_slice()[0] {
+        Expr::Var(n, _q) => match env_lookup(env, n) {
+            Option::Some(t) if array_size_of(t) >= 0 => Option::Some(array_size_of(t))
+            | _o => Option::None
+        }
         | _o => Option::None
     };
 }
@@ -12568,6 +12647,7 @@ fn elab_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
             check_index_target(a, ar, sc, tbi.ty, pos);
             let tii = elab_expr(a, ar, g, sc, env, none_ty(), index);
             check_index_int(a, ar, sc, tii, pos);
+            check_array_index(a, ar, g, sc, env, tbi.ty, index);
             require_mut_local_root(a, ar, sc, env, base, tbi, "assign into", pos);
             let tvi0 = elab_expr(a, ar, g, sc, env, none_ty(), value);
             check_elem_value(a, ar, sc, tbi.ty, value, tvi0.ty, pos);

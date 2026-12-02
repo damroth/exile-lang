@@ -4548,11 +4548,23 @@ CONSTEVAL_FIXTURES := refuse_bool_equals_integer refuse_bool_qualified_in_an_int
                       refuse_cast_type_before_a_division_by_zero \
                       refuse_cast_type_before_an_unknown_value refuse_cast_type_before_its_value \
                       refuse_cycle_in_a_module refuse_cycle_in_a_module_beside_a_root_name \
-                      refuse_cycle_qualified refuse_cycle_through_paths refuse_division_by_zero \
+                      refuse_cycle_qualified refuse_cycle_through_paths \
+                      refuse_division_by_a_zero_constant \
+                      refuse_division_by_constant_arithmetic_at_zero refuse_division_by_zero \
                       refuse_enum_variant_is_no_constant refuse_fit_of_a_cast_sum \
                       refuse_fit_of_a_module_constant refuse_fit_of_the_modules_constant \
-                      refuse_fit_qualified refuse_fit_through_a_path refuse_integer_equals_bool \
+                      refuse_fit_qualified refuse_fit_through_a_path \
+                      refuse_index_cast_constant_past_an_arrays_end \
+                      refuse_index_constant_arithmetic_past_an_arrays_end \
+                      refuse_index_constant_past_an_arrays_end \
+                      refuse_index_constant_past_an_inner_arrays_end \
+                      refuse_index_constant_written_past_an_arrays_end \
+                      refuse_index_len_of_the_array \
+                      refuse_index_module_constant_past_an_arrays_end \
+                      refuse_index_named_constant_past_an_arrays_end \
+                      refuse_index_negative_constant refuse_integer_equals_bool \
                       refuse_integer_in_a_bool refuse_left_operand_first refuse_length_of_an_array \
+                      refuse_modulo_by_a_modules_zero_constant \
                       refuse_modulo_by_zero refuse_negated_minimum_names_its_value \
                       refuse_negative_c_ulong refuse_negative_cast_to_c_ulong_does_not_fit \
                       refuse_order_of_two_bools refuse_repeat_count_negative_constant \
@@ -4564,9 +4576,17 @@ CONSTEVAL_FIXTURES := refuse_bool_equals_integer refuse_bool_qualified_in_an_int
                       refuse_size_negated_minimum refuse_size_negative_constant refuse_size_sizeof \
                       refuse_size_sizeof_constant_through_a_path refuse_size_unknown_path \
                       refuse_sizeof_array_sized_by_a_constant refuse_sizeof_plus_a_bool \
+                      refuse_slice_end_past_an_arrays_end \
+                      refuse_slice_inclusive_end_past_an_arrays_end refuse_slice_negative_start \
+                      refuse_slice_start_past_its_end \
                       refuse_string_is_no_constant refuse_types_before_values \
                       refuse_unknown_module_path refuse_unknown_path refuse_unknown_qualified \
-                      refuse_variant_as_a_constants_value run_name_absolute_path \
+                      refuse_variant_as_a_constants_value run_division_by_a_nonzero_constant \
+                      run_index_cast_truncated_inside_an_array run_index_computed_stays_unchecked \
+                      run_index_constants_inside_an_array run_index_len_minus_one \
+                      run_index_local_shadowing_a_constant \
+                      run_index_module_constant_inside_an_array \
+                      run_name_absolute_path \
                       run_name_bool_constant_of_a_module run_name_declared_later \
                       run_name_in_a_later_module run_name_nearer_than_the_roots \
                       run_name_of_a_cast_constant run_name_of_a_parents_child \
@@ -4585,7 +4605,8 @@ CONSTEVAL_FIXTURES := refuse_bool_equals_integer refuse_bool_qualified_in_an_int
                       run_size_in_a_signature_childs_constant \
                       run_size_in_a_signature_derived_constant run_size_nearer_than_the_roots \
                       run_size_relative_derived run_size_relative_path \
-                      run_sizeof_and_an_integer_is_a_c_expression run_value_absolute_path_plus_one \
+                      run_sizeof_and_an_integer_is_a_c_expression run_slice_bounds_inside_an_array \
+                      run_value_absolute_path_plus_one \
                       run_value_bare_name_of_two_modules run_value_bitnot_of_a_sizeof \
                       run_value_bool_declared_later run_value_cast_mask run_value_cast_of_a_sizeof \
                       run_value_cast_to_a_c_int_keeps_it run_value_cast_truncates_to_u8 \

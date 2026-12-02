@@ -1,0 +1,4 @@
+// #444: a slice whose constant start is past its constant end is refused.
+fn main() { let a: [int; 3] = [1, 2, 3]; let s = a[2..1]; println(s.len); }
+// answer: refuses
+// answer: tests/consteval/refuse_slice_start_past_its_end.exl:2:52: error: slice start 2 past its end 1

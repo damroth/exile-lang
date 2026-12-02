@@ -1,0 +1,4 @@
+// #444: a slice's constant end past the array is refused.
+fn main() { let a: [int; 3] = [1, 2, 3]; let s = a[0..5]; println(s.len); }
+// answer: refuses
+// answer: tests/consteval/refuse_slice_end_past_an_arrays_end.exl:2:55: error: slice end 5 out of array size 3

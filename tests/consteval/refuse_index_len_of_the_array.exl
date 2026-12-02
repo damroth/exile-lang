@@ -1,0 +1,4 @@
+// #444: `len` of the array as its index, one past the end is refused.
+fn main() { let a: [int; 3] = [1, 2, 3]; println(a[len(a)]); }
+// answer: refuses
+// answer: tests/consteval/refuse_index_len_of_the_array.exl:2:52: error: index 3 out of array size 3

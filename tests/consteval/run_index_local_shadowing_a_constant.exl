@@ -1,0 +1,5 @@
+// #444: a local named as a constant is the program's value, not the constant's.
+const K: int = 5;
+fn main() { let a: [int; 3] = [1, 2, 3]; let K = 1; println(a[K]); }
+// answer: runs
+// answer: 2

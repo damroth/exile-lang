@@ -1,0 +1,1 @@
+tests/consteval/refuse_index_constant_arithmetic_past_an_arrays_end.exl:2:54: error: index 4 out of array size 3

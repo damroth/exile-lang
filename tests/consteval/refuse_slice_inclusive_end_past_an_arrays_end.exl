@@ -1,0 +1,4 @@
+// #444: an inclusive slice's constant end at the array's size is refused.
+fn main() { let a: [int; 3] = [1, 2, 3]; let s = a[1..=3]; println(s.len); }
+// answer: refuses
+// answer: tests/consteval/refuse_slice_inclusive_end_past_an_arrays_end.exl:2:56: error: slice end 3 out of array size 3

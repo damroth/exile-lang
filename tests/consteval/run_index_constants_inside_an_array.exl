@@ -1,0 +1,5 @@
+// #444: constant indexes inside the array, a literal and a constant's value.
+const J: int = 2;
+fn main() { let a: [int; 3] = [1, 2, 3]; println(a[0] + a[J]); }
+// answer: runs
+// answer: 4

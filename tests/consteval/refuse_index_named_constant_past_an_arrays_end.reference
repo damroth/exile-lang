@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_index_named_constant_past_an_arrays_end.exl:3:52: error: index 5 out of array size 3

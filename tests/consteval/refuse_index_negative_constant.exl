@@ -1,0 +1,4 @@
+// #444: a negative constant index is refused.
+fn main() { let a: [int; 3] = [1, 2, 3]; println(a[-1]); }
+// answer: refuses
+// answer: tests/consteval/refuse_index_negative_constant.exl:2:52: error: index -1 out of array size 3

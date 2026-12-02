@@ -1,0 +1,4 @@
+// #444: `len` of the array less one, its last element.
+fn main() { let a: [int; 3] = [1, 2, 3]; println(a[len(a) - 1]); }
+// answer: runs
+// answer: 3

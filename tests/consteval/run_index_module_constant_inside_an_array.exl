@@ -1,0 +1,5 @@
+// #444: a module's constant by its path inside the array.
+mod m { pub const IN: int = 2; }
+fn main() { let a: [int; 3] = [1, 2, 3]; println(a[m::IN]); }
+// answer: runs
+// answer: 3

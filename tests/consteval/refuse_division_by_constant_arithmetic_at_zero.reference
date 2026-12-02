@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_division_by_constant_arithmetic_at_zero.exl:3:34: error: division by zero

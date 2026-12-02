@@ -1,0 +1,5 @@
+// #444: an index the program computes - a local, a call, arithmetic over a local - is not checked while compiling.
+fn one() -> int { return 1; }
+fn main() { let a: [int; 3] = [1, 2, 3]; let i = 1; println(a[i] + a[one()] + a[i + 1]); }
+// answer: runs
+// answer: 7

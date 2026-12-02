@@ -18,5 +18,14 @@ fn main() {
     let q = id(p);
     println(q == null);
     let a: [int; 2] = [1, 2];
-    if big < 0 { println(a[10000000000]); println(huge()); }
+    if big < 0 { println(a[big]); println(huge()); }
 }
+// answer: exit 0
+// answer: runs
+// answer: 10000000000
+// answer: -98765432109
+// answer: 1099511627775
+// answer: 24691357802
+// answer: 4611686018427387903
+// answer: 1
+// answer: 1

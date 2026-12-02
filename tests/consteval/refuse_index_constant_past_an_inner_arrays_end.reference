@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_index_constant_past_an_inner_arrays_end.exl:2:67: error: index 2 out of array size 2

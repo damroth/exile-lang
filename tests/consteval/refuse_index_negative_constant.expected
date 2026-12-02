@@ -1,0 +1,1 @@
+tests/consteval/refuse_index_negative_constant.exl:2:52: error: index -1 out of array size 3

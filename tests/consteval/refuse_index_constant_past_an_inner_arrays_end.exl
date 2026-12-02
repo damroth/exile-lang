@@ -1,0 +1,4 @@
+// #444: an inner array's constant index past its end is refused.
+fn main() { let m: [[int; 2]; 2] = [[1, 2], [3, 4]]; println(m[1][2]); }
+// answer: refuses
+// answer: tests/consteval/refuse_index_constant_past_an_inner_arrays_end.exl:2:67: error: index 2 out of array size 2

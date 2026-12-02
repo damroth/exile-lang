@@ -1,0 +1,5 @@
+// #453: a division by a constant whose value is zero is refused.
+const Z: int = 0;
+fn main() { let x = 7; println(x / Z); }
+// answer: refuses
+// answer: tests/consteval/refuse_division_by_a_zero_constant.exl:3:34: error: division by zero

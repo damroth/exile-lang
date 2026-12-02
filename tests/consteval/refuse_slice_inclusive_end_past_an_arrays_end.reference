@@ -1,0 +1,2 @@
+refuses
+tests/consteval/refuse_slice_inclusive_end_past_an_arrays_end.exl:2:56: error: slice end 3 out of array size 3

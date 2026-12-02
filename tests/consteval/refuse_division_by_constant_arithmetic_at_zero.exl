@@ -1,0 +1,5 @@
+// #453: a division by arithmetic over constants that comes to zero is refused.
+const Z: int = 2;
+fn main() { let x = 7; println(x / (Z - 2)); }
+// answer: refuses
+// answer: tests/consteval/refuse_division_by_constant_arithmetic_at_zero.exl:3:34: error: division by zero

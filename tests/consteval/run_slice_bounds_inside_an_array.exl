@@ -1,0 +1,5 @@
+// #444: slices with constant bounds inside the array - whole, inclusive to the last, empty at the end, inclusive and empty.
+fn main() { let a: [int; 3] = [1, 2, 3]; let s = a[0..3]; let t = a[0..=2]; let u = a[3..3]; let v = a[1..=0]; println(s.len + t.len); println(u.len + v.len); }
+// answer: runs
+// answer: 6
+// answer: 0

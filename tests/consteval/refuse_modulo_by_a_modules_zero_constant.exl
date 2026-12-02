@@ -1,0 +1,5 @@
+// #453: a modulo by a module's zero constant by its path is refused.
+mod m { pub const Z: int = 0; }
+fn main() { let x = 7; println(x % m::Z); }
+// answer: refuses
+// answer: tests/consteval/refuse_modulo_by_a_modules_zero_constant.exl:3:34: error: modulo by zero
