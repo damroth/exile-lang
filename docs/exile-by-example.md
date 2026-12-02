@@ -1638,6 +1638,9 @@ fn main() {
 
 - `eval(root)` passes an `own *Expr` to a `*const Expr` parameter:
   `eval` reads the tree, and `root` stays the caller's.
+- In `match *e`, `a` and `b` are views of the children the node still
+  owns. `eval` passes them on to be read; moving one out, to a parameter
+  of type `own *Expr`, is refused as a move of a view.
 - The tree needs no release function: `lhs` and `rhs` move into the
   `Add` node, `root` owns the tree, and at the end of `main` each node
   is released once, its children before it.
@@ -2662,10 +2665,56 @@ fn main() {
 
 - Its methods: `with_capacity`, `length`, `push`, `get`, `as_slice` and
   `iter`.
-- `get(i)` gives a copy of the element in `Option::Some`, or
-  `Option::None` past the end.
+- `get(i)` gives the element in `Option::Some`, or `Option::None` past
+  the end.
 - `iter()` gives an iterator, so `for x in v.iter()` works
   ([section 7](#7-loops)).
+
+An element that owns nothing, such as an `int`, comes out of `get` and
+`for` as a copy. An element that owns memory, such as a `String`, comes
+out as a view of what the `Vec` still holds: the program reads it where
+it is, and `clone()` makes a `String` of its own.
+
+<!-- exile run output=next -->
+```rust
+fn keep(s: String) { println(s.length() as int); }
+
+fn main() {
+    let a = default_allocator();
+    let mut words: Vec<String> = Vec::with_capacity(a, 8 as u32);
+    words.push(String::with_str(a, "one"));
+    words.push(String::with_str(a, "three"));
+    for w in words.iter() { println(w.as_str()); }
+    let Option::Some(first) = words.get(0 as u32) else { return; };
+    keep(first.clone());
+}
+```
+
+```text
+one
+three
+3
+```
+
+Moving such an element out, to a parameter or into another collection
+with `push`, is refused, since the `Vec` would release it again:
+
+<!-- exile refuse output=next -->
+```rust
+fn keep(s: String) { println(s.length() as int); }
+
+fn main() {
+    let a = default_allocator();
+    let mut words: Vec<String> = Vec::with_capacity(a, 8 as u32);
+    words.push(String::with_str(a, "one"));
+    let Option::Some(first) = words.get(0 as u32) else { return; };
+    keep(first);
+}
+```
+
+```text
+error: cannot move 'first' - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over
+```
 
 [examples/vec.exl](../examples/vec.exl)
 
