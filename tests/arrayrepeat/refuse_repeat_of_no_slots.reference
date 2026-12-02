@@ -1,0 +1,2 @@
+refuses
+tests/arrayrepeat/refuse_repeat_of_no_slots.exl:8:9: error: array size must be positive, got 0

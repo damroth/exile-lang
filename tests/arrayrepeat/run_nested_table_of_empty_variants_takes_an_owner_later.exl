@@ -1,0 +1,19 @@
+// #433: a repeat of a variant with no payload as the element is a table of empty slots too.
+struct W { v: Vec<int> }
+struct HO { o: Option<Vec<int>> }
+enum EW { V(W) | N }
+fn mk(n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(default_allocator(), 8); v.push(n); return v; }
+fn mkopt(n: int) -> Option<Vec<int>> { return Option::Some(mk(n)); }
+fn mkres(n: int) -> Result<Vec<int>, int> { return Result::Ok(mk(n)); }
+fn mkho(n: int) -> HO { return HO { o: mkopt(n) }; }
+fn mkew(n: int) -> EW { return EW::V(W { v: mk(n) }); }
+fn main() {
+    let mut t: [[Option<Vec<int>>; 2]; 3] = [[Option::None; 2]; 3];
+    t[1][0] = mkopt(6);
+    match t[2][1] { Option::Some(_x) => println(1) | Option::None => println(0) }
+    let Option::Some(v) = t[1][0] else { return; };
+    println(v.as_slice()[0]);
+}
+// answer: runs
+// answer: 0
+// answer: 6

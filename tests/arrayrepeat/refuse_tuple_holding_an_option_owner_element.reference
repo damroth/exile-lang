@@ -1,0 +1,2 @@
+refuses
+tests/arrayrepeat/refuse_tuple_holding_an_option_owner_element.exl:11:14: error: a tuple cannot carry an owner - use a struct

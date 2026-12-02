@@ -3,7 +3,7 @@
 fn tick(n: int) -> int { println(n); return n; }
 fn main() {
     let mut k = 0;
-    while k < 2 && [tick(k); 1][0] < 2 { k = k + 1; }
+    while k < 2 && [tick(k); 2][0] < 2 { k = k + 1; }
     println(100);
 }
 // answer: runs

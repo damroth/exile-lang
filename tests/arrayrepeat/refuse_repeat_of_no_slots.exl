@@ -1,0 +1,12 @@
+// #433: a repeat of no slots is an array of no elements, which has no size.
+struct P { x: int }
+fn tick(n: int) -> int { println(n); return n; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn mk(n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(default_allocator(), 8); v.push(n); return v; }
+fn sum3(a: [int; 3]) -> int { return a[0] + a[1] + a[2]; }
+fn main() {
+    let r: [int; 0] = [tick(5); 0];
+    println(9);
+}
+// answer: refuses
+// answer: tests/arrayrepeat/refuse_repeat_of_no_slots.exl:8:9: error: array size must be positive, got 0

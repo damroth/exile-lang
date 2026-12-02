@@ -3,10 +3,10 @@
 fn tick(n: int) -> int { println(n); return n; }
 fn main() {
     let c = tick(0) > 5;
-    let r = c && [tick(1); 1][0] < 2;
+    let r = c && [tick(1); 2][0] < 2;
     if r { println(100); } else { println(200); }
     let c2 = tick(2) < 5;
-    let r2 = c2 && [tick(3); 1][0] < 2;
+    let r2 = c2 && [tick(3); 2][0] < 2;
     if r2 { println(100); } else { println(200); }
 }
 // answer: runs

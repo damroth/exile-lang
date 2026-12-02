@@ -1,0 +1,1 @@
+tests/arrayrepeat/refuse_array_of_option_owners_element.exl:11:14: error: cannot use a value that holds an owner in a variant's payload in `[expr; N]` - the array-repeat lowering copies the one value into every slot, so the N slots would share that owner (build each element explicitly, or fill with a variant that carries no payload and set the slots one by one)

@@ -1,0 +1,18 @@
+// #433: a generic repeat whose instance holds an owner in a payload would be one owner in every slot.
+struct W { v: Vec<int> }
+struct HO { o: Option<Vec<int>> }
+enum EW { V(W) | N }
+fn mk(n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(default_allocator(), 8); v.push(n); return v; }
+fn mkopt(n: int) -> Option<Vec<int>> { return Option::Some(mk(n)); }
+fn mkres(n: int) -> Result<Vec<int>, int> { return Result::Ok(mk(n)); }
+fn mkho(n: int) -> HO { return HO { o: mkopt(n) }; }
+fn mkew(n: int) -> EW { return EW::V(W { v: mk(n) }); }
+fn rep<T>(x: T) -> [T; 2] { return [x; 2]; }
+fn main() {
+    let r = rep(mkopt(1));
+    let Option::Some(v) = r[0] else { return; };
+    let Option::Some(u) = r[1] else { return; };
+    println(v.length() as int + u.length() as int);
+}
+// answer: refuses
+// answer: tests/arrayrepeat/refuse_option_owner_in_a_generic_repeat.exl:10:37: error: cannot use a value that holds an owner in a variant's payload in `[expr; N]` - the array-repeat lowering copies the one value into every slot, so the N slots would share that owner (build each element explicitly, or fill with a variant that carries no payload and set the slots one by one)

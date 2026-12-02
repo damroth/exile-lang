@@ -1,0 +1,15 @@
+// #433: a tuple holding an `Option` that holds an owner is refused in the tuple's own line, as wherever one is formed.
+struct W { v: Vec<int> }
+struct HO { o: Option<Vec<int>> }
+enum EW { V(W) | N }
+fn mk(n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(default_allocator(), 8); v.push(n); return v; }
+fn mkopt(n: int) -> Option<Vec<int>> { return Option::Some(mk(n)); }
+fn mkres(n: int) -> Result<Vec<int>, int> { return Result::Ok(mk(n)); }
+fn mkho(n: int) -> HO { return HO { o: mkopt(n) }; }
+fn mkew(n: int) -> EW { return EW::V(W { v: mk(n) }); }
+fn main() {
+    let r = [(mkopt(1), 1); 2];
+    println(1);
+}
+// answer: refuses
+// answer: tests/arrayrepeat/refuse_tuple_holding_an_option_owner_element.exl:11:14: error: a tuple cannot carry an owner - use a struct

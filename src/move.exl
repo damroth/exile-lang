@@ -460,6 +460,11 @@ fn fail_repeat_affine(ar: *Arena, mv: *const Mv, pos: Pos) {
     return;
 }
 
+fn fail_repeat_holds_owner(ar: *Arena, mv: *const Mv, pos: Pos) {
+    raise_mv(ar, mv, pos, "cannot use a value that holds an owner in a variant's payload in `[expr; N]` - the array-repeat lowering copies the one value into every slot, so the N slots would share that owner (build each element explicitly, or fill with a variant that carries no payload and set the slots one by one)");
+    return;
+}
+
 fn fail_loop_consume(a: Allocator, ar: *Arena, mv: *const Mv, pos: Pos, n: str) {
     let mut sb = StringBuilder::with_capacity(a, 160 as u32);
     sb.push_str("'"); sb.push_str(mv_disp(mv, n));
@@ -884,6 +889,53 @@ pub fn owns_its_elements(structs: *const Vec<StructSig>, t: *const Typ) -> bool 
     };
 }
 
+// A type holds an owner when something the end of a scope releases sits in it
+// at any depth - the type itself, a struct's field, a variant's payload, an
+// array's element. A payload is released by the binding that takes it apart, so
+// an enum the drop pass does not release still holds what its payload owns. A
+// tuple that holds one is refused wherever it is formed, so the walk leaves it
+// to that line; and a value type never contains itself, so the walk ends.
+pub fn holds_owner(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, t: *const Typ) -> bool {
+    if released_at_scope_end(structs, t) { return true; }
+    return match *t {
+        Typ::TStruct(p) => struct_fields_hold(structs, enums, &p)
+        | Typ::TEnum(p) => payloads_hold(structs, enums, &p)
+        | Typ::TEnumApp { path, args } => payloads_hold(structs, enums, &path)
+        | Typ::TArray { elem, size } => holds_owner(structs, enums, elem)
+        | _o => false
+    };
+}
+
+fn struct_fields_hold(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, path: *const Vec<str>) -> bool {
+    let sl = structs.as_slice();
+    for i in 0 as u32..structs.length() {
+        if path_eq(&sl[i].sname_path, path) { return fields_hold(structs, enums, &sl[i].sfields_ty); }
+    }
+    return false;
+}
+
+fn payloads_hold(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, path: *const Vec<str>) -> bool {
+    let el = enums.as_slice();
+    for i in 0 as u32..enums.length() {
+        if path_eq(&el[i].ename_path, path) {
+            let vl = el[i].evariants.as_slice();
+            for j in 0 as u32..el[i].evariants.length() {
+                if fields_hold(structs, enums, &vl[j].vsfields) { return true; }
+            }
+            return false;
+        }
+    }
+    return false;
+}
+
+fn fields_hold(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, fields: *const Vec<FieldTy>) -> bool {
+    let fl = fields.as_slice();
+    for i in 0 as u32..fields.length() {
+        if holds_owner(structs, enums, fl[i].ty) { return true; }
+    }
+    return false;
+}
+
 fn fail_move_out_of_field(a: Allocator, ar: *Arena, mv: *const Mv, pos: Pos, ty: *const Typ) {
     let mut sb = StringBuilder::with_capacity(a, 192 as u32);
     sb.push_str("cannot move "); sb.push_str(typ_name(a, ar, ty));
@@ -1143,12 +1195,16 @@ fn walk_expr(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
             walk_field_values(structs, enums, a, ar, mv, live, &args)
         | TexprNode::TTupleLit(es) => consume_args(structs, enums, a, ar, mv, live, &es)
         | TexprNode::TArrayLit(es) => consume_args(structs, enums, a, ar, mv, live, &es)
-        | TexprNode::TArrayRepeat { value, count } => {
+        | TexprNode::TArrayRepeat { value, count, bare_variant } => {
             let w = walk_expr(structs, enums, a, ar, mv, live, value);
             // `[v; N]` lowers to a fill loop that shallow-copies the evaluated
             // value into every slot — for an affine type that aliases the same
-            // heap-owning source N times.  Refuse before the copy ships.
+            // heap-owning source N times.  Refuse before the copy ships. A type
+            // that holds an owner in a variant's payload aliases it the same way
+            // (#433), unless the element is a variant with no payload: a table
+            // of empty slots.
             if is_affine_typ(structs, value.ty) { fail_repeat_affine(ar, mv, value.pos); }
+            else if !bare_variant && holds_owner(structs, enums, value.ty) { fail_repeat_holds_owner(ar, mv, value.pos); }
             w
         }
         | TexprNode::TBlock { stmts, trailing } => {

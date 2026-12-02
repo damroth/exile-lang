@@ -1,0 +1,13 @@
+// #433: a repeat of one slot runs its element once.
+struct P { x: int }
+fn tick(n: int) -> int { println(n); return n; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn mk(n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(default_allocator(), 8); v.push(n); return v; }
+fn sum3(a: [int; 3]) -> int { return a[0] + a[1] + a[2]; }
+fn main() {
+    let r = [tick(6); 1];
+    println(r[0]);
+}
+// answer: runs
+// answer: 6
+// answer: 6

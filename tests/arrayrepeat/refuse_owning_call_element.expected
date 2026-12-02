@@ -1,0 +1,1 @@
+tests/arrayrepeat/refuse_owning_call_element.exl:8:14: error: cannot use a @move value in `[expr; N]` — the array-repeat lowering shallow-copies the same value into every slot, aliasing the heap-owning source N times (build each element explicitly or use a non-@move element type)

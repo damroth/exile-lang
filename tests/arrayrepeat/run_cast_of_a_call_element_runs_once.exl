@@ -1,0 +1,13 @@
+// #433: a cast of a call as the element runs the call once.
+struct P { x: int }
+fn tick(n: int) -> int { println(n); return n; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn mk(n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(default_allocator(), 8); v.push(n); return v; }
+fn sum3(a: [int; 3]) -> int { return a[0] + a[1] + a[2]; }
+fn main() {
+    let r = [tick(3) as u8; 2];
+    println((r[0] + r[1]) as int);
+}
+// answer: runs
+// answer: 3
+// answer: 6

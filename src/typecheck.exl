@@ -9749,7 +9749,17 @@ fn elab_array_repeat(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *con
     check_array_count(a, ar, sc, expected, n, "array repeat produces", p);
     let aty = ty_node(ar, Typ::TArray { elem: tv.ty, size: n });
     note_null_array(sc, aty, p);
-    return te_node(ar, TexprNode::TArrayRepeat { value: tv, count: n }, aty, p);
+    return te_node(ar, TexprNode::TArrayRepeat { value: tv, count: n, bare_variant: is_bare_variant(tv) }, aty, p);
+}
+
+// A variant carrying no payload, or a repeat of one: `[[Option::None; 2]; 3]` is
+// a table of empty slots as `[Option::None; 6]` is.
+fn is_bare_variant(te: *const Texpr) -> bool {
+    return match te.e {
+        TexprNode::TEnumLit { ename_path, variant, tag, args } => args.length() == 0
+        | TexprNode::TArrayRepeat { value, count, bare_variant } => bare_variant
+        | _o => false
+    };
 }
 
 // `base[i]` — read an element.  One layer of `*T` auto-derefs (mirrors the
@@ -13337,6 +13347,35 @@ fn is_block_texpr(te: *const Texpr) -> bool {
     };
 }
 
+// `[e; n]` is n copies of one value: an element that is no constant and no
+// variable runs once, into a temporary the fill loop copies (#433). A block-
+// shaped one already does - `walk_expr` lifts it - and a plain one is copied as
+// it is, so `[0; 3]` keeps its C.
+fn repeat_value(a: Allocator, ar: *Arena, ctr: *u32, value: *const Texpr, prelude: *Vec<Tstmt>) -> *const Texpr {
+    let wv = walk_expr(a, ar, ctr, false, value, prelude);
+    if is_plain_value(wv) { return wv; }
+    let nm = lift_name(a, ar, ctr);
+    prelude.push(Tstmt::TLet { name: nm, value: wv, decl_ty: wv.ty, pos: wv.pos, is_view: false });
+    return te_node(ar, TexprNode::TVar(nm), wv.ty, wv.pos);
+}
+// A value that reads nothing and runs nothing: a literal, a variable, a fn's
+// address, a size, and a cast or a negation of one.
+fn is_plain_value(te: *const Texpr) -> bool {
+    return match te.e {
+        TexprNode::TIntLit(_i) => true
+        | TexprNode::TFloatLit(_f, _w) => true
+        | TexprNode::TBoolLit(_b) => true
+        | TexprNode::TNullLit => true
+        | TexprNode::TStringLit(_s) => true
+        | TexprNode::TVar(_n) => true
+        | TexprNode::TFnRef(_n) => true
+        | TexprNode::TSizeOf(_t) => true
+        | TexprNode::TCast(e, _t) => is_plain_value(e)
+        | TexprNode::TNeg(e) => is_plain_value(e)
+        | _o => false
+    };
+}
+
 fn is_match_texpr(te: *const Texpr) -> bool {
     return match te.e {
         TexprNode::TMatch { scrutinee, ename_path, arms } => true
@@ -13473,8 +13512,8 @@ fn walk_subs(a: Allocator, ar: *Arena, ctr: *u32, te: *const Texpr, prelude: *Ve
         | TexprNode::TRef(s) => te_node(ar, TexprNode::TRef(ref_operand(a, ar, ctr, walk_expr(a, ar, ctr, false, s, prelude), prelude)), te.ty, p)
         | TexprNode::TDeref(s) => te_node(ar, TexprNode::TDeref(walk_expr(a, ar, ctr, false, s, prelude)), te.ty, p)
         | TexprNode::TArrayLit(es) => te_node(ar, TexprNode::TArrayLit(walk_args(a, ar, ctr, &es, prelude)), te.ty, p)
-        | TexprNode::TArrayRepeat { value, count } =>
-            te_node(ar, TexprNode::TArrayRepeat { value: walk_expr(a, ar, ctr, false, value, prelude), count: count }, te.ty, p)
+        | TexprNode::TArrayRepeat { value, count, bare_variant } =>
+            te_node(ar, TexprNode::TArrayRepeat { value: repeat_value(a, ar, ctr, value, prelude), count: count, bare_variant: bare_variant }, te.ty, p)
         | TexprNode::TIndex { base, index } =>
             te_node(ar, TexprNode::TIndex { base: walk_expr(a, ar, ctr, false, base, prelude), index: walk_expr(a, ar, ctr, false, index, prelude) }, te.ty, p)
         | TexprNode::TTupleLit(es) => te_node(ar, TexprNode::TTupleLit(walk_args(a, ar, ctr, &es, prelude)), te.ty, p)

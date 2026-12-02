@@ -1,0 +1,15 @@
+// #433: a constant and a variable as the element are copied as they are.
+struct P { x: int }
+fn tick(n: int) -> int { println(n); return n; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn mk(n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(default_allocator(), 8); v.push(n); return v; }
+fn sum3(a: [int; 3]) -> int { return a[0] + a[1] + a[2]; }
+fn main() {
+    let k = tick(8);
+    let r = [k; 3];
+    let z = [0; 2];
+    println(r[0] + r[2] + z[1]);
+}
+// answer: runs
+// answer: 8
+// answer: 16

@@ -185,7 +185,11 @@ pub enum TexprNode {
     | TMatch { scrutinee: *const Texpr, ename_path: Vec<str>,
                arms: Vec<TmatchArm> }
     | TArrayLit(Vec<*const Texpr>)
-    | TArrayRepeat { value: *const Texpr, count: int }
+    // `bare_variant` marks an element that is a variant carrying no payload, or a
+    // repeat of one - `[Option::None; 4]` - which holds nothing whatever its type
+    // could hold. The lift pass hoists it into a temporary like any enum literal,
+    // so the move pass reads the fact here, not from the element it sees.
+    | TArrayRepeat { value: *const Texpr, count: int, bare_variant: bool }
     | TIndex { base: *const Texpr, index: *const Texpr }
     // `short_circuit` marks the value `if` the lift pass lowers `l && r` or `l || r` to
     // (#340), so a pass that refuses what the right operand does can name the

@@ -1171,7 +1171,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-blockscope selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-blockscope selfhost-arrayrepeat selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1192,7 +1192,7 @@ EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port
   selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
   selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control \
-  selfhost-suite selfhost-shortcircuit selfhost-blockscope
+  selfhost-suite selfhost-shortcircuit selfhost-blockscope selfhost-arrayrepeat
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -1869,7 +1869,7 @@ fuzz: $(EXILC_BIN) fuzz-partner
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 2
+FUZZ_WITNESS_SEED ?= 1
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -5802,6 +5802,91 @@ selfhost-blockscope: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	test $$nr -ge 35 -a $$nf -ge 21 || { echo "selfhost-blockscope: $$nr run_ rows and $$nf refuse_ rows passed - each context, each jump and each rule needs its row"; exit 1; }; \
 	echo "selfhost-blockscope: clean (the ledger sees a block released twice; $$nr run_ rows release each owner once, only on the path that ran - arms, guards, value-if branches, && and ||, with bodies, jumps in arms, a let-else return - and $$nf refuse_ rows keep a defer, a one-branch move, a view and a consume on an operand's right out of them)"
+
+# ===== `[e; n]` is n copies of one value (#433) =====
+#
+# The element runs once: one that is no constant and no variable is computed into
+# a temporary the fill loop copies - a call, as an argument, nested, in a loop, in
+# a branch of a value `if`, with one slot, under a cast or a negation - and an
+# aggregate is built once, as it was. An element that owns memory, or whose type
+# holds an owner in a variant's payload - an `Option`, a `Result`, a struct with
+# such a field, an enum with an owning struct payload, an array of them, as a
+# call, a variable, a literal or a generic's instance - would be one owner in
+# every slot and is refused; a tuple that holds one keeps its own line, and a
+# variant with no payload stays a table of empty slots, nested too. A repeat of
+# no slots has no size. Each answer is written by hand:
+#   run_*     the port's C the answer's byte for byte, clean C89 at -O2, its run
+#             the answer's output
+#   refuse_*  the port writes no C and refuses in the answer's line
+ARRAYREPEAT_FIXTURES := refuse_array_of_option_owners_element \
+                        refuse_enum_holding_a_struct_owner_call_element \
+                        refuse_option_owner_call_element \
+                        refuse_option_owner_in_a_generic_repeat \
+                        refuse_option_owner_literal_element \
+                        refuse_option_owner_variable_element \
+                        refuse_owning_call_element \
+                        refuse_owning_variable_element \
+                        refuse_repeat_of_no_slots \
+                        refuse_result_owner_call_element \
+                        refuse_struct_holding_an_option_owner_call_element \
+                        refuse_tuple_holding_an_option_owner_element \
+                        run_aggregate_element_runs_once \
+                        run_call_element_runs_once \
+                        run_call_element_runs_once_as_an_argument \
+                        run_call_element_runs_once_each_time_in_a_loop \
+                        run_call_element_runs_once_in_a_value_if_branch \
+                        run_call_element_runs_once_nested \
+                        run_call_element_runs_once_with_one_slot \
+                        run_cast_of_a_call_element_runs_once \
+                        run_constant_and_variable_elements \
+                        run_negation_of_a_call_element_runs_once \
+                        run_nested_table_of_empty_variants_takes_an_owner_later \
+                        run_table_of_empty_variants_takes_an_owner_later
+.PHONY: selfhost-arrayrepeat
+selfhost-arrayrepeat: $(EXILC_BIN)
+	@$(CAPTURE) check arrayrepeat || exit 1; \
+	n=0; nr=0; nf=0; fail=0; \
+	mkdir -p $(C_OUT) $(HOST_OUT); \
+	for b in $(ARRAYREPEAT_FIXTURES); do \
+	  test -f tests/arrayrepeat/$$b.exl || { echo "selfhost-arrayrepeat: MISSING tests/arrayrepeat/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/arrayrepeat/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(ARRAYREPEAT_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-arrayrepeat: $$b is not in ARRAYREPEAT_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(ARRAYREPEAT_FIXTURES); do \
+	  f=tests/arrayrepeat/$$b.exl; exp=tests/arrayrepeat/$$b.expected; ans=tests/arrayrepeat/$$b.reference; \
+	  rm -f $(C_OUT)/ar_p.c $(C_OUT)/ar_p.err $(C_OUT)/ar_p.out $(HOST_OUT)/ar_p; \
+	  test -s $$exp || { echo "selfhost-arrayrepeat: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-arrayrepeat: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	  case "$$b" in \
+	  run_*) \
+	    test "`head -1 $$ans`" = runs || { echo "selfhost-arrayrepeat: $$b - an answer that does not run"; fail=1; continue; }; \
+	    $(EXILC_BIN) --target c --c-out $(C_OUT)/ar_p.c $$f >/dev/null 2>$(C_OUT)/ar_p.err \
+	      || { echo "selfhost-arrayrepeat: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/ar_p.err`"; fail=1; continue; }; \
+	    test -s $(C_OUT)/ar_p.c || { echo "selfhost-arrayrepeat: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	    test "c `md5sum < $(C_OUT)/ar_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-arrayrepeat: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	    cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/ar_p $(C_OUT)/ar_p.c $(SYS_HOST) \
+	      || { echo "selfhost-arrayrepeat: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	    $(HOST_OUT)/ar_p > $(C_OUT)/ar_p.out 2>&1; \
+	    cmp -s $(C_OUT)/ar_p.out $$exp || { echo "selfhost-arrayrepeat: $$b - OUTPUT"; diff $$exp $(C_OUT)/ar_p.out | head -4; fail=1; continue; }; \
+	    tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-arrayrepeat: $$b - .expected is not the answer's output"; fail=1; continue; }; \
+	    nr=$$((nr+1));; \
+	  refuse_*) \
+	    test "`head -1 $$ans`" = refuses || { echo "selfhost-arrayrepeat: $$b - an answer that does not refuse"; fail=1; continue; }; \
+	    if $(EXILC_BIN) --target c --c-out $(C_OUT)/ar_p.c $$f >/dev/null 2>$(C_OUT)/ar_p.err; then echo "selfhost-arrayrepeat: $$b - the port ACCEPTED it"; fail=1; continue; fi; \
+	    test ! -s $(C_OUT)/ar_p.c || { echo "selfhost-arrayrepeat: $$b - the port refused it and wrote C"; fail=1; continue; }; \
+	    test "`grep -m1 'error:' $(C_OUT)/ar_p.err`" = "`sed -n 2p $$ans`" || { echo "selfhost-arrayrepeat: $$b - refused with another line:"; echo "  want: `sed -n 2p $$ans`"; echo "  got:  `grep -m1 'error:' $(C_OUT)/ar_p.err`"; fail=1; continue; }; \
+	    tail -n +2 $$ans | cmp -s - $$exp || { echo "selfhost-arrayrepeat: $$b - .expected is not the answer's line"; fail=1; continue; }; \
+	    nf=$$((nf+1));; \
+	  *) echo "selfhost-arrayrepeat: $$b has no class prefix (run_, refuse_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/ar_p.c $(C_OUT)/ar_p.err $(C_OUT)/ar_p.out $(HOST_OUT)/ar_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	test $$nr -ge 12 -a $$nf -ge 12 ||{ echo "selfhost-arrayrepeat: $$nr run_ rows and $$nf refuse_ rows passed - each place of a repeat and each type that holds an owner needs its row"; exit 1; }; \
+	echo "selfhost-arrayrepeat: clean ($$nr run_ rows run the element once and keep a table of empty slots, $$nf refuse_ rows keep an element that owns or holds an owner in a payload or a tuple, and a repeat of no slots, out)"
 
 # ===== associated types under a bound, read where they are written =====
 #
