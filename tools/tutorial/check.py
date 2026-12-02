@@ -50,10 +50,13 @@ program does. The kinds:
            lines        the block's lines are lines of that C, in order;
                         without it the block is the whole file, byte for byte
 
-The gate is red on a ```rust block with no marker, a marker with no block,
+Every fenced block opens with one of ```rust, ```c, ```sh, ```text; a
+block with no language or another one is red, since code in it would go
+unchecked. The gate is red on a ```rust block with no marker, a marker with no block,
 an unknown kind or option, an empty answer, an answer line holding `-->`, a
 harness with no part or a part with no harness, and on every program that
-does not do what its answer says. The work directory is removed first.
+does not do what its answer says, and on a link to `#anchor` that no heading
+of the document has. The work directory is removed first.
 """
 
 import argparse
@@ -71,7 +74,8 @@ KINDS = {
     "emits": {"lines"},
 }
 NEEDS_NAME = {"part", "emits"}
-FENCE = re.compile(r"^```(\S*)\s*$")
+FENCE = re.compile(r"^```(.*)$")
+LANGS = ("rust", "c", "sh", "text")
 FILE_HEAD = re.compile(r"^// ([A-Za-z_][A-Za-z0-9_]*\.exl)\s*$")
 WARNING = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*\.exl:)?\d+:\d+: warning: ")
 DIAG = re.compile(r"^(\d+:\d+: )?(error|warning): ")
@@ -127,7 +131,11 @@ def parse(path):
             continue
         m = FENCE.match(ln)
         if m:
-            tag = m.group(1)
+            tag = m.group(1).strip()
+            if tag not in LANGS:
+                doc.red(i + 1, section,
+                        "a block whose language is `%s` - every block is one of %s, and code in any "
+                        "other would go unchecked" % (tag, ", ".join(LANGS)))
             j = i + 1
             while j < len(lines) and not lines[j].startswith("```"):
                 j += 1
@@ -152,6 +160,10 @@ def parse(path):
                             doc.red(pending["line"], section,
                                     "output=next, and no output block stands right under the program")
                         else:
+                            if n.group(1).strip() not in LANGS:
+                                doc.red(k + 1, section,
+                                        "a block whose language is `%s` - every block is one of %s, and code in "
+                                        "any other would go unchecked" % (n.group(1).strip(), ", ".join(LANGS)))
                             e = k + 1
                             while e < len(lines) and not lines[e].startswith("```"):
                                 e += 1
@@ -168,7 +180,42 @@ def parse(path):
             i = j + 1
             continue
         i += 1
+    check_anchors(doc, lines)
     return doc
+
+
+def slug(heading):
+    """The anchor GitHub gives a heading: lower case, punctuation dropped, spaces as `-`."""
+    h = re.sub(r"[^\w\- ]", "", heading.strip().lower())
+    return h.replace(" ", "-")
+
+
+def check_anchors(doc, lines):
+    """Every link to `#anchor` in the document names a heading of it."""
+    anchors = {}
+    prose = []
+    inside = False
+    section = "top"
+    for n, l in enumerate(lines, 1):
+        if l.startswith("```"):
+            inside = not inside
+            continue
+        if inside:
+            continue
+        if l.startswith("## "):
+            section = l[3:].split(" ")[0].rstrip(".") or l[3:]
+        m = re.match(r"^#{1,6} (.*)$", l)
+        if m:
+            base = slug(m.group(1))
+            k = anchors.get(base, 0)
+            anchors[base] = k + 1
+            if k:
+                anchors["%s-%d" % (base, k)] = 1
+        prose.append((n, section, l))
+    for n, section, l in prose:
+        for target in re.findall(r"\]\(#([^)\s]+)\)", l):
+            if target not in anchors:
+                doc.red(n, section, "a link to `#%s`, and no heading of the document has that anchor" % target)
 
 
 def make_marker(doc, head, answer, line, section):

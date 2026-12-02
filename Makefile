@@ -7018,15 +7018,17 @@ docs-capability-golden: $(EXILC_BIN)
 # harness in tests/tutorial/, a program that runs on no host and is compiled to
 # C. tools/tutorial/check.py says the forms. A block with no marker is red, so a
 # new block cannot go unchecked. The work directory is removed first; the run's
-# C is clean C89 at -O2, and a program's compiler warnings are the ones its
-# marker declares.
+# C is clean C89 at -O2, a program's compiler warnings are the ones its marker
+# declares, and every link to `#anchor` names a heading of the document.
 #
-# docs-tutorial-control is the floor: eighteen changes to a copy of the
+# docs-tutorial-control is the floor: twenty-two changes to a copy of the
 # document and its harnesses - an answer line, a refused program, a refusal that
 # compiles, a marker gone, an answer emptied, a harness gone, an exit code, a
 # warning, stale artefacts under a mute compiler, a part, a byte of C, a line of
 # C, an option, a `-->`, an orphan harness and C file, a document with no
-# program, an empty one - each red for its own reason.
+# program, an empty one, a block with no language, one in another, an output
+# block with none and a link to an anchor no heading has - each red for its own
+# reason. Every block opens with ```rust, ```c, ```sh or ```text.
 TUTORIAL_ARGS = --doc docs/exile-by-example.md --harness tests/tutorial --exilc $(EXILC_BIN) \
                 --sys-host $(SYS_HOST) --cc $(CC) --cflags "$(CC_QUIET)"
 .PHONY: docs-tutorial docs-tutorial-control

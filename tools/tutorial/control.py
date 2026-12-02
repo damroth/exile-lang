@@ -75,7 +75,7 @@ def p_run_refused(doc, hd):
 
 def p_refuse_compiles(doc, hd):
     L, ms = markers(doc)
-    m = first(ms, "refuse", lambda m: "output=next" not in m[2])
+    m = first(ms, "refuse")
     s, e = block_after(L, m[1])
     L[s:e] = ['fn main() { println("ok"); }']
     return "\n".join(L)
@@ -173,6 +173,30 @@ def p_orphan_c(doc, hd):
     return doc
 
 
+def p_bare_block(doc, hd):
+    return doc.replace("\n## 4.", '\n```\nfn main() { println("unchecked"); }\n```\n\n## 4.', 1)
+
+
+def p_other_language(doc, hd):
+    return doc.replace("\n## 4.", '\n```rs\nfn main() { println("unchecked"); }\n```\n\n## 4.', 1)
+
+
+def p_bare_output(doc, hd):
+    L, ms = markers(doc)
+    m = first(ms, "run", lambda m: "output=next" in m[2])
+    s, e = block_after(L, m[1])
+    k = e + 1
+    while not L[k].startswith("```"):
+        k += 1
+    L[k] = "```"
+    return "\n".join(L)
+
+
+def p_broken_anchor(doc, hd):
+    m = re.search(r"\]\(#([^)]+)\)", doc)
+    return doc[:m.start(1)] + "no-such-heading" + doc[m.end(1):]
+
+
 def p_no_rust(doc, hd):
     return "# A document\n\nNo program in it.\n"
 
@@ -200,6 +224,10 @@ CASES = [
     ("p", "a C file in the harness nothing links", p_orphan_c, "linked by no block and no harness"),
     ("q", "a document with no program", p_no_rust, "the extraction found nothing to check"),
     ("r", "an empty document", p_empty_doc, "MISSING/EMPTY"),
+    ("s", "a block with no language holding a program", p_bare_block, "a block whose language is ``"),
+    ("t", "a ```rs block holding a program", p_other_language, "a block whose language is `rs`"),
+    ("u", "an output block under output=next with no language", p_bare_output, "a block whose language is ``"),
+    ("v", "a link to an anchor no heading has", p_broken_anchor, "a link to `#no-such-heading`"),
 ]
 
 
@@ -268,7 +296,10 @@ def main():
             os.chmod(mute, 0o755)
             rc, out = gate(d, hd, base, exilc=mute, out=work)
         else:
-            text = change(base, hd)
+            try:
+                text = change(base, hd)
+            except (TypeError, ValueError, IndexError, AttributeError):
+                text = base
             if text == base and key not in ("f", "o", "p"):
                 print("%s: (%s) %s - the change found nothing to change" % (g, key, what))
                 fail = 1

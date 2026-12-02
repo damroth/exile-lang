@@ -9,7 +9,9 @@ through the type system, enums, generics, traits and modules to calling
 C, AmigaOS and the hardware itself.
 
 > The document describes the language as the compiler in this tree
-> builds it. Section 22 is checked another way than the rest: a store to
+> builds it. `make docs-tutorial` compiles every program in it and runs
+> each one that runs on the host against the output shown under it.
+> Section 22 is checked another way than the rest: a store to
 > `$DFF000` runs on no host, and the chipset is above what vamos
 > emulates, so its programs live in [`tests/`](../tests/) and are
 > checked by the C they emit. [`CHANGELOG.md`](../CHANGELOG.md) records
@@ -74,7 +76,7 @@ Two limits to know before you start:
   was moved or freed, and a function cannot return the address of its
   own local. A plain pointer `*T` gets no such check. It is an address,
   as in C, and the program has to keep what it points at alive
-  ([section 10](#10-pointers-and-memory-stack-vs-heap)).
+  ([section 10](#10-pointers-and-memory)).
 
 ---
 
@@ -169,8 +171,8 @@ int main(void) {
 | `--target c\|host\|amiga` | C only, a host binary through `cc`, or an Amiga binary through `m68k-amigaos-gcc` |
 | `-o <path>` | where the binary goes |
 | `--c-out <path>` | where the C goes; with `host` or `amiga` the C is kept there beside the binary |
-| `--link <file.c>` | a C file to link the binary with ([section 17](#17-ffi--interop-with-c)); may be given more than once |
-| `--profile core\|standard\|full` | the tier the program is held to ([section 20](#20-profile-and-the-tier-system)) |
+| `--link <file.c>` | a C file to link the binary with ([section 17](#17-calling-c)); may be given more than once |
+| `--profile core\|standard\|full` | the tier the program is held to ([section 20](#20-profiles-and-tiers)) |
 | `--annotate` | a `/* file:line:col */` comment above each function and statement of the C |
 | `--show-cc-warnings` | also prints the C compiler's warnings about names the program never uses |
 | `--freestanding` | C that links without libc (below) |
@@ -217,82 +219,90 @@ cc -I runtime out.fs.c runtime/freestanding.c runtime/sys_host.c -o out
 
 ---
 
-## 4. Syntax in 5 minutes
+## 4. Syntax
 
-<!-- exile run
-7
-hi
--->
+These are the forms every exile function is written in.
+
+<!-- exile run output=next -->
 ```rust
 fn add(a: int, b: int) -> int {
     return a + b;
 }
 
-fn greet(name: str) {            // no `-> X` = void
+fn greet(name: str) {
     println(name);
 }
 
 fn main() {
-    let sum = add(3, 4);         // type inferred
-    println(sum);                  // 7
+    let sum = add(3, 4);
+    println(sum);
     greet("hi");
 }
 ```
 
-Rules that come back everywhere:
-
-- `fn`, `let`, `return` — keywords.
-- **`let` is immutable by default** — write `let mut x = ...` if you'll
-  reassign `x` later, or assign to its fields / elements. Function
-  parameters take `mut` the same way: `fn f(mut buf: Buf)`.
-- **A block's trailing expression** (no `;`) is the block's value. If
-  the function body ends in one, it's the return — no `return` needed.
-  Same for `if` and `match` as expressions (see [sec 6](#6-conditionals--if--else) / [sec 12](#12-enums-and-pattern-matching)).
-- **Semicolons mandatory** after each statement (except the trailing
-  expression above).
-- **Braces mandatory** for `if`/`while`/`for`/`fn`.
-- **No parens around the condition** in `if`/`while` (Rust-style).
-- Comments `// single-line` and `/* block */`; `/// ...` is reserved
-  for doc-comments (see [sec 21](#21-attributes)).
-- **`print` vs `println`** — `print(x)` writes its argument with no
-  trailing newline; `println(x)` appends `\n` (Rust/Go/Java convention).
-  Build a line piecewise with `print` and end it with `println`.
-- Identifiers: `snake_case` by convention for functions and variables,
-  `PascalCase` for types (struct/enum), `SCREAMING_CASE` for consts.
+```text
+7
+hi
+```
 
 [examples/functions.exl](../examples/functions.exl)
 
-### Pipe operator `|>` — the dot for free functions
+- A function names the type of each parameter and, after `->`, the type
+  it returns. A function without `->` returns nothing, like a `void`
+  function in C.
+- `let` names a value. Its type is the value's unless it is written:
+  `let sum: int = add(3, 4);`.
+- A binding is assigned once. `let mut x = ...` lets the program assign
+  to `x` again, and to its fields and elements. A parameter takes `mut`
+  the same way: `fn f(mut n: int)`.
+- A statement ends with `;`. The last expression of a block, written
+  without `;`, is the block's value, and a function whose body ends in
+  one returns it without `return`. `if` and `match` give a value the
+  same way ([section 6](#6-if-and-else),
+  [section 12](#12-enums-and-pattern-matching)).
+- The body of `fn`, `if`, `while` and `for` is a block in braces. A
+  condition needs no parentheses.
+- `print(x)` writes `x`, and `println(x)` writes it and a newline. A
+  line can be built from several `print` calls and ended with `println`.
+- `//` starts a comment that runs to the end of the line; `/* ... */`
+  is a comment that does not nest. `///` documents the item below it
+  ([section 21](#21-attributes-)).
+- Functions and variables are written `snake_case`, types `PascalCase`
+  and constants `SCREAMING_CASE`. This is a convention; the compiler
+  does not check it.
 
-`x |> f(a, b)` is exactly `f(x, a, b)` — the piped value becomes the
-**first argument** of the call on its right. Pure parser sugar with no
-new AST node, chaining left to right so the reader follows data flow
-top to bottom:
+### The pipe `|>`
 
-<!-- exile run
-10
-14
--->
+`x |> f(a, b)` is the call `f(x, a, b)`: the value on the left becomes
+the first argument of the call on the right. A chain of pipes reads in
+the order the value goes through the calls.
+
+<!-- exile run output=next -->
 ```rust
 fn dbl(x: int) -> int { x + x }
 fn inc(x: int) -> int { x + 1 }
 
 fn main() {
-    println(5 |> dbl);                      // 10 — bare ident is allowed
+    println(5 |> dbl);
     let r = 3
-        |> dbl()                            // 6
-        |> inc()                            // 7
-        |> dbl();                           // 14
+        |> dbl()
+        |> inc()
+        |> dbl();
     println(r);
 }
 ```
 
-- The right-hand side is a function call (or a bare function name) —
-  not an arbitrary expression. `5 |> 1 + 2` is rejected.
-- Precedence equals method-call (`.method()`), so binary operators
-  outside the chain bind to the chain *result*: `2 + (3 |> dbl())` is
-  `2 + 6`.
-- Works with module-qualified callees too — `x |> math::clamp(0, 10)`.
+```text
+10
+14
+```
+
+- The right side is a function's name or a call, a call through a
+  module included: `x |> math::clamp(0, 10)`. Any other expression is
+  refused; in `5 |> 1 + 2` the compiler stops at `1`.
+- `|>` binds tighter than the arithmetic operators: `2 + 3 |> dbl()` is
+  `2 + dbl(3)`, which is 8.
+- `3 |> f(4)` compiles to the same C as `f(3, 4)`.
 
 [examples/pipe.exl](../examples/pipe.exl)
 
@@ -300,79 +310,73 @@ fn main() {
 
 ## 5. Primitive types
 
-| type        | description                          |
-|-------------|--------------------------------------|
-| `i8`/`u8`   | 8-bit signed/unsigned                |
-| `i16`/`u16` | 16-bit                               |
-| `i32`/`u32` | 32-bit (`int` = `i32` as an alias)   |
-| `f32`/`f64` | IEEE 754 single / double precision (see below) |
-| `bool`      | `true`/`false`                       |
-| `str`       | string literal (immutable, C `char*`) |
+The types built into the language are numbers, `bool` and string
+literals, each a C type.
 
-There is no 64-bit integer. `i64` and `u64` are reserved words for one,
-so a program cannot use them as names.
+| type        | what it is                           | in C |
+|-------------|--------------------------------------|------|
+| `i8`/`u8`   | 8-bit signed / unsigned integer      | `signed char` / `unsigned char` |
+| `i16`/`u16` | 16-bit                               | `short` / `unsigned short` |
+| `i32`/`u32` | 32-bit; `int` is another name for `i32` | `long` / `unsigned long` |
+| `f32`/`f64` | IEEE 754 single / double precision   | `float` / `double` |
+| `bool`      | `true` or `false`                    | `int`, 0 or 1 |
+| `str`       | a string literal                     | `const char *` |
 
-<!-- exile run
-50000
--1000000
--42
--24
--->
+There is no 64-bit integer and no integer the size of a pointer. `i64`,
+`u64`, `i128`, `u128`, `usize` and `isize` are reserved words, so a
+program cannot use them as names; a program indexes and counts with
+`i32` and `u32`. `shared` is reserved the same way, for the hardware
+model of [section 22](#22-owning-the-hardware---rune-ward-sigil-seal).
+
+C's own `int` is `c_int` in exile, for calling C functions that take
+it ([section 17](#17-calling-c)).
+
+A value changes its type only through `as`. A wider type is no
+exception: with `a: i8`, `let w: i32 = a;` is refused and
+`let w: i32 = a as i32;` is accepted. `as` is a C cast, so narrowing
+keeps what C keeps: `1000 as i8` is -24.
+
+<!-- exile run output=next -->
 ```rust
 fn main() {
-    let a: i8  = -42;
+    let a: i8 = -42;
     let b: u16 = 50000;
-    let c: i32 = -1000000;
-    println(b);                     // 50000
-    println(c);                     // -1000000
-
-    // implicit widening is lossless (i8 -> i32 OK):
-    let widened: i32 = a as i32;
-    println(widened);               // -42
-
-    // narrowing requires an explicit `as` cast:
+    let wide: i32 = a as i32;
     let big: i32 = 1000;
     let narrow: i8 = big as i8;
-    println(narrow);                // -24
+    println(b);
+    println(wide);
+    println(narrow);
 }
+```
+
+```text
+50000
+-42
+-24
 ```
 
 [examples/integers.exl](../examples/integers.exl)
 
-Standard arithmetic (`+ - * / %`), comparisons (`== != < > <= >=`), unary
-minus, logical `&&` / `||` (short-circuit, `bool` operands), bitwise /
-shift / `~` (see subsection below). `bool` in `if`/`while` conditions.
-No increment/decrement operators — write `i = i + 1;` (`++` is reserved
-for compile-time string concat, see below).
+The operators are C's: arithmetic `+ - * / %`, comparisons
+`== != < > <= >=`, unary minus, the bitwise operators below, and `&&`
+and `||` on `bool`, whose right operand runs only when the left one
+does not decide. There is no `++` or `--` on a number; a counter is
+written `i = i + 1;`. `++` joins strings while the program compiles
+(below).
 
-> FFI note: `int`/`i32`/`u32` map to C `long` (cross-stability across
-> SAS/C vs amiga-gcc vs vbcc). For libc, use `c_int` (section 16).
+### Hexadecimal literals
 
-> Reserved: there is no 64-bit or pointer-sized integer yet, but the
-> names are already taken. `i64`, `u64`, `i128`, `u128`, `usize` and
-> `isize` are rejected as identifiers ("reserved word (future integer
-> width)"), so adding those widths later cannot reinterpret source that
-> used one as a name. Index and size with `i32`/`u32`. `shared` is
-> reserved the same way for the capability model (section 22).
+An integer can be written in hexadecimal: `0x` or `0X`, then digits in
+either case. The C gets the value in decimal.
 
-### Hex integer literals
-
-Integer literals also take a hex form — `0x` or `0X` prefix,
-case-insensitive digits. Pure source notation; the value is identical
-to the decimal form and the emitted C still prints in decimal.
-
-<!-- exile run
-10
-65
-57005
-14675968
--->
+<!-- exile run output=next -->
 ```rust
 fn main() {
-    let nl:          u8  = 0x0A;          // 10  — '\n'
-    let upper_a:     u8  = 0x41;          // 65  — 'A'
-    let mask:        u32 = 0xDEAD;        // 57005
-    let custom_base: u32 = 0xDFF000;      // 14675968 — Amiga custom chip
+    let nl: u8 = 0x0A;            // '\n'
+    let upper_a: u8 = 0x41;       // 'A'
+    let mask: u32 = 0xDEAD;
+    let custom_base: u32 = 0xDFF000;
     println(nl as int);
     println(upper_a as int);
     println(mask as int);
@@ -380,193 +384,191 @@ fn main() {
 }
 ```
 
-Use for masks, ASCII codes, and MMIO addresses — values that read more
-naturally in base 16. Often paired with the `int → *T` cast in
-[sec 10](#10-pointers-and-memory-stack-vs-heap).
+```text
+10
+65
+57005
+14675968
+```
+
+`0xDFF000` is where the Amiga's custom chips start; turning such an
+address into a pointer is in
+[section 10](#10-pointers-and-memory).
 
 [examples/hex_literals.exl](../examples/hex_literals.exl)
 
-### Floats — `f32` / `f64`
+### Floats - `f32` and `f64`
 
-Arithmetic (`+ - * /`) and comparisons on floats are built-in and IEEE —
-they emit the raw C operator, so NaN ≠ NaN flows through untouched. A
-bare literal (`3.14`) defaults to `f64`; a suffix pins the width
-(`1.5f32`), and `6.022e23` is exponent notation.
+A literal with a decimal point or an exponent is an `f64` (`3.14`,
+`6.022e23`); `1.5f32` is an `f32`. The operators on floats are C's, so a
+NaN is not equal to itself. `println` prints a float as C's `%g` does,
+with six significant digits.
 
-<!-- exile run
-1.57079
-1
-3.75
-7
--->
+<!-- exile run output=next -->
 ```rust
 fn main() {
     let pi: f64 = 3.14159;
     let two: f64 = 2.0;
-    println(pi / two);                                 // 1.57079
-    if pi > two { println(1); } else { println(0); }   // 1
+    println(pi / two);
+    if pi > two { println(1); } else { println(0); }
 
     let a: f32 = 1.5f32;
     let b: f32 = 2.25f32;
-    println(a + b);                                    // 3.75
+    println(a + b);
 
     let i: int = 7;
-    let f: f64 = i as f64;      // cross-width is always an explicit cast
-    println(f as int);          // 7 — `f64 as int` truncates
+    let f: f64 = i as f64;
+    println(f as int);
 }
 ```
 
-- Floats deliberately implement **no** `Eq` / `Ord` / `Hash` traits
-  ("operators yes, traits no" — distinct from Rust's `PartialEq` split):
-  `HashMap<f64, _>` rejects at instantiation, and `@derive(Eq, Hash)` on
-  a struct with a float field rejects too.
-- No implicit widening — mixing `int` and `f64` needs `as` on one side.
-- `%`, bitwise, and shifts stay integer-only (float `fmod` is deferred
-  until the libm binding lands).
+```text
+1.57079
+1
+3.75
+7
+```
+
+- An `int` and an `f64` do not meet in one operator; one side takes
+  `as`. `f64 as int` drops the fraction.
+- `%`, the bitwise operators and the shifts take integers only.
+- A float has no `Eq` and no `Hash`. A struct with a float field cannot
+  derive them, and a float cannot be the key of a `HashMap`.
 
 [examples/floats.exl](../examples/floats.exl)
 
-### String concatenation — `++`
+### Joining strings - `++`
 
-`++` is a **compile-time** operator: both sides must be compile-time
-string constants — a string literal (or chain of them), or a
-`type_name(expr)` call ([sec 13](#13-generics)) — and the compiler folds
-them into a single constant in the emitted C with zero runtime cost.
+`++` joins two strings while the program compiles. Each side is a string
+literal, a chain of them, or `type_name(x)`
+([section 13](#13-generics)), and the C gets one literal. A string built
+while the program runs needs memory; it comes from a `StringBuilder` and
+an allocator ([section 19](#19-prelude-collections)).
 
-<!-- exile run
-Hello, World!
-=== exile-lang ===
-v0.4.0
--->
+<!-- exile run output=next -->
 ```rust
 fn main() {
     let greeting: str = "Hello, " ++ "World!";
-    let banner:   str = "===" ++ " exile-lang " ++ "===";
-    let version:  str = "v" ++ "0" ++ "." ++ "4" ++ "." ++ "0";
+    let banner: str = "===" ++ " exile-lang " ++ "===";
+    let version: str = "v" ++ "0" ++ "." ++ "4" ++ "." ++ "0";
     println(greeting);
     println(banner);
     println(version);
 }
 ```
 
-Runtime string building is intentionally a separate facility going
-through an explicit `Allocator` — `StringBuilder` / `String`,
-[sec 19](#19-prelude-collections) — so any allocation remains a
-deliberate user choice, not a hidden side effect of operator syntax.
-(Bitwise XOR uses `^` — see the next subsection.)
+```text
+Hello, World!
+=== exile-lang ===
+v0.4.0
+```
 
 [examples/string_concat.exl](../examples/string_concat.exl)
 
-### Bitwise, shift and modulo
-
-The standard C set is available, ordered Rust-style — bitwise binds
-tighter than comparisons, so `a & b == c` parses as `(a & b) == c`
-(the emitted C is fully parenthesised, so source ordering is preserved
-regardless of C's own looser precedence).
+### Bitwise operators, shifts and `%`
 
 | operator      | meaning                |
 |---------------|------------------------|
-| `&` `\|` `^`  | AND, OR, XOR           |
-| `~`           | bitwise NOT (prefix)   |
+| `&` `\|` `^`  | and, or, exclusive or  |
+| `~`           | bitwise not (prefix)   |
 | `<<` `>>`     | left / right shift     |
-| `%`           | modulo                 |
+| `%`           | remainder              |
 
-<!-- exile run
+They bind tighter than the comparisons: `a & b == c` is
+`(a & b) == c`, where C would read `a & (b == c)`. The C the compiler
+writes is parenthesised, so it keeps exile's grouping.
+
+<!-- exile run output=next -->
+```rust
+fn main() {
+    let read = 1 << 0;
+    let write = 1 << 1;
+    let rw = read | write;
+    let cleared = rw & ~write;
+    println(rw);
+    println(cleared);
+    println(12 ^ 10);
+    println(30 % 8);
+}
+```
+
+```text
 3
 1
 6
 6
--->
-```rust
-fn main() {
-    let read  = 1 << 0;
-    let write = 1 << 1;
-    let rw    = read | write;        // 3
-    let cleared = rw & ~write;       // 1
-    println(rw);
-    println(cleared);
-    println(12 ^ 10);                // 6
-    println(30 % 8);                 // 6
-}
 ```
 
-`|` doubles as the separator in `enum` and `match` ([sec 12](#12-enums-and-pattern-matching)) —
-the two roles are distinguishable by position, so there's no ambiguity.
+`|` also separates the variants of an enum and the arms of a `match`
+([section 12](#12-enums-and-pattern-matching)); where it stands tells
+which it is.
 
 [examples/bitwise.exl](../examples/bitwise.exl)
 
-### Logical not — `!`
+### Logical not - `!`
 
-`!e` negates a `bool`, mapping straight to C's `!`. The operand must be
-`bool` and the result is `bool` (it is not bitwise `~`, which is for
-integers). It binds postfix-tight, so `!a.flag()` reads as `!(a.flag())`.
+`!` negates a `bool`; an integer is refused, and `~` is its bitwise
+not. `!a.flag()` is `!(a.flag())`.
 
-<!-- exile run
-0
-1
--->
+<!-- exile run output=next -->
 ```rust
 fn main() {
     let t: bool = true;
-    if !t { println(1); } else { println(0); }      // 0
-    if !(1 == 2) { println(1); } else { println(0); }  // 1
+    if !t { println(1); } else { println(0); }
+    if !(1 == 2) { println(1); } else { println(0); }
 }
 ```
 
-- `bool`-only — applying `!` to an integer is a type error.
-- Const-foldable: `const DISABLED: bool = !true;` folds to a `#define`.
+```text
+0
+1
+```
 
 [examples/logical_not.exl](../examples/logical_not.exl)
 
-### Compile-time constants — `const`
+### Constants - `const`
 
-`const NAME: T = <expr>;` declares a value folded to a literal at compile
-time and emitted as a C `#define`. Zero runtime cost; the `: T` annotation
-is required. Initialisers may use the full operator set and reference
-earlier consts; cycles and values that overflow the declared type are
-compile errors.
+`const NAME: T = value;` names a value the compiler computes, and the C
+gets it as a `#define`. The type is written. The value may use the
+operators and the constants declared before it; constants that refer
+to each other in a cycle, and a value that does not fit the type, are
+refused.
 
-<!-- exile run
-81920
-3
--->
+<!-- exile run output=next -->
 ```rust
-const WIDTH:  int = 320;
+const WIDTH: int = 320;
 const HEIGHT: int = 256;
-const PIXELS: int = WIDTH * HEIGHT;       // derived from earlier consts
+const PIXELS: int = WIDTH * HEIGHT;
 
 mod flags {
-    pub const READ:  int = 1 << 0;
+    pub const READ: int = 1 << 0;
     pub const WRITE: int = 1 << 1;
-    pub const RW:    int = READ | WRITE;
+    pub const RW: int = READ | WRITE;
 }
 
 fn main() {
-    println(PIXELS);                       // 81920
-    println(flags::RW);                    // 3
+    println(PIXELS);
+    println(flags::RW);
 }
 ```
 
-`size_of(T)` is allowed inside a const initialiser and folds to a C
-`sizeof(...)` expression rather than a literal — handy for sizing
-buffers without hardcoding integers.
+```text
+81920
+3
+```
+
+`size_of(T)` in a constant becomes C's `sizeof`, so a buffer can be
+sized by the type it holds.
 
 [examples/constants.exl](../examples/constants.exl)
 
 ---
 
-## 6. Conditionals — `if` / `else`
+## 6. `if` and `else`
 
-`if`/`else` works in both statement and expression position. Braces
-mandatory, no parens around the condition. Every value-returning fn
-must return on every branch — there's no implicit fall-through to a
-default value (see [sec 23](#23-where-to-next)).
+`if` runs one of two blocks, as a statement or to give a value.
 
-<!-- exile run
--1
-0
-1
--->
+<!-- exile run output=next -->
 ```rust
 fn classify(n: int) -> int {
     if n < 0 {
@@ -579,25 +581,30 @@ fn classify(n: int) -> int {
 }
 
 fn main() {
-    println(classify(-7));            // -1
-    println(classify(0));             // 0
-    println(classify(42));            // 1
+    println(classify(-7));
+    println(classify(0));
+    println(classify(42));
 }
 ```
 
+```text
+-1
+0
+1
+```
+
+A function that returns a value returns it on every path: a path that
+ends without `return` is refused.
+
 [examples/if_else.exl](../examples/if_else.exl)
 
-### `if` as an expression
+### `if` as a value
 
-In value position each arm is a single expression — no statements, no
-trailing `;` — and `else` is required. The whole `if`-chain yields that
-expression. Combined with trailing-expression function bodies, you can
-drop `return` entirely:
+Used as a value, `if` needs an `else`, and each branch is one expression
+of the same type. A branch with statements in it is refused there; such
+a choice is written as an `if` statement.
 
-<!-- exile run
-odd
-negative
--->
+<!-- exile run output=next -->
 ```rust
 fn label(n: int) -> str {
     if n > 0 {
@@ -611,32 +618,28 @@ fn label(n: int) -> str {
 
 fn main() {
     let parity = if 7 % 2 == 0 { "even" } else { "odd" };
-    println(parity);                  // odd
-    println(label(-3));               // negative
+    println(parity);
+    println(label(-3));
 }
 ```
 
-- Both branches must produce a single expression of the **same type**.
-- A branch that's a multi-statement block is rejected here — keep
-  statement-form `if` for that.
-- `match` is also an expression and follows the same rule
-  (see [sec 12](#12-enums-and-pattern-matching)).
+```text
+odd
+negative
+```
+
+`match` gives a value the same way
+([section 12](#12-enums-and-pattern-matching)).
 
 [examples/expressions.exl](../examples/expressions.exl)
 
 ---
 
-## 7. Loops — `while` and `for`
+## 7. Loops
 
-Three loop forms — `while` for general conditions, `for` for integer
-ranges, and the unconditional `loop`. `break` and `continue` work in
-all three (see the subsection below).
+A loop repeats a block until something stops it.
 
-<!-- exile run
-3
-2
-1
--->
+<!-- exile run output=next -->
 ```rust
 fn countdown(n: int) {
     let mut i = n;
@@ -647,96 +650,95 @@ fn countdown(n: int) {
 }
 
 fn main() {
-    countdown(3);                   // 3, 2, 1
+    countdown(3);
 }
+```
+
+```text
+3
+2
+1
 ```
 
 [examples/while_loop.exl](../examples/while_loop.exl)
 
-### `for v in lo..hi { ... }` — ranges
+### Ranges - `for i in a..b`
 
-`for` iterates over a half-open `..` or inclusive `..=` integer range;
-the end bound is evaluated once. Reversed ranges (`5..3`) run zero
-times — no special case needed.
+`for i in a..b` runs with `i` from `a` up to `b - 1`; `a..=b` includes
+`b`. The end is computed once, before the first pass, and a range whose
+end is below its start runs no pass.
 
-<!-- exile run
-10
-15
--->
+<!-- exile run output=next -->
 ```rust
 fn main() {
     let mut s = 0;
     for i in 0..5 {
-        s = s + i;                  // 0+1+2+3+4
+        s = s + i;
     }
-    println(s);                     // 10
+    println(s);
 
     let mut t = 0;
     for i in 1..=5 {
-        t = t + i;                  // 1+2+3+4+5
+        t = t + i;
     }
-    println(t);                     // 15
+    println(t);
 }
 ```
 
-A range is itself a first-class value of type `Range<T>` /
-`RangeInclusive<T>`: `let r = 0..5; for v in r { ... }` works.
+```text
+10
+15
+```
+
+A range is a value, of type `Range<T>` or `RangeInclusive<T>`:
+`let r = 0..5; for v in r { ... }`.
 
 [examples/for_loop.exl](../examples/for_loop.exl)
 
-### `loop`, `break`, `continue`
+### `loop`, `break` and `continue`
 
-`loop { ... }` repeats unconditionally — it desugars to `while true`, so
-exit it with `break` (or `return`). `break` leaves the nearest enclosing
-loop; `continue` skips to that loop's next iteration. Both are
-statements, valid only inside a loop.
+`loop` repeats its block until a `break` or a `return` leaves it.
+`break` leaves the innermost loop and `continue` starts its next pass, in
+all three kinds of loop; outside a loop both are refused. In a `for`,
+`continue` moves on to the next value.
 
-<!-- exile run
-0
-1
-2
-13
--->
+<!-- exile run output=next -->
 ```rust
 fn main() {
-    // `loop` + `break`: count up to 3.
     let mut i = 0;
     loop {
         if i >= 3 { break; }
-        println(i);                     // 0, 1, 2
+        println(i);
         i = i + 1;
     }
 
-    // `continue` in a `for` — skip one value, keep iterating.
     let mut sum = 0;
     for n in 0..6 {
         if n == 2 { continue; }
         sum = sum + n;
     }
-    println(sum);                       // 0+1+3+4+5 = 13
+    println(sum);
 }
 ```
 
-- `break` / `continue` outside any loop is a compile error.
-- In a `for` loop, `continue` still runs the range's step (it lives in
-  the C `for(; ; step)` clause), so it advances rather than spins.
-- `loop` has no condition — `break` or `return` is the only way out.
+```text
+0
+1
+2
+13
+```
 
 [examples/loop_break_continue.exl](../examples/loop_break_continue.exl)
 
-### `for x in <iterator>` — iterating any `Iterator`
+### Iterators - `for x in it`
 
-Besides integer ranges, `for` walks any type that `impl Iterator` — the
-prelude trait `trait Iterator { type Item; fn next(*self) -> Option<Self::Item>; }`.
-`next` takes `*self` so it can advance the cursor's state; the element
-type is read from its `Option<…>` return.
+`for x in it` takes values from `it` until its `next` returns
+`Option::None`. `it` is any type with an `impl` of the prelude's
+`Iterator`:
+`trait Iterator { type Item; fn next(*self) -> Option<Self::Item>; }`.
+`next` takes `*self` because it moves the iterator on.
 
-<!-- exile run
-4
-3
-2
-1
--->
+<!-- exile run output=next -->
 ```rust
 struct Countdown { n: int }
 
@@ -751,18 +753,21 @@ impl Iterator for Countdown {
 }
 
 fn main() {
-    let cd = Countdown { n: 4 };
-    for x in cd { println(x); }          // 4 3 2 1
+    let mut cd = Countdown { n: 4 };
+    for x in cd { println(x); }
 }
 ```
 
-- Desugars to `loop { match it.next() { Some(x) => body | None => break } }`.
-- `break` / `continue` work inside, exactly as in a range `for`.
-- Prelude collections expose `iter()` cursors (`Vec::iter`, `HashMap::iter`)
-  that `impl Iterator` — see [sec 19](#19-prelude-collections).
-- Any iterator also chains through lazy combinators — `.map()`,
-  `.filter()`, `.take()`, `.enumerate()`, `fold`, `collect` — covered in
-  [sec 19](#19-prelude-collections) too.
+```text
+4
+3
+2
+1
+```
+
+`Vec` and `HashMap` give an iterator with `iter()`, and an iterator has
+`map`, `filter`, `take`, `enumerate`, `fold` and `collect`
+([section 19](#19-prelude-collections)).
 
 [examples/for_iterator.exl](../examples/for_iterator.exl)
 
@@ -770,15 +775,10 @@ fn main() {
 
 ## 8. Tuples
 
-Tuples are a lightweight way to return multiple values without building
-a struct.
+A tuple groups a few values without declaring a type for them, most
+often to return more than one value from a function.
 
-<!-- exile run
-3
-7
-10
-20
--->
+<!-- exile run output=next -->
 ```rust
 fn min_max(a: int, b: int) -> (int, int) {
     if a < b { return (a, b); }
@@ -786,32 +786,36 @@ fn min_max(a: int, b: int) -> (int, int) {
 }
 
 fn main() {
-    let (lo, hi) = min_max(7, 3);     // destructuring in let
-    println(lo);                        // 3
-    println(hi);                        // 7
+    let (lo, hi) = min_max(7, 3);
+    println(lo);
+    println(hi);
 
-    let (x, y) = (10, 20);            // also from a literal
-    println(x);                         // 10
-    println(y);                         // 20
+    let (x, y) = (10, 20);
+    println(x);
+    println(y);
 }
 ```
 
-[examples/tuples.exl](../examples/tuples.exl)
+```text
+3
+7
+10
+20
+```
 
-Under the hood a tuple is emitted as an anonymous struct — full C89
-compatibility, no magic.
+A tuple's values are reached by taking it apart in a `let`. In C a
+tuple is a struct with the fields `_0`, `_1` and so on.
+
+[examples/tuples.exl](../examples/tuples.exl)
 
 ---
 
-## 9. Structs
+## 9. Structs and arrays
 
-<!-- exile run
-3
-99
-3
-99
-8
--->
+A struct holds values under field names, and a fixed-size array holds
+`N` values of one type. Both are values: assigning one copies it.
+
+<!-- exile run output=next -->
 ```rust
 struct Point { x: int, y: int }
 
@@ -823,48 +827,45 @@ struct Rect {
 
 fn main() {
     let p = Point { x: 3, y: 4 };
-    println(p.x);                       // 3
+    println(p.x);
 
-    // Field mutation goes through `.field =` and needs `let mut` on
-    // the binding; structs are by value, so assigning `p` to `q` first
-    // gives an independent copy.
+    // `q` is a copy, so changing it leaves `p` as it was.
     let mut q = p;
     q.x = 99;
-    println(q.x);                       // 99
-    println(p.x);                       // 3 — the original is untouched
+    println(q.x);
+    println(p.x);
 
-    // Functional update: `..base` copies the fields you didn't name.
+    // `..r` fills the fields not named from `r`.
     let r = Rect { origin: p, width: 8, height: 5 };
     let taller = Rect { height: 99, ..r };
-    println(taller.height);             // 99 — explicit override
-    println(taller.width);              // 8  — copied from `r`
+    println(taller.height);
+    println(taller.width);
 }
+```
+
+```text
+3
+99
+3
+99
+8
 ```
 
 [examples/structs.exl](../examples/structs.exl)
 
-Conventions:
+- In C a struct is a struct with its fields in the order they are
+  written. It is passed to and returned from a function by value.
+- A field is assigned only through a binding declared `let mut`.
+- `println` prints integers, floats, `bool`s (as `1` or `0`) and
+  strings. A struct gets a printed form from `@debug`
+  ([section 21](#21-attributes-)).
 
-- Fields in source order, natural alignment, **no bitfields**.
-- Pass/return **by value** (the whole struct is copied).
-- `..base` at the end — copies the fields you didn't name explicitly.
-- `println(p)` on a struct doesn't work by default — `print`/`println`
-  understand scalars only. If you want `println(p) // Point { x: 3, y: 4 }`,
-  mark the type with `@debug` (see [sec 21](#21-attributes)).
+### Fixed-size arrays - `[T; N]`
 
-### Fixed-size arrays — `[T; N]`
+`[T; N]` holds `N` values of type `T`. `N` is part of the type, and it
+is an integer literal or a `const`.
 
-A by-value aggregate like a struct — copying on assignment, pass and
-return; pass `&a` to avoid the copy. The size `N` is part of the type
-and is a compile-time integer (a literal or a `const`). Indexing `a[i]`
-is unchecked; `len(a)` folds to `N` at compile time.
-
-<!-- exile run
-99
-4
-179
-0
--->
+<!-- exile run output=next -->
 ```rust
 const ROWS: int = 4;
 
@@ -879,40 +880,56 @@ fn sum(a: *[int; ROWS]) -> int {
 fn main() {
     let mut data: [int; ROWS] = [10, 20, 30, 40];
     data[1] = 99;
-    println(data[1]);                 // 99
-    println(len(data));               // 4
-    println(sum(&data));              // 10 + 99 + 30 + 40 = 179
+    println(data[1]);
+    println(len(data));
+    println(sum(&data));
 
-    let zeros: [int; 3] = [0; 3];     // repeat-literal — N copies of v
-    println(zeros[2]);                // 0
+    let zeros: [int; 3] = [0; 3];
+    println(zeros[2]);
 }
 ```
 
-- Literals: `[a, b, c]` lists elements; `[v; N]` fills `N` copies of `v`.
-- Element assignment (`data[i] = ...`) requires `let mut` on the
-  binding, like field assignment on a struct.
-- Arrays as a by-value field of another aggregate are not yet supported
-  — store the array behind a pointer for now.
+```text
+99
+4
+179
+0
+```
+
+- In C an array is a struct around a C array, so it is copied when it
+  is assigned, passed or returned. `sum` takes `&data`, a pointer, to
+  read the array without copying it.
+- `a[i]` is not checked against `N`, as in C. `len(a)` is `N`, and the
+  C gets the number.
+- `[a, b, c]` lists the elements. `[v; N]` computes `v` once and copies
+  it into each of the `N` slots. A `v` that holds an owner
+  ([section 10](#10-pointers-and-memory)) is refused
+  there, except a variant with no payload: `[Option::None; N]` is a
+  table of empty slots.
+- An element is assigned only through a binding declared `let mut`.
+- An array can be a field of a struct.
 
 [examples/arrays.exl](../examples/arrays.exl)
 
 ---
 
-## 10. Pointers and memory (stack vs heap)
+## 10. Pointers and memory
 
-Pointers are C-style — honest and simple.
+A pointer is an address, as in C. exile adds a pointer that owns the
+memory it points at, so the compiler knows where to release it.
 
-<!-- exile run
-11
-22
-2
-1
--->
+### Pointers - `*T`
+
+`&x` is the address of `x`, of type `*T`, and `*p` is the value `p`
+points at. A field is reached through a pointer with `.`, where C writes
+`->`.
+
+<!-- exile run output=next -->
 ```rust
 struct Point { x: int, y: int }
 
 fn shift(p: *Point, dx: int, dy: int) {
-    p.x = p.x + dx;                 // auto-deref on .field
+    p.x = p.x + dx;
     p.y = p.y + dy;
 }
 
@@ -923,32 +940,42 @@ fn swap(a: *int, b: *int) {
 }
 
 fn main() {
-    let p = Point { x: 1, y: 2 };
-    shift(&p, 10, 20);              // & = address-of
-    println(p.x);                     // 11
-    println(p.y);                     // 22
+    let mut p = Point { x: 1, y: 2 };
+    shift(&p, 10, 20);
+    println(p.x);
+    println(p.y);
 
-    let x = 1;
-    let y = 2;
+    let mut x = 1;
+    let mut y = 2;
     swap(&x, &y);
-    println(x);                       // 2
-    println(y);                       // 1
+    println(x);
+    println(y);
 }
 ```
 
+```text
+11
+22
+2
+1
+```
+
+The compiler refuses a function that returns the address of its own
+local. Beyond that it does not check a `*T`: the program keeps alive
+what the pointer points at, as a C program does.
+
 [examples/pointers.exl](../examples/pointers.exl)
 
-**Heap** — `new(a) T { ... }` allocates through an explicit `Allocator`
-([sec 18](#18-allocator--pluggable-memory)) and yields an **owned
-pointer** `own *T`. When the compiler can see the `new(a)` site it also
-knows the provenance allocator, so the value is **auto-dropped** at
-scope exit — no manual `free`, no GC. (`default_allocator()` is a
-prelude builtin returning the host's libc-backed allocator.)
+### Owned pointers - `own *T`
 
-<!-- exile run
-10
-100
--->
+`new(a) T { ... }` allocates a `T` through the allocator `a`
+([section 18](#18-allocators)) and gives an `own *T`,
+a pointer that owns its allocation. `default_allocator()` is the
+allocator over C's `malloc` and `free`, in `runtime/sys_host.c`, so a
+program that uses it is built with that file linked:
+`./exilc --target host --link runtime/sys_host.c examples/heap.exl -o heap`.
+
+<!-- exile run output=next -->
 ```rust
 struct Point { x: int, y: int }
 
@@ -959,30 +986,45 @@ fn make_point(a: Allocator, x: int, y: int) -> own *Point {
 fn main() {
     let a = default_allocator();
 
-    let p = new(a) Point { x: 1, y: 2 };   // auto-dropped at scope exit
+    let p = new(a) Point { x: 1, y: 2 };
     p.x = 10;
-    println(p.x);                            // 10
+    println(p.x);
 
-    // From a call the provenance is unknown — consume explicitly;
-    // leaving `q` unconsumed is a compile error, not a silent leak.
     let q = make_point(a, 100, 200);
     defer free(a, q);
-    println(q.x);                            // 100
+    println(q.x);
 }
 ```
 
-`free(a, p)` releases through the allocator seam, symmetric with
-`new(a)`. The full ownership rules are in the next subsection.
+```text
+10
+100
+```
+
+- An owner that `new(a)` made in the function is released where its
+  name goes out of scope. The program writes no `free` for `p`.
+- An owner a call returned is released by the program, with
+  `free(a, q)`, here in a `defer` ([section 11](#11-defer)). The
+  compiler does not know which allocator made it, and a function that
+  neither frees, moves nor returns such an owner is refused:
+  `own value 'q' is never consumed`.
+- An owner has one user at a time. Passing it to a parameter of type
+  `own *T`, storing it in a field or returning it moves it, and the old
+  name cannot be used after that: `use of 'p' after it was consumed`.
+  Freeing it twice is refused: `double free`.
+- Assigning a new owner to a `let mut` name releases the one the name
+  held.
+- An `own *T` is accepted where a `*T` or a `*const T` is expected, and
+  stays the caller's. A `*T` is never accepted where an `own *T` is.
 
 [examples/heap.exl](../examples/heap.exl)
 
-### `own *T` — owned pointers and auto-drop
-
-`own *T` is the third pointer type, next to `*T` (mutable borrow) and
-`*const T` (read-only borrow): it marks **unique ownership** of the
-pointee. An `own *T` lends itself out as either kind of borrow
-implicitly; the reverse never holds — a plain borrow can't be promoted
-to ownership.
+A struct can hold an owner, next to a field `alloc: Allocator` that
+says where to release it; a struct with an `own` field and no `alloc`
+field is refused. The compiler writes the struct's release and runs it
+where the struct's name goes out of scope. Assigning the struct to
+another name moves it, as it moves an owner. `a.alloc()` allocates one
+value of the type its annotation names.
 
 <!-- exile part buffer -->
 ```rust
@@ -997,66 +1039,35 @@ fn alloc_buffer(a: Allocator, value: int) -> Buffer {
 
 fn use_buffer() -> int {
     let a = default_allocator();
-    // `buf` carries an `own *int`: the compiler synthesises
-    // `Buffer__drop` and injects the call at scope exit.
-    let mut buf = alloc_buffer(a, 42);
-    *buf.p                              // 42
+    let buf = alloc_buffer(a, 42);
+    *buf.p                          // `buf` and its `p` are released after this
 }
 ```
 
-The lifecycle is checked at compile time: an owner is born (`new(a)`,
-`a.alloc()`), lives, and must then **transfer** (move into a call or
-field), **return**, or **die** (auto-drop, or an explicit `free(a, p)` /
-`.drop()`) — it never silently leaks and never frees twice.
-
-- Reassigning a live owner drops the old value first; rebinding a
-  consumed one is legal again (`s = next(s)` loops, tree building).
-- An owner returned **from a call** has unknown provenance, so it can't
-  be auto-dropped — consume it explicitly (`defer free(a, q)`); leaving
-  it unconsumed is a compile error.
-- A struct with `own` fields (plus a sibling `alloc: Allocator` so the
-  drop knows how to release) gets a synthesised drop; an explicit
-  `.drop()` or `.free()` elides the auto-insert — no double-free.
-- Copying a struct that carries `own` fields by value is rejected —
-  move it or borrow it.
-
-The net effect: manual `free` is the rare escape hatch — the good free
-is the one you don't write.
-
 [examples/own_ptr.exl](../examples/own_ptr.exl)
 
-### Write through a raw pointer index — `p[i] = v`
+### Writing by index - `p[i] = v`
 
-A `*T` can be written by index: `p[i] = v` lowers to C `p[i] = v`. This
-is the write-side counterpart to building up a buffer element by element
-(the prelude's `StringBuilder` / `Vec` use it internally).
+A `*T` takes a write by index, `p[i] = v`, as in C, and the index is
+not checked. A read by index is refused on a `*T`; it takes an array or
+a `Slice<T>`, which carry their length.
 
 <!-- exile part fill -->
 ```rust
 fn fill(p: *int, n: int) {
-    let mut i = 0;
-    while i < n {
-        p[i] = i * i;                   // write-through-pointer index
-        i = i + 1;
+    for i in 0..n {
+        p[i] = i * i;
     }
 }
 ```
 
-- Write-only: a bare `*T` **read** by index (`let x = p[i];`) is rejected
-  — reads go through an array or a `Slice<T>` ([see below](#slicet--a-bounded-view)),
-  which carry a length.
-- No bounds check — `i` must be in range, exactly like C.
+### An address as a pointer - `int as *T`
 
-### Cast from integer address — MMIO
+`as` turns an integer into a pointer, the way C reaches a fixed address.
+Here the address is the start of the Amiga's custom chips, and a struct
+lays out the registers there:
 
-`int as *T` pins a typed pointer to a known hardware address. The
-canonical pairing: a hex literal for the base of a register block
-(`0xDFF000` for the Amiga Custom chip) plus a struct describing the
-layout, so call-sites can write `cust.bltddat` instead of raw offsets.
-
-<!-- exile run
-0
--->
+<!-- exile run output=next -->
 ```rust
 struct CustomChip {
     bltddat: u16,
@@ -1067,82 +1078,79 @@ struct CustomChip {
 
 fn main() {
     let cust: *CustomChip = 0xDFF000 as *CustomChip;
-    if cust == null { println(1); } else { println(0); }   // 0
+    if cust == null { println(1); } else { println(0); }
 }
 ```
 
-- Only `int → *T` is allowed; the reverse (`*T → int`) is not.
-- No volatility, alignment, or bounds guarantees yet — `volatile` /
-  `rune` for MMIO safety land in a later milestone.
+```text
+0
+```
+
+- A pointer does not turn into an integer: `p as int` is refused.
+- Such a pointer is a plain `*T`, not `volatile`, so the C compiler may
+  merge or drop its reads and writes. A hardware register is declared
+  as a `rune` instead
+  ([section 22](#22-owning-the-hardware---rune-ward-sigil-seal)).
 
 [examples/int_to_ptr_cast.exl](../examples/int_to_ptr_cast.exl)
 
-### `*const T` — pointee immutability
+### Read-only pointers - `*const T`
 
-`*T` and `*const T` point at the same `T`; the difference is write
-capability. Through a `*const T` you may read (`*p`, `p.field`) but not
-write — it maps to C `const T *`. This is orthogonal to the binding's
-own `mut`: `let mut p` controls rebinding the pointer, `*const` controls
-writing through it.
+Through a `*const T` the program reads a `T` and does not write it; in
+C it is `const T *`.
 
-<!-- exile run
-25
-41
--->
+<!-- exile run output=next -->
 ```rust
 struct Point { x: int, y: int }
 
-fn dist_sq(p: *const Point) -> int {     // "I won't write through p"
+fn dist_sq(p: *const Point) -> int {
     p.x * p.x + p.y * p.y
 }
 
 fn translate(p: *Point, dx: int, dy: int) {
-    p.x = p.x + dx;                      // writes need the plain *T form
+    p.x = p.x + dx;
     p.y = p.y + dy;
 }
 
 fn main() {
     let mut q = Point { x: 3, y: 4 };
     let p: *Point = &q;
-    println(dist_sq(p));                 // 25 — *T coerces to *const T
+    println(dist_sq(p));
     translate(p, 1, 1);
-    println(dist_sq(p));                 // 41
+    println(dist_sq(p));
 }
 ```
 
-- `*T → *const T` is implicit (you can always drop write capability) at
-  `let`-init and function-argument sites.
-- The reverse, `*const T → *T`, needs an explicit `as` cast — a
-  deliberate escape hatch, like a C `(T*)` on a `const T*`.
-- Writing through a `*const T` (`*p = v` or `p.field = v`) is a compile
-  error.
-- `p.field = v` reaches through one pointer, as a read does, and `v` is
-  typed on its own before it must fit the field: an int literal that fits
-  is let in, but `Option::None` or a generic constructor such as
-  `Vec::with_capacity(a, 4)` takes no type from the field - give it one
-  with a typed `let` first.
-- On a `**T` the field is one deref away: `(*pp).x` reads it and
-  `(*pp).x = v` writes it, as `p.x` does on the `*T` that `*pp` is.
+```text
+25
+41
+```
+
+- A `*T` is accepted where a `*const T` is expected. The other way takes
+  `as`, as C takes a cast to drop `const`.
+- A write through a `*const T`, `*p = v` or `p.field = v`, is refused.
+- `let mut p` lets the program point `p` somewhere else; it does not
+  make `*const` writable.
+- In `p.field = v`, `v` takes no type from the field: `Option::None` or
+  a generic call such as `Vec::with_capacity(a, 8)` needs a typed `let`
+  first.
+- Through a `**T` the field is one `*` away: `(*pp).x` reads it and
+  `(*pp).x = v` writes it.
 
 [examples/const_pointers.exl](../examples/const_pointers.exl)
 
-### `Slice<T>` — a bounded view
+### Slices - `Slice<T>`
 
-A `Slice<T>` is a prelude struct — a `*const T` pointer plus a length:
-`Slice<T> { ptr: *const T, len: u32 }`. It's the lightweight way to pass
-"a pointer and how many" as one value, by value (a two-word copy).
+A `Slice<T>` is a pointer and a length in one value, a struct of the
+prelude: `Slice<T> { ptr: *const T, len: u32 }`. It is passed by value,
+as two words.
 
-<!-- exile run
-14
-5
--->
+<!-- exile run output=next -->
 ```rust
 fn sum(s: Slice<int>) -> int {
     let mut total = 0;
-    let mut i: u32 = 0;
-    while i < s.len {
-        total = total + s[i];            // s[i] lowers to s.ptr[i]
-        i = i + 1;
+    for i in 0 as u32..s.len {
+        total = total + s[i];
     }
     total
 }
@@ -1150,115 +1158,109 @@ fn sum(s: Slice<int>) -> int {
 fn main() {
     let arr: [int; 5] = [3, 1, 4, 1, 5];
     let s: Slice<int> = Slice { ptr: &arr[0], len: 5 };
-    println(sum(s));                     // 14
-    println(s.len as int);               // 5
+    println(sum(s));
+    println(s.len as int);
 }
 ```
 
-- Indexing `s[i]` lowers to `s.ptr[i]` — **no bounds check** in the
-  current MVP.
-- `.ptr` / `.len` are ordinary fields; `len` is `u32` (cast `as int` to
-  print it). `s.length()` works too — the same method spelling as
-  Vec/String/HashMap.
-- Build one explicitly — `Slice { ptr: &arr[0], len: N }`; the
-  `*T → *const T` coercion applies at the `ptr:` field — or carve one
-  out of an array or another slice with `a[lo..hi]` (next subsection).
-  A mutable variant (`SliceMut<T>`) is deferred.
+```text
+14
+5
+```
+
+- `s[i]` reads `s.ptr[i]`, and `i` is not checked against `len`.
+- `len` is a `u32`, so a range over it starts at `0 as u32`.
+  `s.length()` gives the same value.
+- A slice is written as a struct, `Slice { ptr: &arr[0], len: 5 }`, or
+  cut from an array or another slice (below). Its pointer is a
+  `*const T`, so nothing is written through a slice.
 
 [examples/slice.exl](../examples/slice.exl)
 
-### Sub-slicing — `a[lo..hi]`
+### Cutting a slice - `a[lo..hi]`
 
-When the index expression is a `Range`, `[]` produces a fresh `Slice<T>`
-view instead of an element copy: `a[lo..hi]` is
-`Slice { ptr: &a[lo], len: (hi - lo) as u32 }`; the inclusive form
-`a[lo..=hi]` adds one. Works on arrays and on existing slices.
+An index that is a range gives a slice instead of an element:
+`a[lo..hi]` is `Slice { ptr: &a[lo], len: hi - lo }`, and `a[lo..=hi]`
+includes `hi`. It works on an array and on a slice, copies nothing, and
+checks no bounds.
 
-<!-- exile run
-3
-3
-2
--->
+<!-- exile run output=next -->
 ```rust
 fn main() {
     let arr: [int; 6] = [10, 20, 30, 40, 50, 60];
 
-    let mid = arr[1..4];               // view of [20, 30, 40]
-    println(mid.len as int);           // 3
+    let mid = arr[1..4];
+    println(mid.len as int);
 
     let s1 = arr[0..6];
-    let s2 = s1[2..5];                 // sub-slicing a slice composes
-    println(s2.len as int);            // 3
+    let s2 = s1[2..5];
+    println(s2.len as int);
 
-    let r = 2..4;                      // a Range is a value — build it
-    let tail = arr[r];                 // first, index with it later
-    println(tail.len as int);          // 2
+    let r = 2..4;
+    let tail = arr[r];
+    println(tail.len as int);
 }
 ```
 
-- No bounds check, consistent with the rest of `[i]`.
-- The views are read-only `Slice<T>` — mutable sub-slicing is deferred.
-- The motivating use is cheap token spans: `src[start..end]` returns a
-  `Slice<u8>` with no copy.
+```text
+3
+3
+2
+```
+
+`src[start..end]` gives the bytes of a token without copying them.
 
 [examples/sub_slicing.exl](../examples/sub_slicing.exl)
 
-### Scoped projection — `with x in place { ... }`
+### In-place access - `with x in place { ... }`
 
-`with` binds a borrow to an lvalue for exactly one block — in-place
-reads and writes with no way to leak the pointer:
+`with x in place { ... }` gives a block a pointer to a variable, a field
+or an element, and the pointer ends with the block.
 
-<!-- exile run
-999
-10
-20
--->
+<!-- exile run output=next -->
 ```rust
 fn main() {
     let mut arr: [int; 5] = [10, 20, 30, 40, 50];
 
-    with x in arr[2] { *x = 999; }      // x: *int — borrow of the cell
-    println(arr[2]);                    // 999
+    with x in arr[2] { *x = 999; }
+    println(arr[2]);
 
-    with x in arr[0] {                  // read + write in one block
+    with x in arr[0] {
         let old = *x;
         *x = old * 2;
-        println(old);                   // 10
+        println(old);
     }
-    println(arr[0]);                    // 20
+    println(arr[0]);
 }
 ```
 
-- `x` is a `*T` to the lvalue; reached through a `Slice<T>` (whose
-  `.ptr` is `*const T`) it becomes `*const T` automatically — writes
-  through it are rejected.
-- The target must be an lvalue (local, field, index, deref) — a call's
-  return value is a fresh rvalue and is rejected (its address would
-  dangle).
-- `x` is out of scope after the `}` — the dangle is unutterable, no
-  escape analysis needed. `with` does not consume the target.
+```text
+999
+10
+20
+```
+
+- `x` is a `*T`. Reached through a slice it is a `*const T`, and a
+  write through it is refused.
+- The place is a variable, a field, an index or a `*p`. The value of a
+  call is refused there: it has no place to point at.
+- After the block `x` does not exist, so the pointer cannot outlive the
+  block. `with` does not move what it points at.
+- The body is a block of statements. An expression left at its end is
+  not a value of the block; it is refused as a statement with no effect.
 
 [examples/scoped_projection.exl](../examples/scoped_projection.exl)
 
 ---
 
-## 11. `defer` — resource cleanup
+## 11. `defer`
 
-`defer` registers an action that fires on exit from the current function
-— at the end of the body, on a `return`, or when `try` does an
-early-return on an error.  Multiple `defer`s in the same scope fire
-**LIFO** (last registered, first to run).
+`defer` puts the cleanup of a resource next to the code that takes it.
+The deferred statement runs when the block it is written in ends: at its
+closing brace, or on a `return`, `break`, `continue` or `try` that
+leaves the block. Several defers in one block run last first.
 
-<!-- exile run
-body
-first
-second
-third
----
-inner cleanup
-outer cleanup
-10
--->
+<!-- exile run output=next -->
 ```rust
 fn lifo() {
     defer println("third");
@@ -1271,22 +1273,55 @@ fn early_exit(n: int) -> int {
     defer println("outer cleanup");
     if n > 0 {
         defer println("inner cleanup");
-        return n * 2;       // both cleanups fire here, inner first
+        return n * 2;
     }
     return 0;
 }
 
 fn main() {
-    lifo();                 // body, first, second, third
+    lifo();
     println("---");
-    println(early_exit(5));   // inner cleanup, outer cleanup, 10
+    println(early_exit(5));
 }
+```
+
+```text
+body
+first
+second
+third
+---
+inner cleanup
+outer cleanup
+10
+```
+
+A defer in a loop's body runs at the end of each pass, a pass that
+`continue` cuts short included:
+
+<!-- exile run output=next -->
+```rust
+fn main() {
+    for i in 0..3 {
+        defer println("end of pass");
+        if i == 1 { continue; }
+        println(i);
+    }
+}
+```
+
+```text
+0
+end of pass
+end of pass
+2
+end of pass
 ```
 
 [examples/defer.exl](../examples/defer.exl)
 
-A bare `return;` (no value) early-exits a `void` function, flushing
-pending `defer`s on the way out:
+`return;` leaves a function that returns nothing, and the pending
+defers run on the way out:
 
 <!-- exile part process -->
 ```rust
@@ -1297,34 +1332,32 @@ fn process(skip: bool) {
 }
 ```
 
-In `main` a bare `return;` means exit code 0; `return <int>;` sets a
-specific code. A value-returning `fn` must always `return <expr>;`.
+In `main`, `return;` ends the program with exit code 0 and `return 3;`
+with exit code 3.
 
-**Block variant** — bundle several cleanup statements:
+A defer can run a block:
 
 <!-- exile part deferblock -->
 ```rust
 defer { println("a"); println("b"); println("c"); }
 ```
 
-Owners allocated locally with `new(a)` are auto-dropped
-([sec 10](#10-pointers-and-memory-stack-vs-heap)), so the classic
-defer-free pairing remains for owners the compiler can't trace — e.g.
-one returned from a call — and for non-memory resources:
+An owner that `new(a)` made in the function needs no `defer`
+([section 10](#10-pointers-and-memory)). A `defer` releases an owner a
+call returned, and a resource that is not memory:
 
 <!-- exile part deferfree -->
 ```rust
-let q = make_point(a, 100, 200);   // own *Point of unknown provenance
-defer free(a, q);                  // can't forget; fires on every exit path
+let q = make_point(a, 100, 200);   // an owner the call returned
+defer free(a, q);                  // runs on every way out of the block
 ```
 
 ---
 
 ## 12. Enums and pattern matching
 
-The most enjoyable part of the language — full ADTs with exhaustive
-match. An enum is a set of named variants; the simplest form is
-all-unit:
+An enum is a type whose value is one of a set of named variants, and
+`match` takes such a value apart by its variant.
 
 <!-- exile part direction -->
 ```rust
@@ -1336,25 +1369,20 @@ enum Direction {
 }
 ```
 
-`|` is the **separator** between variants — the first variant has no
-leading `|`. The same shape applies to `match` arms below.
+`|` separates the variants, and the first has none in front of it. The
+arms of a `match` are separated the same way.
 
-Variants can also carry data — three payload forms can coexist in one
-enum. `match` is exhaustive (the compiler enforces coverage) and is an
-**expression**, so it can be the body of a `return`:
+A variant can carry data, by position or by field name, and one enum can
+mix the two. A `match` covers every variant and gives a value, so it can
+stand after `return`:
 
-<!-- exile run
-1
-27
-20
-12
--->
+<!-- exile run output=next -->
 ```rust
 enum Shape {
-    Square                                  // unit
-    | Circle(int)                           // tuple — positional
+    Square
+    | Circle(int)
     | Rect(int, int)
-    | Triangle { base: int, height: int }   // struct — named
+    | Triangle { base: int, height: int }
 }
 
 fn area(s: Shape) -> int {
@@ -1367,22 +1395,29 @@ fn area(s: Shape) -> int {
 }
 
 fn main() {
-    println(area(Shape::Square));                          // 1
-    println(area(Shape::Circle(3)));                       // 27
-    println(area(Shape::Rect(4, 5)));                      // 20
-    println(area(Shape::Triangle { base: 6, height: 4 })); // 12
+    println(area(Shape::Square));
+    println(area(Shape::Circle(3)));
+    println(area(Shape::Rect(4, 5)));
+    println(area(Shape::Triangle { base: 6, height: 4 }));
 }
 ```
 
-Patterns:
+```text
+1
+27
+20
+12
+```
 
-- positional: `Shape::Circle(r)` — `r` is `int`
-- named: `Shape::Triangle { base: b, height: h }`
-- shorthand: `Shape::Triangle { base, height }` — same as `Shape::Triangle { base: base, height: height }`
-- wildcard: `_` matches anything, no binding
+The patterns:
 
-Patterns **nest**: a field that is itself an enum can be matched in the
-same arm, to any depth.
+- by position: `Shape::Circle(r)` binds `r` to the `int`;
+- by field name: `Shape::Triangle { base: b, height: h }`;
+- by field name, short: `Shape::Triangle { base, height }` binds
+  `base` and `height`;
+- `_` matches anything and binds nothing.
+
+A pattern can match a variant inside a variant, to any depth:
 
 <!-- exile part shapes -->
 ```rust
@@ -1402,16 +1437,14 @@ fn kind(t: Tree) -> int {
 }
 ```
 
-Exhaustiveness is checked **through** the nesting — the compiler proves
-every `(outer, inner)` combination is covered, so the example above
-needs no `_`. Drop any inner arm and it names the exact missing case,
-e.g. `non-exhaustive 'match': pattern 'Node(Square)' is not covered`.
-A redundant arm (one an earlier arm already covers) is rejected too.
+Coverage is checked through the nesting, so this `match` needs no `_`.
+Without the `Shape::Square` arm the compiler names the case left out:
+`non-exhaustive 'match': pattern 'Node(Square)' is not covered`. An arm
+that earlier arms already cover is refused as unreachable.
 
 ### Or-patterns
 
-Several variants can share one arm body — list them separated by `|`
-inside the arm head:
+Variants that share an arm are listed in its head, separated by `|`:
 
 <!-- exile part token -->
 ```rust
@@ -1426,25 +1459,20 @@ fn category(t: Token) -> int {
 }
 ```
 
-Two roles for `|` in one match — position disambiguates: `|` between
-patterns *before* `=>` is or-pattern; `|` *after* an arm body is the
-arm separator.
+Before `=>`, `|` separates the alternatives; after an arm's value it
+separates the arms.
 
-MVP scope:
-
-- Alternatives are unit variants, wildcards, or plain variable
-  patterns — **no binds inside an alt**. To bind a payload, use
-  separate arms.
-- Top-level only — `|` nested inside a variant payload (e.g.
-  `Foo(Bar | Baz)`) is rejected.
+- An alternative binds no name. A payload that is bound takes an arm of
+  its own.
+- An or-pattern stands at the top of an arm: `O::F(I::X | I::Y)` is
+  refused.
 
 [examples/or_patterns.exl](../examples/or_patterns.exl)
 
-### Pattern guards
+### Guards
 
-A pattern can carry a boolean predicate that runs *after* the pattern
-matches — `pat if cond => body`. The pattern's binds are in scope for
-the guard:
+`pattern if condition =>` takes the arm only when the condition holds,
+and the pattern's names can be used in the condition:
 
 <!-- exile part number -->
 ```rust
@@ -1454,34 +1482,29 @@ fn describe(n: Number) -> int {
     match n {
         Number::Whole(v) if v > 0 => 1
         | Number::Whole(v) if v < 0 => 2
-        | Number::Whole(_)          => 3       // unguarded fallback
+        | Number::Whole(_)          => 3
         | Number::Zero              => 0
     }
 }
 ```
 
-- A guarded arm **does not contribute to exhaustiveness** — the
-  compiler can't prove `v > 0` covers every `int`. Pair every guarded
-  pattern shape with an unguarded fallback (commonly `_`).
-- Guards force the decision-chain codegen path; a flat-switch match
-  upgrades transparently when a guard appears.
+A guarded arm does not count toward coverage: the arms without a guard
+cover every variant on their own, here `Number::Whole(_)`.
 
 [examples/pattern_guards.exl](../examples/pattern_guards.exl)
 
-### Multi-statement arm bodies
+### Blocks as arms
 
-An arm body can be a brace-block of multiple statements — useful for a
-few `let`s before the result, or for a side-effect arm in a
-statement-position `match`:
+An arm's body can be a block of statements:
 
 <!-- exile part shapes -->
 ```rust
 fn area_v2(s: Shape) -> int {
     match s {
-        Shape::Square => 1                  // single-expr arm still works
+        Shape::Square => 1
         | Shape::Circle(r) => {
             let r2 = r * r;
-            (r2 * 314) / 100                // integer pi ≈ 3.14
+            (r2 * 314) / 100
         }
         | Shape::Rect(w, h) => w * h
         | Shape::Triangle { base, height } => {
@@ -1492,27 +1515,21 @@ fn area_v2(s: Shape) -> int {
 }
 ```
 
-- **Value position** (the body of a value-returning fn, or
-  `let x = match …`): the block needs a trailing expression with no
-  `;` — its value is the arm's value.
-- **Statement position**: no trailing expression needed — the block
-  runs purely for side effects (e.g. several `println`s).
-- `let`-bindings inside an arm block share the enclosing function's
-  decl namespace; the same name reused in another arm is rejected (the
-  exile-wide no-shadowing rule).
+- Where the `match` gives a value, the block ends with an expression
+  without `;`, and that is the arm's value. Where the `match` is a
+  statement, the block needs no such expression.
+- A name declared in one arm can be declared again in another. Inside
+  the block where a name is visible, a nested block included, it cannot
+  be declared again.
 
-[examples/multi_stmt_match.exl](../examples/multi_stmt_match.exl)
-
+[examples/multi_stmt_match.exl](../examples/multi_stmt_match.exl),
 [examples/enums.exl](../examples/enums.exl)
 
-### Literal patterns and char literals
+### Integers and characters as patterns
 
-`match` also works directly on integer values — and a char literal
-`'a'` is plain int-literal sugar for its byte value (exile strings are
-bytes), so it works in `==`, arithmetic, and `let` initialisers too.
-This is the lexer-shaped workload: classify a byte in one dispatch,
-compiled to a C `switch` (dense `case` labels become a jump table on
-m68k).
+`match` takes an integer as well. A character literal is the value of
+its byte, `'a'` is 97, in a pattern, a comparison or arithmetic. Such a
+`match` compiles to a C `switch`.
 
 <!-- exile part kind -->
 ```rust
@@ -1531,16 +1548,15 @@ fn classify(b: u8) -> Kind {
 }
 ```
 
-- The scrutinee must be an integer type (enum matches are unchanged);
-  or-patterns compose into stacked `case` labels.
-- The integer domain can't be enumerated, so the match must end with a
-  catch-all arm (`_` or a binding).
-- Duplicate literals, and literals that don't fit the scrutinee type
-  (`300` against a `u8`), are compile errors.
+- Alternatives become stacked `case` labels.
+- The last arm is `_` or a name, since the integers cannot all be
+  listed.
+- A literal given twice, and a literal that does not fit the type
+  (`300` against a `u8`), are refused.
 
 [examples/literal_match.exl](../examples/literal_match.exl)
 
-`true` and `false` are literal patterns too:
+`true` and `false` are patterns too:
 
 <!-- exile part parity -->
 ```rust
@@ -1552,20 +1568,15 @@ fn parity_word(n: int) -> str {
 }
 ```
 
-- Unlike the integer case, `bool` has a finite two-value domain, so a
-  `true` / `false` pair is exhaustive on its own — **no catch-all `_`**,
-  and adding one is flagged unreachable.
-- Dropping either arm is a compile error, the same way a missing enum
-  variant is.
-- A bool match can still carry a guard, but a guarded arm doesn't prove
-  coverage: the unguarded arm is what closes the match.
+The two cover a `bool`: a `_` after them is refused as unreachable, and
+a `match` with only one of them is refused as not covering the other.
 
 [examples/bool_match.exl](../examples/bool_match.exl)
 
-### Active patterns — `view`
+### Views - `view`
 
-A `view` names a total classification function and lets `match` arms use
-its cases as if they were patterns over the input:
+A `view` is a function that sorts its argument into named cases, and a
+`match` on the argument's type can use the cases as patterns:
 
 <!-- exile part sign -->
 ```rust
@@ -1576,44 +1587,36 @@ view Sign(n: int) -> Negative | Zero | Positive {
 }
 
 fn classify(n: int) {
-    match n {                                // scrutinee is an int...
-        Sign::Negative => { println(-1); }   // ...arms name Sign cases
+    match n {
+        Sign::Negative => { println(-1); }
         | Sign::Zero => { println(0); }
         | Sign::Positive => { println(1); }
     }
 }
 ```
 
-- Expands at compile time to a nominal `enum Sign { ... }` plus an
-  ordinary function `Sign(n: int) -> Sign`; the match-site rewrite wraps
-  the scrutinee in a `Sign(n)` call. Exhaustiveness over the cases comes
-  for free — the choice-enum is closed.
-- Cases may carry a tuple payload (`Large(int)`) and destructure as
-  usual; the explicit ctor form `let s = Sign(99); match s { ... }`
-  works too.
-- v1 limits: total views only (every input must classify), a single
-  scrutinee parameter, one view per match.
+- The compiler makes an enum `Sign` of the cases and a function
+  `Sign(n: int) -> Sign`, and a `match` with `Sign` arms calls it on
+  its value. The arms cover the `match` when they name every case.
+- A case can carry a payload, `Large(int)`, and the function can be
+  called by itself: `let s = Sign(-4);`.
+- A view takes one argument, and a `match` uses one view.
 
 [examples/active_patterns.exl](../examples/active_patterns.exl)
 
-### Heap-boxed recursive enums — `new(a) Expr::Lit(3)`
+### Recursive enums - `new(a) Expr::Lit(3)`
 
-`new(a) Enum::Variant(args)` heap-allocates an enum value and yields an
-`own *Enum` — the enum mirror of `new(a) Struct { ... }`
-([sec 10](#10-pointers-and-memory-stack-vs-heap)). With `own` payloads
-this is the AST-building shape: a recursive enum whose constructors own
-their subtrees.
+`new(a) Enum::Variant(args)` allocates an enum value and gives an
+`own *Enum`, so a variant can hold a value of its own enum:
 
-<!-- exile run
-42
--->
+<!-- exile run output=next -->
 ```rust
 enum Expr {
     Lit(int)
     | Add(own *Expr, own *Expr)
 }
 
-fn eval(e: *const Expr) -> int {     // reading only — borrow the tree
+fn eval(e: *const Expr) -> int {
     match *e {
         Expr::Lit(n) => n
         | Expr::Add(a, b) => eval(a) + eval(b)
@@ -1625,27 +1628,28 @@ fn main() {
     let lhs = new(a) Expr::Lit(40);
     let rhs = new(a) Expr::Lit(2);
     let root = new(a) Expr::Add(lhs, rhs);
-    println(eval(root));            // 42
-}                                   // root's tree is released here
+    println(eval(root));
+}
 ```
 
-- An `own *Expr` argument lends itself to a `*const Expr` parameter
-  without being consumed, so the caller keeps ownership while reading.
-- **There is no `free_tree` to write.** `lhs` / `rhs` move into the
-  `Add` node, `root` owns the whole tree, and the scope-exit auto-drop
-  releases every node exactly once — depth-first, freeing each payload
-  before its parent. The compiler synthesises that walk from the type.
-- The shape of the walk follows the shape of the type. A **linear**
-  spine — every variant owning at most ONE next node of the same enum,
-  i.e. a list — is torn down with a loop: constant stack however long
-  it grows ([`owned_list.exl`](../examples/owned_list.exl) drops 50 001
-  nodes without touching the stack). A genuine **tree** (a variant with
-  two owned children, like `Add` above) keeps the recursive form, so
-  its depth lives on the C stack — an honest limit, and the reason a
-  deep tree still wants an `Arena`
-  ([sec 18](#18-allocator--pluggable-memory)).
-- Struct-variant boxing (`new(a) Foo::Bar { f: 1 }`) is deferred; v1
-  covers the tuple-variant case the AST port needs.
+```text
+42
+```
+
+- `eval(root)` passes an `own *Expr` to a `*const Expr` parameter:
+  `eval` reads the tree, and `root` stays the caller's.
+- The tree needs no release function: `lhs` and `rhs` move into the
+  `Add` node, `root` owns the tree, and at the end of `main` each node
+  is released once, its children before it.
+- An enum whose variants own at most one value of the same enum, a
+  list, is released by a loop, however long it is:
+  [`owned_list.exl`](../examples/owned_list.exl) releases 50 001 nodes.
+  A tree, with a variant that owns two, is released by recursion, so
+  releasing a deep tree takes C stack in proportion to its depth. An
+  `Arena` releases a whole tree with one `free`
+  ([section 18](#18-allocators)).
+- A variant with positional fields is allocated this way;
+  `new(a) E::V { f: 1 }` for a variant with named fields is refused.
 
 [examples/enum_heap_box.exl](../examples/enum_heap_box.exl)
 
@@ -1653,15 +1657,10 @@ fn main() {
 
 ## 13. Generics
 
-Type parameters on structs, enums, and functions. Monomorphisation is
-**eager** — every distinct set of type arguments generates its own code
-path on the C side (Rust-style, no vtable).
+A generic function or type is written once for any type, and the
+compiler writes it out in C once for each type it is used with.
 
-<!-- exile run
-5
-42
-1
--->
+<!-- exile run output=next -->
 ```rust
 struct Pair<A, B> {
     fst: A,
@@ -1673,106 +1672,127 @@ fn id<T>(x: T) -> T {
 }
 
 fn main() {
-    let p = Pair { fst: 5, snd: "hi" };   // A=int, B=str inferred from payload
+    let p = Pair { fst: 5, snd: "hi" };
     println(p.fst);
 
-    println(id(42));                        // T=int
-    if id(true) { println(1); }             // T=bool — separate instance
+    println(id(42));
+    if id(true) { println(1); }
 }
 ```
 
-**No turbofish** — inference is bottom-up (from arguments) and
-bidirectional (from return type or `let` annotation):
-
-<!-- exile run
+```text
+5
+42
 1
--->
+```
+
+The C has two functions for `id`, `ex_id_i32` and `ex_id_bool`, one for
+each type it is called with, and each call goes straight to its own.
+
+The type arguments come from the call: from the arguments, or from the
+type the result is given. They are not written at the call; `id::<int>(3)`
+is refused.
+
+<!-- exile run output=next -->
 ```rust
 fn make_null<T>() -> *T {
     return null;
 }
 
 fn main() {
-    let p: *int = make_null();            // T pinned by the annotation
-    if p == null { println(1); }            // 1
+    let p: *int = make_null();
+    if p == null { println(1); }
 }
+```
+
+```text
+1
 ```
 
 [examples/generics.exl](../examples/generics.exl) | [examples/generic_methods.exl](../examples/generic_methods.exl)
 
-Generic structs nest and may recurse through a pointer — both
-`struct Wrapper<T> { inner: Box<T> }` and `struct Node<T> { next: *Node<T> }`
-work. A struct that holds `Wrapper<int>` holds a `Box<int>` too, and both are
-declared, however deep the nesting. A generic struct can also be a function parameter
-(`fn f<T>(p: Pair<T, int>)`); `T` is recovered from the argument. The
-`..base` functional update ([sec 9](#9-structs)) applies to a generic
-instance too — the base pins the concrete instance, and the copied-over
-fields keep its monomorphized types. Methods on generic structs are
-covered in [sec 14](#14-methods).
+- A generic struct can hold another, `struct Wrapper<T> { inner: Cell<T> }`,
+  and point at itself, `struct Node<T> { next: *Node<T>, v: T }`.
+- A function can take a generic struct and find `T` in the argument:
+  `fn f<T>(p: Pair<T, int>) -> T`.
+- `..base` ([section 9](#9-structs-and-arrays)) works on a generic struct
+  too, and the base decides the instance.
+- Methods of a generic struct are in [section 14](#14-methods).
 
-The recursion has to stay the same size, though. `struct G<T> { next: *G<G<T>> }`
-would need `G<G<int>>` for `G<int>`, then `G<G<G<int>>>`, without end, and a C
-struct per instance cannot be infinite - so it is refused where it is declared
-(`polymorphic recursion: 'G<T>' names 'G<G<T>>'`), used or not.
+A struct's fields cannot name a larger instance of the struct.
+`struct G<T> { next: *G<G<T>> }` would need `G<G<int>>` for `G<int>`,
+then `G<G<G<int>>>`, without end, and C needs one struct for each. It is
+refused where it is declared, used or not:
+`polymorphic recursion: 'G<T>' names 'G<G<T>>'`.
 
-### Type aliases - `type Name<T> = ...`
+### Type aliases - `type`
 
-A `type` declaration gives an existing type a second name. It is pure
-compile-time substitution - no new type, no conversion, and no trace in
-the emitted C.
+`type Name = T;` gives a type a second name, and `type Name<T> = ...`
+one with parameters. Both names are the same type, and the C has only
+the first.
 
-<!-- exile run
-42
--->
+<!-- exile run output=next -->
 ```rust
-struct Item { id: int }
-
-type Word = u32;                    // plain alias
-type Id<T> = T;                     // one parameter, used as itself
-type Twice<T> = Id<T>;              // an alias whose body is another alias
-pub type Items = Vec<Item>;         // `pub` exports it from a module
+type Word = u32;
+type Id<T> = T;
+type Twice<T> = Id<T>;
 
 fn takes(w: Word) -> u32 { return w; }
 fn pick(x: Twice<int>) -> int { return x; }
 
-fn main() { println((takes(7 as u32) as int) + pick(35)); }   // 42
+fn main() { println((takes(7 as u32) as int) + pick(35)); }
 ```
 
-- An alias is interchangeable with its target everywhere: `Word` *is*
-  `u32`, so there is no cast, no wrapper, and no distinct type. For a
-  type the checker keeps apart from its representation, declare a
-  struct instead.
-- Parameter count is checked. Passing arguments to a plain alias, or the
-  wrong number to a generic one, is an error: `type alias 'Id' expects
-  1 generic argument(s), got 2`.
-- Cycles are rejected instead of looped on, whether direct
-  (`type A = B; type B = A;`) or through another type (`type A = Vec<A>;`):
-  `type alias cycle through 'A' — alias resolution would loop`.
+```text
+42
+```
 
-Not to be confused with an associated type inside a `trait` or `impl`,
-which uses the same keyword for a different job ([sec 15](#15-traits)).
+- `Word` is `u32`: a value passes from one name to the other with no
+  cast. A type kept apart from its representation is written as a
+  struct.
+- An alias given the wrong number of arguments is refused:
+  `type alias 'Id' expects 1 generic argument(s), got 2`.
+- An alias that leads back to itself, directly
+  (`type A = B; type B = A;`) or through another type
+  (`type A = Vec<A>;`), is refused where it is used.
+- An alias may not take the name of a prelude type: `type Vec = int;`
+  is refused.
+- An alias is known at the top level of the file that holds `main`. An
+  alias written in a module is refused as an unknown type where it is
+  used, in that module too:
+
+<!-- exile refuse output=next -->
+```rust
+mod units {
+    pub type Word = u32;
+    pub fn widen(w: Word) -> int { w as int }
+}
+
+fn main() { println(units::widen(5 as u32)); }
+```
+
+```text
+error: unknown type 'Word'
+```
+
+A `type` inside a trait or an impl is an associated type, a different
+thing ([section 15](#15-traits)).
 
 [examples/type_alias.exl](../examples/type_alias.exl)
 
-### Option, Result, and error handling
+### `Option`, `Result` and `try`
 
-`Option<T>` and `Result<T, E>` live in the prelude — no `use`, no `enum`
-declaration.
+`Option<T>` and `Result<T, E>` are enums of the prelude, there in every
+program. `?T` is another name for `Option<T>`.
 
-<!-- exile run
-7
-99
-8
-0
--->
+<!-- exile run output=next -->
 ```rust
-// `?T` is an alias for `Option<T>`
 fn first_or(d: int, opt: ?int) -> int {
-    return opt orelse d;                  // None -> default, Some(x) -> x
+    return opt orelse d;
 }
 
 fn incr(o: ?int) -> ?int {
-    let v = try o;                        // None -> early-return None
+    let v = try o;
     return Option::Some(v + 1);
 }
 
@@ -1780,38 +1800,36 @@ fn main() {
     let some: ?int = Option::Some(7);
     let none: ?int = Option::None;
 
-    println(first_or(99, some));            // 7
-    println(first_or(99, none));            // 99
+    println(first_or(99, some));
+    println(first_or(99, none));
 
     let bumped = incr(some);
-    println(bumped orelse 0);               // 8
+    println(bumped orelse 0);
     let nothing = incr(none);
-    println(nothing orelse 0);              // 0 — try short-circuited
+    println(nothing orelse 0);
 }
 ```
 
-- `try expr` — unwraps `Some`/`Ok`; on `None`/`Err` it returns from the
-  enclosing function (the return type must match).
-- `orelse fallback` — alternative: `Some(x) -> x`, `None -> fallback`.
-- `?T` is pure sugar over `Option<T>`.
+```text
+7
+99
+8
+0
+```
 
-### `type_name(expr)` — compile-time type introspection
+- `try e` gives the value inside `Option::Some` or `Result::Ok`. On
+  `Option::None` or `Result::Err` it returns from the function at once,
+  with that value, so the function returns the same kind: a `try` on an
+  `Option` in a function that returns `int` is refused.
+- `e orelse d` gives the value inside `e`, or `d`. It works on a
+  `Result` too.
 
-Yields a `str` with the Rust-style name of the expression's
-compile-time type. The expression is **never evaluated** — only its
-`.ty` is consulted — and the result is baked into the emitted C as a
-`.rodata` string literal. Zero runtime cost, no RTTI metadata in the
-binary.
+### Type names - `type_name(e)`
 
-<!-- exile run
-i8
-i32
-Result<i32, str>
-v:
-i32
-v:
-str
--->
+`type_name(e)` is the name of `e`'s type, a string literal the compiler
+writes into the C. `e` is not run.
+
+<!-- exile run output=next -->
 ```rust
 fn dbg<T>(label: str, x: T) -> T {
     println(label);
@@ -1821,26 +1839,35 @@ fn dbg<T>(label: str, x: T) -> T {
 
 fn main() {
     let a: i8 = 5;
-    println(type_name(a));                    // i8
-    println(type_name(42));                   // i32  (literal default)
+    println(type_name(a));
+    println(type_name(42));
 
     let r: Result<int, str> = Result::Ok(7);
-    println(type_name(r));                    // Result<i32, str>
+    println(type_name(r));
 
-    // Generic fn: each instance bakes its own concrete name.
-    let _v: int = dbg("v:", 42);            // v: \n i32
-    let _s: str = dbg("v:", "text");        // v: \n str
+    let _v: int = dbg("v:", 42);
+    let _s: str = dbg("v:", "text");
 }
 ```
 
-Inside a generic fn, every monomorphic instance carries its own name
-— `id(7)` prints `i32`, `id("hi")` prints `str`. `null` has no type
-and is rejected with a typecheck error; everything else (primitives,
-structs, enums, pointers, generic instances) works.
+```text
+i8
+i32
+Result<i32, str>
+v:
+i32
+v:
+str
+```
 
-Because the result is a compile-time constant, it folds into a `++`
-chain ([sec 5](#5-primitive-types)): `type_name(x) ++ "\n"` is a single
-`.rodata` literal — handy for labels.
+- A literal without a type is an `i32`.
+- In a generic function each copy has its own name: `dbg` prints `i32`
+  for one call and `str` for the other.
+- `null` has no type of its own and is refused. Every other expression
+  has one: a struct, an enum, a pointer (`*i32`), a generic instance
+  (`P<i32>`).
+- The name is a string constant, so it joins others with `++`
+  ([section 5](#5-primitive-types)): `type_name(x) ++ "!"`.
 
 [examples/type_name.exl](../examples/type_name.exl)
 
@@ -1848,32 +1875,24 @@ chain ([sec 5](#5-primitive-types)): `type_name(x) ++ "\n"` is a single
 
 ## 14. Methods
 
-An `impl` block forms a module around the type, so its methods are
-private by default — `pub` makes one callable from outside the block.
-(This is the first time `pub` shows up; full visibility rules are in
-[sec 16](#16-modules).)
+Methods are the functions of a type, written in an `impl` block and
+called with `.`. A method is private to its `impl` unless it is `pub`;
+visibility in full is in [section 16](#16-modules).
 
-<!-- exile run
-12
-12
-12
--->
+<!-- exile run output=next -->
 ```rust
 struct Point { x: int, y: int }
 
 impl Point {
-    // no self = static method, called as `Point::origin()`
     pub fn origin() -> Point {
         return Point { x: 0, y: 0 };
     }
 
-    // by-value method — the receiver is a copy
-    pub fn area(self: Point) -> int {
+    pub fn area(self) -> int {
         return self.x * self.y;
     }
 
-    // by-pointer method — mutates the caller's struct
-    pub fn shift(self: *Point, dx: int, dy: int) {
+    pub fn shift(*self, dx: int, dy: int) {
         self.x = self.x + dx;
         self.y = self.y + dy;
     }
@@ -1881,38 +1900,40 @@ impl Point {
 
 fn main() {
     let mut p = Point::origin();
-    p.shift(3, 4);                  // auto-ref: compiler inserts `&p`
-    println(p.area());                // 12
+    p.shift(3, 4);
+    println(p.area());
 
     let q: *Point = &p;
-    println(q.area());                // auto-deref: works through a pointer too
+    println(q.area());
 
-    println(Point::area(p));          // UFCS — equivalent to `p.area()`
+    println(Point::area(p));
 }
+```
+
+```text
+12
+12
+12
 ```
 
 [examples/methods.exl](../examples/methods.exl)
 
-Rules:
+- A method without `self` is called on the type: `Point::origin()`.
+- `self` takes a copy of the value. `*self` takes a pointer, through
+  which the method changes the caller's struct, and `*const self` a
+  pointer the method only reads through. Their type is the `impl`'s;
+  written out, `self: *Point` means the same.
+- `p.shift(3, 4)` passes `&p`, so `p` is declared `let mut`.
+  `q.area()` on a pointer reads through it. The dot goes through one
+  pointer: on a `**T` the call is `(*pp).area()`.
+- `Point::area(p)` is the same call as `p.area()`.
 
-- `self` / `*self` — bare, no annotation; the compiler fills in the
-  type. The explicit `self: Type` / `self: *Type` still works. Either
-  way, no Rust-`&self` magic.
-- Dot-call (`p.method()`) does auto-ref / auto-deref so it matches
-  `self`'s shape. It reaches through one pointer, never two: on a
-  `**T` deref first, `(*pp).method()`.
-- UFCS (`Type::method(p, args)`) always works.
+### Methods of a generic struct
 
-### Methods on generic structs
+`impl<A, B> Pair<A, B>` gives every instance of `Pair` its methods. The
+C gets a method only for the instances that call it.
 
-Type parameters go after `impl`; the target carries them. Each method
-is monomorphized per concrete receiver at the call site, and only the
-methods actually called are emitted.
-
-<!-- exile run
-42
-42
--->
+<!-- exile run output=next -->
 ```rust
 struct Pair<A, B> { fst: A, snd: B }
 
@@ -1920,24 +1941,26 @@ impl<A, B> Pair<A, B> {
     pub fn first(self) -> A { return self.fst; }
     pub fn second(self) -> B { return self.snd; }
 
-    // the return type may permute the parameters
     pub fn swap(self) -> Pair<B, A> {
         return Pair { fst: self.snd, snd: self.fst };
     }
 }
 
 fn main() {
-    let p = Pair { fst: 42, snd: true };     // Pair<int, bool>
-    println(p.first());                       // 42
-    let q = p.swap();                         // Pair<bool, int>
-    println(q.second());                      // 42  (was fst)
+    let p = Pair { fst: 42, snd: true };
+    println(p.first());
+    let q = p.swap();
+    println(q.second());
 }
 ```
 
-- `impl<T> Foo<T>` — type parameters declared after `impl`; works with a
-  pointer receiver (`*self`) too, which mutates in place.
-- `self` / `*self` are bare — no annotation, the compiler infers the
-  target type.
+```text
+42
+42
+```
+
+`swap` returns the instance with the parameters the other way round,
+`Pair<bool, int>`. A generic `impl` takes `*self` the same way.
 
 [examples/generic_impl.exl](../examples/generic_impl.exl)
 
@@ -1945,15 +1968,10 @@ fn main() {
 
 ## 15. Traits
 
-A `trait` declares method signatures; `impl Trait for Type` supplies the
-bodies. Dispatch is **static and monomorphic** — trait methods lower to
-ordinary `Type__method` functions, exactly like the inherent methods of
-[sec 14](#14-methods). No vtables, no `dyn`.
+A trait names methods that several types provide, so that a generic
+function can call them on any of those types.
 
-<!-- exile run
-15
-24
--->
+<!-- exile run output=next -->
 ```rust
 trait Shape {
     fn area(self) -> int;
@@ -1975,25 +1993,29 @@ impl Shape for Square {
 
 fn main() {
     let r = Rect { w: 3, h: 5 };
-    println(r.area());                  // 15
+    println(r.area());
     let sq = Square { side: 6 };
-    println(sq.perimeter());            // 24
+    println(sq.perimeter());
 }
 ```
 
-Conformance is checked: every method the trait requires must be present
-with a matching signature, and an `impl` may not add methods the trait
-didn't declare.
+```text
+15
+24
+```
 
-### Generic bounds — `<T: Trait>`
+- `impl Shape for Rect` gives the bodies. It has every method the trait
+  names, with the trait's signature, and no other: a missing method, an
+  extra one and another signature are refused.
+- `r.area()` is a call of `Rect__area` in the C, as a method of
+  [section 14](#14-methods) is.
 
-A type parameter can require a trait: a type that doesn't `impl` the bound
-is rejected at the call site, in a line that names the bound. The bound is
-the caller's requirement, not the body's contract - generics are
-templates, so a generic's body is checked once per instantiation with the
-concrete type in place of `T`, and whatever that type offers is usable
-there, named by the bound or not. Each instantiation monomorphizes to a
-direct call of the concrete type's method.
+### Bounds - `<T: Trait>`
+
+`<T: Shape>` lets a generic function be called only with a type that
+implements `Shape`. Another type is refused at the call, in a line that
+names the bound: `type 'Dot' does not implement trait 'Shape' (required
+by bound 'T: Shape' on 'total')`.
 
 <!-- exile part total_area -->
 ```rust
@@ -2008,42 +2030,44 @@ fn main() {
 }
 ```
 
-Several bounds combine with `+`: `fn f<T: Eq + Hash>(x: T)` requires `T`
-to implement both traits.
+- The bound is what the caller has to give. The body is checked once for
+  each type the function is called with, that type in place of `T`, so
+  it can use what the type has beyond the bound: with `T` = `Rect`,
+  `a.w` compiles.
+- `T: Eq + Hash` asks for both traits.
 
 ### Default methods
 
-A trait method written with a `{ ... }` body is a **default** — an
-`impl` may omit it to use the default, or supply its own to override.
-The default is synthesised per implementing type and may call the type's
-other trait methods.
+A trait method written with a body is a default: an `impl` without the
+method takes the default, and one with it replaces it. The default can
+call the type's other methods of the trait.
 
 <!-- exile part bbox -->
 ```rust
 trait Shape {
     fn area(self) -> int;
     fn perimeter(self) -> int;
-    fn bbox(self) -> int { self.area() + self.perimeter() }   // default
+    fn bbox(self) -> int { self.area() + self.perimeter() }
 }
 ```
 
-Neither `impl Shape` above defines `bbox`, so both inherit the default:
-`r.bbox()` is `15 + 16 = 31`.
+With the two `impl`s above, neither of which defines `bbox`,
+`r.bbox()` is `15 + 16`, 31.
 
 ### Supertraits
 
-A trait can require another. `trait Hash: Eq { ... }` means any type with
-`impl Hash for T` must also have `impl Eq for T` — the requirement is
-checked across both `impl` blocks regardless of the order they appear.
+`trait Tagged: Named { ... }` asks every type that implements `Tagged`
+to implement `Named` as well, in an `impl` before or after it. Without
+one, the `impl Tagged` is refused:
+`'Tagged' requires supertrait 'Named', but 'S' does not implement it`.
 
 [examples/traits.exl](../examples/traits.exl)
 
 ### Associated types
 
-A trait can declare an output type with `type Item;`; each `impl` binds
-it (`type Item = int;`), and signatures refer to it through the
-projection `Self::Item`. Associated types are erased before codegen —
-the C only ever sees concrete types.
+A trait can name a type that each `impl` chooses: `type Item;` in the
+trait, `type Item = int;` in the `impl`, and `Self::Item` in the
+signatures. The C has only the chosen types.
 
 <!-- exile part assoc -->
 ```rust
@@ -2053,67 +2077,82 @@ trait Iterator {
 }
 ```
 
-The projection also resolves inside generic functions bounded by the
-trait: `fn first<I: Iterator>(it: *I) -> Option<I::Item>` returns
-`Option<int>` for an iterator whose `Item = int` and `Option<str>` for
-one whose `Item = str` — monomorphization picks the binding per instance.
+In a generic function bound by the trait, `I::Item` is the type the
+argument's `impl` chose: `fn first<I: Iterator>(it: *I) -> Option<I::Item>`
+returns an `Option<int>` for an iterator of `int`.
 
 [examples/associated_types.exl](../examples/associated_types.exl),
 [examples/assoc_projection.exl](../examples/assoc_projection.exl)
 
-### Closures — `|x: int| -> int body` and the `Fn` traits
+### Lambdas and closures
 
-A lambda literal is `|params| -> R body`, the body a single expression.
-A captureless lambda lifts to an ordinary top-level fn and decays to a
-C function pointer ([sec 17](#17-ffi--interop-with-c)). A lambda that
-references enclosing locals becomes a **closure**: the compiler
-synthesises a hidden env struct (captures copied in by value) plus an
-`impl Fn1` — no heap, monomorphised and inlined like any other generic.
+A lambda is a function written where it is used, `|x: int| -> int x + 1`,
+its body one expression.
 
-<!-- exile run
-15
--->
+<!-- exile run output=next -->
 ```rust
 fn run_unary<F: |int|->int>(f: F, x: int) -> int { f(x) }
 
 fn main() {
     let base = 10;
-    let bump = |x: int| -> int x + base;    // captures `base` by value
-    println(run_unary(bump, 5));            // 15
+    let bump = |x: int| -> int x + base;
+    println(run_unary(bump, 5));
 }
 ```
 
-- `Fn1` / `Fn2` are prelude traits whose argument and result types are
-  associated types (`Arg`, `Output`); `f(x)` on a Fn-bound value
-  desugars to `f.call(x)`.
-- The bound sugar `<F: |int|->int>` is `Fn1` with `Arg = int`,
-  `Output = int` pinned right at the bound — the bound's shape mirrors
-  the closure literal.
-- The explicit form — a named struct with
-  `impl Fn1 for T { type Arg = ...; type Output = ...; fn call(*const self, ...) }`
-  — works anywhere a closure does; closure literals are sugar over it.
-- A capture list `[&name] |x| ...` switches that capture to
-  by-reference (a `*const T` env field) — the copy-vs-pointer cost
-  stays visible at the construction site.
-- The escape pass ([sec 21](#21-attributes)) keeps closures that borrow
-  locals from escaping the frame.
+```text
+15
+```
+
+- A lambda that names variables around it is a closure. It holds a copy
+  of each, taken when it is made, in a struct on the stack; nothing is
+  allocated. `[&base] |x: int| -> int x + base` holds a `*const`
+  pointer to `base` instead of a copy.
+- `<F: |int|->int>` asks for a function from `int` to `int`. It is the
+  prelude trait `Fn1` with `Arg = int` and `Output = int` (`Fn0` and
+  `Fn2` take none and two), and a struct with an `impl Fn1`, whose
+  method is `fn call(*const self, x: int) -> int`, is taken the same
+  way. `f(x)` calls it.
+- A lambda that names no variable around it is also a C function, and
+  goes where a `fn(int) -> int` is expected.
+- A lambda given straight to a method is a closure, so a method whose
+  parameter is a `fn(int) -> int` refuses it (the program below); bound
+  to a `let` first, it is taken. A method with an `F: |int|->int`
+  parameter takes one straight: `v.iter().map(|x: int| -> int x + 1)`.
+- A lambda cannot name a type parameter of the function, impl or method
+  around it: `|y: T| -> int 1` inside `fn g<T>` is refused.
+- A lambda written in a module sees what a function written there sees,
+  the module's private items included, and a bare name means what it
+  means in that function.
+
+<!-- exile refuse output=next -->
+```rust
+struct Counter { n: int }
+
+impl Counter {
+    pub fn apply(self, f: fn(int) -> int) -> int { f(self.n) }
+}
+
+fn main() {
+    let c = Counter { n: 3 };
+    println(c.apply(|x: int| -> int x + 1));
+}
+```
+
+```text
+error: argument 1 of 'Counter::apply': expected fn(i32) -> i32, got __closure_0
+```
 
 [examples/lambdas.exl](../examples/lambdas.exl),
 [examples/closures_a2.exl](../examples/closures_a2.exl),
 [examples/closure_byref.exl](../examples/closure_byref.exl),
 [examples/fn_trait.exl](../examples/fn_trait.exl)
 
-A lambda written in a module sees what a fn written there sees: the module's
-types, fns, consts and runes, its private ones included, and a bare name means
-what it means in that fn - the module's `g` before the root's.
+### Writing values as text - `Display` and `Debug`
 
-### `Display` and `Debug` — the writer pattern
-
-The prelude ships two formatting traits. Both render through a
-**writer**: `fn fmt(*const self, out: *StringBuilder)` borrows `self` and
-appends into a `StringBuilder` ([sec 19](#19-prelude-collections)) the
-caller owns. Threading the same `out` through nested `fmt` calls composes
-with no intermediate allocation.
+`Display` and `Debug` are prelude traits that write a value as text
+into a `StringBuilder` ([section 19](#19-prelude-collections)) the
+caller owns, so a value and the values inside it write into one buffer.
 
 <!-- exile part display -->
 ```rust
@@ -2125,16 +2164,17 @@ impl Display for Point {
         out.push_int(self.x);
         out.push_str(", y: ");
         out.push_int(self.y);
-        out.push_byte(125 as u8);             // '}'
+        out.push_byte('}' as u8);
     }
 }
 ```
 
-- `Display` is hand-written — you choose the output. `Debug` is the
-  derivable sibling: `@derive(Debug)` ([sec 21](#21-attributes)) synthesises
-  a Rust `{:?}`-style `fmt`. `@derive(Display)` is rejected on purpose
-  (output is user-controlled).
-- A nested `fmt` just calls `self.field.fmt(out)` with the same builder.
+- `Display` is written by hand, as `fmt(*const self, out: *StringBuilder)`.
+  `@derive(Display)` is refused.
+- `@derive(Debug)` ([section 21](#21-attributes-)) writes a method
+  `fmt_debug` for a struct or an enum, which writes the fields:
+  `P { x: 7, y: -42 }`.
+- A field's own `fmt` writes into the same buffer: `self.lo.fmt(out)`.
 
 [examples/display.exl](../examples/display.exl),
 [examples/derive_debug.exl](../examples/derive_debug.exl)
@@ -2143,113 +2183,122 @@ impl Display for Point {
 
 ## 16. Modules
 
-Two equally good ways:
+A module gathers functions and types under one name, and decides which
+of them the rest of the program sees.
 
-**Inline in one file:**
+In one file a module is a block:
 
-<!-- exile run
-42
-30
--->
+<!-- exile run output=next -->
 ```rust
 mod math {
     pub fn double(n: int) -> int { return n * 2; }
-    fn bump(n: int) -> int { return n + 1; }      // no pub = private
+    fn bump(n: int) -> int { return n + 1; }
     pub fn double_then_bump(n: int) -> int {
         return bump(double(n));
     }
 }
 
-pub use math::double;                              // re-export
+pub use math::double;
 
 fn main() {
     println(math::double(21));
-    println(double(15));                             // short name via `pub use`
+    println(double(15));
 }
+```
+
+```text
+42
+30
 ```
 
 [examples/modules.exl](../examples/modules.exl)
 
-**Per file:**
+A module can also be a file of its own:
 
-```
+```text
 my_project/
 ├── main.exl
 └── lib.exl
 ```
 
-<!-- exile run files warns
-lib.exl:2:4: warning: unused function 'private' (mark `pub` if intended for external use)
-hello
--->
+<!-- exile run files output=next -->
 ```rust
 // lib.exl
-pub fn greet(name: str) { println(name); }
-fn private() { println("invisible"); }
+pub fn greet(name: str) { print(salute()); println(name); }
+fn salute() -> str { "hello, " }
 
 // main.exl
-use lib::*;                                        // wildcard import
+use lib::*;
 
-fn main() { greet("hello"); }
+fn main() { greet("world"); }
+```
+
+```text
+hello, world
 ```
 
 [examples/multi_file/](../examples/multi_file/)
 
-Visibility rules:
-
-- `pub` = visible from outside, absent = private (like Rust).
-- `pub mod foo { ... }` = the module itself is public too.
-- `use foo::bar` - the module in `foo/bar.exl`, its items called as
-  `bar::f()`; `use foo::*` - wildcard.
-- `pub use foo::bar` — re-export (shortens the path for downstream users).
-  It is the form that gives one item a short name, once the module is
-  loaded and by the name `use` gave it: `use foo::bar; pub use bar::f;`.
-- A type's static method is called by the type's name inside the module
-  that declares the type (`Point::origin()`), and by the module's path
-  from anywhere else (`geo::Point::origin()`), where it needs `pub`
-  (see [sec 14](#14-methods)).
-- `pub use foo::*` — wildcard re-export: lifts every public item of
-  `foo` into the enclosing scope at once. File-modules only (an inline
-  `mod { ... }` still re-exports one name at a time); chain it to build a
-  prelude — see [examples/reexport.exl](../examples/reexport.exl).
+- A name without `pub` is private to its module. From outside,
+  `math::bump(1)` is refused: `function 'math::bump' is private to module
+  'math'`. A struct and a module inside a module are private the same
+  way, and `pub mod inner { ... }` makes the inner one visible.
+- `use foo::bar;` loads the module in `foo/bar.exl`, beside the file
+  that says it, and its items are called `bar::f()`. `use lib::*;`
+  brings every public item of `lib.exl` in under its own name.
+- `pub use math::double;` gives an item a short name, here and in the
+  files that load this one. A file module is loaded first:
+  `use foo::bar; pub use bar::f;`.
+- `pub use lib::*;` passes every public item of a file module on, so one
+  file can gather several into a prelude of its own
+  ([examples/reexport.exl](../examples/reexport.exl)). An inline module's
+  items are passed on one by one.
+- A type's static method is called by the type's name inside the
+  type's module, `Point::origin()`, and by the module's path elsewhere,
+  `geo::Point::origin()`, where it needs `pub`.
 
 ---
 
-## 17. FFI — interop with C
+## 17. Calling C
 
-The largest single surface of the language — exile was designed to
-really call AmigaOS ROMs and libc. All `extern` declarations must live
-in a module called `raw` (`mod raw {}` or `pub mod raw {}`) — namespace
-hygiene.
+exile calls C functions by declaring them, with C's own types where the
+C side needs them, and C calls back into exile through function
+pointers. Every `extern` declaration stands in a module named `raw`
+(`mod raw { ... }` or `pub mod raw { ... }`); outside one it is
+refused.
 
-### Simplest form
-
-<!-- exile run link=examples/ffi_stub.c
-42
-HEY
--->
+<!-- exile run link=examples/ffi_stub.c output=next -->
 ```rust
 pub mod raw {
-    extern fn add(a: int, b: int) -> int;     // declaration only
-    extern fn shout();                        // void return
+    extern fn add(a: int, b: int) -> int;
+    extern fn shout();
 }
 
 fn main() {
-    println(raw::add(40, 2));                   // 42
+    println(raw::add(40, 2));
     raw::shout();
 }
 ```
 
-The bodies of `add` and `shout` live on the C side — you link them via
-`./exilc --link my_stub.c ...`.
+```text
+42
+HEY
+```
 
-[examples/ffi.exl](../examples/ffi.exl) | [examples/ffi_stub.c](../examples/ffi_stub.c)
+The bodies of `add` and `shout` are C, in
+[examples/ffi_stub.c](../examples/ffi_stub.c), linked with
+`--link examples/ffi_stub.c`.
 
-### C types — the `c_*` aliases
+[examples/ffi.exl](../examples/ffi.exl)
+
+### C's types - `c_int` and the others
+
+exile's `int` is C's `long`. A C function that takes C's own `int`, or
+another C type, is declared with these:
 
 | exile      | C                              |
 |------------|--------------------------------|
-| `c_char`   | `char` (impl-defined sign)     |
+| `c_char`   | `char` (its sign is the C compiler's choice) |
 | `c_schar`  | `signed char`                  |
 | `c_uchar`  | `unsigned char`                |
 | `c_short`  | `short`                        |
@@ -2258,14 +2307,9 @@ The bodies of `add` and `shout` live on the C side — you link them via
 | `c_uint`   | `unsigned int`                 |
 | `c_long`   | `long`                         |
 | `c_ulong`  | `unsigned long`                |
-| `c_void`   | `void` (only legal as `*c_void`) |
+| `c_void`   | `void`, used only as `*c_void` |
 
-Use these at the libc / system-header boundary — exile-side `int` ≠ C
-`int` (on a 64-bit host C `int` is 32-bit, exile `int` is `long`).
-
-<!-- exile run
-H
--->
+<!-- exile run output=next -->
 ```rust
 pub mod raw {
     extern fn putchar(c: c_int) -> c_int;
@@ -2277,68 +2321,80 @@ fn main() {
 }
 ```
 
+```text
+H
+```
+
 [examples/ffi_libc.exl](../examples/ffi_libc.exl) | [examples/ctypes.exl](../examples/ctypes.exl)
 
-### The full FFI feature pack
+### C headers, types, constants and variables
 
-Declaration shapes — not a runnable program on their own; each needs
-the matching C header / stub. The linked examples wire them up end to
-end.
+`@c_include` puts an `#include` into the C, and each kind of name a
+header gives has its `extern` form:
 
 <!-- exile part ffi_full -->
 ```rust
-@c_include("ffi_full_stub.h")                  // injects #include into the emitted C
+@c_include("ffi_full_stub.h")
 
 pub mod raw {
-    extern struct Library;                     // opaque type — only *Library is legal
-    extern type ULONG;                         // alias for a C header type
-    extern const PRETEND_VERSION: ULONG;       // a #define constant
-    extern var DOSBase: *Library;              // mutable C-side global
+    extern struct Library;                     // used only through `*Library`
+    extern type ULONG;                         // a type the header defines
+    extern const PRETEND_VERSION: ULONG;       // a constant the header defines
+    extern var DOSBase: *Library;              // a C global
 
-    // rename: exile-side `open_lib`, in the emitted C `PretendOpenLibrary`
+    // called `open_lib` in exile, `PretendOpenLibrary` in the C
     extern fn open_lib as PretendOpenLibrary(name: str, version: ULONG) -> *Library;
 
-    // variadic — caller is responsible for matching the format string
+    // variadic: the format string and the arguments are the caller's to match
     extern fn print_f as printf(fmt: str, ...) -> c_int;
 }
 ```
 
-An `extern var` can carry one more modifier, `chip`, naming memory a
-device reads or writes rather than memory only the program touches. It
-belongs to the capability model, so it is described in
-[sec 22](#22-owning-the-hardware---rune-ward-sigil-seal).
+- An `extern struct` without fields is used only through a pointer; a
+  `Library` by value is refused.
+- `as` gives a C function a name of exile's own.
+- An `extern var` can also be marked `chip`, for memory a device reads
+  or writes; that belongs to
+  [section 22](#22-owning-the-hardware---rune-ward-sigil-seal).
 
 [examples/ffi_full.exl](../examples/ffi_full.exl) | [examples/ffi_opaque.exl](../examples/ffi_opaque.exl)
 
 ### Function pointers
 
-<!-- exile run link=tests/tutorial/apply_int_stub.c
-42
-100
--->
+A function's name is a value of type `fn(c_int) -> c_int`, so C can be
+handed an exile function to call:
+
+<!-- exile run link=examples/ffi_callback_stub.c output=next -->
 ```rust
 pub mod raw {
-    extern fn apply_int(x: c_int, f: fn(c_int) -> c_int) -> c_int;
+    extern fn apply_int as ffi_apply_int(x: c_int, f: fn(c_int) -> c_int) -> c_int;
 }
 
 fn double_it(x: c_int) -> c_int { return x + x; }
 
 fn main() {
-    println(raw::apply_int(21, double_it) as int);     // 42
+    println(raw::apply_int(21, double_it) as int);
 
-    let f: fn(c_int) -> c_int = double_it;           // fn-ptr as a value
-    println(f(50) as int);                             // 100
+    let f: fn(c_int) -> c_int = double_it;
+    println(f(50) as int);
 }
+```
+
+```text
+42
+100
 ```
 
 [examples/ffi_callback.exl](../examples/ffi_callback.exl)
 
-### AmigaOS-specific
+### AmigaOS libraries
 
-Writing for AmigaOS adds two attributes (both are **documentation** —
-they don't change the emitted code; register loading is handled by
-Bebbo's amiga.lib stubs). Declaration shape only — see the linked
-example for the surrounding `mod raw` and `main`:
+A call into an AmigaOS library is declared like any C function, inside
+`mod raw`. `@amiga_lib(SysBase)` names the library base it goes through
+and `@reg(a1)` the register each argument travels in; both record the
+call's shape for the reader, and the C is the same with them and
+without them. The call itself goes through the library's stub in
+`amiga.lib`.
 
 <!-- exile part amiga_lib -->
 ```rust
@@ -2349,24 +2405,68 @@ extern fn open_library as OpenLibrary(
 ) -> *Library;
 ```
 
-[examples/amiga_hello.exl](../examples/amiga_hello.exl) — a full
-end-to-end example: OpenLibrary -> Output -> Write -> CloseLibrary,
-running under vamos m68k.
+[examples/amiga_hello.exl](../examples/amiga_hello.exl) opens
+`dos.library`, writes to its output and closes it.
 
 ---
 
-## 18. Allocator — pluggable memory
+## 18. Allocators
 
-The prelude ships an `Allocator` type (a struct with state plus two
-function pointers). Generic methods `.alloc()` and `.free(p)` give
-you a strongly-typed allocation surface: `alloc`'s `T` is taken from the
-type its result is bound to (`let p: own *int = a.alloc();`) - there is
-no `::<T>` call syntax. Every concrete `T` is a separate monomorphic
-instance - zero runtime polymorphism, the C compiler can inline.
+An allocator is a value the program passes to whatever allocates, so the
+code that allocates does not decide where the memory comes from.
 
-<!-- exile run link=examples/allocator_demo_stub.c
-42
--->
+The prelude's `Allocator` is a struct of three fields:
+`state: *c_void`, `alloc_fn: fn(*c_void, u32) -> *c_void` and
+`free_fn: fn(*c_void, *c_void, u32)`. `a.alloc()` allocates one value of
+the type its result is given, and `a.free(p)` releases it, passing the
+size back to `free_fn`. An allocator can be written in exile:
+
+<!-- exile run output=next -->
+```rust
+pub mod raw {
+    extern fn malloc(n: c_ulong) -> *c_void;
+    extern fn free(p: *c_void);
+}
+
+fn counted_alloc(_state: *c_void, n: u32) -> *c_void {
+    print("alloc ");
+    println(n as int);
+    return raw::malloc(n as c_ulong);
+}
+
+fn counted_free(_state: *c_void, p: *c_void, n: u32) {
+    print("free ");
+    println(n as int);
+    raw::free(p);
+}
+
+fn main() {
+    let a = Allocator { state: null, alloc_fn: counted_alloc, free_fn: counted_free };
+    let p: own *int = a.alloc();
+    *p = 7;
+    println(*p);
+    a.free(p);
+}
+```
+
+```text
+alloc 8
+7
+free 8
+```
+
+- The size goes back to `free_fn` because an allocator that keeps no
+  record of its blocks needs it to release one.
+- `a.alloc()` takes its type from the annotation:
+  `let p: own *int = a.alloc();`.
+- `default_allocator()` is the allocator over C's `malloc` and `free`,
+  written in `runtime/sys_host.c`. A program that uses it is built with
+  `--link runtime/sys_host.c`.
+
+An allocator can also come from C, as here from
+[examples/allocator_demo_stub.c](../examples/allocator_demo_stub.c):
+
+<!-- exile run link=examples/allocator_demo_stub.c output=next -->
 ```rust
 pub mod raw {
     extern fn make_c_allocator() -> Allocator;
@@ -2375,57 +2475,54 @@ pub mod raw {
 fn main() {
     let a = raw::make_c_allocator();
 
-    let p: own *int = a.alloc();             // T pinned by the annotation
+    let p: own *int = a.alloc();
     if p != null {
         *p = 42;
         println(*p);
     }
-    a.free(p);                               // on EVERY path, not just the guarded one
+    a.free(p);
 }
 ```
 
-The `free` sits outside the guard on purpose. Auto-drop is static — there are
-no runtime drop flags — so an owner that is consumed on one branch and still
-owned on the other has no single answer the compiler can emit, and that is
-rejected:
+```text
+42
+```
 
-    'p' is moved out on one branch but stays owned on the other — auto-drop is
-    static (no runtime drop flags); consume it on every path or on none
+The `free` stands after the `if`, so `p` is released on both paths. An
+owner freed on one branch and kept on the other is refused, because the
+compiler releases owners at fixed places in the C, with nothing recorded
+at run time:
 
-Freeing a null pointer is a no-op, so moving the `free` out of the guard costs
-nothing and keeps one owner with one lifetime.
+<!-- exile refuse output=next -->
+```rust
+fn main() {
+    let a = default_allocator();
+    let p: own *int = a.alloc();
+    if p != null {
+        *p = 42;
+        println(*p);
+        a.free(p);
+    }
+}
+```
+
+```text
+error: 'p' is moved out on one branch but stays owned on the other — auto-drop is static (no runtime drop flags); consume it on every path or on none
+```
 
 [examples/allocator_demo.exl](../examples/allocator_demo.exl)
 
-The backing implementation lives on the C side — on the host it's
-malloc/free, on Amiga you can drop in `AllocMem`/`FreeMem` without
-touching any exile call site.
+### Arenas - `Arena`
 
-The free seam carries the byte count back to the allocator: the compiler passes `size_of(T)` automatically, so the
-`a.free(p)` call site is unchanged, but a custom allocator's `free`
-hook receives `(state, ptr, size)`. libc ignores the size; Amiga
-`FreeMem` and arena/pool allocators need it to reclaim.
+An `Arena` takes one buffer from an allocator, hands out pieces of it,
+and releases the whole buffer at once where the arena's name goes out of
+scope. It suits a tree of many small nodes that all die together.
 
-On the host the prelude builtin `default_allocator()` returns the
-libc-backed allocator with no `extern` ceremony — newer examples use it.
-It needs the sys seam linked (`--link runtime/sys_host.c`; the Makefile
-targets do this automatically).
-
-### `Arena` — bump allocator for tree workloads
-
-`Arena` is a prelude type over the `Allocator` seam: one upfront buffer,
-`alloc_borrowed::<T>()` bumps a pointer per node, and the whole buffer
-is released wholesale when the arena goes out of scope (its backing
-field is an `own *u8`, so the release is the ordinary auto-drop of
-[sec 10](#10-pointers-and-memory-stack-vs-heap)).
-
-<!-- exile run
-42
--->
+<!-- exile run output=next -->
 ```rust
 enum Expr {
     Lit(int)
-    | Add(*Expr, *Expr)         // arena nodes borrow, they don't own
+    | Add(*Expr, *Expr)         // nodes in an arena point at each other with `*`
 }
 
 fn lit(ar: *Arena, v: int) -> *Expr {
@@ -2437,20 +2534,22 @@ fn lit(ar: *Arena, v: int) -> *Expr {
 fn main() {
     let a = default_allocator();
     let mut ar = Arena::with_capacity(a, 4096 as u32);
-    let n = lit(&ar, 42);       // thousands of nodes, zero frees
-    match *n { Expr::Lit(v) => { println(v); } | _ => { } }   // 42
-}   // scope exit: ONE wholesale free of the whole buffer
+    let n = lit(&ar, 42);
+    match *n { Expr::Lit(v) => { println(v); } | _ => { } }
+}
 ```
 
-- `alloc_borrowed()` returns a plain borrow `*T` — the node belongs to
-  the **arena**, not the binding, so the own-lifecycle doesn't track
-  it: no per-node free ceremony, which is the entire point.
-- Exhaustion returns `null`, not a crash — pick the capacity
-  generously.
-- Borrows into the buffer must not outlive the arena binding (same rule
-  of thumb as a `Slice` into a `Vec`).
-- This is the self-host parser's idiom: build a whole AST through
-  smart constructors, drop it all at once.
+```text
+42
+```
+
+- `ar.alloc_borrowed()` gives a `*T` of the type its result is given.
+  The node belongs to the arena, so nothing releases it by itself, and
+  the program writes no `free` for it.
+- When the buffer is used up, `alloc_borrowed()` gives `null`.
+- The arena's buffer is an `own *u8` field, released as any owner is
+  ([section 10](#10-pointers-and-memory)). The nodes are used while the
+  arena is alive; the compiler does not check that.
 
 [examples/arena.exl](../examples/arena.exl)
 
@@ -2458,134 +2557,124 @@ fn main() {
 
 ## 19. Prelude collections
 
-The prelude ships growable, allocator-backed collections built on top of
-the `Allocator` seam ([sec 18](#18-allocator--pluggable-memory)). The
-read side and the growth math are pure exile; only `alloc`/`free`
-cross the FFI seam, so the data structures themselves compile to the
-Amiga target unchanged.
+The prelude's collections hold their values in memory from an
+allocator, and release it where the collection's name goes out of scope.
 
-`StringBuilder`, `String`, `Vec<T>`, and `HashMap<K, V>` own their
-backing buffer through an `own *T` field
-([sec 10](#10-pointers-and-memory-stack-vs-heap)). That makes them
-affine — the move-pass forbids a silent by-value copy that would alias
-the buffer — and droppable: the auto-drop pass frees each one at scope
-exit. An explicit `x.free()` (or `defer x.free()`) still works and
-elides the auto-drop.
+`StringBuilder`, `String`, `Vec<T>` and `HashMap<K, V>` each own a
+buffer ([section 10](#10-pointers-and-memory)): assigning one moves it,
+and it is released at the end of its scope. `String` also has `free()`,
+which releases it before then. The collections are written in exile in
+the prelude, and only the allocator's two functions are C.
 
-### `StringBuilder` — mutable byte buffer
+### `StringBuilder`
 
-The keystone of the writer pattern ([sec 15](#15-traits)). A growable
-`u8` buffer you append into.
+A `StringBuilder` is a buffer of bytes the program appends to. The
+`fmt` methods of [section 15](#15-traits) write into one.
 
-<!-- exile run link=examples/string_builder_stub.c
-8
-72
--->
+<!-- exile run output=next -->
 ```rust
-pub mod raw { extern fn make_c_allocator() -> Allocator; }
-
 fn main() {
-    let a = raw::make_c_allocator();
-    let mut sb = StringBuilder::with_capacity(a, 8 as u32);
+    let a = default_allocator();
+    let mut sb = StringBuilder::with_capacity(a, 16 as u32);
     sb.push_str("Hi ");
-    sb.push_int(2026);                       // decimal render
-    sb.push_byte(33 as u8);                  // '!'
-    println(sb.length() as int);             // 8
-    let v = sb.as_slice();                   // read-only Slice<u8>
-    println(v[0] as int);                    // 72 ('H')
+    sb.push_int(2026);
+    sb.push_byte('!' as u8);
+    println(sb.length() as int);
+    let v = sb.as_slice();
+    println(v[0] as int);
 }
 ```
 
-- `with_capacity(a, hint)` clamps cap to `max(hint, 16)`; pushes grow it
-  geometrically.
-- Surface: `push_byte`, `push_str`, `push_int`, `length`, `as_slice`.
-- `as_slice()` is read-only; bare-pointer reads stay rejected, so reads
-  go through the `Slice<u8>`.
+```text
+8
+72
+```
+
+- Its methods: `with_capacity`, `push_byte`, `push_str`, `push_int`
+  (the number in decimal), `length` and `as_slice`. The buffer grows as
+  it is written.
+- `as_slice()` gives a read-only `Slice<u8>` of the bytes.
 
 [examples/string_builder.exl](../examples/string_builder.exl)
 
-### `String` — owned, NUL-terminated buffer
+### `String`
 
-The frozen owner you hand around (`Vec<String>`, `HashMap<String, …>`).
-Every constructor writes the trailing NUL, so `as_str()` is a
-libc-`%s`-safe pointer by construction.
+A `String` is a string the program owns, ending in a NUL byte, so
+`as_str()` gives a C string.
 
-<!-- exile run link=examples/string_stub.c
-13
-10
--->
+<!-- exile run output=next -->
 ```rust
-pub mod raw { extern fn make_c_allocator() -> Allocator; }
-
 fn main() {
-    let a = raw::make_c_allocator();
+    let a = default_allocator();
     let s = String::with_str(a, "Hello, exile!");
-    defer s.free();
-    println(s.length() as int);              // 13
+    println(s.length() as int);
 
-    let mut sb = StringBuilder::with_capacity(a, 8 as u32);
+    let mut sb = StringBuilder::with_capacity(a, 16 as u32);
     sb.push_str("built ");
     sb.push_int(2026);
-    let b = String::build(sb);               // sb consumed — O(1) transfer
-    defer b.free();
-    println(b.length() as int);              // 10
+    let b = String::build(sb);
+    println(b.length() as int);
+    println(b.as_str());
 }
 ```
 
-- Surface: `with_str`, `empty`, `build`, `length`, `as_slice`, `as_str`,
-  `free`.
-- `build(sb)` projects a `StringBuilder`'s buffer into a `String` with no
-  copy; the move-pass forbids reusing `sb` afterwards.
-- Hand-written `eq` / `hash` / `clone` are content-based (delegating to
-  `str::eq` / `str::hash`); `clone` deep-copies, so each owner frees its
-  own allocation.
+```text
+13
+10
+built 2026
+```
+
+- Its methods: `with_str`, `empty`, `build`, `length`, `as_slice`,
+  `as_str` and `free`.
+- `String::build(sb)` takes the builder's buffer without copying it, and
+  `sb` cannot be used after.
+- `eq`, `hash` and `clone` work on the text: two `String`s with the same
+  text are equal, and `clone` allocates a copy.
 
 [examples/string.exl](../examples/string.exl)
 
-### `Vec<T>` — growable array
+### `Vec<T>`
 
-The copy-out value-`T` workhorse.
+A `Vec<T>` is an array that grows.
 
-<!-- exile run link=examples/vec_stub.c
-3
-20
-60
--->
+<!-- exile run output=next -->
 ```rust
-pub mod raw { extern fn make_c_allocator() -> Allocator; }
-
 fn main() {
-    let a = raw::make_c_allocator();
+    let a = default_allocator();
     let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
     v.push(10); v.push(20); v.push(30);
-    println(v.length() as int);              // 3
-    match v.get(1 as u32) {                  // copy-out; OOB -> None
-        Option::Some(x) => { println(x); }   // 20
+    println(v.length() as int);
+    match v.get(1 as u32) {
+        Option::Some(x) => { println(x); }
         | Option::None  => { println(-1); }
     }
     let mut sum = 0;
-    for x in v.iter() { sum = sum + x; }     // VecIter impl Iterator
-    println(sum);                            // 60
+    for x in v.iter() { sum = sum + x; }
+    println(sum);
 }
 ```
 
-- Surface: `with_capacity`, `length`, `push`, `get` (copy-out), `as_slice`,
+```text
+3
+20
+60
+```
+
+- Its methods: `with_capacity`, `length`, `push`, `get`, `as_slice` and
   `iter`.
-- `iter()` returns a cursor that `impl Iterator`, so `for x in v.iter()`
-  works ([sec 7](#7-loops--while-and-for)).
+- `get(i)` gives a copy of the element in `Option::Some`, or
+  `Option::None` past the end.
+- `iter()` gives an iterator, so `for x in v.iter()` works
+  ([section 7](#7-loops)).
 
 [examples/vec.exl](../examples/vec.exl)
 
-### Iterator combinators — `map` / `filter` / `take` / `enumerate` / `fold` / `collect`
+### Iterator adapters
 
-Any `Iterator` ([sec 7](#7-loops--while-and-for)) chains through lazy
-adapters via default methods. The whole chain monomorphises into a
-single fused `next`-loop with the closure inlined — no temp `Vec`, no
-heap.
+An iterator ([section 7](#7-loops)) is changed by adapters, which make
+a new iterator over it, and used up by `fold` or `collect`.
 
-<!-- exile run
-600
--->
+<!-- exile run output=next -->
 ```rust
 fn main() {
     let a = default_allocator();
@@ -2596,100 +2685,102 @@ fn main() {
     let m = v.iter().map(|x: int| -> int x * scale);
     let mut sum: int = 0;
     for x in m { sum = sum + x; }
-    println(sum);                          // 600 = 100 + 200 + 300
+    println(sum);
 }
 ```
 
-- Lazy adapters: `map(f)`, `filter(p)` — `f` / `p` a closure or any
-  `impl Fn1` ([sec 15](#15-traits)) — plus `take(n)` and `enumerate()`
-  (yields `(u32, Item)` pairs).
-- Consuming terminals: `fold(init, f)` with `f: impl Fn2`, and
-  `collect(a)` — drains into a fresh `Vec<Item>` through the passed
-  allocator.
-- A full pipeline `v.iter().take(3 as u32).map(f).fold(0, g)` still
-  lowers to one loop.
-- The adapters are ordinary prelude structs (`Map<I, F>`, `Take<I>`, …);
-  the manual constructor form `Map { inner: v.iter(), f: ... }` works
-  when you want to name the type.
+```text
+600
+```
+
+- `map(f)` and `filter(p)` take a lambda or a value with an `impl Fn1`
+  ([section 15](#15-traits)); `take(n)` stops after `n` items and
+  `enumerate()` gives `(u32, item)` pairs.
+- `fold(init, f)` combines the items, `f` taking two arguments, and
+  `collect(a)` puts them into a new `Vec` allocated through `a`.
+- The adapters allocate nothing: counted with an allocator of the
+  program's own, a chain of `filter`, `map` and `fold` makes no
+  allocation, and `collect` makes one.
+- Each adapter is a struct of the prelude (`Map<I, F>`, `Take<I>`, ...),
+  and `Map { inner: v.iter(), f: ... }` builds one by hand.
 
 [examples/combinator_map.exl](../examples/combinator_map.exl),
 [examples/combinator_filter.exl](../examples/combinator_filter.exl),
 [examples/combinator_take_enumerate.exl](../examples/combinator_take_enumerate.exl),
 [examples/combinator_fold_collect.exl](../examples/combinator_fold_collect.exl)
 
-### `HashMap<K, V>` — open-addressing table
+### `HashMap<K, V>`
 
-Linear-probing symbol table; `K` must `impl Hash + Eq`.
+A `HashMap<K, V>` finds a value by its key. `K` implements `Hash` and
+`Eq`.
 
-<!-- exile run link=examples/hashmap_stub.c
-1
-100
-1
--->
+<!-- exile run output=next -->
 ```rust
-pub mod raw { extern fn make_c_allocator() -> Allocator; }
-
 fn main() {
-    let a = raw::make_c_allocator();
+    let a = default_allocator();
     let mut m: HashMap<int, int> = HashMap::with_capacity(a, 8 as u32);
     m.insert(1, 100);
     m.insert(2, 200);
-    if m.contains(2) { println(1); } else { println(0); }   // 1
+    if m.contains(2) { println(1); } else { println(0); }
     match m.get(1) {
-        Option::Some(v) => { println(v); }   // 100
+        Option::Some(v) => { println(v); }
         | Option::None => { println(-1); }
     }
     m.remove(1);
-    println(m.length() as int);              // 1
+    println(m.length() as int);
 }
 ```
 
-- Surface: `with_capacity`, `length`, `contains`, `get` (copy-out),
-  `insert` (grows past 0.75 load), `remove` (tombstone), `iter`.
-- `iter()` yields `(K, V)` tuples for live slots: `for kv in m.iter() { let (k, v) = kv; ... }`.
-- `HashMap<String, int>` is the self-host motivator — content `String`
-  eq/hash make equal-text keys collide into the same slot.
+```text
+1
+100
+1
+```
+
+- Its methods: `with_capacity`, `length`, `contains`, `get`, `insert`,
+  `remove` and `iter`.
+- `iter()` gives `(K, V)` pairs:
+  `for kv in m.iter() { let (k, v) = kv; ... }`.
+- A `HashMap<String, int>` finds a key by its text, since `String`'s
+  `eq` and `hash` work on the text.
 
 [examples/hashmap.exl](../examples/hashmap.exl)
 
-### `mod str` — string operations
+### Strings - `mod str`
 
-Pure-exile ops over `cstr_len` + `Slice<u8>`. Only `cstr_len`, a narrow
-`strlen` seam, crosses the FFI boundary.
+`mod str` works on `str` values, which are C strings.
 
-<!-- exile run
+<!-- exile run output=next -->
+```rust
+fn main() {
+    let a = "hello";
+    if a == "hello" { println(1); } else { println(0); }
+    println(str::length(a) as int);
+    println(str::cmp(a, "world"));
+    println(str::hash("a") as int);
+    let b = str::as_bytes(a);
+    println(b[0] as int);
+}
+```
+
+```text
 1
 5
 -15
 97
 104
--->
-```rust
-fn main() {
-    let a = "hello";
-    if a == "hello" { println(1); } else { println(0); }   // 1  (content compare)
-    println(str::length(a) as int);             // 5
-    println(str::cmp(a, "world"));           // -15  (lexicographic)
-    println(str::hash("a") as int);          // 97
-    let b = str::as_bytes(a);                // Slice<u8>
-    println(b[0] as int);                    // 104 ('h')
-}
 ```
 
-- `==` / `!=` between two `str` operands now dispatch to `str::eq`
-  (content compare) — closing the old pointer-compare footgun.
-- Surface: `str::length`, `str::as_bytes`, `str::eq`, `str::cmp`,
-  `str::hash`, `str::from_slice`. `cstr_len(s)` is the underlying
-  builtin (libc `strlen`).
+- `==` and `!=` on two `str` compare the text, through `str::eq`.
+- `str::length` is C's `strlen`; `str::cmp` is negative, zero or
+  positive, as C's `strcmp` is; `str::as_bytes` gives a `Slice<u8>` of
+  the bytes.
 
 [examples/str_ops.exl](../examples/str_ops.exl)
 
-`str::as_bytes` goes one way; `str::from_slice` comes back:
+`str::from_slice` goes the other way, from bytes to a `str`:
 
-<!-- exile run
-fn
-greet
--->
+<!-- exile run output=next -->
 ```rust
 fn main() {
     let a = default_allocator();
@@ -2697,66 +2788,78 @@ fn main() {
 
     let src = "fn greet";
     let bytes = str::as_bytes(src);
-    let kw = str::from_slice(&ar, bytes[0..2]);     // "fn"
-    let name = str::from_slice(&ar, bytes[3..8]);   // "greet"
+    let kw = str::from_slice(&ar, bytes[0..2]);
+    let name = str::from_slice(&ar, bytes[3..8]);
 
     println(kw);
     println(name);
 }
 ```
 
-- `str::from_slice(arena, slice)` copies a `Slice<u8>` into the arena
-  and NUL-terminates it, yielding a `str` the arena owns. It is the
-  string-interning primitive: a tokenizer holds identifiers as slices
-  of the source buffer and materialises each one once.
-- The arena is the owner, so the `str` lives exactly as long as the
-  arena does — no per-string `free`.
-- The arena returns `null` when full and `from_slice` cannot fail
-  gracefully, so size it generously
-  ([sec 18](#18-allocator--pluggable-memory)).
+```text
+fn
+greet
+```
+
+- `str::from_slice(arena, slice)` copies the bytes into the arena and
+  ends them with a NUL. A lexer keeps names as slices of its source and
+  makes each into a `str` once.
+- The `str` lives as long as the arena, and needs no `free`. The arena
+  is sized for all the strings it will hold.
 
 [examples/str_from_slice.exl](../examples/str_from_slice.exl)
 
 ---
 
-## 20. Profile and the tier system
+## 20. Profiles and tiers
 
-exile has a "comfort tier" — three ergonomics levels, orthogonal to the
-target:
+A profile says how much of the language a program allows itself, so the
+compiler warns where a program for a small machine uses a feature that
+costs code.
 
 ```sh
-./exilc --profile core     ...    # cheapest features only, warns on generics
-./exilc --profile standard ...    # generics silent, some comfort still in lint
-./exilc --profile full     ...    # everything, default
+./exilc --profile core     ...
+./exilc --profile standard ...
+./exilc --profile full     ...
 ```
 
-The `@tier(...)` annotation pins a level to a declaration:
+`full` is the default for `--target c` and `--target host`, and
+`standard` for `--target amiga`. The profile changes warnings only: the
+C is the same under all three.
 
-<!-- exile run
-42
-1
-7
--->
+What it warns about today is a generic function the program declares.
+Each type a generic function is used with adds a copy of its body to the
+C ([section 13](#13-generics)), so a generic function counts as `full`
+and is warned about, at each call, under `core` and `standard`:
+`generic fn 'id' is tier=full but compiled under --profile=core; each
+instantiation adds a body copy`. `@tier(core)` or `@tier(standard)` on
+the function sets its tier, and a profile at that tier or above accepts
+it without a warning.
+
+<!-- exile run output=next -->
 ```rust
 @tier(core)     fn id<T>(x: T) -> T { return x; }
 @tier(standard) struct Pair<A, B> { fst: A, snd: B }
 @tier(full)     enum Maybe<T> { Just(T) | Nothing }
 
 fn main() {
-    println(id(42));                       // 42
+    println(id(42));
     let p = Pair { fst: 1, snd: 2 };
-    println(p.fst);                        // 1
+    println(p.fst);
     let m: Maybe<int> = Maybe::Just(7);
-    println(match m { Maybe::Just(n) => n | Maybe::Nothing => 0 });    // 7
+    println(match m { Maybe::Just(n) => n | Maybe::Nothing => 0 });
 }
 ```
 
-The emitted code is identical regardless — this is pure lint to keep
-"bloat" in check on a 256K Amiga. A cost report that reads the m68k
-costs optimised C hides off the typed IR - like 32-bit mul/div lowering
-to libgcc soft calls, flagged where they sit inside loops - was the OCaml
-compiler's `--perf-report`; the compiler written in exile does not have
-it yet, and it comes back in a later release.
+```text
+42
+1
+7
+```
+
+This program compiles without a warning under every profile.
+`@tier` is accepted on a struct and an enum too, and changes nothing
+there today.
 
 [examples/tier.exl](../examples/tier.exl)
 
@@ -2764,40 +2867,30 @@ it yet, and it comes back in a later release.
 
 ## 21. Attributes (`@...`)
 
-exile uses attributes for declaration metadata — they signal something
-to the compiler or linter that doesn't fit the signature itself. The
-syntax is uniform: `@name` or `@name(args)` **before** the decorated
+An attribute tells the compiler something about a declaration that its
+signature does not: `@name` or `@name(args)`, written before the
 declaration.
 
-Full list (links go to the section that shows the attribute in action):
-
-| attribute                     | placement                   | what it does                                                       |
+| attribute                     | on                          | what it does                                                       |
 |-------------------------------|-----------------------------|--------------------------------------------------------------------|
-| `@must_use`                   | `fn` / `enum`               | warns when the call result (or a value of the type) is discarded   |
-| `@derive(Trait, ...)`         | `struct` / `enum`           | synthesises real `impl` blocks for prelude traits (`Eq`, `Hash`, `Clone`, `Debug`) |
-| `@move`                       | `struct`                    | marks an affine type — the move-pass forbids using a value after it is consumed |
-| `@escapes`                    | `fn`                        | opts the function out of the escape-pass borrow checks (see below)  |
-| `@debug`                      | `struct` / `enum` (mono)    | synthesises a Rust-Debug-style printer, unlocking `println(v)` for the type |
-| `@tier(core\|standard\|full)` | `fn` / `struct` / `enum`    | hint for the `--profile`-aware linter ([sec 20](#20-profile-and-the-tier-system)) |
-| `@c_include("path.h")`        | top-level (outside `fn`)    | injects `#include "path.h"` into the emitted C ([sec 17](#17-ffi--interop-with-c)) |
-| `@reg(d0..d7\|a0..a6)`        | parameter in `extern fn`    | documents an AmigaOS register pin (doesn't change emission) ([sec 17](#17-ffi--interop-with-c)) |
-| `@amiga_lib(BaseName)`        | `extern fn`                 | documents the AmigaOS lib base (doesn't change emission) ([sec 17](#17-ffi--interop-with-c)) |
-| `@doc("text")`                | any decl                    | documentation string; recognised and validated, currently dropped (paired with `///` lines)  |
+| `@must_use`                   | `fn`, `enum`                | warns where the function's result, or a value of the enum, is discarded |
+| `@derive(Trait, ...)`         | `struct`, `enum`            | writes the `impl` of `Eq`, `Hash`, `Clone` or `Debug`              |
+| `@move`                       | `struct`                    | makes a value usable once: after it is moved, its name is refused  |
+| `@escapes`                    | `fn`                        | lets the function return the address of its own storage            |
+| `@debug`                      | `struct`, `enum`            | gives the type a printed form, so `println(v)` prints it            |
+| `@tier(core\|standard\|full)` | `fn`, `struct`, `enum`      | the declaration's tier ([section 20](#20-profiles-and-tiers))      |
+| `@c_include("path.h")`        | the top level               | puts `#include "path.h"` into the C ([section 17](#17-calling-c))  |
+| `@reg(d0..d7\|a0..a6)`        | a parameter of an `extern fn` | the register an AmigaOS call takes it in; the C is the same ([section 17](#17-calling-c)) |
+| `@amiga_lib(BaseName)`        | `extern fn`                 | the AmigaOS library base of the call; the C is the same ([section 17](#17-calling-c)) |
+| `@doc("text")`                | any declaration             | a documentation string, checked to be a string and then dropped    |
 
-Most attributes are linter metadata; `@c_include` actually injects an
-`#include`, and `@debug` actually generates code (a synthesised
-printer).
+### `@must_use`
 
-### `@must_use` — don't let the result be ignored
+`@must_use` on a function makes a call whose result is thrown away a
+warning:
 
-Modelled on Rust `#[must_use]`. You decorate a function or an enum type
-— if someone calls the function (or produces a value of the type) and
-drops the result into a statement position (no binding), the compiler
-emits a warning.
-
-<!-- exile run warns
+<!-- exile run warns output=next
 7:5: warning: call result is `@must_use`; bind it or use `let _ = ...`
-19
 -->
 ```rust
 @must_use
@@ -2806,26 +2899,25 @@ fn classify(n: int) -> int {
 }
 
 fn main() {
-    classify(19);                        // warning: call result is `@must_use`;
-                                         //          bind it or use `let _ = ...`
+    classify(19);                        // warns
 
-    let r: int = classify(19);           // OK — bound to a name
+    let r: int = classify(19);
     println(r);
 
-    let _ignored: int = classify(19);    // OK — `_`-prefix silences
+    let _ignored: int = classify(19);
 }
 ```
 
-The attribute also works at the *type* level — when you mark an `enum`,
-every value of that type in drop position warns, even if the producing
-function isn't marked `@must_use`. The prelude relies on this:
-**`Option<T>` and `Result<T, E>` are marked `@must_use`**, so discarding
-the result of a function returning `Result` warns out of the box, no
-annotation needed:
+```text
+19
+```
 
-<!-- exile run warns
+On an enum it makes any value of the enum thrown away a warning,
+whichever function made it. `Option<T>` and `Result<T, E>` are marked
+this way in the prelude, so a discarded `Result` warns:
+
+<!-- exile run warns output=next
 7:5: warning: unused 'Result<i32, str>' value (marked `@must_use`); bind it or use `let _ = ...`
-5
 -->
 ```rust
 fn try_div(n: int, d: int) -> Result<int, str> {
@@ -2834,42 +2926,30 @@ fn try_div(n: int, d: int) -> Result<int, str> {
 }
 
 fn main() {
-    try_div(10, 0);                      // warning: unused 'Result<i32, str>' value
-                                         //          (marked `@must_use`); bind it...
+    try_div(10, 0);                      // warns
 
-    let _ = try_div(10, 0);              // explicit opt-out
+    let _ = try_div(10, 0);
 
     let Result::Ok(q) = try_div(10, 2) else { return; };
-    println(q);                          // 5
+    println(q);
 }
 ```
 
-How to silence properly:
+```text
+5
+```
 
-- `let r = call();` — bind to a name.
-- `let _ = call();` / `let _name = call();` — explicit opt-out; names
-  starting with `_` are also silenced by the unused-let pass.
+- A result is kept by binding it, `let r = call();`, or thrown away on
+  purpose with `let _ = call();` or a name that starts with `_`.
+- `@must_use` stands on a `fn` or an `enum`; on a struct, an `impl` or
+  a `mod` it is refused.
 
-Limitations: `@must_use` is legal **only** on `fn` and `enum`. Trying to
-decorate `impl`, `struct`, or `mod` fails compilation.
+### `@debug`
 
-### `@debug` — `println(v)` for structs and enums
+`println` prints numbers, `bool` and strings. A struct or an enum
+marked `@debug` is printed too, field by field:
 
-Out of the box, `print`/`println` understand only scalars (`int`,
-`bool`, `str`).
-Trying `println(my_struct)` or `println(my_enum)` is an error — the
-diagnostic suggests "print individual fields, or mark the type with
-`@debug`". The latter is what `@debug` does.
-
-You decorate the type, and the compiler synthesises a one-line printer
-in the `{:?}` style from Rust; `println(v)` starts working for values of
-that type:
-
-<!-- exile run
-Point { x: 3, y: 4 }
-Shape::Circle(5)
-Shape::Rect { w: 8, h: 2 }
--->
+<!-- exile run output=next -->
 ```rust
 @debug
 struct Point { x: int, y: int }
@@ -2882,44 +2962,37 @@ enum Shape {
 
 fn main() {
     let p = Point { x: 3, y: 4 };
-    println(p);                          // Point { x: 3, y: 4 }
+    println(p);
 
-    println(Shape::Circle(5));           // Shape::Circle(5)
-    println(Shape::Rect { w: 8, h: 2 }); // Shape::Rect { w: 8, h: 2 }
+    println(Shape::Circle(5));
+    println(Shape::Rect { w: 8, h: 2 });
 }
 ```
 
-Rules:
+```text
+Point { x: 3, y: 4 }
+Shape::Circle(5)
+Shape::Rect { w: 8, h: 2 }
+```
 
-- Every **struct field** (and every **enum-variant payload**) must
-  itself be debug-able: a primitive int-like type, `bool`, `str`, a
-  pointer (printed as the address with `%p`), or another type marked
-  `@debug` — otherwise the compiler rejects with the hint "mark the type
-  `@debug`, or remove `@debug` from the struct". Tuple fields,
-  fn-pointers, and opaque C types are not debug-able and are rejected.
-- Nested aggregates call their own printer — you can have
-  `@debug struct Outer { p: Point }` as long as `Point` is `@debug` too.
-- **Generics work** — mark `@debug struct Pair<A, B> { ... }` and the
-  printer is synthesised per monomorphic instance, so each value prints
-  with its concrete type arguments (`Pair<i32, bool> { fst: 1, snd:
-  true }`). No trait bounds; the per-field debug-able check runs on the
-  concrete instance.
-
-Output format: Rust-Debug-style, one line; `println(v)` appends `\n` at
-the end (and `print(v)` omits it), just as for scalars.
+- Each field is a number, a `bool`, a `str`, a pointer (printed as C's
+  `%p` prints it) or a type marked `@debug`. A tuple, a function pointer
+  or an opaque C type is refused: `field 't' of type (i32, i32) is not
+  debug-able (mark the type `@debug`, or remove `@debug` from the
+  struct)`.
+- A generic struct prints with its type arguments:
+  `Pair<i32, bool> { fst: 1, snd: true }`.
+- `println(v)` ends the line and `print(v)` does not, as for a number.
 
 [examples/debug_attr.exl](../examples/debug_attr.exl)
 
-### `@derive(...)` — auto-implement prelude traits
+### `@derive(...)`
 
-`@derive(Trait, ...)` on a `struct` or `enum` synthesises **real** `impl`
-blocks — the same code you could write by hand — so a derived type flows
-through conformance, generic bounds, monomorphization, and codegen like
-any other impl.
+`@derive(Trait, ...)` on a struct or an enum writes the `impl` a
+programmer would write by hand, and the derived type meets bounds like
+any other:
 
-<!-- exile run
-1
--->
+<!-- exile run output=next -->
 ```rust
 @derive(Eq, Hash, Clone)
 struct Point { x: int, y: int }
@@ -2929,84 +3002,87 @@ fn all_equal<T: Eq>(a: T, b: T) -> bool { a.eq(b) }
 fn main() {
     let p = Point { x: 3, y: 4 };
     let q = Point { x: 3, y: 4 };
-    if all_equal(p, q.clone()) { println(1); } else { println(0); }  // 1
+    if all_equal(p, q.clone()) { println(1); } else { println(0); }
 }
 ```
 
-- `Eq` — field-wise `eq` (`ne` comes free from the trait default).
-- `Hash` — `acc*31 + field.hash()` fold (enums seed with the variant
-  index). `Hash: Eq`, so deriving `Hash` requires deriving `Eq`.
-- `Clone` — a value copy.
-- `Debug` — the `{:?}` writer-pattern `fmt` ([sec 15](#15-traits)).
-  `@derive(Display)` is rejected — output is user-controlled.
+```text
+1
+```
+
+- `Eq` compares field by field, and `ne` comes with it.
+- `Hash` combines the fields' hashes. `Hash` asks for `Eq`, so deriving
+  `Hash` alone is refused.
+- `Clone` copies the value.
+- `Debug` writes `fmt_debug`, which writes the value as text into a
+  `StringBuilder` ([section 15](#15-traits)). `@derive(Display)` is
+  refused.
 
 [examples/derive.exl](../examples/derive.exl),
 [examples/derive_debug.exl](../examples/derive_debug.exl)
 
-### `@move` — affine, use-at-most-once types
+### `@move`
 
-`@move` on a `struct` marks it **affine**: a move-pass tracks each value
-and rejects using it after it has been consumed (passed by value, or its
-owning method called). It is how the prelude's owning collections
-(`String`, `Vec`, `HashMap`) prevent a silent buffer alias that would
-double-free.
+A struct marked `@move` is used once: passing it by value, assigning it
+or calling a method that takes `self` moves it, and the name is refused
+after that. A method that takes `*const self` reads it without moving
+it.
 
-<!-- exile refuse
-error: use of 'b' after it was consumed at 9:10 (move-marked types are use-at-most-once — borrow with '&b' / take '*const Buf' or clone to keep the source live)
--->
+<!-- exile refuse output=next -->
 ```rust
 @move
 struct Buf { n: int }
 
 fn make_buf() -> Buf { return Buf { n: 1 }; }
-fn sink(b: Buf) { println(b.n); }       // consumes b
+fn sink(b: Buf) { println(b.n); }       // takes b
 
 fn main() {
     let b = make_buf();
     sink(b);
-    sink(b);          // error: `b` used after it was consumed
+    sink(b);
 }
 ```
 
-- A value is consumed by a by-value move (assignment, argument, or a
-  by-value `self` method); reads through `*const self` borrow instead and
-  don't consume.
-- `defer x.free()` is the idiomatic single consumption at end of scope.
-- The check forks and merges across `match` / `if` arms, and runs `defer`
-  consumption LIFO at end of scope.
-- Since the Owner sigil
-  ([sec 10](#10-pointers-and-memory-stack-vs-heap)) a struct with an
-  `own *T` field is affine *structurally* — no marker needed; the
-  prelude collections work that way. `@move` remains the explicit
-  marker for affine types that don't own heap memory.
+```text
+error: use of 'b' after it was consumed at 9:10 (move-marked types are use-at-most-once — borrow with '&b' / take '*const Buf' or clone to keep the source live)
+```
 
-### `@escapes` — escape-pass opt-out
+A struct with an `own` field is used once without the mark
+([section 10](#10-pointers-and-memory)); the prelude's collections are
+such structs. `@move` is for a type that owns no memory and still must
+not be copied.
 
-The escape pass rejects returning or storing a borrow rooted in a local
-— including one smuggled inside a struct, which gcc's
-`-Wreturn-local-addr` misses:
+### `@escapes`
 
-<!-- exile refuse
-error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)
--->
+A function that returns the address of its own local is refused, and
+so is one that returns it inside a struct:
+
+<!-- exile refuse output=next -->
 ```rust
 fn make() -> Slice<int> {
     let arr: [int; 3] = [1, 2, 3];
-    return Slice { ptr: &arr[0], len: 3 as u32 };   // error: escapes
+    return Slice { ptr: &arr[0], len: 3 as u32 };
 }
 ```
 
-Borrows rooted in pointer params pass (their storage is caller-owned),
-and so does pushing `&x` into a container that lives in the same frame.
-`@escapes` on a `fn` is the deliberate opt-out for borrows rooted in
-storage the analyser can't yet model (arena / region returns).
+```text
+error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)
+```
+
+- An address that came in through a parameter can be returned, since
+  the caller owns what it points at. An address pushed into a `Vec` of
+  the same function is accepted.
+- `@escapes` on the function accepts such a return. It is meant for
+  memory the compiler does not see the owner of, such as an arena's;
+  the program then answers for the memory, as it does for a `*T`.
 
 [examples/escape_pass.exl](../examples/escape_pass.exl)
 
-### `@doc("...")` and `///` — documentation strings
+### `@doc("...")` and `///`
 
-Two equivalent ways to attach a docstring to a declaration: `///` line
-comments (Rust convention) or the explicit `@doc("...")` attribute.
+`///` lines and `@doc("...")` attach documentation to a declaration.
+The compiler checks that `@doc` has a string, and keeps neither in the
+C.
 
 <!-- exile part doc -->
 ```rust
@@ -3014,19 +3090,12 @@ comments (Rust convention) or the explicit `@doc("...")` attribute.
 /// Lines stack.
 fn dbl(x: int) -> int { x + x }
 
-@doc("Adds two integers — the explicit attribute form.")
+@doc("Adds two integers - the explicit attribute form.")
 fn add(a: int, b: int) -> int { a + b }
 
 /// A point in 2D space.
 struct Point { x: int, y: int }
 ```
-
-Status (MVP): both forms are *recognised and validated* (the attribute
-argument must be a string literal), then *dropped*. Nothing reaches
-the AST or the emitted C yet. Shipping the syntax now lets source
-files carry documentation that future tooling (formatter, doc
-generator) can read back by re-parsing — without breaking the build
-today.
 
 [examples/doc_comments.exl](../examples/doc_comments.exl)
 
@@ -3034,25 +3103,24 @@ today.
 
 ## 22. Owning the hardware - `rune`, `ward`, `sigil`, `seal`
 
-On the Amiga the chipset is simply there, at a fixed address, and any code in
-the program can reach it. C hands you a pointer and steps aside: nothing records
-that `$DFF040` belongs to the blitter driver, nothing forces the `volatile` that
-stops the compiler folding your stores away, and nothing notices when two
-register writes that must happen together are pulled apart by an interrupt.
+exile declares the Amiga's hardware registers: what each one is, which
+module owns it, and which writes have to happen with no interrupt
+between them. The compiler checks every access against the
+declarations, and the C holds the accesses and nothing else.
 
-exile turns those into declarations a compiler can check. It does so without
-lifetimes and without a borrow checker: a module *claims* a range of silicon,
-and the claim is a compile-time fact that leaves nothing behind at run time.
+In C a register is a pointer: nothing records that `$DFF040` belongs to
+the blitter driver, nothing makes the access `volatile`, and nothing
+notices when two writes that belong together are split by an interrupt.
+In exile each of those is a declaration. A module claims a range of
+addresses, and the claim exists only while the program compiles.
 
-Four constructs, smallest first.
+### `rune` - one register, with its width and direction in the type
 
-### `rune` - one access, with its width and direction in the type
-
-A `rune` names a single hardware register: the address, the width of an access,
-and whether that access may read, write, or both. Its element is therefore a
-register - an integer (`u8` to `i32`, or a C integer kind), an `addr`, or a
-fixed array of one, a register file - and anything else is refused where it is
-named.
+A `rune` names one hardware register: its address, the width of an
+access, and whether the program may read it, write it, or both. Its
+element is a register: an integer (`u8` to `i32`, or a C integer type),
+an `addr`, or a fixed array of one, a register file. Anything else is
+refused where it is named.
 
 <!-- exile c copper -->
 ```rust
@@ -3065,11 +3133,12 @@ fn start_copper()                 { copjmp1.strobe(); }
 fn main() { program_copper(4096); start_copper(); }
 ```
 
-At file scope a rune emits a `const` pointer the whole file shares, named and
-scoped like a `const`: `ex_` at the root and the module's path inside a module
-(`m__r`), reached bare in its own module and below. Like a fn, a module's rune
-is its own unless declared `pub rune`; then any other module reaches it as `m::r`
-(`rune 'm::r' is private to module 'm'` otherwise):
+A rune at file scope is a `const` pointer in the C, named like a
+`const`: `ex_` at the root, the module's path inside a module (`m__r`).
+It is reached by its bare name in its own module and below. Like a
+function, a module's rune is the module's own unless it is declared
+`pub rune`; then another module reaches it as `m::r`, and without `pub`
+it is refused: `rune 'm::r' is private to module 'm'`.
 
 <!-- exile emits copper lines -->
 ```c
@@ -3077,12 +3146,11 @@ volatile unsigned long *const ex_cop1lc = (volatile unsigned long *)14676096UL;
 volatile unsigned short *const ex_copjmp1 = (volatile unsigned short *)14676104UL;
 ```
 
-`volatile` here is not an option you remember to pass - it is what a rune *is*.
-`.write(v)` lowers to exactly one store of exactly that width, and `.strobe()`
-covers the registers the hardware only cares about the timing of, lowering to a
-store of zero (`*ex_copjmp1 = 0;`).
+Every rune is `volatile` in the C. `.write(v)` is one store of the
+rune's width, and `.strobe()`, for a register whose write only matters
+for its timing, is a store of zero: `*ex_copjmp1 = 0;`.
 
-Direction is part of the type, so it is checked:
+The direction is part of the type, so it is checked:
 
 <!-- exile refuse output=next -->
 ```rust
@@ -3092,45 +3160,43 @@ fn main() {
 }
 ```
 
-```
+```text
 error: cannot read a write-only rune
 ```
 
-Runes are first class. `write rune<u16>` is a type, so a register can cross a
-function boundary without shedding what it is:
+A rune is a value. `write rune<u16>` is a type, so a register passes to
+a function as a register:
 
 <!-- exile part burst -->
 ```rust
 fn burst(r: write rune<u16>) { r.write(64); }
 ```
 
-A generic fn may leave the element to its caller: `fn get<T>(r: read rune<T>) -> T`
-takes `T` from the rune it is given, and `fn first<T>(r: read rune<[T; 2]>) -> T`
-a register file's element. Only the element is left to the caller - the size is
-written out - and the direction is still checked against the rune passed in.
+A generic function can take the element from its caller:
+`fn get<T>(r: read rune<T>) -> T` takes `T` from the rune it is given,
+and `fn first<T>(r: read rune<[T; 2]>) -> T` a register file's element.
+Only the element comes from the caller; the size is written out, and
+the direction is checked against the rune passed in.
 
-Everything above is checked by compiling it. The volatile lowering is checked
-one step further - by running it.
-[tests/rune/ram_roundtrip.exl](../tests/rune/ram_roundtrip.exl) points a rune at
-a static cell in RAM, writes, reads back and compares, at `-O2`, on the m68k,
-under an emulator.
+The programs above are compiled. The `volatile` accesses are also run:
+[tests/rune/ram_roundtrip.exl](../tests/rune/ram_roundtrip.exl) points a
+rune at a cell in RAM, writes, reads back and compares, built at `-O2`
+for the 68000 and run in an emulator.
 
-The RAM base is deliberate and worth saying out loud rather than hiding. On
-hardware it would be a chipset register - `0xDFF180` is COLOR00, the background
-colour - but a chipset register cannot be read back inside an emulator, so an
-MMIO base would demonstrate the syntax and prove nothing. Over RAM the store is
-observable, so the round-trip is a real check: the numbers that print are the
-numbers that reached memory. What the address is never changes what a rune
-guarantees - one access, at the declared width, that the compiler may not elide,
-widen or reorder - and that guarantee is exactly what the emitted C above shows.
+The address is RAM because a chipset register cannot be read back in an
+emulator: at `0xDFF180`, COLOR00, the run would show the syntax and
+check nothing. In RAM the store can be read back, so the numbers that
+print are the numbers that reached memory. The address does not change
+what a rune does: one access, at the declared width, that the C compiler
+may not drop, widen or reorder, as the C above shows.
 
 [tests/rune/](../tests/rune/)
 
-### `ward` - a typed overlay on a register block
+### `ward` - a block of registers
 
-Registers arrive in blocks, and the NDK's answer is one large `struct Custom`
-pointed at `$DFF000`. A `ward` is that struct with the parts C leaves to
-discipline turned into rules.
+Registers come in blocks, and the NDK describes them as one large
+`struct Custom` at `$DFF000`. A `ward` is such a struct whose layout the
+compiler checks.
 
 <!-- exile c ward -->
 ```rust
@@ -3146,8 +3212,8 @@ fn main() {
 }
 ```
 
-The instance is not a variable. It occupies no storage whatsoever, and the
-program above emits exactly two stores and nothing else:
+The instance takes no storage. The program above emits two stores and
+nothing else:
 
 <!-- exile emits ward lines -->
 ```c
@@ -3155,12 +3221,12 @@ program above emits exactly two stores and nothing else:
 *((volatile unsigned short *)(14675968UL + 88UL)) = 64;
 ```
 
-Base and offset stay separate in the output instead of being folded into one
-constant, so the register you meant is still legible in the generated C.
+The base and the offset stay apart in the C, so the register is still
+readable there.
 
-A field *is* a rune and inherits every rune rule - width, direction, one store
-per write. What the ward adds is layout, and layout is checked: no two fields
-may overlap.
+A field is a rune, with a rune's width, direction and one store per
+write. The ward adds the layout, and the layout is checked: two fields
+that overlap are refused.
 
 <!-- exile refuse output=next -->
 ```rust
@@ -3170,15 +3236,16 @@ ward Bad {
 }
 ```
 
-```
+```text
 error: ward 'Bad' fields 'a' [0, 4) and 'b' [2, 4) overlap
 ```
 
 [tests/ward/](../tests/ward/)
 
-### `sigil` - the claim, and who may hold it
+### `sigil` - the claim, and who holds it
 
-A rune or a ward says what a register is. A `sigil` says whose it is.
+A rune or a ward says what a register is. A `sigil` names a range of
+addresses as a resource, and `own` gives it to one module.
 
 <!-- exile refuse output=next -->
 ```rust
@@ -3195,18 +3262,16 @@ mod sound {
 }
 ```
 
-```
+```text
 error: address 0xDFF058 belongs to resource 'Blitter', claimed by 'gfx'
 ```
 
-Read where that error lands. It fires on the *declaration*, not on the write:
-a module that does not own the range cannot form a handle into it at all, so
-there is never a window in which a stray pointer exists and merely happens not
-to have been used yet.
+The error stands at the declaration, not at the write: a module that
+does not own the range cannot name a register in it at all.
 
-The claim also costs nothing, and the repository keeps that as a diff rather
-than a paragraph - the same program in two halves, one with the ownership
-declared and one with it stripped out:
+The claim leaves nothing in the C, and the repository keeps that as a
+comparison of two files, the same program with the claim and without
+it:
 
 ```sh
 ./exilc --target c --c-out /tmp/gated.c   tests/sigil/equality/gated.exl
@@ -3214,20 +3279,18 @@ declared and one with it stripped out:
 cmp /tmp/gated.c /tmp/ungated.c    # silent: identical
 ```
 
-That is the design in one line. Ownership is settled while you compile, and
-none of it survives into the binary: no lifetime to annotate, no borrow to
-prove, no descriptor to carry.
+As [section 1](#1-what-exile-is) says, the checking happens while the
+program compiles, and the C carries nothing for it.
 
 [tests/sigil/](../tests/sigil/)
 
-### `seal` - a sequence an interrupt cannot tear apart
+### `seal` - a sequence no interrupt splits
 
-Programming a blit takes eight register writes. An interrupt landing between
-any two of them leaves the hardware half-set-up. `seal` marks the region that
-has to be indivisible.
+Programming a blit takes eight register writes. An interrupt between two
+of them leaves the hardware half set up. `seal` marks the region that
+has to run without one.
 
-The guarantee is that the region is left exactly once per entry, on *every*
-exit path - including the ones that break hand-written enter/exit pairs:
+The region is left exactly once for each entry, on every way out of it:
 
 <!-- exile part seal -->
 ```rust
@@ -3247,32 +3310,30 @@ fn seq(n: int) -> Option<int> {
 }
 ```
 
-`return`, `break` and `continue` all leave the region and all restore, as does
-a propagating `try`. On the host you can watch that happen: the runtime seam
-counts entries against exits and reports at process exit.
+`return`, `break`, `continue` and a `try` that returns early each leave
+the region and restore the interrupt state. On the host the program
+counts entries against exits and prints the balance when it ends:
 
 ```sh
 ./exilc --target host --link runtime/sys_host.c -o seq tests/seal/exits.exl
 ./seq
 ```
 
-```
+```text
 1
 2
 ...
 seal-balance 0 misnest 0
 ```
 
-The blitter sequence itself runs too:
-[tests/seal/consumer_ram.exl](../tests/seal/consumer_ram.exl) is the composed
-driver with its registers moved over RAM, cross-compiled and executed on the
-m68k. The chipset is above the emulator, so what that run proves is the
-SEQUENCE and the seam - the order of the stores and the balance of the region -
-not the registers themselves. Said plainly because a witness that is taken for
-more than it shows is worse than none.
+The blitter sequence runs too:
+[tests/seal/consumer_ram.exl](../tests/seal/consumer_ram.exl) is the
+driver with its registers moved to RAM, built for the 68000 and run in
+an emulator. The chipset is not in the emulator, so the run checks the
+order of the stores and the balance of the region, not the registers.
 
-What a seal lowers to depends on the target, deliberately. The construct emits
-a call into a seam two functions wide:
+The C a seal gives depends on the target. The region becomes a call into
+two functions:
 
 ```c
 __seal0 = sys_seal_enter();
@@ -3280,40 +3341,39 @@ __seal0 = sys_seal_enter();
 sys_seal_exit(__seal0);
 ```
 
-On bare metal that seam masks interrupts in the status register, and the token
-is the saved mask. Under AmigaOS it cannot be: exec keeps its own nesting count
-inside `Disable()`/`Enable()`, and writing SR behind its back breaks it - so
-there the seam *is* `Disable()`/`Enable()`, and the token carries exec's depth
-instead. The token is opaque exactly so that two targets can save two different
-things behind one guarantee.
+On bare hardware `sys_seal_enter` raises the 68000's interrupt mask to 7
+and returns the old status register, and `sys_seal_exit` puts it back.
+Under AmigaOS the status register belongs to exec, so there the pair is
+`Disable()` and `Enable()`, and the value carries exec's nesting depth
+instead. The value is opaque so that one rule covers both.
 
-**Inside an interrupt handler a seal is still right.** A handler runs with its own
-level masked by the hardware that dispatched it, so it is tempting to read the
-region as a second, redundant mask. It is not: the bare-metal seam raises the mask
-to the top, which is what stops a HIGHER level from preempting a sequence the chip
-must see whole. What a handler pays is one instruction - the restore, just before
-an `rte` that would have restored the status register anyway. If the region wraps
-a read-modify-write on a grouped pair such as INTENAR/INTENA, the rule requires it
-and the requirement is earning its keep.
+A seal belongs in an interrupt handler too. The hardware runs a handler
+with its own level masked, but a seal raises the mask to the top, which
+keeps a higher level from cutting into a sequence the chip has to see
+whole. A handler pays one instruction for it, the restore before an
+`rte` that would restore the status register anyway. A read-modify-write
+of a pair such as INTENAR and INTENA has to be sealed in a handler as
+anywhere else.
 
 [tests/seal/](../tests/seal/)
 
-### All four at once
+### All four together
 
-[tests/seal/blitter_setup.exl](../tests/seal/blitter_setup.exl) programs a blit
-at the addresses the Hardware Reference Manual gives. A `sigil` owns the chip
-range, a `ward` lays the NDK's layout over it, the fields are runes and one
-crosses a call boundary as `write rune<u16>`, and a `seal` makes the sequence
-indivisible.
+[tests/seal/blitter_setup.exl](../tests/seal/blitter_setup.exl) programs
+a blit at the addresses of the Hardware Reference Manual: a `sigil` owns
+the chip's range, a `ward` lays the NDK's layout over it, the fields are
+runes and one goes to a function as `write rune<u16>`, and a `seal`
+holds the sequence together.
 
-The `ndk::` names come from [tests/kernel/ndk/mod.exl](../tests/kernel/ndk/mod.exl):
-the Amiga custom chip written as exile declarations - sigils naming who owns
-which byte range, ward layouts with their canonical instances, and the atomic
-groups that belong to them. It is a library rather than a binding, and it
-binds to silicon and never to an OS, so one file serves a program under
-AmigaOS and one on bare metal. Compiled alone it emits a single `#include` and
-zero mentions of any name it declares, which a gate asserts, because "a
-declaration costs nothing" is the claim the whole design rests on.
+The `ndk::` names come from an NDK written as exile declarations: sigils
+for who owns which addresses, wards with their instances, and the atomic
+groups that belong to them. This program uses the small one beside it,
+`tests/seal/ndk/mod.exl`; the full one is
+[tests/kernel/ndk/mod.exl](../tests/kernel/ndk/mod.exl). It describes the
+chip and no operating system, so one file serves a program under
+AmigaOS and one on bare hardware. Compiled alone it gives the C its
+constants as `#define`s and nothing of its sigils, wards and runes,
+which `make selfhost-ndk` checks.
 
 <!-- exile part blitter -->
 ```rust
@@ -3339,7 +3399,7 @@ mod gfx {
 }
 ```
 
-The C it emits, checked line for line against a golden file by
+The C it emits, checked line by line against a stored copy by
 `make selfhost-seal`:
 
 <!-- exile emits blitter lines -->
@@ -3357,24 +3417,21 @@ gfx__start((volatile unsigned short *)(14675968UL + 88UL), size);
 sys_seal_exit(__seal0);
 ```
 
-Ten stores and one seam pair. No descriptor, no ownership token, no residual
-check: all four constructs are gone, and what is left is the driver you would
-have written by hand.
+Ten stores and one pair of calls: what is left is the driver as it would
+be written by hand.
 
-Notice what the `dmaconr` read is for. `DMACON` at `$DFF096` is write-only and
-its bit 15 is SET/CLR, so the live state must be read from the separate
-`DMACONR` port at `$DFF002`, never back from `DMACON`. That same SET/CLR bit is
-why *enabling* a channel needs no seal at all - one write touches the bits you
-name and leaves every other bit alone. What needs the seal is the sequence.
+The `dmaconr` read is there because `DMACON` at `$DFF096` is write-only
+and its bit 15 chooses set or clear, so the current state is read from
+`DMACONR` at `$DFF002`. The same set-or-clear bit is why turning a
+channel on needs no seal: one write changes the bits it names and leaves
+the others. The seal is for the sequence.
 
-### `chip` - memory a device reads or follows
+### `chip` - memory a device reads or writes
 
-The four constructs above name registers. A device also reaches ordinary
-memory - a buffer the blitter fills, a list the copper follows - and nothing
-in such a declaration tells the compiler those loads can change underneath it.
-A `chip` modifier on an `extern var` says they can. The verbs take the chip as
-their subject, so the declaration records what the hardware does rather than
-what the program may do.
+A device also reaches ordinary memory: a buffer the blitter fills, a
+list the copper follows. Nothing in a plain declaration tells the C
+compiler that such memory can change between two reads. `chip` on an
+`extern var` says it can, and says which way the device uses it.
 
 <!-- exile c chipvars
 extern volatile struct ex_arr16_u8 BUF;
@@ -3389,15 +3446,17 @@ mod raw {
 }
 ```
 
-The measurement behind this is one program: read a buffer, start a transfer,
-poll, read it again. The emitted C was always right - two reads with the
-volatile poll between them - and on m68k the second read was not in the output
-at all, because the C compiler proved the two loads identical and folded the
-sum into a doubling.
+The case this was measured on: read a buffer, start a transfer, poll,
+read the buffer again. The C exile emitted had both reads, with the
+`volatile` poll between them, and the m68k C compiler still dropped the
+second read, because it saw two loads of the same memory and doubled
+the first. With `chip` the buffer is `volatile` in the C, and
+`make selfhost-chip` keeps both halves: the unmarked buffer's m68k code
+still doubles the read, and the marked one's declaration is
+`volatile`.
 
-The mark rides in the type, so it travels with a pointer into that memory,
-spelled `*chip T`. A helper that fills a buffer keeps the guarantee instead of
-losing it at the parameter list:
+The mark is part of the type, so it stays with a pointer into that
+memory, `*chip T`, and a function that fills a buffer keeps it:
 
 <!-- exile part put_move -->
 ```rust
@@ -3408,22 +3467,22 @@ fn put_move(l: *chip u16, i: u32, reg: u16, val: u16) -> u32 {
 }
 ```
 
-- The mark is stripped at a dereference, but casting it off the pointer is
-  refused, and so is handing a `*chip u8` to a `*u8` parameter. A cast and a
-  call are two doors to one alias, and a rule shutting only one of them would
-  be complete-looking and false.
-- Only an `extern var` can carry it. The device keeps following the memory
-  after any frame is gone, so it cannot be a local, a field or a parameter -
-  written in those positions, `chip` reports where such memory has to live.
-- Three directions: `chip reads`, `chip writes`, `chip reads writes`. Only
-  that order parses.
+- Reading through the pointer drops the mark, but casting it away is
+  refused, and so is passing a `*chip u8` where a `*u8` is expected:
+  `argument 1 of 'f': expected *u8, got *chip u8`.
+- Only an `extern var` carries it. The device keeps using the memory
+  after any function's frame is gone, so a local, a field or a parameter
+  marked `chip` is refused, in a line that says where such memory is
+  declared.
+- There are three directions: `chip reads`, `chip writes` and
+  `chip reads writes`, in that order.
 
-### `addr` - an address the model can watch travel
+### `addr` - an address a register holds
 
-A register that points at a buffer holds an address, and `addr` is its type.
-It is a ward field's type, and also a type an ordinary value carries, so the
-address can be prepared in one place and written in another - which is the
-shape every real DMA setup has.
+A register that points at a buffer holds an address, and `addr` is its
+type. A ward field can be an `addr`, and so can an ordinary value, so an
+address can be prepared in one place and written to the register in
+another, as a DMA setup does.
 
 <!-- exile part addr -->
 ```rust
@@ -3449,55 +3508,46 @@ fn start(j: *const Job) {
 }
 ```
 
-- A pointer converts to an `addr` wherever a value is accepted - an argument,
-  a struct field, an annotated `let`, an explicit cast. A numeric literal is
-  an address too, in an argument, a struct field or an explicit cast, because
-  the register that points at a program's buffer is the register that points
-  at a fixed chip address.
-- The reverse never opens: `addr as int` is refused, and so is `ptr as u32`.
-  A `return` is still checked by equality, so a function declaring `addr`
-  writes the cast, exactly as the language already requires between `*T` and
-  `*const T`.
-- The address has to come from memory the chip shares. A local's address was
-  already refused because its frame dies; a parameter's is refused too, one
-  frame below the local that made it, because the device keeps following the
-  pointer after either is gone.
-- Like the rest of the model the kind is free, and a gate holds that rather
-  than a comment claiming it: an `addr` field and a `u32` field writing the
-  same literal emit byte-identical C.
+- A pointer into memory declared `chip reads` or `chip writes` becomes
+  an `addr` as an argument, a struct field, an annotated `let` or with
+  `as`. A number is an address too, as an argument, a field or with
+  `as`, because the register that points at a buffer is the register
+  that points at a fixed chip address.
+- Any other pointer is refused, a local's and a parameter's included:
+  the device keeps following the address after the frame that made it
+  is gone.
+- An `addr` does not turn back into a number: `addr as int` is refused,
+  and so is a `*chip` pointer cast to `u32`. A function that returns an
+  `addr` writes `as addr` in its `return`.
+- An `addr` field and a `u32` field written with the same number emit
+  the same C, which a gate checks.
 
 [tests/ward/](../tests/ward/)
 
-### What it will not do
+### What the hardware rules do not check
 
-A capability that quietly protects the empty set is worse than none, so the
-limits are written down, and each is pinned by a fixture that must keep
-compiling. Four of them:
+Each of these is a program that compiles, kept as a fixture that has to
+go on compiling:
 
-1. **A forgotten seal is not diagnosed.** The compiler masks where you say it
-   should; it does not know what ought to have been masked. The blitter
-   sequence written with no seal at all compiles fine.
-2. **Masking is all interrupts, not one level.** There is no syntax for "mask
-   only level 3" - correct, but blunt. Per-level masking waits for a consumer
-   that needs it.
-3. **A seal does not disprove a race.** It makes *its own* sequence
-   indivisible and says nothing about another party reaching the same register
-   without one. What the language cannot see, it does not claim.
-4. **Region length is neither measured nor limited.** Entering is cheap on the
-   68000; *holding* costs interrupt latency - audio glitches, missed disk DMA.
-   A seal wrapped around a loop compiles in silence.
+1. **A missing seal.** The compiler seals where the program says; it
+   does not know which writes ought to be sealed. The blitter sequence
+   with no seal compiles.
+2. **One level of interrupts.** A seal masks all of them; there is no
+   form for masking level 3 alone.
+3. **A race with code outside the seal.** A seal makes its own sequence
+   indivisible and says nothing about another part of the program that
+   writes the same register without one.
+4. **The length of a region.** Entering a seal is cheap on the 68000,
+   but holding one delays every interrupt: audio, disk DMA. A seal
+   around a loop compiles without a word.
 
-### `atomic` - naming the registers a region is about
+### `atomic` - the registers a region is about
 
-There was a fifth limit, and it was the sharpest: **nothing verified that the
-sealed region was the right region.** A `DMACON` save read outside the region
-with only the restore inside - precisely the bug a seal exists to prevent -
-compiled clean, ran, and balanced, because exactly-once and nesting both
-genuinely held. The host witness was blind to it too.
-
-Seal answers *when* a sequence is indivisible. It never answered *which
-registers* the sequence is about, and that is the whole of the gap. An `atomic`
-clause answers it, declared where the addresses and widths already live:
+A seal makes a sequence indivisible, and does not say which registers
+the sequence is about. A save of `DMACON` read outside the region, with
+only the restore inside, is the bug a seal exists to prevent, and a seal
+alone accepts it. An `atomic` clause names the registers, in the ward
+that declares them:
 
 <!-- exile part atomic -->
 ```rust
@@ -3509,50 +3559,48 @@ ward Custom {
 }
 ```
 
-Two rules follow from the declaration. Every access to a member must be inside a
-`seal`; and every access to members of one group, within one function, must be
-inside the **same** region. Two seals each holding half of a pair is the shape
-that makes the first rule alone insufficient, and it is why the group rather
-than the field is the unit.
+From it come two rules. Every access to a member is inside a `seal`:
+`field 'dmaconr' of ward 'Custom' is in an atomic group and must be
+accessed inside a seal`. And within one function, every access to the
+members of one group is inside the same seal: `... whose members are
+accessed in a different seal region - one group, one region`. The
+second rule is why the unit is the group and not the field: two seals,
+each holding half of a pair, pass the first.
 
-The declaration is a fact about the ward, fixed where it is written - there is no
-inference and no widening at a use site. The check is lexical and per-function,
-and that boundary is deliberate rather than incidental: a helper called from
-inside a seal is not covered, because covering it means the flow analysis this
-design refuses. Ordering inside a group is not covered either. The blitter cares
-that `BLTSIZE` is written **last**, not only that it is written together, and
-that is a stronger property needing a declaration of its own; conflating the two
-would make the group mean two things.
+The clause is part of the ward and is not inferred or widened where the
+ward is used. The check looks at one function's text: a helper called
+from inside a seal is not covered, since covering it would need an
+analysis of the calls. The order of the writes inside a group is not
+covered either; the blitter needs `BLTSIZE` written last, and that is a
+property a group does not state.
 
-Like every other construct in this chapter, the clause costs nothing at run time:
-a program with it and the same program without it emit byte-identical C.
+The clause, like the rest of this section, leaves nothing in the C: a
+program with it and the same program without it emit the same C.
 
 ---
 
 ## 23. Where to next
 
-Every feature covered here has a working example in
-[`examples/`](../examples/) (one file = one feature). A recommended
-path:
+Every program in this document is compiled by `make docs-tutorial` and
+run where it runs on the host, against the output shown under it.
 
-1. Walk through in order: `hello_world` -> `arithmetic` -> `if_else` ->
-   `while_loop` -> `functions`.
-2. Then data types: `integers` -> `floats` -> `tuples` -> `structs` ->
-   `pointers` -> `heap` -> `own_ptr` -> `slice` -> `sub_slicing` ->
-   `scoped_projection` -> `defer`.
-3. Abstractions: `enums` -> `literal_match` -> `active_patterns` ->
-   `generics` -> `methods` -> `generic_methods` -> `generic_impl` ->
-   `traits` -> `associated_types` -> `lambdas` -> `closures_a2` ->
-   `fn_trait` -> `for_iterator` -> `derive` -> `display` -> `modules` ->
-   `multi_file`.
-4. Prelude collections: `string_builder` -> `string` -> `vec` ->
-   `hashmap` -> `str_ops` -> `combinator_map` -> `combinator_filter` ->
-   `combinator_take_enumerate` -> `combinator_fold_collect` ->
-   `enum_heap_box` -> `arena`.
-5. Out into the world: `ffi` -> `ffi_libc` -> `ffi_opaque` -> `ffi_full` ->
-   `ffi_callback` -> `ctypes` -> `allocator_demo` -> `amiga_hello`.
+Every feature here has a program in [`examples/`](../examples/), one
+file for each. An order to read them in:
+
+1. The basics: `hello_world`, `arithmetic`, `if_else`, `while_loop`,
+   `functions`.
+2. Data: `integers`, `floats`, `tuples`, `structs`, `pointers`, `heap`,
+   `own_ptr`, `slice`, `sub_slicing`, `scoped_projection`, `defer`.
+3. Types and functions: `enums`, `literal_match`, `active_patterns`,
+   `generics`, `methods`, `generic_methods`, `generic_impl`, `traits`,
+   `associated_types`, `lambdas`, `closures_a2`, `fn_trait`,
+   `for_iterator`, `derive`, `display`, `modules`, `multi_file`.
+4. The prelude's collections: `string_builder`, `string`, `vec`,
+   `hashmap`, `str_ops`, `combinator_map`, `combinator_filter`,
+   `combinator_take_enumerate`, `combinator_fold_collect`,
+   `enum_heap_box`, `arena`.
+5. C and AmigaOS: `ffi`, `ffi_libc`, `ffi_opaque`, `ffi_full`,
+   `ffi_callback`, `ctypes`, `allocator_demo`, `amiga_hello`.
 
 [`CHANGELOG.md`](../CHANGELOG.md) records what each release changed;
 the language's limits are in [section 1](#1-what-exile-is).
-
-Good luck. Write for the 68k.
