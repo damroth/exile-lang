@@ -37,6 +37,8 @@ struct Mv {
     // The functions whose result is a view (`view_fns`): a call to one is a view
     // with no name.
     mv_view_fns: *const Vec<str>,
+    // The functions that push a view into a `Vec` they build (`collect`, #450).
+    mv_collect: *const Vec<str>,
     // What a value carries on as it is where it goes on as a view - handed out by
     // `return`, bound by a `let` that is a view: its tails, by their node.
     mv_tails: *const Vec<*const Texpr>,
@@ -830,8 +832,37 @@ fn fail_move_out_of_field(a: Allocator, ar: *Arena, mv: *const Mv, pos: Pos, ty:
 // the collection's keeper, and are not asked; a value carried on as a view is not
 // moved.
 fn consume_named(a: Allocator, ar: *Arena, mv: *const Mv, live: *const Vec<MoveBinding>, te: *const Texpr, n: str) -> Vec<MoveBinding> {
-    if is_view_of(mv, n) && moves_here(mv, te) { fail_view_moved(a, ar, mv, te.pos, view_named(ar, mv, n)); }
-    return set_consumed(a, live, n, te.pos);
+    if !is_view_of(mv, n) { return set_consumed(a, live, n, te.pos); }
+    if moves_here(mv, te) { fail_view_moved(a, ar, mv, te.pos, view_named(ar, mv, n)); }
+    // A view moves nothing: where it goes on as a view, or where the prelude hands
+    // it on (an adapter to its closure, #450), its binding is still read after.
+    return copy_live(a, live);
+}
+
+// A call to a function that pushes views of what a collection owns into a `Vec`
+// it builds would keep each owner in two collections, both releasing it (#450).
+fn refuse_collect(a: Allocator, ar: *Arena, mv: *const Mv, mangled: str, pos: Pos) {
+    let mut called = false;
+    for c in mv.mv_collect.iter() { called = called || str::eq(c, mangled); }
+    if !called || str::eq(pos.file, "<prelude>") { return; }
+    let mut sb = StringBuilder::with_capacity(a, 224);
+    sb.push_str("cannot "); sb.push_str(method_of(ar, mangled));
+    sb.push_str(" views of what a collection still owns - the new collection would hold each owner the first one holds, and both would release it; collect what the elements hold that owns nothing, or build the owners the new collection needs");
+    raise_mv(ar, mv, pos, str::from_slice(ar, sb.as_slice()));
+    return;
+}
+
+// The method a mangled call names: `VecIter__collect_ex_TD` -> `collect`.
+fn method_of(ar: *Arena, mangled: str) -> str {
+    let b = str::as_bytes(mangled);
+    let n = str::length(mangled);
+    let mut start = n;
+    for i in 1 as u32..n { if start == n && b[i - 1 as u32] == '_' as u8 && b[i] == '_' as u8 { start = i + 1 as u32; } }
+    let mut end = start;
+    while end < n && b[end] != '_' as u8 { end = end + 1 as u32; }
+    let mut sb = StringBuilder::with_capacity(default_allocator(), 32);
+    for k in start..end { sb.push_byte(b[k]); }
+    return str::from_slice(ar, sb.as_slice());
 }
 
 fn moves_here(mv: *const Mv, te: *const Texpr) -> bool {
@@ -1106,6 +1137,7 @@ fn walk_expr(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
     check_reads(a, ar, mv, live, te);
     return match te.e {
         TexprNode::TCall { mangled, args } => {
+            refuse_collect(a, ar, mv, mangled, te.pos);
             let mut result = if lookup_borrows_key(mangled) {
                 fold_walk(structs, enums, a, ar, mv, live, &args)
             } else {
@@ -1418,7 +1450,7 @@ fn ret_consume(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
     let mut tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     tail_exprs(v, &tails);
     let mv = Mv { mv_report: rmv.mv_report, mv_err: rmv.mv_err, mv_srcnames: rmv.mv_srcnames, mv_views: rmv.mv_views,
-                  mv_view_lets: rmv.mv_view_lets, mv_view_fns: rmv.mv_view_fns, mv_tails: &tails };
+                  mv_view_lets: rmv.mv_view_lets, mv_view_fns: rmv.mv_view_fns, mv_collect: rmv.mv_collect, mv_tails: &tails };
     let after = walk_expr(structs, enums, a, ar, &mv, live, v);
     let mut affine = false;
     match ret_ty {
@@ -1435,7 +1467,7 @@ fn walk_carrying(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
     let mut tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     tail_exprs(value, &tails);
     let mv = Mv { mv_report: lmv.mv_report, mv_err: lmv.mv_err, mv_srcnames: lmv.mv_srcnames, mv_views: lmv.mv_views,
-                  mv_view_lets: lmv.mv_view_lets, mv_view_fns: lmv.mv_view_fns, mv_tails: &tails };
+                  mv_view_lets: lmv.mv_view_lets, mv_view_fns: lmv.mv_view_fns, mv_collect: lmv.mv_collect, mv_tails: &tails };
     return walk_expr(structs, enums, a, ar, &mv, live, value);
 }
 
@@ -1476,7 +1508,7 @@ fn silent_states(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
     let no_fns: Vec<str> = Vec::with_capacity(a, 8);
     let no_tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     let mv = Mv { mv_report: false, mv_err: &no_err, mv_srcnames: &no_names, mv_views: &no_views, mv_view_lets: &no_lets,
-                  mv_view_fns: &no_fns, mv_tails: &no_tails };
+                  mv_view_fns: &no_fns, mv_collect: &no_fns, mv_tails: &no_tails };
     let seed = seed_live(a, names);
     let after = walk_expr(structs, enums, a, ar, &mv, &seed, te);
     if !moved { return consume_result(a, &after); }
@@ -1501,11 +1533,12 @@ fn consume_result(a: Allocator, after: *const Vec<MoveBinding>) -> ConsumeResult
 
 // Per-fn entry: seed the live map with affine parameters, then walk the body.
 fn check_fn(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
-            err: *Option<*const CompileError>, vfns: *const Vec<str>, tf: *const Tfunc) {
-    let views = fn_views(a, structs, enums, vfns, &tf.tf_body);
+            err: *Option<*const CompileError>, vfacts: *const ViewFacts, tf: *const Tfunc) {
+    let views = fn_views(a, structs, enums, vfacts, tf);
     let no_tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     let mv = Mv { mv_report: true, mv_err: err, mv_srcnames: &tf.tf_srcnames, mv_views: &views.fv_names,
-                  mv_view_lets: &views.fv_lets, mv_view_fns: vfns, mv_tails: &no_tails };
+                  mv_view_lets: &views.fv_lets, mv_view_fns: &vfacts.vf_fns, mv_collect: &vfacts.vf_collect,
+                  mv_tails: &no_tails };
     let mut live: Vec<MoveBinding> = Vec::with_capacity(a, 8 as u32);
     let ps = tf.tf_func.params.as_slice();
     let ts = tf.tf_param_tys.as_slice();
@@ -1528,7 +1561,7 @@ pub fn check(a: Allocator, ar: *Arena, tp: *const Tprogram) -> Option<*const Com
     let fl = tp.tp_funcs.as_slice();
     let mut i = 0 as u32;
     while i < tp.tp_funcs.length() {
-        check_fn(&tp.tp_struct_index, &tp.tp_enum_index, a, ar, &err, &tp.tp_view_fns, &fl[i]);
+        check_fn(&tp.tp_struct_index, &tp.tp_enum_index, a, ar, &err, &tp.tp_views, &fl[i]);
         i = i + 1 as u32;
     }
     return err;

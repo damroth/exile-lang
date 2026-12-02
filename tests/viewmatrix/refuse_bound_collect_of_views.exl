@@ -1,0 +1,18 @@
+// #314 matrix, its edges: collect over views of what a Vec owns would hold each owner in two Vecs.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut w: Vec<TD> = Vec::with_capacity(a, 8);
+    w.push(TD { name: 1, ms: mkv(1) });
+    w.push(TD { name: 2, ms: mkv(2) });
+    let c = w.iter().collect(a);
+    println(c.length() as int);
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_bound_collect_of_views.exl:14:21: error: cannot collect views of what a collection still owns - the new collection would hold each owner the first one holds, and both would release it; collect what the elements hold that owns nothing, or build the owners the new collection needs

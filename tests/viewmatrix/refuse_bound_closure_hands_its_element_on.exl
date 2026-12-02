@@ -1,0 +1,19 @@
+// #314 matrix, its edges: a closure handing its element - a view - on to a function by value is refused there.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn peek(t: TD) -> int { return t.name; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut w: Vec<TD> = Vec::with_capacity(a, 8);
+    w.push(TD { name: 1, ms: mkv(1) });
+    w.push(TD { name: 2, ms: mkv(2) });
+    let s = w.iter().map(|t: TD| -> int peek(t)).fold(0, |acc: int, x: int| -> int acc + x);
+    println(s);
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_bound_closure_hands_its_element_on.exl:15:46: error: cannot move 't' - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over

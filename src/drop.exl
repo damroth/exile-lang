@@ -2604,9 +2604,13 @@ fn rewrite_fn(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: All
     let mut i = 0 as u32;
     while i < f.tf_func.params.length() && i < f.tf_param_tys.length() {
         check_array_of_own(ar, gs, pts[i], f.tf_func.pos);
-        match entry_for(structs, ps[i].pname, pts[i], f.tf_func.pos) {
-            Option::Some(e) => st.push(e)
-            | Option::None => {}
+        // A parameter a call hands a view of what something else owns is released
+        // by nobody (#450).
+        if !is_view_let(gs.gs_view_lets, ps[i].pname) {
+            match entry_for(structs, ps[i].pname, pts[i], f.tf_func.pos) {
+                Option::Some(e) => st.push(e)
+                | Option::None => {}
+            }
         }
         i = i + 1 as u32;
     }
@@ -2646,7 +2650,7 @@ pub fn drop_insert(a: Allocator, ar: *Arena, tp: *Tprogram) -> Option<*const Com
             // before walking it, so a diagnostic quotes what the user wrote
             // rather than the minted `v__1`.
             glue.gs_srcnames = &f.tf_srcnames;
-            fviews = fn_views(a, &tp.tp_struct_index, &tp.tp_enum_index, &tp.tp_view_fns, &f.tf_body);
+            fviews = fn_views(a, &tp.tp_struct_index, &tp.tp_enum_index, &tp.tp_views, f);
             rewrite_fn(&tp.tp_struct_index, &tp.tp_enum_index, a, ar, &glue, f);
         }
         i = i + 1 as u32;

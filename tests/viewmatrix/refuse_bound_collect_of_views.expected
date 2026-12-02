@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_bound_collect_of_views.exl:14:21: error: cannot collect views of what a collection still owns - the new collection would hold each owner the first one holds, and both would release it; collect what the elements hold that owns nothing, or build the owners the new collection needs

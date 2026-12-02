@@ -5908,6 +5908,8 @@ selfhost-arrayrepeat: $(EXILC_BIN)
 #             under the ledger the answer's output, no block released twice
 #   refuse_*  the port writes no C and refuses in the answer's line
 VIEWMATRIX_FIXTURES := refuse_bound_c_void_vec_built_by_a_call_to_a_generic \
+                       refuse_bound_closure_hands_its_element_on \
+                       refuse_bound_collect_of_views \
                        refuse_bound_deref_to_param \
                        refuse_bound_for_element_to_param \
                        refuse_bound_get_orelse_to_param \
@@ -5965,8 +5967,12 @@ VIEWMATRIX_FIXTURES := refuse_bound_c_void_vec_built_by_a_call_to_a_generic \
                        refuse_get_with_param \
                        refuse_get_with_push \
                        run_bound_accessor_in_another_module \
+                       run_bound_enumerate_pairs_a_view \
+                       run_bound_filter_closure_reads_its_element \
+                       run_bound_fold_closure_reads_its_element \
                        run_bound_for_one_pass_then_read \
                        run_bound_map_building_closure \
+                       run_bound_map_closure_reads_its_element \
                        run_bound_map_of_owners_through_the_prelude \
                        run_bound_name_bound_as_view_and_as_owner \
                        run_bound_owner_on_one_branch_view_on_the_other \
@@ -6203,7 +6209,7 @@ selfhost-viewmatrix: $(EXILC_BIN)
 	done; \
 	rm -f $(C_OUT)/vm_p.c $(C_OUT)/vm_p.err $(C_OUT)/vm_p.out $(HOST_OUT)/vm_p $(HOST_OUT)/vm_ctl $(C_OUT)/vm_ctl.out; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
-	test $$nr -ge 188 -a $$nf -ge 57 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
+	test $$nr -ge 192 -a $$nf -ge 59 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
 	echo "selfhost-viewmatrix: clean (the ledger sees a block released twice; $$nr run_ rows release each owner once and no view, $$nf refuse_ rows keep a view out of a parameter and a push)"
 
 # ===== associated types under a bound, read where they are written =====

@@ -12018,6 +12018,13 @@ struct ViewScan {
     vs_structs: *const Vec<StructSig>,
     vs_enums: *const Vec<EnumSig>,
     vs_fns: *const Vec<str>,
+    // What the scan learns of the calls it meets: each parameter a call hands a
+    // view (#450), and whether the body pushes a view into a `Vec`.
+    vs_args: *Vec<ParamAt>,
+    vs_pushes: *bool,
+    // A prelude body: only there does a push of a view go unrefused (R8 asks the
+    // user's), so only there is a `collect` made.
+    vs_prelude: bool,
     vs_local: *Vec<StrPair>,
     vs_views: *Vec<str>,
     vs_view_lets: *Vec<str>,
@@ -12092,6 +12099,12 @@ impl ViewScan {
                 self.note_let(names.as_slice()[0 as u32], is_view, value);
             }
             | Tstmt::TReturn { value } => { match value { Option::Some(v) => { self.vs_rets.push(v); } | Option::None => { } } }
+            // A local a view is assigned to is one from there on: a later owner
+            // does not undo it (a leak at worst). R8 refuses such an assignment in
+            // the user's code; the prelude's bodies carry views this way (`filter`).
+            | Tstmt::TAssign { path, value } => {
+                if path.length() == 1 as u32 && self.views(value) { self.vs_local.push(StrPair { a: path.as_slice()[0 as u32], b: owns_tag(false) }); }
+            }
             | _o => { }
         }
         for k in 0 as u32..nested_count(s) { let nb = nested(s, k); self.scan_body(a, nb.body); }
@@ -12104,7 +12117,34 @@ impl ViewScan {
                 let mut kids: Vec<*const Texpr> = Vec::with_capacity(a, 8);
                 texpr_kids_into(e, &kids);
                 for k in kids.iter() { self.scan_expr(a, k); }
+                self.note_call(e);
             }
+        }
+    }
+    // An argument that is a view as R8 reads one: a binding by the function's
+    // views (a child taken out of the function's own box is not one), any other
+    // value by what it yields.
+    fn hands_a_view(*const self, x: *const Texpr) -> bool {
+        return match x.e {
+            TexprNode::TVar(n) => self.views(x) && name_in(self.vs_views, n)
+            | _o => self.views(x)
+        };
+    }
+    // A call handing a view to a parameter makes that parameter a view in the
+    // callee; a push of a view keeps one owner in two places.
+    fn note_call(*const self, e: *const Texpr) {
+        match e.e {
+            TexprNode::TCall { mangled, args } => {
+                let mut i = 0 as u32;
+                for x in args.iter() {
+                    if self.hands_a_view(x) {
+                        self.vs_args.push(ParamAt { pa_fn: mangled, pa_index: i });
+                        if i == 1 as u32 && self.vs_prelude && pushes(mangled) && is_affine_typ(self.vs_structs, x.ty) { *self.vs_pushes = true; }
+                    }
+                    i = i + 1 as u32;
+                }
+            }
+            | _o => { }
         }
     }
     fn scan_match(*const self, a: Allocator, scrutinee: *const Texpr, arms: *const Vec<TmatchArm>) {
@@ -12162,65 +12202,101 @@ fn returns_a_value(ret: Option<*const Typ>) -> bool {
     };
 }
 
-fn returns_a_view(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, set: *const Vec<str>,
-                  tf: *const Tfunc) -> bool {
-    let mut local: Vec<StrPair> = Vec::with_capacity(a, 16);
-    let mut views: Vec<str> = Vec::with_capacity(a, 8);
-    let mut lets: Vec<str> = Vec::with_capacity(a, 8);
-    let mut rets: Vec<*const Texpr> = Vec::with_capacity(a, 8);
-    let vs = ViewScan { vs_structs: structs, vs_enums: enums, vs_fns: set, vs_local: &local, vs_views: &views,
-                        vs_view_lets: &lets, vs_rets: &rets };
-    vs.scan_body(a, tf.tf_body.as_slice());
-    for r in rets.iter() { if vs.views(r) { return true; } }
+// `Vec::push` itself: what it is handed it keeps.
+fn pushes(mangled: str) -> bool {
+    let b = str::as_bytes(mangled);
+    let p = str::as_bytes("Vec__push_");
+    if str::length(mangled) < str::length("Vec__push_") { return false; }
+    for k in 0 as u32..str::length("Vec__push_") { if b[k] != p[k] { return false; } }
+    return true;
+}
+
+fn param_in(ps: *const Vec<ParamAt>, f: str, i: u32) -> bool {
+    for p in ps.iter() { if p.pa_index == i && str::eq(p.pa_fn, f) { return true; } }
     return false;
 }
 
-fn grow_view_fns(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, fl: *const Vec<Tfunc>,
-                  set: *Vec<str>) -> bool {
+// One function's scan, its own parameters tagged as the facts say.
+fn scan_fn(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, facts: *const ViewFacts,
+           tf: *const Tfunc, local: *Vec<StrPair>, views: *Vec<str>, lets: *Vec<str>, rets: *Vec<*const Texpr>,
+           args: *Vec<ParamAt>, pushed: *bool) {
+    let vs = ViewScan { vs_structs: structs, vs_enums: enums, vs_fns: &facts.vf_fns, vs_args: args, vs_pushes: pushed,
+                        vs_prelude: str::eq(tf.tf_func.pos.file, "<prelude>"),
+                        vs_local: local, vs_views: views, vs_view_lets: lets, vs_rets: rets };
+    let mut i = 0 as u32;
+    for p in tf.tf_func.params.iter() {
+        if param_in(&facts.vf_params, tf.tf_mangled, i) {
+            local.push(StrPair { a: p.pname, b: owns_tag(false) });
+            views.push(p.pname);
+            lets.push(p.pname);
+        }
+        i = i + 1 as u32;
+    }
+    vs.scan_body(a, tf.tf_body.as_slice());
+    return;
+}
+
+fn grow_facts(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, fl: *const Vec<Tfunc>,
+              facts: *ViewFacts) -> bool {
     let mut grew = false;
     for tf in fl.iter() {
-        if returns_a_value(tf.tf_ret_ty) && !name_in(set, tf.tf_mangled) && returns_a_view(a, structs, enums, set, &tf) {
-            set.push(tf.tf_mangled);
-            grew = true;
+        let mut local: Vec<StrPair> = Vec::with_capacity(a, 16);
+        let mut views: Vec<str> = Vec::with_capacity(a, 8);
+        let mut lets: Vec<str> = Vec::with_capacity(a, 8);
+        let mut rets: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+        let mut args: Vec<ParamAt> = Vec::with_capacity(a, 8);
+        let mut pushed = false;
+        scan_fn(a, structs, enums, facts, &tf, &local, &views, &lets, &rets, &args, &pushed);
+        let vs = ViewScan { vs_structs: structs, vs_enums: enums, vs_fns: &facts.vf_fns, vs_args: &args, vs_pushes: &pushed,
+                            vs_prelude: false, vs_local: &local, vs_views: &views, vs_view_lets: &lets, vs_rets: &rets };
+        if returns_a_value(tf.tf_ret_ty) && !name_in(&facts.vf_fns, tf.tf_mangled) {
+            let mut viewed = false;
+            for r in rets.iter() { viewed = viewed || vs.views(r); }
+            if viewed { facts.vf_fns.push(tf.tf_mangled); grew = true; }
         }
+        for p in args.iter() {
+            if !param_in(&facts.vf_params, p.pa_fn, p.pa_index) { facts.vf_params.push(ParamAt { pa_fn: p.pa_fn, pa_index: p.pa_index }); grew = true; }
+        }
+        if pushed && !name_in(&facts.vf_collect, tf.tf_mangled) { facts.vf_collect.push(tf.tf_mangled); grew = true; }
     }
     return grew;
 }
 
-// The functions whose returned value is a view, grown from none: a call reads as
-// one only once a body shows it, and a body that returns a view on one path
-// returns one.
-pub fn view_fns(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, funcs: *const Vec<Tfunc>,
-                pfree: *const Vec<Tfunc>, pmeth: *const Vec<Tfunc>) -> Vec<str> {
-    let mut set: Vec<str> = Vec::with_capacity(a, 16);
+pub fn view_facts(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, funcs: *const Vec<Tfunc>,
+                  pfree: *const Vec<Tfunc>, pmeth: *const Vec<Tfunc>) -> ViewFacts {
+    let fns: Vec<str> = Vec::with_capacity(a, 16);
+    let params: Vec<ParamAt> = Vec::with_capacity(a, 16);
+    let coll: Vec<str> = Vec::with_capacity(a, 8);
+    let mut facts = ViewFacts { vf_fns: fns, vf_params: params, vf_collect: coll };
     let mut grew = true;
     while grew {
-        let g1 = grow_view_fns(a, structs, enums, funcs, &set);
-        let g2 = grow_view_fns(a, structs, enums, pfree, &set);
-        let g3 = grow_view_fns(a, structs, enums, pmeth, &set);
+        let g1 = grow_facts(a, structs, enums, funcs, &facts);
+        let g2 = grow_facts(a, structs, enums, pfree, &facts);
+        let g3 = grow_facts(a, structs, enums, pmeth, &facts);
         grew = g1 || g2 || g3;
     }
-    return set;
+    return facts;
 }
 
-// A function's bindings that are views of what something else owns: by name,
-// for a move to refuse (a name bound as a view anywhere in the function, so a
-// name bound twice is refused rather than let through), and the `let`s that bind
-// one, for a release to skip and a move to copy.
+// A function's bindings that are views of what something else owns - its own
+// parameters a call hands a view among them: by name, for a move to refuse (a
+// name bound as a view anywhere in the function, so a name bound twice is refused
+// rather than let through), and the `let`s and parameters that bind one, for a
+// release to skip and a move to copy.
 pub struct FnViews {
     fv_names: Vec<str>,
     fv_lets: Vec<str>,
 }
 
-pub fn fn_views(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, set: *const Vec<str>,
-                body: *const Vec<Tstmt>) -> FnViews {
+pub fn fn_views(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, facts: *const ViewFacts,
+                tf: *const Tfunc) -> FnViews {
     let mut local: Vec<StrPair> = Vec::with_capacity(a, 16);
     let mut views: Vec<str> = Vec::with_capacity(a, 8);
     let mut lets: Vec<str> = Vec::with_capacity(a, 8);
     let mut rets: Vec<*const Texpr> = Vec::with_capacity(a, 8);
-    let vs = ViewScan { vs_structs: structs, vs_enums: enums, vs_fns: set, vs_local: &local, vs_views: &views,
-                        vs_view_lets: &lets, vs_rets: &rets };
-    vs.scan_body(a, body.as_slice());
+    let mut args: Vec<ParamAt> = Vec::with_capacity(a, 8);
+    let mut pushed = false;
+    scan_fn(a, structs, enums, facts, tf, &local, &views, &lets, &rets, &args, &pushed);
     return FnViews { fv_names: views, fv_lets: lets };
 }
 
@@ -25039,14 +25115,14 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     // failing sites produced are meaningless, and emitting C from them is exactly
     // the silent-miscompile this pass exists to stop.
     if err_latched(&tc_err) { return Result::Err(err_unwrap(ar, tc_err)); }
-    let vfns = view_fns(a, &structs, &enums, &funcs, &pfree, &pmeth);
+    let vfacts = view_facts(a, &structs, &enums, &funcs, &pfree, &pmeth);
     return Result::Ok(Tprogram {
         tp_funcs: funcs, tp_pfree: pfree, tp_pmeth: pmeth, tp_free_end: free_end, tp_struct_decls: sdecls, tp_struct_index: structs,
         tp_enum_index: enums, tp_global: global, tp_modules: modules,
         tp_uses_heap: uses_heap, tp_uses_string_h: uses_string_h, tp_uses_default_allocator: uses_default_alloc,
         tp_tuple_types: tuples, tp_fnptr_types: fnptrs, tp_c_includes: cincludes,
         tp_ext_consts: econsts, tp_ext_vars: evars, tp_array_types: arrays, tp_consts: consts,
-        tp_runes: tprunes, tp_tuple_sites: tc_tuples, tp_main_method: tc_main_method, tp_view_fns: vfns,
+        tp_runes: tprunes, tp_tuple_sites: tc_tuples, tp_main_method: tc_main_method, tp_views: vfacts,
     });
 }
 

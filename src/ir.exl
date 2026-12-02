@@ -366,6 +366,22 @@ pub struct Tfunc {
 }
 
 
+// A parameter, by its function and its place.
+pub struct ParamAt {
+    pa_fn: str,
+    pa_index: u32,
+}
+
+// What the bodies say of views, grown together from nothing to a fixed point: the
+// functions that return one (`view_fns`), the parameters a call hands one (#450:
+// an adapter handing its closure a collection's element), and the functions that
+// push one into a `Vec` they build (`collect`).
+pub struct ViewFacts {
+    vf_fns: Vec<str>,
+    vf_params: Vec<ParamAt>,
+    vf_collect: Vec<str>,
+}
+
 // The whole checked + elaborated program codegen consumes.
 pub struct Tprogram {
     tp_funcs: Vec<Tfunc>,
@@ -409,10 +425,11 @@ pub struct Tprogram {
     tp_tuple_sites: Vec<TupleSite>,
     // The first method named `main`, which the C would make a second `main`.
     tp_main_method: Option<Pos>,
-    // The functions whose returned value is a view of what something else still
-    // owns, read from their bodies (`view_fns`): the move and drop passes ask
-    // each function's bindings by it (`fn_views`) - #314.
-    tp_view_fns: Vec<str>,
+    // What the bodies say of views (`view_facts`): the functions that return
+    // one, the parameters a call hands one, the functions that push one into a
+    // `Vec`; the move and drop passes ask each function's bindings by them
+    // (`fn_views`) - #314, #450.
+    tp_views: ViewFacts,
 }
 
 pub struct TupleSite {

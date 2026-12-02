@@ -409,6 +409,8 @@ fn build_ir_program(a: Allocator, ar: *Arena) -> Tprogram {
     let tuple_sites: Vec<TupleSite> = Vec::with_capacity(a, 8);
     let main_method: Option<pos::Pos> = Option::None;
     let view_fns: Vec<str> = Vec::with_capacity(a, 8);
+    let view_params: Vec<ParamAt> = Vec::with_capacity(a, 8);
+    let view_collect: Vec<str> = Vec::with_capacity(a, 8);
     return Tprogram {
         tp_funcs: funcs,
         tp_pfree: pfree,
@@ -432,7 +434,7 @@ fn build_ir_program(a: Allocator, ar: *Arena) -> Tprogram {
         tp_runes: runes,
         tp_tuple_sites: tuple_sites,
         tp_main_method: main_method,
-        tp_view_fns: view_fns,
+        tp_views: ViewFacts { vf_fns: view_fns, vf_params: view_params, vf_collect: view_collect },
     };
 }
 
