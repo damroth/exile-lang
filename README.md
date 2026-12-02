@@ -135,7 +135,7 @@ ship alongside the binary.
 ### C89 out, so it runs where `cc` runs
 
 The Amiga target is m68k for Kickstart 1.3 and up - an A500 is enough. The same
-source builds and runs on Linux and macOS while you develop.
+source builds and runs on Linux while you develop.
 
 ## Five minutes
 
