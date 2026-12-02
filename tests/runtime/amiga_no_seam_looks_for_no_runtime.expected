@@ -1,0 +1,4 @@
+exit 0
+out built amiga binary: T/p [profile=standard, target=amiga]
+runs
+run 7

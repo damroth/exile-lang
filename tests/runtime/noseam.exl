@@ -1,0 +1,2 @@
+// #447: a program whose C calls no seam - the driver looks for no runtime file.
+fn main() { println(7); }

@@ -1,0 +1,3 @@
+exit 1
+err runtime file not found at: T/empty/sys_amiga.c
+err set EXILE_RUNTIME to the directory that holds sys_amiga.c, or pass --no-runtime with the --link files that define the sys_* seam

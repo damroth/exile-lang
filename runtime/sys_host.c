@@ -1,9 +1,12 @@
 /* runtime/sys_host.c — host backend for the `sys::*` seam.
  *
  * Implements the prelude-declared `extern fn sys_*` thunks against
- * libc.  Auto-linked by `exilc --target host` whenever the program
- * uses the `sys` module (or any feature that lowers to it — e.g.
- * `default_allocator()`).
+ * libc.  Linked by `exilc --target host` whenever the program's C
+ * calls the seam (the `sys` module, or any feature that lowers to it -
+ * e.g. `default_allocator()`), found under `$EXILE_RUNTIME` when it is
+ * set, else in `runtime/` of the working directory, else in `runtime/`
+ * beside the binary.  `--no-runtime` leaves it out for `--link` files
+ * that define the seam themselves (#447).
  *
  * Each `sys_*` here is the host fork of the layer-1 service seam
  * in exile.  Other targets ship their own backend (e.g.

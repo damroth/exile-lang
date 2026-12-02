@@ -2,9 +2,9 @@
  *
  * Mirror of `runtime/sys_host.c` for `exilc --target amiga`.  Wraps
  * `exec.library` AllocVec / FreeVec for memory and `dos.library`
- * Write / Read for IO.  Auto-linked by the Makefile `amiga-%` rule
- * whenever the program uses the sys module (which any caller of
- * `default_allocator()` does transitively).
+ * Write / Read for IO.  Linked by `exilc --target amiga` whenever the
+ * program's C calls the seam (which any caller of `default_allocator()`
+ * does transitively), found as `runtime/sys_host.c` is (#447).
  *
  * The layer-0 stdlib (Vec / HashMap / StringBuilder
  * / String) calls the seam verbatim; the compiler swaps the backend

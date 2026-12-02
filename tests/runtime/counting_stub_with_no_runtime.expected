@@ -1,0 +1,5 @@
+exit 0
+out built host binary: T/p [profile=full, target=host]
+runs
+run 2
+run alloc-balance 0

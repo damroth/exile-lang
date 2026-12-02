@@ -289,7 +289,7 @@ verify: verify-host verify-amiga
 # ===== selfhost-amiga — the port's --target amiga vs the reference's, captured =====
 #
 # The port gained `--target amiga` (the driver seam — m68k-
-# amigaos-gcc, -noixemul, -lm, sys_amiga link).  The emitted C is target-
+# amigaos-gcc, -noixemul, -lm, runtime/sys_amiga.c for the seam).  The emitted C is target-
 # INDEPENDENT (codegen branches on neither target nor profile), and its byte
 # parity is already gated corpus-wide by `selfhost-verify`; this gate proves the
 # DRIVER — that the port's status, C, message and stderr under `--target amiga`
@@ -311,7 +311,7 @@ verify: verify-host verify-amiga
 AMIGA_GATE := amiga_hello enums floats freestanding_print generics pattern_guards
 
 .PHONY: selfhost-amiga
-selfhost-amiga: $(EXILC_BIN)
+selfhost-amiga: $(EXILC_BIN) selfhost-runtime-amiga
 	@if [ ! -x $(AMIGA_GCC) ]; then echo "selfhost-amiga: MISSING cross toolchain ($(AMIGA_GCC)) — run 'make toolchain'"; exit 1; fi
 	@command -v vamos >/dev/null 2>&1 || { echo "selfhost-amiga: vamos not on PATH"; exit 1; }
 	@mkdir -p $(C_OUT) $(AMIGA_OUT)
@@ -1171,7 +1171,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1869,7 +1869,7 @@ fuzz: $(EXILC_BIN) fuzz-partner
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 1
+FUZZ_WITNESS_SEED ?= 2
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -4523,6 +4523,70 @@ selfhost-voidvalue: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-voidvalue: $$nr run_ and $$nf refuse_ fixtures - each class needs one"; exit 1; fi; \
 	echo "selfhost-voidvalue: clean ($$nr run_ fixtures whose C is the reference's byte for byte, built and run to their output, a void call through a fn pointer, a generic arm or a field implementing an Fn* trait as a statement; $$nf refuse_ fixtures refused in the reference's own line, a void result of any call arm used as a value after its arguments, its privacy and its arity, an argument naming its callee as the call writes it, a callable that declares no parameter given one, and a void call through a local's, an extern's or a field's fn pointer used as a value, or its arity or argument first)"
+
+# ===== selfhost-runtime - the runtime file the driver links (#447) =====
+#
+# A program whose C calls the seam gets the target's runtime file from the
+# driver: under $EXILE_RUNTIME when it is set, else in runtime/ of the working
+# directory, else in runtime/ beside the binary; none when the C calls no seam,
+# when a --link names a file of that name, or under --no-runtime (the --link
+# files define the seam). Each case is a command line of tools/runtime_answer.sh;
+# its answer is written by hand in tests/runtime/<case>.expected.
+RUNTIME_CASES := counting_stub_beside_the_runtime counting_stub_with_no_runtime \
+                 no_seam_looks_for_no_runtime runtime_beside_the_binary \
+                 runtime_from_the_variable_first \
+                 runtime_in_the_working_directory_before_the_binarys runtime_named_by_a_link \
+                 runtime_nowhere_through_the_path runtime_variable_without_the_file \
+                 seam_runs_without_a_link seam_with_its_runtime_linked
+
+# The same for `--target amiga` (runtime/sys_amiga.c), each binary run under
+# vamos - a prerequisite of selfhost-amiga, which needs the cross toolchain.
+RUNTIME_AMIGA_CASES := amiga_no_seam_looks_for_no_runtime amiga_runtime_variable_without_the_file \
+                       amiga_seam_runs_without_a_link \
+                       amiga_seam_with_its_runtime_linked
+.PHONY: selfhost-runtime-amiga
+selfhost-runtime-amiga: $(EXILC_BIN)
+	@if [ ! -x $(AMIGA_GCC) ]; then echo "selfhost-runtime-amiga: MISSING cross toolchain ($(AMIGA_GCC)) - run 'make toolchain'"; exit 1; fi; \
+	command -v vamos >/dev/null 2>&1 || { echo "selfhost-runtime-amiga: vamos not on PATH"; exit 1; }; \
+	mkdir -p $(C_OUT); \
+	test -s tools/runtime_answer.sh || { echo "selfhost-runtime-amiga: MISSING tools/runtime_answer.sh"; exit 1; }; \
+	n=0; fail=0; \
+	for c in $(RUNTIME_AMIGA_CASES); do \
+	  exp=tests/runtime/$$c.expected; \
+	  test -s $$exp || { echo "selfhost-runtime-amiga: MISSING/EMPTY $$exp - a case compared against nothing reads as clean"; fail=1; continue; }; \
+	  rm -f $(C_OUT)/rta_ans; \
+	  EXILE_TOOLCHAIN=$(TOOLCHAIN_PREFIX) sh tools/runtime_answer.sh $(EXILC_BIN) $$c > $(C_OUT)/rta_ans; \
+	  n=$$((n+1)); \
+	  cmp -s $(C_OUT)/rta_ans $$exp || { echo "selfhost-runtime-amiga: $$c - the driver's answer is not the rule's"; diff $$exp $(C_OUT)/rta_ans | head -6; fail=1; }; \
+	done; \
+	rm -f $(C_OUT)/rta_ans; \
+	test $$n -ge 1 || { echo "selfhost-runtime-amiga: no case walked"; fail=1; }; \
+	test $$fail -eq 0 || exit 1; \
+	echo "selfhost-runtime-amiga: clean ($$n cases - runtime/sys_amiga.c linked by the driver where the C calls the seam, once beside a --link of it, a named line where the variable holds none, nothing looked for without a seam; each binary run under vamos)"
+.PHONY: selfhost-runtime
+selfhost-runtime: $(EXILC_BIN)
+	@mkdir -p $(C_OUT); \
+	test -s tools/runtime_answer.sh || { echo "selfhost-runtime: MISSING tools/runtime_answer.sh"; exit 1; }; \
+	for f in tests/runtime/seam.exl tests/runtime/noseam.exl tests/runtime/counted_stub.c tests/runtime/dummy/sys_host.c; do \
+	  test -s $$f || { echo "selfhost-runtime: MISSING/EMPTY $$f"; exit 1; }; \
+	done; \
+	for e in tests/runtime/*.expected; do \
+	  c=`basename $$e .expected`; \
+	  case " $(RUNTIME_CASES) $(RUNTIME_AMIGA_CASES) " in *" $$c "*) ;; *) echo "selfhost-runtime: $$c is in neither RUNTIME_CASES nor RUNTIME_AMIGA_CASES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	n=0; fail=0; \
+	for c in $(RUNTIME_CASES); do \
+	  exp=tests/runtime/$$c.expected; \
+	  test -s $$exp || { echo "selfhost-runtime: MISSING/EMPTY $$exp - a case compared against nothing reads as clean"; fail=1; continue; }; \
+	  rm -f $(C_OUT)/rt_ans; \
+	  sh tools/runtime_answer.sh $(EXILC_BIN) $$c > $(C_OUT)/rt_ans; \
+	  n=$$((n+1)); \
+	  cmp -s $(C_OUT)/rt_ans $$exp || { echo "selfhost-runtime: $$c - the driver's answer is not the rule's"; diff $$exp $(C_OUT)/rt_ans | head -6; fail=1; }; \
+	done; \
+	rm -f $(C_OUT)/rt_ans; \
+	test $$n -ge 1 || { echo "selfhost-runtime: no case walked"; fail=1; }; \
+	test $$fail -eq 0 || exit 1; \
+	echo "selfhost-runtime: clean ($$n cases - where the driver takes the runtime file the seam a program calls is defined in: the variable, the working directory, beside the binary; none without a seam, beside a --link of its name or under --no-runtime)"
 
 # ===== register #168 - one evaluator folds every constant =====
 #
@@ -9374,7 +9438,7 @@ selfhost-xprod: $(EXILC_BIN)
 	    echo "  md5 `md5sum < $(C_OUT)/xp_p.c | cut -c1-32`, the capture's `sed -n 2p $$ref`"; fail=$$((fail+1)); continue; \
 	  fi; \
 	  stub=""; \
-	  if [ -f tests/xprod/$${name}_stub.c ]; then stub="--link tests/xprod/$${name}_stub.c"; fi; \
+	  if [ -f tests/xprod/$${name}_stub.c ]; then stub="--no-runtime --link tests/xprod/$${name}_stub.c"; fi; \
 	  $(EXILC_BIN) --target host --c-out $(C_OUT)/xp_p_host.c $$stub -o $(HOST_OUT)/xp_p $$f >/dev/null 2>&1; \
 	  if [ "`sed -n 3p $$ref`" != runs ] || [ ! -x $(HOST_OUT)/xp_p ]; then \
 	    echo "selfhost-xprod: BUILD $$f"; fail=$$((fail+1)); continue; \

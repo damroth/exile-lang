@@ -162,6 +162,9 @@ struct CliArgs {
     ca_output: Option<str>,
     ca_c_out: Option<str>,
     ca_links: Vec<str>,
+    // --no-runtime: the `--link` files define the seam; the driver links no
+    // runtime file of its own (#447).
+    ca_no_runtime: bool,
     // --help / -h: the port's own text on stdout, and nothing compiled.
     ca_help: bool,
     ca_ok: bool,
@@ -187,7 +190,7 @@ fn parse_cli(a: Allocator) -> CliArgs {
     let links0: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let mut ca = CliArgs { ca_emit: 0 as int, ca_user_only: false, ca_freestanding: false, ca_annotate: false, ca_after_drop: false,
                            ca_target: 0 as int, ca_profile: none_p, ca_show_cc: false, ca_input: "", ca_output: none_s,
-                           ca_c_out: none_s, ca_links: links0, ca_help: false, ca_ok: true };
+                           ca_c_out: none_s, ca_links: links0, ca_no_runtime: false, ca_help: false, ca_ok: true };
     let argc = sys::sys_argc();
     let mut i = 1 as c_int;
     while i < argc {
@@ -228,6 +231,7 @@ fn parse_cli(a: Allocator) -> CliArgs {
         else if str::eq(arg, "--emit-ast") { if !ca.set_emit(2) { return ca; } }
         else if str::eq(arg, "--emit-typed-ir") { if !ca.set_emit(3) { return ca; } }
         else if str::eq(arg, "--freestanding") { ca.ca_freestanding = true; }
+        else if str::eq(arg, "--no-runtime") { ca.ca_no_runtime = true; }
         else if str::eq(arg, "--annotate") { ca.ca_annotate = true; }
         else if str::eq(arg, "--user-only") { ca.ca_user_only = true; }
         else if str::eq(arg, "--after-drop") { ca.ca_after_drop = true; }
@@ -244,7 +248,7 @@ fn parse_cli(a: Allocator) -> CliArgs {
 }
 
 fn usage_line() -> str {
-    return "usage: exilc [--target c|host|amiga] [--profile core|standard|full] [--emit-tokens|--emit-ast|--emit-typed-ir [--user-only] [--after-drop]] [-o out] [--c-out c] [--link stub]... [--annotate] [--freestanding] [--show-cc-warnings] <file.exl>";
+    return "usage: exilc [--target c|host|amiga] [--profile core|standard|full] [--emit-tokens|--emit-ast|--emit-typed-ir [--user-only] [--after-drop]] [-o out] [--c-out c] [--link stub]... [--no-runtime] [--annotate] [--freestanding] [--show-cc-warnings] <file.exl>";
 }
 
 // `--help`: the usage line, then one line for each flag the parser takes.
@@ -256,6 +260,7 @@ fn print_help(a: Allocator) {
     sb.push_str("  -o <out>                      the binary's path, or the dump's under --emit-*\n");
     sb.push_str("  --c-out <path>                the C file's path\n");
     sb.push_str("  --link <c-stub>               a C file the binary is linked with; may be given more than once\n");
+    sb.push_str("  --no-runtime                  link no runtime file: the --link files define the sys_* seam the program calls\n");
     sb.push_str("  --annotate                    a /* file:line:col */ line above the functions and statements of the C\n");
     sb.push_str("  --freestanding                C that links without libc, against runtime/freestanding.c\n");
     sb.push_str("  --show-cc-warnings            keep the C compiler's warnings about unused names\n");
@@ -432,7 +437,7 @@ fn run_codegen(a: Allocator, ar: *Arena, ca: *const CliArgs) {
 // and never reaches its write, so a rejected run must leave nothing behind here
 // either.
 fn emit_or_refuse(a: Allocator, ar: *Arena, ca: *const CliArgs, fserr: *const Vec<pos::Pos>,
-                  refusal: Option<*const CompileError>, out: *const StringBuilder) {
+                  refusal: Option<*const CompileError>, seam: bool, out: *const StringBuilder) {
     if fserr.length() > 0 as u32 {
         let p = fserr.get(0 as u32) orelse pos::Pos { line: 1 as int, col: 1 as int, file: ca.ca_input };
         report_error(a, alloc(ar, p, "float printing is unsupported in --freestanding (libc-free float formatting is not in v1)"));
@@ -442,7 +447,7 @@ fn emit_or_refuse(a: Allocator, ar: *Arena, ca: *const CliArgs, fserr: *const Ve
     drop_report(a, refusal);
     let cpath = resolve_cpath(a, ar, ca);
     write_file_or_die(a, ar, cpath, out);
-    emit_output(a, ar, ca, cpath);
+    emit_output(a, ar, ca, cpath, seam);
     return;
 }
 
@@ -465,7 +470,7 @@ fn run_codegen_checked(a: Allocator, ar: *Arena, ca: *const CliArgs, prog: *cons
             // A print the freestanding front cannot render is refused BEFORE the
             // file is written, so a rejected compile leaves nothing behind - the
             // reference raises from inside codegen and never reaches its write.
-            emit_or_refuse(a, ar, ca, &fserr, port_refusal(ar, &tprog), &out);
+            emit_or_refuse(a, ar, ca, &fserr, port_refusal(ar, &tprog), calls_the_seam(&tprog), &out);
         }
         | Result::Err(e) => { report_error(a, e); }
     }
@@ -675,9 +680,9 @@ fn refuse_first(ar: *Arena, p: pos::Pos, msg: str, found: *Option<*const Compile
 
 // Transpile reports `wrote`; host hands the C to cc and reports `built`; amiga
 // cross-compiles with m68k-amigaos-gcc.
-fn emit_output(a: Allocator, ar: *Arena, ca: *const CliArgs, cpath: str) {
-    if ca.ca_target == 1 as int { build_host(a, ar, ca, cpath); return; }
-    if ca.ca_target == 2 as int { build_amiga(a, ar, ca, cpath); return; }
+fn emit_output(a: Allocator, ar: *Arena, ca: *const CliArgs, cpath: str, seam: bool) {
+    if ca.ca_target == 1 as int { build_host(a, ar, ca, cpath, runtime_for(a, ar, ca, seam, "sys_host.c")); return; }
+    if ca.ca_target == 2 as int { build_amiga(a, ar, ca, cpath, runtime_for(a, ar, ca, seam, "sys_amiga.c")); return; }
     report_wrote(a, cpath, profile_of(ca));
     return;
 }
@@ -686,7 +691,7 @@ fn emit_output(a: Allocator, ar: *Arena, ca: *const CliArgs, cpath: str) {
 // argv (no shell, no quoting).  The flag DATA mirrors the oracle byte for byte;
 // the PLUMBING (argv array vs shell string) is the driver-zone divergence, gated
 // behaviorally, not by comparing a command string.
-fn build_cc_argv(a: Allocator, ar: *Arena, ca: *const CliArgs, out: str, cpath: str) -> Vec<str> {
+fn build_cc_argv(a: Allocator, ar: *Arena, ca: *const CliArgs, out: str, cpath: str, rt: Option<str>) -> Vec<str> {
     let mut v: Vec<str> = Vec::with_capacity(a, 16 as u32);
     v.push("cc"); v.push("-ansi"); v.push("-pedantic"); v.push("-Wall");
     if !ca.ca_show_cc {
@@ -700,13 +705,14 @@ fn build_cc_argv(a: Allocator, ar: *Arena, ca: *const CliArgs, out: str, cpath: 
     let links = ca.ca_links.as_slice();
     let mut i = 0 as u32;
     while i < ca.ca_links.length() { v.push(links[i]); i = i + 1 as u32; }
+    match rt { Option::Some(f) => { v.push(f); } | Option::None => { } }
     return v;
 }
 
-fn build_host(a: Allocator, ar: *Arena, ca: *const CliArgs, cpath: str) {
+fn build_host(a: Allocator, ar: *Arena, ca: *const CliArgs, cpath: str, rt: Option<str>) {
     let out = resolve_out(ar, ca);
     ensure_dir(a, ar, out);
-    let argv = build_cc_argv(a, ar, ca, out, cpath);
+    let argv = build_cc_argv(a, ar, ca, out, cpath, rt);
     let sl = argv.as_slice();
     let rc: c_int = sys::sys_spawn(&sl[0] as *const str, argv.length() as c_int);
     // cc failed — report and exit non-zero, like the oracle's `exit 1`.
@@ -716,6 +722,75 @@ fn build_host(a: Allocator, ar: *Arena, ca: *const CliArgs, cpath: str) {
     return;
 }
 
+// The program's C calls the seam when a body reaches one of the prelude's
+// `sys_*` externs - `default_allocator()` reaches two - and only those reach the
+// prelude's free functions as externs.
+fn calls_the_seam(tp: *const Tprogram) -> bool {
+    for tf in tp.tp_pfree.iter() { if tf.tf_func.is_extern { return true; } }
+    return false;
+}
+// The target's runtime file defines the seam, and the driver links it (#447) -
+// unless the program calls no seam, `--no-runtime` says the `--link` files define
+// it, a `--link` names a file of that name already, or the C is freestanding.
+fn runtime_for(a: Allocator, ar: *Arena, ca: *const CliArgs, seam: bool, name: str) -> Option<str> {
+    if !seam || ca.ca_no_runtime || ca.ca_freestanding { return Option::None; }
+    for l in ca.ca_links.iter() { if str::eq(base_name(ar, l), name) { return Option::None; } }
+    return Option::Some(runtime_file(a, ar, name));
+}
+// Where the runtime file is: under `$EXILE_RUNTIME` when it is set, and only
+// there; else in `runtime/` of the working directory; else in `runtime/` beside
+// the binary, when the command named the binary with its directory.
+fn runtime_file(a: Allocator, ar: *Arena, name: str) -> str {
+    let env: *const c_char = sys::sys_getenv("EXILE_RUNTIME" as *const c_char);
+    if env != null {
+        let set = path_in(a, ar, env as str, name);
+        if file_exists(set) { return set; }
+        return runtime_missing(a, ar, name, set);
+    }
+    let here = path_in(a, ar, path_in(a, ar, sys::sys_getcwd() as str, "runtime"), name);
+    if file_exists(here) { return here; }
+    let bin = parent_dir(ar, arg_str(0 as c_int));
+    if str::eq(bin, "") { return runtime_missing(a, ar, name, here); }
+    let beside = path_in(a, ar, path_in(a, ar, bin, "runtime"), name);
+    if file_exists(beside) { return beside; }
+    let mut both = StringBuilder::with_capacity(a, 128);
+    both.push_str(here); both.push_str(", "); both.push_str(beside);
+    return runtime_missing(a, ar, name, str::from_slice(ar, both.as_slice()));
+}
+fn runtime_missing(a: Allocator, ar: *Arena, name: str, looked: str) -> str {
+    err_line2(a, ar, "runtime file not found at: ", looked);
+    let mut sb = StringBuilder::with_capacity(a, 160);
+    sb.push_str("set EXILE_RUNTIME to the directory that holds "); sb.push_str(name);
+    sb.push_str(", or pass --no-runtime with the --link files that define the sys_* seam");
+    err_line(str::from_slice(ar, sb.as_slice()));
+    sys::sys_exit(1 as c_int);
+    return "";
+}
+// `dir/name`, or `name` when the directory is empty - as an empty
+// `$EXILE_TOOLCHAIN` is an empty prefix.
+fn path_in(a: Allocator, ar: *Arena, dir: str, name: str) -> str {
+    if str::eq(dir, "") { return name; }
+    let mut sb = StringBuilder::with_capacity(a, 128);
+    sb.push_str(dir); sb.push_str("/"); sb.push_str(name);
+    return str::from_slice(ar, sb.as_slice());
+}
+fn file_exists(path: str) -> bool {
+    let fd: c_int = sys::sys_open(path as *const c_char, 0 as c_int);
+    if fd < 0 as c_int { return false; }
+    sys::sys_close(fd);
+    return true;
+}
+// The last segment of a path.
+fn base_name(ar: *Arena, path: str) -> str {
+    let bytes = str::as_bytes(path);
+    let n = str::length(path);
+    let mut i = n;
+    while i > 0 as u32 {
+        if bytes[i - 1 as u32] == 47 as u8 { return str::from_slice(ar, bytes[i..n]); }
+        i = i - 1 as u32;
+    }
+    return path;
+}
 // `$EXILE_TOOLCHAIN`, else `getcwd()/_build/toolchain` — the reference's
 // `toolchain_path`, including the part that reads like an accident and is not:
 // an override that is SET BUT EMPTY is honoured as an empty prefix, so the gcc
@@ -761,7 +836,7 @@ fn amiga_gcc(a: Allocator, ar: *Arena) -> str {
 // No `-ansi -pedantic -Wall` (unlike host cc); `-noixemul` keeps libnix's POSIX
 // shim out, and `-lm` at the tail pulls Bebbo's soft-float thunks for the FPU-
 // less 68000.
-fn build_amiga_argv(a: Allocator, ar: *Arena, ca: *const CliArgs, out: str, cpath: str) -> Vec<str> {
+fn build_amiga_argv(a: Allocator, ar: *Arena, ca: *const CliArgs, out: str, cpath: str, rt: Option<str>) -> Vec<str> {
     let mut v: Vec<str> = Vec::with_capacity(a, 16 as u32);
     v.push(amiga_gcc(a, ar));
     v.push("-noixemul");
@@ -776,14 +851,15 @@ fn build_amiga_argv(a: Allocator, ar: *Arena, ca: *const CliArgs, out: str, cpat
     let links = ca.ca_links.as_slice();
     let mut i = 0 as u32;
     while i < ca.ca_links.length() { v.push(links[i]); i = i + 1 as u32; }
+    match rt { Option::Some(f) => { v.push(f); } | Option::None => { } }
     v.push("-lm");
     return v;
 }
 
-fn build_amiga(a: Allocator, ar: *Arena, ca: *const CliArgs, cpath: str) {
+fn build_amiga(a: Allocator, ar: *Arena, ca: *const CliArgs, cpath: str, rt: Option<str>) {
     let out = resolve_out(ar, ca);
     ensure_dir(a, ar, out);
-    let argv = build_amiga_argv(a, ar, ca, out, cpath);
+    let argv = build_amiga_argv(a, ar, ca, out, cpath, rt);
     let sl = argv.as_slice();
     let rc: c_int = sys::sys_spawn(&sl[0] as *const str, argv.length() as c_int);
     if rc != 0 as c_int { err_line("command failed: m68k-amigaos-gcc"); sys::sys_exit(1 as c_int); }

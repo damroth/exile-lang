@@ -1,10 +1,11 @@
 exit 0
-out usage: exilc [--target c|host|amiga] [--profile core|standard|full] [--emit-tokens|--emit-ast|--emit-typed-ir [--user-only] [--after-drop]] [-o out] [--c-out c] [--link stub]... [--annotate] [--freestanding] [--show-cc-warnings] <file.exl>
+out usage: exilc [--target c|host|amiga] [--profile core|standard|full] [--emit-tokens|--emit-ast|--emit-typed-ir [--user-only] [--after-drop]] [-o out] [--c-out c] [--link stub]... [--no-runtime] [--annotate] [--freestanding] [--show-cc-warnings] <file.exl>
 out   --target c|host|amiga         C only (c, the default), a host binary through cc, or an Amiga binary through m68k-amigaos-gcc
 out   --profile core|standard|full  the tier the program is held to; full for c and host, standard for amiga
 out   -o <out>                      the binary's path, or the dump's under --emit-*
 out   --c-out <path>                the C file's path
 out   --link <c-stub>               a C file the binary is linked with; may be given more than once
+out   --no-runtime                  link no runtime file: the --link files define the sys_* seam the program calls
 out   --annotate                    a /* file:line:col */ line above the functions and statements of the C
 out   --freestanding                C that links without libc, against runtime/freestanding.c
 out   --show-cc-warnings            keep the C compiler's warnings about unused names

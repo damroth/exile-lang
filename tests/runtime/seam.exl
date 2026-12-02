@@ -1,0 +1,10 @@
+// #447: a program whose C calls the seam - `default_allocator()` reaches
+// `sys_alloc` and `sys_free` - built for the host by the cases of
+// tools/runtime_answer.sh.
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(4);
+    v.push(5);
+    println(v.length());
+}
