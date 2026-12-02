@@ -1,0 +1,13 @@
+// Section 22: both members of an atomic group read and written inside one seal.
+//@parts
+
+fn main() {
+    ward custom: Custom at 0xDFF000;
+    seal {
+        let old = custom.dmaconr.read();
+        custom.dmacon.write(old | 0x8000 as u16);
+    }
+}
+// answer: compiles
+// answer: __seal0 = sys_seal_enter();
+// answer: sys_seal_exit(__seal0);

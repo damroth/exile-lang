@@ -1,0 +1,13 @@
+// Section 17: the declarations of the full FFI pack, used against examples/ffi_full_stub.c.
+// beside: examples/ffi_full_stub.h
+// link: examples/ffi_full_stub.c
+//@parts
+
+fn main() {
+    let lib: *Library = raw::open_lib("pretend.library", PRETEND_VERSION);
+    if lib != null { println("opened"); }
+    let _n = raw::print_f("%s\n", "through printf");
+}
+// answer: runs
+// answer: opened
+// answer: through printf

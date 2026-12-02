@@ -1,0 +1,8 @@
+// Section 22: the blitter driver, over the NDK declarations tests/seal/blitter_setup.exl compiles against.
+// beside: tests/seal/ndk
+use ndk::*;
+
+//@parts
+
+fn main() { gfx::blit(4096 as u32, 8192 as u32, 64 as u16); }
+// answer: compiles

@@ -1,0 +1,16 @@
+// Section 15: a generic bound by the trait and the struct of the block above it.
+trait Shape {
+    fn area(self) -> int;
+    fn perimeter(self) -> int;
+}
+
+struct Rect { w: int, h: int }
+
+impl Shape for Rect {
+    fn area(self) -> int { self.w * self.h }
+    fn perimeter(self) -> int { (self.w + self.h) * 2 }
+}
+
+//@parts
+// answer: runs
+// answer: 19

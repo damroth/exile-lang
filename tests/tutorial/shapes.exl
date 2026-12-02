@@ -1,0 +1,23 @@
+// Section 12: nested patterns and block arms over the section's `Shape`.
+enum Shape {
+    Square
+    | Circle(int)
+    | Rect(int, int)
+    | Triangle { base: int, height: int }
+}
+
+//@parts
+
+fn main() {
+    println(kind(Tree::Leaf(7)));
+    println(kind(Tree::Node(Shape::Rect(4, 5))));
+    println(kind(Tree::Node(Shape::Square)));
+    println(area_v2(Shape::Circle(10)));
+    println(area_v2(Shape::Triangle { base: 6, height: 4 }));
+}
+// answer: runs
+// answer: 7
+// answer: 9
+// answer: 0
+// answer: 314
+// answer: 12

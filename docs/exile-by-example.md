@@ -115,6 +115,9 @@ byte for byte.
 
 ## 3. Hello, World!
 
+<!-- exile run hello
+Hello, World!
+-->
 ```rust
 fn main() {
     println("Hello, World!");
@@ -149,6 +152,7 @@ vamos hello        # or run it on an Amiga, emulated or real
 
 This is the whole file:
 
+<!-- exile emits hello -->
 ```c
 #include <stdio.h>
 
@@ -215,6 +219,10 @@ cc -I runtime out.fs.c runtime/freestanding.c runtime/sys_host.c -o out
 
 ## 4. Syntax in 5 minutes
 
+<!-- exile run
+7
+hi
+-->
 ```rust
 fn add(a: int, b: int) -> int {
     return a + b;
@@ -261,6 +269,10 @@ Rules that come back everywhere:
 new AST node, chaining left to right so the reader follows data flow
 top to bottom:
 
+<!-- exile run
+10
+14
+-->
 ```rust
 fn dbl(x: int) -> int { x + x }
 fn inc(x: int) -> int { x + 1 }
@@ -300,19 +312,28 @@ fn main() {
 There is no 64-bit integer. `i64` and `u64` are reserved words for one,
 so a program cannot use them as names.
 
+<!-- exile run
+50000
+-1000000
+-42
+-24
+-->
 ```rust
 fn main() {
     let a: i8  = -42;
     let b: u16 = 50000;
     let c: i32 = -1000000;
+    println(b);                     // 50000
+    println(c);                     // -1000000
 
     // implicit widening is lossless (i8 -> i32 OK):
     let widened: i32 = a as i32;
+    println(widened);               // -42
 
     // narrowing requires an explicit `as` cast:
     let big: i32 = 1000;
     let narrow: i8 = big as i8;
-    println(narrow);
+    println(narrow);                // -24
 }
 ```
 
@@ -340,12 +361,21 @@ Integer literals also take a hex form — `0x` or `0X` prefix,
 case-insensitive digits. Pure source notation; the value is identical
 to the decimal form and the emitted C still prints in decimal.
 
+<!-- exile run
+10
+65
+57005
+14675968
+-->
 ```rust
 fn main() {
     let nl:          u8  = 0x0A;          // 10  — '\n'
     let upper_a:     u8  = 0x41;          // 65  — 'A'
     let mask:        u32 = 0xDEAD;        // 57005
     let custom_base: u32 = 0xDFF000;      // 14675968 — Amiga custom chip
+    println(nl as int);
+    println(upper_a as int);
+    println(mask as int);
     println(custom_base as int);
 }
 ```
@@ -363,6 +393,12 @@ they emit the raw C operator, so NaN ≠ NaN flows through untouched. A
 bare literal (`3.14`) defaults to `f64`; a suffix pins the width
 (`1.5f32`), and `6.022e23` is exponent notation.
 
+<!-- exile run
+1.57079
+1
+3.75
+7
+-->
 ```rust
 fn main() {
     let pi: f64 = 3.14159;
@@ -397,6 +433,11 @@ string constants — a string literal (or chain of them), or a
 `type_name(expr)` call ([sec 13](#13-generics)) — and the compiler folds
 them into a single constant in the emitted C with zero runtime cost.
 
+<!-- exile run
+Hello, World!
+=== exile-lang ===
+v0.4.0
+-->
 ```rust
 fn main() {
     let greeting: str = "Hello, " ++ "World!";
@@ -430,6 +471,12 @@ regardless of C's own looser precedence).
 | `<<` `>>`     | left / right shift     |
 | `%`           | modulo                 |
 
+<!-- exile run
+3
+1
+6
+6
+-->
 ```rust
 fn main() {
     let read  = 1 << 0;
@@ -454,6 +501,10 @@ the two roles are distinguishable by position, so there's no ambiguity.
 `bool` and the result is `bool` (it is not bitwise `~`, which is for
 integers). It binds postfix-tight, so `!a.flag()` reads as `!(a.flag())`.
 
+<!-- exile run
+0
+1
+-->
 ```rust
 fn main() {
     let t: bool = true;
@@ -475,6 +526,10 @@ is required. Initialisers may use the full operator set and reference
 earlier consts; cycles and values that overflow the declared type are
 compile errors.
 
+<!-- exile run
+81920
+3
+-->
 ```rust
 const WIDTH:  int = 320;
 const HEIGHT: int = 256;
@@ -507,6 +562,11 @@ mandatory, no parens around the condition. Every value-returning fn
 must return on every branch — there's no implicit fall-through to a
 default value (see [sec 23](#23-where-to-next)).
 
+<!-- exile run
+-1
+0
+1
+-->
 ```rust
 fn classify(n: int) -> int {
     if n < 0 {
@@ -534,6 +594,10 @@ trailing `;` — and `else` is required. The whole `if`-chain yields that
 expression. Combined with trailing-expression function bodies, you can
 drop `return` entirely:
 
+<!-- exile run
+odd
+negative
+-->
 ```rust
 fn label(n: int) -> str {
     if n > 0 {
@@ -568,6 +632,11 @@ Three loop forms — `while` for general conditions, `for` for integer
 ranges, and the unconditional `loop`. `break` and `continue` work in
 all three (see the subsection below).
 
+<!-- exile run
+3
+2
+1
+-->
 ```rust
 fn countdown(n: int) {
     let mut i = n;
@@ -590,6 +659,10 @@ fn main() {
 the end bound is evaluated once. Reversed ranges (`5..3`) run zero
 times — no special case needed.
 
+<!-- exile run
+10
+15
+-->
 ```rust
 fn main() {
     let mut s = 0;
@@ -618,6 +691,12 @@ exit it with `break` (or `return`). `break` leaves the nearest enclosing
 loop; `continue` skips to that loop's next iteration. Both are
 statements, valid only inside a loop.
 
+<!-- exile run
+0
+1
+2
+13
+-->
 ```rust
 fn main() {
     // `loop` + `break`: count up to 3.
@@ -652,6 +731,12 @@ prelude trait `trait Iterator { type Item; fn next(*self) -> Option<Self::Item>;
 `next` takes `*self` so it can advance the cursor's state; the element
 type is read from its `Option<…>` return.
 
+<!-- exile run
+4
+3
+2
+1
+-->
 ```rust
 struct Countdown { n: int }
 
@@ -688,6 +773,12 @@ fn main() {
 Tuples are a lightweight way to return multiple values without building
 a struct.
 
+<!-- exile run
+3
+7
+10
+20
+-->
 ```rust
 fn min_max(a: int, b: int) -> (int, int) {
     if a < b { return (a, b); }
@@ -700,7 +791,8 @@ fn main() {
     println(hi);                        // 7
 
     let (x, y) = (10, 20);            // also from a literal
-    println(x);
+    println(x);                         // 10
+    println(y);                         // 20
 }
 ```
 
@@ -713,6 +805,13 @@ compatibility, no magic.
 
 ## 9. Structs
 
+<!-- exile run
+3
+99
+3
+99
+8
+-->
 ```rust
 struct Point { x: int, y: int }
 
@@ -760,6 +859,12 @@ return; pass `&a` to avoid the copy. The size `N` is part of the type
 and is a compile-time integer (a literal or a `const`). Indexing `a[i]`
 is unchecked; `len(a)` folds to `N` at compile time.
 
+<!-- exile run
+99
+4
+179
+0
+-->
 ```rust
 const ROWS: int = 4;
 
@@ -797,6 +902,12 @@ fn main() {
 
 Pointers are C-style — honest and simple.
 
+<!-- exile run
+11
+22
+2
+1
+-->
 ```rust
 struct Point { x: int, y: int }
 
@@ -834,6 +945,10 @@ knows the provenance allocator, so the value is **auto-dropped** at
 scope exit — no manual `free`, no GC. (`default_allocator()` is a
 prelude builtin returning the host's libc-backed allocator.)
 
+<!-- exile run
+10
+100
+-->
 ```rust
 struct Point { x: int, y: int }
 
@@ -869,6 +984,7 @@ pointee. An `own *T` lends itself out as either kind of borrow
 implicitly; the reverse never holds — a plain borrow can't be promoted
 to ownership.
 
+<!-- exile part buffer -->
 ```rust
 struct Buffer { p: own *int, alloc: Allocator }
 
@@ -915,6 +1031,7 @@ A `*T` can be written by index: `p[i] = v` lowers to C `p[i] = v`. This
 is the write-side counterpart to building up a buffer element by element
 (the prelude's `StringBuilder` / `Vec` use it internally).
 
+<!-- exile part fill -->
 ```rust
 fn fill(p: *int, n: int) {
     let mut i = 0;
@@ -937,6 +1054,9 @@ canonical pairing: a hex literal for the base of a register block
 (`0xDFF000` for the Amiga Custom chip) plus a struct describing the
 layout, so call-sites can write `cust.bltddat` instead of raw offsets.
 
+<!-- exile run
+0
+-->
 ```rust
 struct CustomChip {
     bltddat: u16,
@@ -965,6 +1085,10 @@ write — it maps to C `const T *`. This is orthogonal to the binding's
 own `mut`: `let mut p` controls rebinding the pointer, `*const` controls
 writing through it.
 
+<!-- exile run
+25
+41
+-->
 ```rust
 struct Point { x: int, y: int }
 
@@ -1008,6 +1132,10 @@ A `Slice<T>` is a prelude struct — a `*const T` pointer plus a length:
 `Slice<T> { ptr: *const T, len: u32 }`. It's the lightweight way to pass
 "a pointer and how many" as one value, by value (a two-word copy).
 
+<!-- exile run
+14
+5
+-->
 ```rust
 fn sum(s: Slice<int>) -> int {
     let mut total = 0;
@@ -1046,6 +1174,11 @@ view instead of an element copy: `a[lo..hi]` is
 `Slice { ptr: &a[lo], len: (hi - lo) as u32 }`; the inclusive form
 `a[lo..=hi]` adds one. Works on arrays and on existing slices.
 
+<!-- exile run
+3
+3
+2
+-->
 ```rust
 fn main() {
     let arr: [int; 6] = [10, 20, 30, 40, 50, 60];
@@ -1075,6 +1208,11 @@ fn main() {
 `with` binds a borrow to an lvalue for exactly one block — in-place
 reads and writes with no way to leak the pointer:
 
+<!-- exile run
+999
+10
+20
+-->
 ```rust
 fn main() {
     let mut arr: [int; 5] = [10, 20, 30, 40, 50];
@@ -1111,6 +1249,16 @@ fn main() {
 early-return on an error.  Multiple `defer`s in the same scope fire
 **LIFO** (last registered, first to run).
 
+<!-- exile run
+body
+first
+second
+third
+---
+inner cleanup
+outer cleanup
+10
+-->
 ```rust
 fn lifo() {
     defer println("third");
@@ -1140,6 +1288,7 @@ fn main() {
 A bare `return;` (no value) early-exits a `void` function, flushing
 pending `defer`s on the way out:
 
+<!-- exile part process -->
 ```rust
 fn process(skip: bool) {
     defer cleanup();
@@ -1153,6 +1302,7 @@ specific code. A value-returning `fn` must always `return <expr>;`.
 
 **Block variant** — bundle several cleanup statements:
 
+<!-- exile part deferblock -->
 ```rust
 defer { println("a"); println("b"); println("c"); }
 ```
@@ -1162,6 +1312,7 @@ Owners allocated locally with `new(a)` are auto-dropped
 defer-free pairing remains for owners the compiler can't trace — e.g.
 one returned from a call — and for non-memory resources:
 
+<!-- exile part deferfree -->
 ```rust
 let q = make_point(a, 100, 200);   // own *Point of unknown provenance
 defer free(a, q);                  // can't forget; fires on every exit path
@@ -1175,6 +1326,7 @@ The most enjoyable part of the language — full ADTs with exhaustive
 match. An enum is a set of named variants; the simplest form is
 all-unit:
 
+<!-- exile part direction -->
 ```rust
 enum Direction {
     North
@@ -1191,6 +1343,12 @@ Variants can also carry data — three payload forms can coexist in one
 enum. `match` is exhaustive (the compiler enforces coverage) and is an
 **expression**, so it can be the body of a `return`:
 
+<!-- exile run
+1
+27
+20
+12
+-->
 ```rust
 enum Shape {
     Square                                  // unit
@@ -1226,6 +1384,7 @@ Patterns:
 Patterns **nest**: a field that is itself an enum can be matched in the
 same arm, to any depth.
 
+<!-- exile part shapes -->
 ```rust
 enum Tree {
     Leaf(int)
@@ -1254,6 +1413,7 @@ A redundant arm (one an earlier arm already covers) is rejected too.
 Several variants can share one arm body — list them separated by `|`
 inside the arm head:
 
+<!-- exile part token -->
 ```rust
 enum Token { Plus | Minus | Star | LParen | RParen | Ident }
 
@@ -1286,6 +1446,7 @@ A pattern can carry a boolean predicate that runs *after* the pattern
 matches — `pat if cond => body`. The pattern's binds are in scope for
 the guard:
 
+<!-- exile part number -->
 ```rust
 enum Number { Whole(int) | Zero }
 
@@ -1313,6 +1474,7 @@ An arm body can be a brace-block of multiple statements — useful for a
 few `let`s before the result, or for a side-effect arm in a
 statement-position `match`:
 
+<!-- exile part shapes -->
 ```rust
 fn area_v2(s: Shape) -> int {
     match s {
@@ -1352,6 +1514,7 @@ This is the lexer-shaped workload: classify a byte in one dispatch,
 compiled to a C `switch` (dense `case` labels become a jump table on
 m68k).
 
+<!-- exile part kind -->
 ```rust
 enum Kind {
     Space
@@ -1379,6 +1542,7 @@ fn classify(b: u8) -> Kind {
 
 `true` and `false` are literal patterns too:
 
+<!-- exile part parity -->
 ```rust
 fn parity_word(n: int) -> str {
     return match n % 2 == 0 {
@@ -1403,6 +1567,7 @@ fn parity_word(n: int) -> str {
 A `view` names a total classification function and lets `match` arms use
 its cases as if they were patterns over the input:
 
+<!-- exile part sign -->
 ```rust
 view Sign(n: int) -> Negative | Zero | Positive {
     if n < 0 { return Sign::Negative; }
@@ -1439,6 +1604,9 @@ fn classify(n: int) {
 this is the AST-building shape: a recursive enum whose constructors own
 their subtrees.
 
+<!-- exile run
+42
+-->
 ```rust
 enum Expr {
     Lit(int)
@@ -1489,6 +1657,11 @@ Type parameters on structs, enums, and functions. Monomorphisation is
 **eager** — every distinct set of type arguments generates its own code
 path on the C side (Rust-style, no vtable).
 
+<!-- exile run
+5
+42
+1
+-->
 ```rust
 struct Pair<A, B> {
     fst: A,
@@ -1511,6 +1684,9 @@ fn main() {
 **No turbofish** — inference is bottom-up (from arguments) and
 bidirectional (from return type or `let` annotation):
 
+<!-- exile run
+1
+-->
 ```rust
 fn make_null<T>() -> *T {
     return null;
@@ -1545,6 +1721,9 @@ A `type` declaration gives an existing type a second name. It is pure
 compile-time substitution - no new type, no conversion, and no trace in
 the emitted C.
 
+<!-- exile run
+42
+-->
 ```rust
 struct Item { id: int }
 
@@ -1580,6 +1759,12 @@ which uses the same keyword for a different job ([sec 15](#15-traits)).
 `Option<T>` and `Result<T, E>` live in the prelude — no `use`, no `enum`
 declaration.
 
+<!-- exile run
+7
+99
+8
+0
+-->
 ```rust
 // `?T` is an alias for `Option<T>`
 fn first_or(d: int, opt: ?int) -> int {
@@ -1618,6 +1803,15 @@ compile-time type. The expression is **never evaluated** — only its
 `.rodata` string literal. Zero runtime cost, no RTTI metadata in the
 binary.
 
+<!-- exile run
+i8
+i32
+Result<i32, str>
+v:
+i32
+v:
+str
+-->
 ```rust
 fn dbg<T>(label: str, x: T) -> T {
     println(label);
@@ -1659,6 +1853,11 @@ private by default — `pub` makes one callable from outside the block.
 (This is the first time `pub` shows up; full visibility rules are in
 [sec 16](#16-modules).)
 
+<!-- exile run
+12
+12
+12
+-->
 ```rust
 struct Point { x: int, y: int }
 
@@ -1681,7 +1880,7 @@ impl Point {
 }
 
 fn main() {
-    let p = Point::origin();
+    let mut p = Point::origin();
     p.shift(3, 4);                  // auto-ref: compiler inserts `&p`
     println(p.area());                // 12
 
@@ -1710,6 +1909,10 @@ Type parameters go after `impl`; the target carries them. Each method
 is monomorphized per concrete receiver at the call site, and only the
 methods actually called are emitted.
 
+<!-- exile run
+42
+42
+-->
 ```rust
 struct Pair<A, B> { fst: A, snd: B }
 
@@ -1747,6 +1950,10 @@ bodies. Dispatch is **static and monomorphic** — trait methods lower to
 ordinary `Type__method` functions, exactly like the inherent methods of
 [sec 14](#14-methods). No vtables, no `dyn`.
 
+<!-- exile run
+15
+24
+-->
 ```rust
 trait Shape {
     fn area(self) -> int;
@@ -1788,6 +1995,7 @@ concrete type in place of `T`, and whatever that type offers is usable
 there, named by the bound or not. Each instantiation monomorphizes to a
 direct call of the concrete type's method.
 
+<!-- exile part total_area -->
 ```rust
 fn total_area<T: Shape>(a: T, b: T) -> int {
     a.area() + b.area()
@@ -1810,6 +2018,7 @@ A trait method written with a `{ ... }` body is a **default** — an
 The default is synthesised per implementing type and may call the type's
 other trait methods.
 
+<!-- exile part bbox -->
 ```rust
 trait Shape {
     fn area(self) -> int;
@@ -1836,6 +2045,7 @@ it (`type Item = int;`), and signatures refer to it through the
 projection `Self::Item`. Associated types are erased before codegen —
 the C only ever sees concrete types.
 
+<!-- exile part assoc -->
 ```rust
 trait Iterator {
     type Item;
@@ -1860,6 +2070,9 @@ references enclosing locals becomes a **closure**: the compiler
 synthesises a hidden env struct (captures copied in by value) plus an
 `impl Fn1` — no heap, monomorphised and inlined like any other generic.
 
+<!-- exile run
+15
+-->
 ```rust
 fn run_unary<F: |int|->int>(f: F, x: int) -> int { f(x) }
 
@@ -1897,16 +2110,17 @@ what it means in that fn - the module's `g` before the root's.
 ### `Display` and `Debug` — the writer pattern
 
 The prelude ships two formatting traits. Both render through a
-**writer**: `fn fmt(*self, out: *StringBuilder)` borrows `self` and
+**writer**: `fn fmt(*const self, out: *StringBuilder)` borrows `self` and
 appends into a `StringBuilder` ([sec 19](#19-prelude-collections)) the
 caller owns. Threading the same `out` through nested `fmt` calls composes
 with no intermediate allocation.
 
+<!-- exile part display -->
 ```rust
 struct Point { x: int, y: int }
 
 impl Display for Point {
-    fn fmt(*self, out: *StringBuilder) {
+    fn fmt(*const self, out: *StringBuilder) {
         out.push_str("Point { x: ");
         out.push_int(self.x);
         out.push_str(", y: ");
@@ -1933,6 +2147,10 @@ Two equally good ways:
 
 **Inline in one file:**
 
+<!-- exile run
+42
+30
+-->
 ```rust
 mod math {
     pub fn double(n: int) -> int { return n * 2; }
@@ -1960,6 +2178,10 @@ my_project/
 └── lib.exl
 ```
 
+<!-- exile run files warns
+lib.exl:2:4: warning: unused function 'private' (mark `pub` if intended for external use)
+hello
+-->
 ```rust
 // lib.exl
 pub fn greet(name: str) { println(name); }
@@ -2002,6 +2224,10 @@ hygiene.
 
 ### Simplest form
 
+<!-- exile run link=examples/ffi_stub.c
+42
+HEY
+-->
 ```rust
 pub mod raw {
     extern fn add(a: int, b: int) -> int;     // declaration only
@@ -2037,6 +2263,9 @@ The bodies of `add` and `shout` live on the C side — you link them via
 Use these at the libc / system-header boundary — exile-side `int` ≠ C
 `int` (on a 64-bit host C `int` is 32-bit, exile `int` is `long`).
 
+<!-- exile run
+H
+-->
 ```rust
 pub mod raw {
     extern fn putchar(c: c_int) -> c_int;
@@ -2044,7 +2273,7 @@ pub mod raw {
 
 fn main() {
     raw::putchar(72 as c_int);            // 'H'
-    // ...
+    raw::putchar(10 as c_int);            // '\n'
 }
 ```
 
@@ -2056,6 +2285,7 @@ Declaration shapes — not a runnable program on their own; each needs
 the matching C header / stub. The linked examples wire them up end to
 end.
 
+<!-- exile part ffi_full -->
 ```rust
 @c_include("ffi_full_stub.h")                  // injects #include into the emitted C
 
@@ -2082,6 +2312,10 @@ belongs to the capability model, so it is described in
 
 ### Function pointers
 
+<!-- exile run link=tests/tutorial/apply_int_stub.c
+42
+100
+-->
 ```rust
 pub mod raw {
     extern fn apply_int(x: c_int, f: fn(c_int) -> c_int) -> c_int;
@@ -2106,6 +2340,7 @@ they don't change the emitted code; register loading is handled by
 Bebbo's amiga.lib stubs). Declaration shape only — see the linked
 example for the surrounding `mod raw` and `main`:
 
+<!-- exile part amiga_lib -->
 ```rust
 @amiga_lib(SysBase)
 extern fn open_library as OpenLibrary(
@@ -2129,6 +2364,9 @@ type its result is bound to (`let p: own *int = a.alloc();`) - there is
 no `::<T>` call syntax. Every concrete `T` is a separate monomorphic
 instance - zero runtime polymorphism, the C compiler can inline.
 
+<!-- exile run link=examples/allocator_demo_stub.c
+42
+-->
 ```rust
 pub mod raw {
     extern fn make_c_allocator() -> Allocator;
@@ -2181,6 +2419,9 @@ is released wholesale when the arena goes out of scope (its backing
 field is an `own *u8`, so the release is the ordinary auto-drop of
 [sec 10](#10-pointers-and-memory-stack-vs-heap)).
 
+<!-- exile run
+42
+-->
 ```rust
 enum Expr {
     Lit(int)
@@ -2236,12 +2477,16 @@ elides the auto-drop.
 The keystone of the writer pattern ([sec 15](#15-traits)). A growable
 `u8` buffer you append into.
 
+<!-- exile run link=examples/string_builder_stub.c
+8
+72
+-->
 ```rust
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 
 fn main() {
     let a = raw::make_c_allocator();
-    let mut sb = StringBuilder::with_capacity(a, 4 as u32);
+    let mut sb = StringBuilder::with_capacity(a, 8 as u32);
     sb.push_str("Hi ");
     sb.push_int(2026);                       // decimal render
     sb.push_byte(33 as u8);                  // '!'
@@ -2265,14 +2510,20 @@ The frozen owner you hand around (`Vec<String>`, `HashMap<String, …>`).
 Every constructor writes the trailing NUL, so `as_str()` is a
 libc-`%s`-safe pointer by construction.
 
+<!-- exile run link=examples/string_stub.c
+13
+10
+-->
 ```rust
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
 fn main() {
     let a = raw::make_c_allocator();
     let s = String::with_str(a, "Hello, exile!");
     defer s.free();
     println(s.length() as int);              // 13
 
-    let mut sb = StringBuilder::with_capacity(a, 4 as u32);
+    let mut sb = StringBuilder::with_capacity(a, 8 as u32);
     sb.push_str("built ");
     sb.push_int(2026);
     let b = String::build(sb);               // sb consumed — O(1) transfer
@@ -2295,10 +2546,17 @@ fn main() {
 
 The copy-out value-`T` workhorse.
 
+<!-- exile run link=examples/vec_stub.c
+3
+20
+60
+-->
 ```rust
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
 fn main() {
     let a = raw::make_c_allocator();
-    let mut v: Vec<int> = Vec::with_capacity(a, 4 as u32);
+    let mut v: Vec<int> = Vec::with_capacity(a, 8 as u32);
     v.push(10); v.push(20); v.push(30);
     println(v.length() as int);              // 3
     match v.get(1 as u32) {                  // copy-out; OOB -> None
@@ -2325,6 +2583,9 @@ adapters via default methods. The whole chain monomorphises into a
 single fused `next`-loop with the closure inlined — no temp `Vec`, no
 heap.
 
+<!-- exile run
+600
+-->
 ```rust
 fn main() {
     let a = default_allocator();
@@ -2360,7 +2621,14 @@ fn main() {
 
 Linear-probing symbol table; `K` must `impl Hash + Eq`.
 
+<!-- exile run link=examples/hashmap_stub.c
+1
+100
+1
+-->
 ```rust
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
 fn main() {
     let a = raw::make_c_allocator();
     let mut m: HashMap<int, int> = HashMap::with_capacity(a, 8 as u32);
@@ -2389,6 +2657,13 @@ fn main() {
 Pure-exile ops over `cstr_len` + `Slice<u8>`. Only `cstr_len`, a narrow
 `strlen` seam, crosses the FFI boundary.
 
+<!-- exile run
+1
+5
+-15
+97
+104
+-->
 ```rust
 fn main() {
     let a = "hello";
@@ -2411,6 +2686,10 @@ fn main() {
 
 `str::as_bytes` goes one way; `str::from_slice` comes back:
 
+<!-- exile run
+fn
+greet
+-->
 ```rust
 fn main() {
     let a = default_allocator();
@@ -2453,6 +2732,11 @@ target:
 
 The `@tier(...)` annotation pins a level to a declaration:
 
+<!-- exile run
+42
+1
+7
+-->
 ```rust
 @tier(core)     fn id<T>(x: T) -> T { return x; }
 @tier(standard) struct Pair<A, B> { fst: A, snd: B }
@@ -2511,6 +2795,10 @@ Modelled on Rust `#[must_use]`. You decorate a function or an enum type
 drops the result into a statement position (no binding), the compiler
 emits a warning.
 
+<!-- exile run warns
+7:5: warning: call result is `@must_use`; bind it or use `let _ = ...`
+19
+-->
 ```rust
 @must_use
 fn classify(n: int) -> int {
@@ -2535,6 +2823,10 @@ function isn't marked `@must_use`. The prelude relies on this:
 the result of a function returning `Result` warns out of the box, no
 annotation needed:
 
+<!-- exile run warns
+7:5: warning: unused 'Result<i32, str>' value (marked `@must_use`); bind it or use `let _ = ...`
+5
+-->
 ```rust
 fn try_div(n: int, d: int) -> Result<int, str> {
     if d == 0 { return Result::Err("div by zero"); }
@@ -2546,6 +2838,9 @@ fn main() {
                                          //          (marked `@must_use`); bind it...
 
     let _ = try_div(10, 0);              // explicit opt-out
+
+    let Result::Ok(q) = try_div(10, 2) else { return; };
+    println(q);                          // 5
 }
 ```
 
@@ -2570,6 +2865,11 @@ You decorate the type, and the compiler synthesises a one-line printer
 in the `{:?}` style from Rust; `println(v)` starts working for values of
 that type:
 
+<!-- exile run
+Point { x: 3, y: 4 }
+Shape::Circle(5)
+Shape::Rect { w: 8, h: 2 }
+-->
 ```rust
 @debug
 struct Point { x: int, y: int }
@@ -2617,6 +2917,9 @@ blocks — the same code you could write by hand — so a derived type flows
 through conformance, generic bounds, monomorphization, and codegen like
 any other impl.
 
+<!-- exile run
+1
+-->
 ```rust
 @derive(Eq, Hash, Clone)
 struct Point { x: int, y: int }
@@ -2648,11 +2951,15 @@ owning method called). It is how the prelude's owning collections
 (`String`, `Vec`, `HashMap`) prevent a silent buffer alias that would
 double-free.
 
+<!-- exile refuse
+error: use of 'b' after it was consumed at 9:10 (move-marked types are use-at-most-once — borrow with '&b' / take '*const Buf' or clone to keep the source live)
+-->
 ```rust
 @move
-struct Buf { /* ... */ }
+struct Buf { n: int }
 
-fn sink(b: Buf) { /* consumes b */ }
+fn make_buf() -> Buf { return Buf { n: 1 }; }
+fn sink(b: Buf) { println(b.n); }       // consumes b
 
 fn main() {
     let b = make_buf();
@@ -2679,6 +2986,9 @@ The escape pass rejects returning or storing a borrow rooted in a local
 — including one smuggled inside a struct, which gcc's
 `-Wreturn-local-addr` misses:
 
+<!-- exile refuse
+error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)
+-->
 ```rust
 fn make() -> Slice<int> {
     let arr: [int; 3] = [1, 2, 3];
@@ -2698,6 +3008,7 @@ storage the analyser can't yet model (arena / region returns).
 Two equivalent ways to attach a docstring to a declaration: `///` line
 comments (Rust convention) or the explicit `@doc("...")` attribute.
 
+<!-- exile part doc -->
 ```rust
 /// Doubles its input.
 /// Lines stack.
@@ -2743,6 +3054,7 @@ register - an integer (`u8` to `i32`, or a C integer kind), an `addr`, or a
 fixed array of one, a register file - and anything else is refused where it is
 named.
 
+<!-- exile c copper -->
 ```rust
 rune cop1lc:  u32 at 0xDFF080 write;   // COP1LC - the copper list pointer
 rune copjmp1: u16 at 0xDFF088 write;   // COPJMP1 - strobe to restart it
@@ -2759,6 +3071,7 @@ scoped like a `const`: `ex_` at the root and the module's path inside a module
 is its own unless declared `pub rune`; then any other module reaches it as `m::r`
 (`rune 'm::r' is private to module 'm'` otherwise):
 
+<!-- exile emits copper lines -->
 ```c
 volatile unsigned long *const ex_cop1lc = (volatile unsigned long *)14676096UL;
 volatile unsigned short *const ex_copjmp1 = (volatile unsigned short *)14676104UL;
@@ -2771,6 +3084,7 @@ store of zero (`*ex_copjmp1 = 0;`).
 
 Direction is part of the type, so it is checked:
 
+<!-- exile refuse output=next -->
 ```rust
 fn main() {
     rune cop1lc: u32 at 0xDFF080 write;
@@ -2785,6 +3099,7 @@ error: cannot read a write-only rune
 Runes are first class. `write rune<u16>` is a type, so a register can cross a
 function boundary without shedding what it is:
 
+<!-- exile part burst -->
 ```rust
 fn burst(r: write rune<u16>) { r.write(64); }
 ```
@@ -2817,6 +3132,7 @@ Registers arrive in blocks, and the NDK's answer is one large `struct Custom`
 pointed at `$DFF000`. A `ward` is that struct with the parts C leaves to
 discipline turned into rules.
 
+<!-- exile c ward -->
 ```rust
 ward Custom {
     bltcon0: u16 at 0x040 write;
@@ -2833,6 +3149,7 @@ fn main() {
 The instance is not a variable. It occupies no storage whatsoever, and the
 program above emits exactly two stores and nothing else:
 
+<!-- exile emits ward lines -->
 ```c
 *((volatile unsigned short *)(14675968UL + 64UL)) = 2544;
 *((volatile unsigned short *)(14675968UL + 88UL)) = 64;
@@ -2845,6 +3162,7 @@ A field *is* a rune and inherits every rune rule - width, direction, one store
 per write. What the ward adds is layout, and layout is checked: no two fields
 may overlap.
 
+<!-- exile refuse output=next -->
 ```rust
 ward Bad {
     a: u32 at 0x00 write;
@@ -2862,6 +3180,7 @@ error: ward 'Bad' fields 'a' [0, 4) and 'b' [2, 4) overlap
 
 A rune or a ward says what a register is. A `sigil` says whose it is.
 
+<!-- exile refuse output=next -->
 ```rust
 sigil Blitter { 0xDFF040 .. 0xDFF05A }
 
@@ -2910,6 +3229,7 @@ has to be indivisible.
 The guarantee is that the region is left exactly once per entry, on *every*
 exit path - including the ones that break hand-written enter/exit pairs:
 
+<!-- exile part seal -->
 ```rust
 fn seq(n: int) -> Option<int> {
     let mut i = 0;
@@ -2995,6 +3315,7 @@ AmigaOS and one on bare metal. Compiled alone it emits a single `#include` and
 zero mentions of any name it declares, which a gate asserts, because "a
 declaration costs nothing" is the claim the whole design rests on.
 
+<!-- exile part blitter -->
 ```rust
 mod gfx {
     own Blitter;
@@ -3021,6 +3342,7 @@ mod gfx {
 The C it emits, checked line for line against a golden file by
 `make selfhost-seal`:
 
+<!-- exile emits blitter lines -->
 ```c
 __seal0 = sys_seal_enter();
 old = *((volatile unsigned short *)(14675968UL + 2UL));
@@ -3054,6 +3376,11 @@ A `chip` modifier on an `extern var` says they can. The verbs take the chip as
 their subject, so the declaration records what the hardware does rather than
 what the program may do.
 
+<!-- exile c chipvars
+extern volatile struct ex_arr16_u8 BUF;
+extern volatile struct ex_arr8_u16 LIST;
+extern volatile struct ex_arr4_u8 FIFO;
+-->
 ```rust
 mod raw {
     extern var BUF:  [u8; 16] chip writes;      // the device fills it
@@ -3072,6 +3399,7 @@ The mark rides in the type, so it travels with a pointer into that memory,
 spelled `*chip T`. A helper that fills a buffer keeps the guarantee instead of
 losing it at the parameter list:
 
+<!-- exile part put_move -->
 ```rust
 fn put_move(l: *chip u16, i: u32, reg: u16, val: u16) -> u32 {
     l[i] = reg;
@@ -3097,6 +3425,7 @@ It is a ward field's type, and also a type an ordinary value carries, so the
 address can be prepared in one place and written in another - which is the
 shape every real DMA setup has.
 
+<!-- exile part addr -->
 ```rust
 mod raw { extern var CHIP: [u8; 64]; extern var BUF: [u16; 4] chip writes; }
 
@@ -3170,6 +3499,7 @@ Seal answers *when* a sequence is indivisible. It never answered *which
 registers* the sequence is about, and that is the whole of the gap. An `atomic`
 clause answers it, declared where the addresses and widths already live:
 
+<!-- exile part atomic -->
 ```rust
 ward Custom {
     dmaconr: u16 at 0x002 readwrite;

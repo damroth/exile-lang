@@ -1,0 +1,14 @@
+// Section 11: a bare `return` runs the pending defer.
+fn cleanup() { println("cleanup"); }
+fn work() { println("work"); }
+
+//@parts
+
+fn main() {
+    process(true);
+    process(false);
+}
+// answer: runs
+// answer: cleanup
+// answer: work
+// answer: cleanup

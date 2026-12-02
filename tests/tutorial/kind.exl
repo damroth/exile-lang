@@ -1,0 +1,20 @@
+// Section 12: character literals as patterns over a byte.
+//@parts
+
+fn show(k: Kind) {
+    match k {
+        Kind::Space => { println("space"); }
+        | Kind::Newline => { println("newline"); }
+        | Kind::Other(b) => { println(b as int); }
+    }
+}
+
+fn main() {
+    show(classify(' ' as u8));
+    show(classify('\r' as u8));
+    show(classify('x' as u8));
+}
+// answer: runs
+// answer: space
+// answer: newline
+// answer: 120

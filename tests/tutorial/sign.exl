@@ -1,0 +1,12 @@
+// Section 12: a view matched on an int.
+//@parts
+
+fn main() {
+    classify(-5);
+    classify(0);
+    classify(9);
+}
+// answer: runs
+// answer: -1
+// answer: 0
+// answer: 1

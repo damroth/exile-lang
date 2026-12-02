@@ -1,0 +1,8 @@
+// Section 22: a rune handed to a function as a value of type `write rune<u16>`.
+rune color0: u16 at 0xDFF180 write;
+
+//@parts
+
+fn main() { burst(color0); }
+// answer: compiles
+// answer: *r = 64;

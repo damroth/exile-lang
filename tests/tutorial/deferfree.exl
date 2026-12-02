@@ -1,0 +1,14 @@
+// Section 11: an owner returned by a call is freed by a defer.
+struct Point { x: int, y: int }
+
+fn make_point(a: Allocator, x: int, y: int) -> own *Point {
+    return new(a) Point { x: x, y: y };
+}
+
+fn main() {
+    let a = default_allocator();
+//@parts
+    println(q.y);
+}
+// answer: runs
+// answer: 200

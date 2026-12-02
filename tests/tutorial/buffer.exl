@@ -1,0 +1,6 @@
+// Section 10: a struct carrying an `own *int` is released at the end of its scope.
+//@parts
+
+fn main() { println(use_buffer()); }
+// answer: runs
+// answer: 42

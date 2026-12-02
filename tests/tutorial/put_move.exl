@@ -1,0 +1,11 @@
+// Section 22: a `*chip u16` parameter keeps the mark of the memory it points into.
+mod raw { extern var LIST: [u16; 8] chip reads; }
+
+//@parts
+
+fn main() {
+    let next = put_move(&raw::LIST[0], 0 as u32, 0x180 as u16, 0x0F00 as u16);
+    if next == 2 as u32 { println(1); }
+}
+// answer: compiles
+// answer: l[i] = reg;

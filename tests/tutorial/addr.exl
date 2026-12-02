@@ -1,0 +1,10 @@
+// Section 22: an address prepared in one place and written to a ward field in another.
+//@parts
+
+fn main() {
+    let j = plan(4 as u16);
+    start(&j);
+}
+// answer: compiles
+// answer: __seal0 = sys_seal_enter();
+// answer: sys_seal_exit(__seal0);

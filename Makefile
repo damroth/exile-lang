@@ -1171,7 +1171,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-blockscope selfhost-arrayrepeat selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-blockscope selfhost-arrayrepeat selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1192,7 +1192,7 @@ EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port
   selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
   selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control \
-  selfhost-suite selfhost-shortcircuit selfhost-blockscope selfhost-arrayrepeat
+  selfhost-suite selfhost-shortcircuit selfhost-blockscope selfhost-arrayrepeat docs-tutorial
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -6691,6 +6691,32 @@ docs-capability-golden: $(EXILC_BIN)
 	done; \
 	sig="$$sig seal=seam-pair-in-both"; \
 	echo "docs-capability-golden: clean -$$sig"
+
+# ===== every program of the tutorial compiles and runs =====
+#
+# docs/exile-by-example.md marks each ```rust block with an HTML comment the
+# page does not show: a whole program run against the answer written beside it,
+# a program shown because it is refused, a piece of a program completed by a
+# harness in tests/tutorial/, a program that runs on no host and is compiled to
+# C. tools/tutorial/check.py says the forms. A block with no marker is red, so a
+# new block cannot go unchecked. The work directory is removed first; the run's
+# C is clean C89 at -O2, and a program's compiler warnings are the ones its
+# marker declares.
+#
+# docs-tutorial-control is the floor: eighteen changes to a copy of the
+# document and its harnesses - an answer line, a refused program, a refusal that
+# compiles, a marker gone, an answer emptied, a harness gone, an exit code, a
+# warning, stale artefacts under a mute compiler, a part, a byte of C, a line of
+# C, an option, a `-->`, an orphan harness and C file, a document with no
+# program, an empty one - each red for its own reason.
+TUTORIAL_ARGS = --doc docs/exile-by-example.md --harness tests/tutorial --exilc $(EXILC_BIN) \
+                --sys-host $(SYS_HOST) --cc $(CC) --cflags "$(CC_QUIET)"
+.PHONY: docs-tutorial docs-tutorial-control
+docs-tutorial: $(EXILC_BIN)
+	@python3 -I tools/tutorial/check.py $(TUTORIAL_ARGS) --out $(OUT)/tutorial
+
+docs-tutorial-control: $(EXILC_BIN)
+	@python3 -I tools/tutorial/control.py $(TUTORIAL_ARGS) --out $(OUT)/tutorial-control
 
 # ===== the port compiles every file in its own tree =====
 #

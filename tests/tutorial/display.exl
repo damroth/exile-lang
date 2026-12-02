@@ -1,0 +1,17 @@
+// Section 15: `Display` written by hand, rendered into a builder.
+//@parts
+
+fn main() {
+    let a = default_allocator();
+    let mut sb = StringBuilder::with_capacity(a, 32 as u32);
+    let p = Point { x: 3, y: 4 };
+    p.fmt(&sb);
+    let v = sb.as_slice();
+    println(sb.length() as int);
+    println(v[0] as int);
+    println(v[18] as int);
+}
+// answer: runs
+// answer: 19
+// answer: 80
+// answer: 125

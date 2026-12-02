@@ -1,0 +1,10 @@
+// Section 11: a defer that runs a block.
+fn main() {
+//@parts
+    println("body");
+}
+// answer: runs
+// answer: body
+// answer: a
+// answer: b
+// answer: c

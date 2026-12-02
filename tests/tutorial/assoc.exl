@@ -1,0 +1,23 @@
+// Section 15: a trait with an associated type, implemented and called.
+//@parts
+
+struct Up { n: int }
+
+impl Iterator for Up {
+    type Item = int;
+    fn next(*self) -> Option<int> {
+        self.n = self.n + 1;
+        Option::Some(self.n)
+    }
+}
+
+fn main() {
+    let mut u = Up { n: 0 };
+    let Option::Some(a) = u.next() else { return; };
+    let Option::Some(b) = u.next() else { return; };
+    println(a);
+    println(b);
+}
+// answer: runs
+// answer: 1
+// answer: 2

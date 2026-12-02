@@ -1,0 +1,9 @@
+// Section 21: documentation comments and `@doc` leave the code as it is.
+//@parts
+
+fn main() {
+    let p = Point { x: dbl(2), y: add(1, 2) };
+    println(p.x + p.y);
+}
+// answer: runs
+// answer: 7

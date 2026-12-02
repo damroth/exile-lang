@@ -1,0 +1,14 @@
+// Section 17: an AmigaOS library call's declaration, inside the `mod raw` the section names.
+// amiga
+pub mod raw {
+    extern struct Library;
+    extern type ULONG;
+//@parts
+}
+
+fn main() {
+    let lib = raw::open_library("dos.library" as *c_char, 0 as ULONG);
+    if lib == null { println("no library"); }
+}
+// answer: compiles
+// answer: extern struct Library *OpenLibrary(char *name, ULONG version);

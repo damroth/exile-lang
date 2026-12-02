@@ -1,0 +1,26 @@
+// Section 22: every way out of a seal leaves it once; the host's seam reports the balance at exit.
+//@parts
+
+fn main() {
+    println(seq(0) orelse 0);
+    println(seq(1) orelse 0);
+    println(seq(2) orelse 0);
+    println(seq(3) orelse 0);
+}
+// answer: runs
+// answer: 1
+// answer: 0
+// answer: 1
+// answer: 9
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 9
+// answer: 1
+// answer: 2
+// answer: 1
+// answer: 2
+// answer: 1
+// answer: 2
+// answer: 9
+// answer: seal-balance 0 misnest 0

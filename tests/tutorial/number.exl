@@ -1,0 +1,14 @@
+// Section 12: guards, tried in order.
+//@parts
+
+fn main() {
+    println(describe(Number::Whole(5)));
+    println(describe(Number::Whole(-5)));
+    println(describe(Number::Whole(0)));
+    println(describe(Number::Zero));
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: 3
+// answer: 0

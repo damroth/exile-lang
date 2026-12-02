@@ -1,0 +1,13 @@
+// Section 10: a write through a pointer by index.
+//@parts
+
+fn main() {
+    let mut squares: [int; 4] = [0, 0, 0, 0];
+    fill(&squares[0], 4);
+    for i in 0..4 { println(squares[i]); }
+}
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 4
+// answer: 9

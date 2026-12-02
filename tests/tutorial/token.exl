@@ -1,0 +1,12 @@
+// Section 12: or-patterns.
+//@parts
+
+fn main() {
+    println(category(Token::Star));
+    println(category(Token::RParen));
+    println(category(Token::Ident));
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: 3

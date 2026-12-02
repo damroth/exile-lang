@@ -86,14 +86,20 @@ jobs:
     # of the CI set may call dune, opam or ocaml.
     - name: Assert no recipe calls OCaml
       run: |
-        if make -n test selfhost-verify examples verify-host verify-freestanding | grep -qE '\b(dune|opam|ocaml)\b'; then
+        if make -n test selfhost-verify examples verify-host verify-freestanding docs-tutorial | grep -qE '\b(dune|opam|ocaml)\b'; then
           echo "::error::a recipe calls dune, opam or ocaml - the build is no longer OCaml-free"
           exit 1
         fi
-        echo "make -n test selfhost-verify examples verify-host verify-freestanding: no dune, opam or ocaml in any recipe"
+        echo "make -n test selfhost-verify examples verify-host verify-freestanding docs-tutorial: no dune, opam or ocaml in any recipe"
 
     - name: Build the examples with the port and verify their output
       run: make examples verify-host verify-freestanding
+
+    # Every program of docs/exile-by-example.md, compiled and run against the
+    # answer written beside it, so the tutorial cannot teach what the compiler
+    # no longer does.
+    - name: Compile and run the tutorial's programs
+      run: make docs-tutorial
 
   amiga-verify:
     runs-on: ubuntu-latest

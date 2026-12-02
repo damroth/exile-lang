@@ -1,0 +1,19 @@
+// Section 12: an enum of unit variants.
+//@parts
+
+fn name(d: Direction) -> str {
+    match d {
+        Direction::North => "north"
+        | Direction::South => "south"
+        | Direction::East => "east"
+        | Direction::West => "west"
+    }
+}
+
+fn main() {
+    println(name(Direction::East));
+    println(name(Direction::North));
+}
+// answer: runs
+// answer: east
+// answer: north

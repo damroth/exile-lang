@@ -1,0 +1,10 @@
+// Section 12: a match over a bool.
+//@parts
+
+fn main() {
+    println(parity_word(4));
+    println(parity_word(7));
+}
+// answer: runs
+// answer: even
+// answer: odd
