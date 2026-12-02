@@ -1,6 +1,5 @@
-<!-- December: this block, the holly in the title and docs/assets/ go in January -->
 <p align="center">
-  <img src="docs/assets/december.svg" width="100%" alt="A retro computer in a Santa hat under a string of lights" />
+  <img src="docs/assets/christmas-banner.png" width="100%" alt="A pixel-art Amiga in a Santa hat beneath Christmas lights" />
 </p>
 
 <p align="center">
