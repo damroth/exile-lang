@@ -140,7 +140,7 @@ cee() { if [ -s "$1" ]; then echo "c `m5 $1`"; else echo "c none"; fi; }
 # host (with the fixture's stub, if it has one) and its run.
 HOSTRUN = '''
 ref --target c --c-out $T/o.c $F >/dev/null 2>&1; echo "exit $?"; cee $T/o.c
-stub=; [ -f $D/${B}_stub.c ] && stub="--link $D/${B}_stub.c"
+stub=; [ -f $D/${B}_stub.c ] && stub="--no-runtime --link $D/${B}_stub.c"
 ref --target host --c-out $T/h.c $stub -o $T/h $F >/dev/null 2>&1
 if [ -x $T/h ]; then echo runs; timeout 60 $T/h 2>&1; [ $? != 124 ] || echo "the run hangs past 60 s"; else echo "host build fails"; fi
 '''
@@ -638,8 +638,9 @@ def filed(entries):
     return [(m, p) for m, p in entries if m not in MARKS]
 
 # The kinds whose answer is an outcome, a line or a run's output, and C - what a
-# trailer written by hand can say.
-HAND_KINDS = ('line', 'refuses', 'verdict', 'pc', 'pcv', 'firstline', 'exitline', 'accepts')
+# trailer written by hand can say. A ledger's answer is the outcome, the run's
+# output with the ledger's count of live blocks, and its exit status.
+HAND_KINDS = ('line', 'refuses', 'verdict', 'pc', 'pcv', 'firstline', 'exitline', 'accepts', 'ledger')
 ANSWER = re.compile(r'^// answer:(?: (.*))?$')
 C_LINE = re.compile(r'c [0-9a-f]{32}')
 

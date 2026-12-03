@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_enum_owner_only_in_an_enum_copied_twice.exl:8:13: error: use of 'b' after it was consumed at tests/viewmatrix/refuse_enum_owner_only_in_an_enum_copied_twice.exl:7:13 (move-marked types are use-at-most-once — borrow with '&b' / take '*const B' or clone to keep the source live)

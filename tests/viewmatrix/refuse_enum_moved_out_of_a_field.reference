@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_enum_moved_out_of_a_field.exl:13:14: error: cannot move EO out of a field — the parent struct still owns (and will drop) this storage; move the whole struct, or borrow the field instead

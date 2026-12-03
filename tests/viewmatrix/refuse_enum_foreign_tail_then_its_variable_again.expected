@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_enum_foreign_tail_then_its_variable_again.exl:17:20: error: use of 'o1' after it was consumed at tests/viewmatrix/refuse_enum_foreign_tail_then_its_variable_again.exl:15:49 (move-marked types are use-at-most-once — borrow with '&o1' / take '*const EO' or clone to keep the source live)

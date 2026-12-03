@@ -1,0 +1,20 @@
+// #314 matrix, round B: two let-else on one variable, each binding only read: two views of what the variable holds - no second release; the payload stays live until round C.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn main() {
+    let o = EO::V(mkv(1));
+    let EO::V(v) = o else { return; };
+    println(v.length() as int);
+    let EO::V(u) = o else { return; };
+    println(u.length() as int);
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: ledger-live 1

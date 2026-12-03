@@ -1,6 +1,6 @@
 // `inner` is a let-else view in `peek` and a by-value local in `main`: what a
-// variable owns is read in its own function, so `main`'s binding owns the
-// payload and frees it once.
+// variable holds is read in its own function, and `main`'s binding, only read,
+// is a view of what `inner` holds (round B (225 D1 (a), D2 (a))) - one block stays live until round C.
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -18,3 +18,8 @@ fn main() {
     let Item::Trait(td) = inner else { return; };
     println(td.ms.length() as int);
 }
+// answer: accepts
+// answer: 0
+// answer: 2
+// answer: ledger-live 1
+// answer: exit 0

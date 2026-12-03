@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_enum_copied_twice.exl:13:13: error: use of 'o' after it was consumed at tests/viewmatrix/refuse_enum_copied_twice.exl:12:13 (move-marked types are use-at-most-once — borrow with '&o' / take '*const EO' or clone to keep the source live)

@@ -320,6 +320,15 @@ pub struct StrPair {
     b: str,
 }
 
+// A binding a `let ... else` takes from a variable held by value (#311), the
+// variable, and the `let ... else` - named by its first binding: its bindings
+// are views together, or owners together when one of them is moved on.
+pub struct TakenAt {
+    ta_binding: str,
+    ta_root: str,
+    ta_let: str,
+}
+
 // A user `const` as its `#define` writes it: an integer or a bool is a literal,
 // and a value cc computes - a `size_of`, and every constant built from one - is a
 // C expression whose types the emitter spells.
@@ -1492,6 +1501,25 @@ fn arms_jump_to_loop(arms: *const Vec<TmatchArm>, continues: bool) -> bool {
     return false;
 }
 
+// Whether a pattern binds a name - at any depth of a variant's fields, in any
+// alternative.
+pub fn binds_name(p: *const Tpattern, n: str) -> bool {
+    return match *p {
+        Tpattern::TPVar(v) => str::eq(v, n)
+        | Tpattern::TPVariant { binds } => fields_bind(&binds, n)
+        | Tpattern::TPOr(xs) => pats_bind(&xs, n)
+        | _o => false
+    };
+}
+pub fn fields_bind(fps: *const Vec<TFieldPat>, n: str) -> bool {
+    for fp in fps.iter() { if binds_name(&fp.pat, n) { return true; } }
+    return false;
+}
+pub fn pats_bind(ps: *const Vec<Tpattern>, n: str) -> bool {
+    for p in ps.iter() { if binds_name(&p, n) { return true; } }
+    return false;
+}
+
 // ===== What a type owns =====
 //
 // The move pass tracks what is affine, the drop pass releases what a scope end
@@ -1575,6 +1603,14 @@ pub fn owns_its_elements(structs: *const Vec<StructSig>, t: *const Typ) -> bool 
         Typ::TArray { elem, size } => has_drop_deep(structs, elem) || owns_its_elements(structs, elem)
         | _o => false
     };
+}
+
+// A value moves as an owner when the move pass must track it: a type it calls
+// affine (`own *T`, a `@move` struct, one whose fields are such), or one that
+// holds an owner anywhere - an enum whose payload does, a struct or an array
+// holding one. A copy of either would release the same owner twice (#437, #311).
+pub fn moves_as_owner(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, t: *const Typ) -> bool {
+    return is_affine_typ(structs, t) || holds_owner(structs, enums, t);
 }
 
 // A type holds an owner when something the end of a scope releases sits in it

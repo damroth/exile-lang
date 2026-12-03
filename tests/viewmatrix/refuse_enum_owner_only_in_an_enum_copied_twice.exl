@@ -1,0 +1,11 @@
+// #314 matrix, round B: a program whose only owner sits in an enum's payload: copied twice, refused.
+struct P0 { x: int }
+enum B { P(own *P0) | N }
+fn main() {
+    let a = default_allocator();
+    let b = B::P(new(a) P0 { x: 1 });
+    let c = b;
+    let d = b;
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_enum_owner_only_in_an_enum_copied_twice.exl:8:13: error: use of 'b' after it was consumed at tests/viewmatrix/refuse_enum_owner_only_in_an_enum_copied_twice.exl:7:13 (move-marked types are use-at-most-once — borrow with '&b' / take '*const B' or clone to keep the source live)

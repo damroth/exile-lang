@@ -1,5 +1,6 @@
 // The parameter `it` and an arm's binding `it` inside the match before the
-// let-else: past the arm the name is the parameter's, which owns.
+// let-else: past the arm the name is the parameter's, whose let-else binding,
+// only read, is a view (round B (225 D1 (a), D2 (a))) - a block per call stays live until round C.
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -20,3 +21,8 @@ fn main() {
     let n: Option<int> = Option::None;
     println(count(mk(2), s)); println(count(mk(3), n));
 }
+// answer: accepts
+// answer: 3
+// answer: 2
+// answer: ledger-live 2
+// answer: exit 0

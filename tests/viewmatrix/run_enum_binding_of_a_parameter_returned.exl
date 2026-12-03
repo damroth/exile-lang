@@ -1,0 +1,17 @@
+// #314 matrix, round B: a binding taken from a by-value parameter, handed out by return: it owns, the caller releases it.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn pick(o: EO) -> Vec<int> { let EO::V(v) = o else { return mkv(0); }; return v; }
+fn main() {
+    println(count(pick(EO::V(mkv(4)))));
+}
+// answer: runs
+// answer: 1
+// answer: ledger-live 0

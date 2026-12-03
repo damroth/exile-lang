@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_enum_letelse_then_match_moving_then_binding_read.exl:13:13: error: use of 'u' after it was consumed at tests/viewmatrix/refuse_enum_letelse_then_match_moving_then_binding_read.exl:12:11 (move-marked types are use-at-most-once — borrow with '&u' / take '*const TD' or clone to keep the source live)

@@ -1,0 +1,9 @@
+// A let-else binding the fields of a struct variant, only read: views of what
+// `t` holds (round B), released by nobody until round C - both payloads stay live.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+enum Two { P { x: String, y: String } | N }
+fn main() { let al = raw::make_c_allocator(); let t = Two::P { x: String::with_str(al, "ab"), y: String::with_str(al, "ab") }; let Two::P { x, y } = t else { return; }; println(x.length() as int + y.length() as int); }
+// answer: accepts
+// answer: 4
+// answer: ledger-live 2
+// answer: exit 0

@@ -1,5 +1,6 @@
-// A let-else on a let-else binding that owns: the call's payload is held by
-// `inner`, so `td` owns it and frees it once.
+// A let-else on a let-else binding that owns: `inner` holds the call's payload,
+// and `td`, only read, is a view of what `inner` holds (round B (225 D1 (a), D2 (a))); `inner` is an enum
+// released by nobody until round C - a block per call stays live.
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -17,3 +18,8 @@ fn count(n: int) -> int {
     return td.ms.length() as int;
 }
 fn main() { println(count(1)); println(count(2)); }
+// answer: accepts
+// answer: 2
+// answer: 2
+// answer: ledger-live 2
+// answer: exit 0

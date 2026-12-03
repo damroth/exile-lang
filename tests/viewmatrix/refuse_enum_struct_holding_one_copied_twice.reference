@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_enum_struct_holding_one_copied_twice.exl:14:13: error: use of 's' after it was consumed at tests/viewmatrix/refuse_enum_struct_holding_one_copied_twice.exl:13:13 (move-marked types are use-at-most-once — borrow with '&s' / take '*const S' or clone to keep the source live)

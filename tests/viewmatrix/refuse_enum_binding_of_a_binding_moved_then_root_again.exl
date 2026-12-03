@@ -1,0 +1,20 @@
+// #314 matrix, round B: a binding taken from a binding taken from the variable, moved on - the variable is used up, through the middle one.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn take_it(i: Item) -> int { return 1; }
+enum OI { S(Item) | N }
+fn main() {
+    let o = OI::S(mk(1));
+    let OI::S(i) = o else { return; };
+    let Item::Trait(v) = i else { return; };
+    println(take(v));
+    let OI::S(j) = o else { return; };
+    println(take_it(j));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_enum_binding_of_a_binding_moved_then_root_again.exl:16:20: error: use of 'o' after it was consumed at tests/viewmatrix/refuse_enum_binding_of_a_binding_moved_then_root_again.exl:15:18 (move-marked types are use-at-most-once — borrow with '&o' / take '*const OI' or clone to keep the source live)

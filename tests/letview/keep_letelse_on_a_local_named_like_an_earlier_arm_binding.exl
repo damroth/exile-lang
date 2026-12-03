@@ -1,5 +1,6 @@
-// `it` is an arm's binding of a match before it and then a by-value local: the
-// arm's binding is out of scope, so the local owns and its binding frees once.
+// `it` is an arm's binding of a match before it and then a by-value local: past
+// the arm the name is the local's, whose let-else binding, only read, is a view
+// of what it holds (round B (225 D1 (a), D2 (a))) - a block per call stays live until round C.
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -18,3 +19,8 @@ fn count(n: int) -> int {
     return td.ms.length() as int;
 }
 fn main() { println(count(2)); println(count(3)); }
+// answer: accepts
+// answer: 2
+// answer: 2
+// answer: ledger-live 2
+// answer: exit 0

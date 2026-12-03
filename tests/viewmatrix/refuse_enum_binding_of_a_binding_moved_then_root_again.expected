@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_enum_binding_of_a_binding_moved_then_root_again.exl:16:20: error: use of 'o' after it was consumed at tests/viewmatrix/refuse_enum_binding_of_a_binding_moved_then_root_again.exl:15:18 (move-marked types are use-at-most-once — borrow with '&o' / take '*const OI' or clone to keep the source live)

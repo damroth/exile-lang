@@ -1,5 +1,6 @@
-// `let .. = arr[0] else`, `arr` a local array: its element is held in place, not
-// reached through a pointer, so the binding owns the payload and frees it once.
+// `let .. = arr[0] else`, `arr` a by-value local array: an element taken apart
+// binds a view of what `arr` holds (round B (225 D1 (a), D2 (a))), and the array of enums is released by
+// nobody until round C - one block stays live.
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -11,3 +12,7 @@ fn main() {
     let Item::Trait(t1) = arr[0] else { return; };
     println(t1.ms.length() as int);
 }
+// answer: accepts
+// answer: 2
+// answer: ledger-live 1
+// answer: exit 0

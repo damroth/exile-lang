@@ -3483,7 +3483,10 @@ LETVIEW_KEEPS := keep_letelse_on_a_consumed_local \
                  keep_letelse_on_a_local_named_like_a_statement_matchs_binding \
                  keep_letelse_on_a_match_arms_binding_of_a_call \
                  keep_letelse_on_an_arm_blocks_letelse_of_a_call \
-                 keep_letelse_on_an_owning_letelse_binding
+                 keep_letelse_on_an_owning_letelse_binding \
+                 keep_letelse_of_two_owners_only_read \
+                 keep_letelse_of_a_struct_variant_only_read \
+                 keep_letelse_binding_read_in_a_defer
 LETVIEW_RUNS := run_let_mut_named_like_an_earlier_arm_binding \
                  run_field_assign_on_a_let_mut_named_like_an_arm_binding \
                  run_let_mut_named_like_a_result_arm_binding
@@ -3516,9 +3519,9 @@ selfhost-letview: $(EXILC_BIN)
 	rm -rf $(C_OUT)/lv; \
 	want=$(call tracked_present,tests/letview/*.exl); n=`expr $$nr + $$nk + $$nu`; \
 	if [ $$n -lt $$want ]; then echo "selfhost-letview: walked $$n fixtures, $$want are tracked"; exit 1; fi; \
-	test $$nr -ge 36 -a $$nk -ge 17 -a $$nu -ge 3 || { echo "selfhost-letview: $$nr free_twice_ rows, $$nk keep_ rows and $$nu run_ rows ran - a deref through each pointer, an own pointer's and its field, a pointee's field and array, a field chain, a slice's and a Vec's element, a let-else view and its field, a branch, a match and its blocks each way round, an arm's binding as a value, a try, an orelse, the payload kinds, a loop, two bindings, each owning scrutinee and each name an arm's binding once had need one"; exit 1; }; \
+	test $$nr -ge 36 -a $$nk -ge 20 -a $$nu -ge 3 || { echo "selfhost-letview: $$nr free_twice_ rows, $$nk keep_ rows and $$nu run_ rows ran - a deref through each pointer, an own pointer's and its field, a pointee's field and array, a field chain, a slice's and a Vec's element, a let-else view and its field, a branch, a match and its blocks each way round, an arm's binding as a value, a try, an orelse, the payload kinds, a loop, two bindings, each owning scrutinee and each name an arm's binding once had need one"; exit 1; }; \
 	if [ $$fail -eq 0 ]; then \
-	  echo "selfhost-letview: clean (the ledger sees a block released twice; $$nr free_twice_ rows run with no block freed twice, $$nk keep_ rows free their owner once, $$nu run_ rows run, each run and the reference's as pinned)"; \
+	  echo "selfhost-letview: clean (the ledger sees a block released twice; $$nr free_twice_ rows run with no block freed twice, $$nk keep_ rows free no owner twice (a binding taken from a variable is a view and frees nothing until round C), $$nu run_ rows run, each run and the reference's as pinned)"; \
 	else exit 1; fi
 
 # ===== register #224 - a let-else pattern's head, which the reference does not read =====
@@ -6019,6 +6022,57 @@ VIEWMATRIX_FIXTURES := refuse_bound_c_void_vec_built_by_a_call_to_a_generic \
                        refuse_deref_while_push \
                        refuse_deref_with_param \
                        refuse_deref_with_push \
+                       refuse_element_arm_param \
+                       refuse_element_arm_push \
+                       refuse_element_fn_param \
+                       refuse_element_fn_push \
+                       refuse_element_for_param \
+                       refuse_element_for_push \
+                       refuse_element_guard_param \
+                       refuse_element_guard_push \
+                       refuse_element_if_param \
+                       refuse_element_if_push \
+                       refuse_element_valueif_param \
+                       refuse_element_valueif_push \
+                       refuse_element_while_param \
+                       refuse_element_while_push \
+                       refuse_element_with_param \
+                       refuse_element_with_push \
+                       refuse_enum_binding_of_a_binding_moved_then_root_again \
+                       refuse_enum_copied_twice \
+                       refuse_enum_foreign_tail_then_its_variable_again \
+                       refuse_enum_letelse_binding_moved_then_taken_again \
+                       refuse_enum_letelse_then_match_moving_then_binding_read \
+                       refuse_enum_letelse_then_variable_moved_binding_read \
+                       refuse_enum_match_value_arm_block_then_again \
+                       refuse_enum_match_value_arm_if_then_again \
+                       refuse_enum_match_value_as_an_argument_then_again \
+                       refuse_enum_match_value_assigned_then_again \
+                       refuse_enum_match_value_hands_binding_then_again \
+                       refuse_enum_match_value_in_a_literal_then_again \
+                       refuse_enum_match_value_pushed_then_again \
+                       refuse_enum_moved_out_of_a_field \
+                       refuse_enum_option_two_letelse_one_moved_other_read \
+                       refuse_enum_owner_only_in_an_enum_copied_twice \
+                       refuse_enum_second_letelse_after_one_of_several_moved \
+                       refuse_enum_struct_holding_one_copied_twice \
+                       refuse_enum_two_letelse_one_moved_other_read \
+                       refuse_field_arm_param \
+                       refuse_field_arm_push \
+                       refuse_field_fn_param \
+                       refuse_field_fn_push \
+                       refuse_field_for_param \
+                       refuse_field_for_push \
+                       refuse_field_guard_param \
+                       refuse_field_guard_push \
+                       refuse_field_if_param \
+                       refuse_field_if_push \
+                       refuse_field_valueif_param \
+                       refuse_field_valueif_push \
+                       refuse_field_while_param \
+                       refuse_field_while_push \
+                       refuse_field_with_param \
+                       refuse_field_with_push \
                        refuse_for_arm_param \
                        refuse_for_arm_push \
                        refuse_for_fn_param \
@@ -6051,6 +6105,10 @@ VIEWMATRIX_FIXTURES := refuse_bound_c_void_vec_built_by_a_call_to_a_generic \
                        refuse_get_while_push \
                        refuse_get_with_param \
                        refuse_get_with_push \
+                       refuse_var_for_param \
+                       refuse_var_for_push \
+                       refuse_var_while_param \
+                       refuse_var_while_push \
                        run_bound_accessor_in_another_module \
                        run_bound_enumerate_pairs_a_view \
                        run_bound_filter_closure_reads_its_element \
@@ -6115,68 +6173,49 @@ VIEWMATRIX_FIXTURES := refuse_bound_c_void_vec_built_by_a_call_to_a_generic \
                        run_deref_while_return \
                        run_deref_with_read \
                        run_deref_with_return \
-                       run_element_arm_param \
-                       run_element_arm_push \
                        run_element_arm_read \
                        run_element_arm_return \
-                       run_element_fn_param \
-                       run_element_fn_push \
                        run_element_fn_read \
                        run_element_fn_return \
-                       run_element_for_param \
-                       run_element_for_push \
                        run_element_for_read \
                        run_element_for_return \
-                       run_element_guard_param \
-                       run_element_guard_push \
                        run_element_guard_read \
                        run_element_guard_return \
-                       run_element_if_param \
-                       run_element_if_push \
                        run_element_if_read \
                        run_element_if_return \
-                       run_element_valueif_param \
-                       run_element_valueif_push \
                        run_element_valueif_read \
                        run_element_valueif_return \
-                       run_element_while_param \
-                       run_element_while_push \
                        run_element_while_read \
                        run_element_while_return \
-                       run_element_with_param \
-                       run_element_with_push \
                        run_element_with_read \
                        run_element_with_return \
-                       run_field_arm_param \
-                       run_field_arm_push \
+                       run_enum_binding_of_a_parameter_returned \
+                       run_enum_hand_written_letelse_block_read_twice \
+                       run_enum_letelse_binding_moved_once \
+                       run_enum_letelse_on_a_call_owns \
+                       run_enum_letelse_on_two_elements \
+                       run_enum_letelse_twice_on_a_variable \
+                       run_enum_none_table_read \
+                       run_enum_same_name_from_two_variables \
+                       run_enum_several_one_used_up_by_a_match_other_read \
+                       run_enum_two_payloads_one_moved_other_read \
+                       run_enum_two_payloads_read_twice_on_one_variable \
+                       run_enum_variable_assigned_after_binding_moved \
+                       run_enum_variable_made_inside_the_loop \
                        run_field_arm_read \
                        run_field_arm_return \
-                       run_field_fn_param \
-                       run_field_fn_push \
                        run_field_fn_read \
                        run_field_fn_return \
-                       run_field_for_param \
-                       run_field_for_push \
                        run_field_for_read \
                        run_field_for_return \
-                       run_field_guard_param \
-                       run_field_guard_push \
                        run_field_guard_read \
                        run_field_guard_return \
-                       run_field_if_param \
-                       run_field_if_push \
                        run_field_if_read \
                        run_field_if_return \
-                       run_field_valueif_param \
-                       run_field_valueif_push \
                        run_field_valueif_read \
                        run_field_valueif_return \
-                       run_field_while_param \
-                       run_field_while_push \
                        run_field_while_read \
                        run_field_while_return \
-                       run_field_with_param \
-                       run_field_with_push \
                        run_field_with_read \
                        run_field_with_return \
                        run_for_arm_read \
@@ -6219,8 +6258,6 @@ VIEWMATRIX_FIXTURES := refuse_bound_c_void_vec_built_by_a_call_to_a_generic \
                        run_var_fn_push \
                        run_var_fn_read \
                        run_var_fn_return \
-                       run_var_for_param \
-                       run_var_for_push \
                        run_var_for_read \
                        run_var_for_return \
                        run_var_guard_param \
@@ -6235,8 +6272,6 @@ VIEWMATRIX_FIXTURES := refuse_bound_c_void_vec_built_by_a_call_to_a_generic \
                        run_var_valueif_push \
                        run_var_valueif_read \
                        run_var_valueif_return \
-                       run_var_while_param \
-                       run_var_while_push \
                        run_var_while_read \
                        run_var_while_return \
                        run_var_with_param \
@@ -6294,7 +6329,7 @@ selfhost-viewmatrix: $(EXILC_BIN)
 	done; \
 	rm -f $(C_OUT)/vm_p.c $(C_OUT)/vm_p.err $(C_OUT)/vm_p.out $(HOST_OUT)/vm_p $(HOST_OUT)/vm_ctl $(C_OUT)/vm_ctl.out; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
-	test $$nr -ge 192 -a $$nf -ge 59 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
+	test $$nr -ge 169 -a $$nf -ge 114 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
 	echo "selfhost-viewmatrix: clean (the ledger sees a block released twice; $$nr run_ rows release each owner once and no view, $$nf refuse_ rows keep a view out of a parameter and a push)"
 
 # ===== associated types under a bound, read where they are written =====
@@ -8791,7 +8826,8 @@ selfhost-escape-divergence: $(EXILC_BIN)
 # purpose.  The port moves an array of owners, as it moves any owner, and refuses
 # to move an owner out of one of its elements; the reference copies both and
 # releases the storage twice.  The port refuses a tuple that holds an owner, and
-# releases what a `let ... else` with several bindings hands over; the reference
+# releases what a `let ... else` with several bindings hands over when one of them
+# is moved on (bindings only read are views since round B, in tests/letview); the reference
 # leaks or frees twice.  The port also takes an array of a generic instance,
 # which the reference refuses after naming its element type two ways.  Both
 # sides of every fixture are pinned:
@@ -8835,8 +8871,8 @@ OWNDIV_LEAKS := refuse_156_tuple_returned_from_call refuse_156_tuple_in_struct_f
   refuse_155_tuple_copied_twice refuse_156_tuple_let_in_loop refuse_156_tuple_let_annotation \
   refuse_156_tuple_parameter refuse_156_tuple_type_argument refuse_156_tuple_alias \
   refuse_156_tuple_with_owning_enum refuse_156_nested_tuple refuse_156_generic_function_tuple \
-  refuse_156_generic_struct_tuple_field refuse_156_let_else_owner_read_in_defer refuse_156_tuple_in_enum_payload \
-  moves_156_let_else_two_owners moves_156_let_else_one_owner_returned moves_156_let_else_struct_variant
+  refuse_156_generic_struct_tuple_field refuse_156_tuple_in_enum_payload \
+  moves_156_let_else_one_owner_returned
 selfhost-owner-divergence: $(EXILC_BIN)
 	@$(CAPTURE) check owner-divergence || exit 1; \
 	nm=0; nr=0; na=0; nw=0; nu=0; no=0; nx=0; ndf=0; nlk=0; nuf=0; fail=0; \

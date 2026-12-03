@@ -42,6 +42,11 @@ struct Mv {
     // What a value carries on as it is where it goes on as a view - handed out by
     // `return`, bound by a `let` that is a view: its tails, by their node.
     mv_tails: *const Vec<*const Texpr>,
+    // Each binding a `let ... else` takes from a variable, with the variable:
+    // moving the binding on uses the variable up (#311).
+    mv_taken: *const Vec<TakenAt>,
+    // The names the walk saw moved, wherever: what `settle_views` asks.
+    mv_moved: *Vec<str>,
 }
 
 fn raise_mv(ar: *Arena, mv: *const Mv, pos: Pos, msg: str) {
@@ -421,7 +426,7 @@ fn pointee_owns_go(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a
                    visited: *const Vec<Vec<str>>, t: *const Typ) -> bool {
     return match *t {
         Typ::TOwnPtr(_i) => true
-        | Typ::TStruct(_p) => is_affine_typ(structs, t)
+        | Typ::TStruct(_p) => moves_as_owner(structs, enums, t)
         | Typ::TEnum(p) => enum_owns(structs, enums, a, visited, &p)
         | Typ::TEnumApp { path, args } => enum_owns(structs, enums, a, visited, &path)
         | _o => false
@@ -610,10 +615,10 @@ fn bind_for_field(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a:
 }
 
 // Does a slot of this type own storage the arm must account for?
-fn slot_owning(structs: *const Vec<StructSig>, t: *const Typ) -> bool {
+fn slot_owning(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, t: *const Typ) -> bool {
     return match *t {
         Typ::TOwnPtr(_i) => true
-        | Typ::TStruct(_p) => is_affine_typ(structs, t)
+        | Typ::TStruct(_p) => moves_as_owner(structs, enums, t)
         | _o => false
     };
 }
@@ -731,12 +736,12 @@ fn arm_slot_gate(a: Allocator, ar: *Arena, mv: *const Mv, pos: Pos, slot: *const
     return;
 }
 
-fn push_slot(structs: *const Vec<StructSig>, sty: *const Typ, bound: bool, n: str, out: *Vec<OwnSlot>) {
-    if slot_owning(structs, sty) { out.push(OwnSlot { os_bound: bound, os_name: n }); }
+fn push_slot(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, sty: *const Typ, bound: bool, n: str, out: *Vec<OwnSlot>) {
+    if slot_owning(structs, enums, sty) { out.push(OwnSlot { os_bound: bound, os_name: n }); }
     return;
 }
-fn push_bind(structs: *const Vec<StructSig>, sty: *const Typ, n: str, out: *Vec<FieldTy>) {
-    if is_affine_typ(structs, sty) { out.push(FieldTy { name: n, ty: sty }); }
+fn push_bind(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, sty: *const Typ, n: str, out: *Vec<FieldTy>) {
+    if moves_as_owner(structs, enums, sty) { out.push(FieldTy { name: n, ty: sty }); }
     return;
 }
 
@@ -744,8 +749,8 @@ fn push_bind(structs: *const Vec<StructSig>, sty: *const Typ, n: str, out: *Vec<
 fn owning_slots_of_pat(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator,
                        sty: *const Typ, p: *const Tpattern, out: *Vec<OwnSlot>) {
     match *p {
-        Tpattern::TPWildcard => { push_slot(structs, sty, false, "", out); }
-        | Tpattern::TPVar(n) => { push_slot(structs, sty, true, n, out); }
+        Tpattern::TPWildcard => { push_slot(structs, enums, sty, false, "", out); }
+        | Tpattern::TPVar(n) => { push_slot(structs, enums, sty, true, n, out); }
         | Tpattern::TPVariant { variant, tag, binds } => { slots_variant(structs, enums, a, sty, variant, &binds, out); }
         | _o => { }
     }
@@ -755,7 +760,7 @@ fn owning_slots_of_pat(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig
 fn affine_binds_of_pat(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator,
                        sty: *const Typ, p: *const Tpattern, out: *Vec<FieldTy>) {
     match *p {
-        Tpattern::TPVar(n) => { push_bind(structs, sty, n, out); }
+        Tpattern::TPVar(n) => { push_bind(structs, enums, sty, n, out); }
         | Tpattern::TPVariant { variant, tag, binds } => { binds_variant(structs, enums, a, sty, variant, &binds, out); }
         | _o => { }
     }
@@ -832,7 +837,10 @@ fn fail_move_out_of_field(a: Allocator, ar: *Arena, mv: *const Mv, pos: Pos, ty:
 // the collection's keeper, and are not asked; a value carried on as a view is not
 // moved.
 fn consume_named(a: Allocator, ar: *Arena, mv: *const Mv, live: *const Vec<MoveBinding>, te: *const Texpr, n: str) -> Vec<MoveBinding> {
-    if !is_view_of(mv, n) { return set_consumed(a, live, n, te.pos); }
+    if !is_view_of(mv, n) {
+        let st = set_consumed(a, live, n, te.pos);
+        return end_group(a, mv, &st, n, te.pos);
+    }
     if moves_here(mv, te) { fail_view_moved(a, ar, mv, te.pos, view_named(ar, mv, n)); }
     // A view moves nothing: where it goes on as a view, or where the prelude hands
     // it on (an adapter to its closure, #450), its binding is still read after.
@@ -918,11 +926,15 @@ fn fail_view_moved(a: Allocator, ar: *Arena, mv: *const Mv, pos: Pos, what: str)
     return;
 }
 
-fn consume_var(structs: *const Vec<StructSig>, a: Allocator, ar: *Arena, mv: *const Mv,
+fn consume_var(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, mv: *const Mv,
                live: *const Vec<MoveBinding>, te: *const Texpr) -> Vec<MoveBinding> {
     return match te.e {
         TexprNode::TVar(n) => {
             if is_affine_typ(structs, te.ty) { consume_named(a, ar, mv, live, te, n) }
+            // A value that holds an owner in an enum's payload is consumed as an
+            // owner is (#437); a view of one moves as today until the views of
+            // enums are decided (the round after this).
+            else if moves_as_owner(structs, enums, te.ty) && !is_view_of(mv, n) { consume_named(a, ar, mv, live, te, n) }
             else { copy_live(a, live) }
         }
         // Moving an affine value out of a FIELD would make a second owner of
@@ -930,18 +942,18 @@ fn consume_var(structs: *const Vec<StructSig>, a: Allocator, ar: *Arena, mv: *co
         // shuffles, String::build's buf transfer) do this deliberately as part
         // of hand-written memory management, so the reject is a USER-code gate.
         | TexprNode::TFieldAccess { target, field } => {
-            refuse_move_out_of_field(structs, a, ar, mv, te);
+            refuse_move_out_of_field(structs, enums, a, ar, mv, te);
             copy_live(a, live)
         }
         // The same for an ELEMENT of an array: the array releases each of its
         // elements at scope exit, so moving one out is a second owner too.
         | TexprNode::TIndex { base, index } => {
-            if ty_is_array(base.ty) { refuse_move_out_of_element(structs, a, ar, mv, te); }
+            if ty_is_array(base.ty) { refuse_move_out_of_element(structs, enums, a, ar, mv, te); }
             consume_unnamed(structs, a, ar, mv, live, te)
         }
-        | TexprNode::TIfExpr { cond, then_val, else_val } => consume_tails(structs, a, ar, mv, live, te)
-        | TexprNode::TMatch { scrutinee, ename_path, arms } => consume_tails(structs, a, ar, mv, live, te)
-        | TexprNode::TBlock { stmts, trailing } => consume_tails(structs, a, ar, mv, live, te)
+        | TexprNode::TIfExpr { cond, then_val, else_val } => consume_tails(structs, enums, a, ar, mv, live, te)
+        | TexprNode::TMatch { scrutinee, ename_path, arms } => consume_tails(structs, enums, a, ar, mv, live, te)
+        | TexprNode::TBlock { stmts, trailing } => consume_tails(structs, enums, a, ar, mv, live, te)
         | _other => consume_unnamed(structs, a, ar, mv, live, te)
     };
 }
@@ -957,12 +969,12 @@ fn consume_unnamed(structs: *const Vec<StructSig>, a: Allocator, ar: *Arena, mv:
 // what any branch moved; an arm that diverges yields no value and is passed
 // over. Whether the branches agree is the drop pass's check, on the bindings it
 // frees (`moved_by`).
-fn consume_tails(structs: *const Vec<StructSig>, a: Allocator, ar: *Arena, mv: *const Mv,
+fn consume_tails(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, mv: *const Mv,
                  live: *const Vec<MoveBinding>, te: *const Texpr) -> Vec<MoveBinding> {
     return match te.e {
         TexprNode::TIfExpr { cond, then_val, else_val } => {
-            let t = consume_tails(structs, a, ar, mv, live, then_val);
-            let e = consume_tails(structs, a, ar, mv, live, else_val);
+            let t = consume_tails(structs, enums, a, ar, mv, live, then_val);
+            let e = consume_tails(structs, enums, a, ar, mv, live, else_val);
             merge_states(a, &t, &e)
         }
         | TexprNode::TMatch { scrutinee, ename_path, arms } => {
@@ -971,27 +983,42 @@ fn consume_tails(structs: *const Vec<StructSig>, a: Allocator, ar: *Arena, mv: *
             let al = arms.as_slice();
             for i in 0 as u32..arms.length() {
                 if !(al[i].tdiverges || expr_diverges(al[i].tbody)) {
-                    let s_arm = consume_tails(structs, a, ar, mv, live, al[i].tbody);
+                    let s_arm = consume_tails(structs, enums, a, ar, mv, live, al[i].tbody);
                     if have { acc = merge_states(a, &acc, &s_arm); }
                     else { acc = copy_live(a, &s_arm); have = true; }
                 }
             }
-            acc
+            hands_a_binding_on(structs, enums, a, mv, &acc, te)
         }
         | TexprNode::TBlock { stmts, trailing } => match trailing {
-            Option::Some(t) => consume_tails(structs, a, ar, mv, live, t)
+            Option::Some(t) => consume_tails(structs, enums, a, ar, mv, live, t)
             | Option::None => copy_live(a, live)
         }
-        | _other => consume_var(structs, a, ar, mv, live, te)
+        | _other => consume_var(structs, enums, a, ar, mv, live, te)
     };
 }
-fn refuse_move_out_of_field(structs: *const Vec<StructSig>, a: Allocator, ar: *Arena, mv: *const Mv, te: *const Texpr) {
+fn refuse_move_out_of_field(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, mv: *const Mv, te: *const Texpr) {
     if str::eq(te.pos.file, "<prelude>") { return; }
-    if is_affine_typ(structs, te.ty) { fail_move_out_of_field(a, ar, mv, te.pos, te.ty); }
+    if is_affine_typ(structs, te.ty) || (moves_as_owner(structs, enums, te.ty) && owned_place(mv, te)) { fail_move_out_of_field(a, ar, mv, te.pos, te.ty); }
 }
-fn refuse_move_out_of_element(structs: *const Vec<StructSig>, a: Allocator, ar: *Arena, mv: *const Mv, te: *const Texpr) {
+fn refuse_move_out_of_element(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, mv: *const Mv, te: *const Texpr) {
     if str::eq(te.pos.file, "<prelude>") { return; }
-    if is_affine_typ(structs, te.ty) { fail_move_out_of_element(a, ar, mv, te.pos, te.ty); }
+    if is_affine_typ(structs, te.ty) || (moves_as_owner(structs, enums, te.ty) && owned_place(mv, te)) { fail_move_out_of_element(a, ar, mv, te.pos, te.ty); }
+}
+// A field or an element of a variable the function owns by value - not through a
+// pointer, a slice or a view. Moving a value that holds an owner in an enum's
+// payload out of one is refused as moving an owner is (#437); out of what a
+// view reaches it waits for the views of enums.
+fn owned_place(mv: *const Mv, te: *const Texpr) -> bool {
+    return match te.e {
+        TexprNode::TFieldAccess { target } => !ty_is_pointer(target.ty) && owned_place(mv, target)
+        | TexprNode::TIndex { base } => ty_is_array(base.ty) && owned_place(mv, base)
+        | TexprNode::TVar(n) => !is_view_of(mv, n)
+        | _o => false
+    };
+}
+fn ty_is_pointer(t: *const Typ) -> bool {
+    return match *t { Typ::TPtr(_p) => true | Typ::TConstPtr(_q) => true | Typ::TOwnPtr(_o) => true | _x => false };
 }
 fn ty_is_array(t: *const Typ) -> bool {
     return match *t { Typ::TArray { elem, size } => true | _o => false };
@@ -1048,7 +1075,7 @@ fn walk_free(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
     let al = args.as_slice();
     let acc = walk_expr(structs, enums, a, ar, mv, live, al[0]);
     free_gates(structs, enums, a, ar, mv, &acc, al[1]);
-    return consume_var(structs, a, ar, mv, &acc, al[1]);
+    return consume_var(structs, enums, a, ar, mv, &acc, al[1]);
 }
 
 // The two free gates, applied only when the ptr slot is a bare binding — the
@@ -1099,7 +1126,7 @@ fn consume_args(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: A
     let mut i = 0 as u32;
     while i < args.length() {
         acc = walk_expr(structs, enums, a, ar, mv, &acc, al[i]);
-        acc = consume_var(structs, a, ar, mv, &acc, al[i]);
+        acc = consume_var(structs, enums, a, ar, mv, &acc, al[i]);
         i = i + 1 as u32;
     }
     return acc;
@@ -1145,7 +1172,7 @@ fn walk_expr(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
             };
             if is_drop_mangled(mangled) {
                 match ref_operand_of(&args) {
-                    Option::Some(inner) => { result = consume_var(structs, a, ar, mv, &result, inner); }
+                    Option::Some(inner) => { result = consume_var(structs, enums, a, ar, mv, &result, inner); }
                     | Option::None => {}
                 }
             }
@@ -1217,7 +1244,7 @@ fn walk_expr(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
                 if !(al[i].tdiverges || expr_diverges(al[i].tbody)) {
                     arm_leak_gates(structs, enums, a, ar, mv, scrutinee, &al[i].tpat, &binds, &after_arm, borrowed);
                     let cleaned0 = drop_binds(a, &after_arm, &binds);
-                    let cleaned = mark_root_if(a, &cleaned0, scrutinee, &binds, &after_arm);
+                    let cleaned = group_of_root(a, mv, &mark_root_if(a, &cleaned0, scrutinee, &binds, &after_arm), scrutinee);
                     if have { acc = merge_states(a, &acc, &cleaned); }
                     else { acc = copy_live(a, &cleaned); have = true; }
                 }
@@ -1262,7 +1289,7 @@ fn walk_field_values(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>,
     let mut i = 0 as u32;
     while i < fields.length() {
         acc = walk_expr(structs, enums, a, ar, mv, &acc, fl[i].value);
-        acc = consume_var(structs, a, ar, mv, &acc, fl[i].value);
+        acc = consume_var(structs, enums, a, ar, mv, &acc, fl[i].value);
         i = i + 1 as u32;
     }
     return acc;
@@ -1276,7 +1303,7 @@ fn walk_lit_fields(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a
     match base {
         Option::Some(b) => {
             acc = walk_expr(structs, enums, a, ar, mv, &acc, b);
-            acc = consume_var(structs, a, ar, mv, &acc, b);
+            acc = consume_var(structs, enums, a, ar, mv, &acc, b);
         }
         | Option::None => {}
     }
@@ -1333,18 +1360,18 @@ fn walk_stmt_e(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
         | Tstmt::TAssignField { target, field, value, pos } => {
             let af = walk_expr(structs, enums, a, ar, mv, live, target);
             let af2 = walk_expr(structs, enums, a, ar, mv, &af, value);
-            consume_var(structs, a, ar, mv, &af2, value)
+            consume_var(structs, enums, a, ar, mv, &af2, value)
         }
         | Tstmt::TAssignIndex { base, index, value, pos } => {
             let ai = walk_expr(structs, enums, a, ar, mv, live, base);
             let ai2 = walk_expr(structs, enums, a, ar, mv, &ai, index);
             let ai3 = walk_expr(structs, enums, a, ar, mv, &ai2, value);
-            consume_var(structs, a, ar, mv, &ai3, value)
+            consume_var(structs, enums, a, ar, mv, &ai3, value)
         }
         | Tstmt::TAssignDeref { target, value, pos } => {
             let ad = walk_expr(structs, enums, a, ar, mv, live, target);
             let ad2 = walk_expr(structs, enums, a, ar, mv, &ad, value);
-            consume_var(structs, a, ar, mv, &ad2, value)
+            consume_var(structs, enums, a, ar, mv, &ad2, value)
         }
         | Tstmt::TExprStmt(e) => walk_expr(structs, enums, a, ar, mv, live, e)
         | Tstmt::TReturn { value, pos } => match value {
@@ -1385,17 +1412,94 @@ fn walk_let_e(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: All
     // A binding that is itself a view copies the view and moves nothing.
     if is_view_let(mv.mv_view_lets, name) { return walk_view_let(structs, enums, a, ar, mv, live, name, value); }
     let w = walk_expr(structs, enums, a, ar, mv, live, value);
-    let mut acc = consume_var(structs, a, ar, mv, &w, value);
-    if is_affine_typ(structs, value.ty) {
+    let mut acc = consume_var(structs, enums, a, ar, mv, &w, value);
+    if moves_as_owner(structs, enums, value.ty) {
         acc.push(MoveBinding { mb_name: name, mb_state: MoveState::Live });
     }
     return acc;
 }
+// A `match` on a variable whose arm hands its own binding on as the value - into a
+// `let`, an argument, a push, an assignment, a literal, a branch around it -
+// moves that payload out: the variable is used up, and with it every binding
+// taken from it (225 D1 (a)).
+fn hands_a_binding_on(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, mv: *const Mv,
+                      live: *const Vec<MoveBinding>, value: *const Texpr) -> Vec<MoveBinding> {
+    let TexprNode::TMatch { scrutinee, arms } = value.e else { return copy_live(a, live); };
+    let TexprNode::TVar(root) = scrutinee.e else { return copy_live(a, live); };
+    if is_view_of(mv, root) || !moves_as_owner(structs, enums, scrutinee.ty) { return copy_live(a, live); }
+    for arm in arms.iter() {
+        let mut tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+        if !arm.tdiverges { tail_exprs(arm.tbody, &tails); }
+        let mut hands = false;
+        for t in tails.iter() {
+            let bound = match t.e { TexprNode::TVar(b) => binds_name(&arm.tpat, b) | _o => false };
+            if bound && moves_as_owner(structs, enums, t.ty) { hands = true; }
+        }
+        if hands {
+            let st = put_state(a, live, root, MoveState::Consumed(value.pos));
+            return end_group(a, mv, &st, root, value.pos);
+        }
+    }
+    return copy_live(a, live);
+}
+// A variable a `match` arm used up ends its group too.
+fn group_of_root(a: Allocator, mv: *const Mv, live: *const Vec<MoveBinding>, scrutinee: *const Texpr) -> Vec<MoveBinding> {
+    let TexprNode::TVar(root) = scrutinee.e else { return copy_live(a, live); };
+    return match mb_state_of(live, root) {
+        MoveState::Consumed(p) => end_group(a, mv, live, root, p)
+        | _o => copy_live(a, live)
+    };
+}
+// A variable and the bindings `let ... else` took from it - and from those, on -
+// are one group: when one is used up, so are the others (#311).
+fn end_group(a: Allocator, mv: *const Mv, live: *const Vec<MoveBinding>, n: str, pos: Pos) -> Vec<MoveBinding> {
+    let mut st = copy_live(a, live);
+    let mut todo: Vec<str> = Vec::with_capacity(a, 8);
+    let mut upward: Vec<bool> = Vec::with_capacity(a, 8);
+    let mut seen: Vec<str> = Vec::with_capacity(a, 8);
+    todo.push(n);
+    upward.push(true);
+    let mut k = 0 as u32;
+    while k < todo.length() {
+        let x = todo.get(k) orelse "";
+        let up = upward.get(k) orelse false;
+        k = k + 1;
+        if name_seen(&seen, x) { continue; }
+        seen.push(x);
+        // What is used up itself, and each variable a payload went out of with it,
+        // is moved (255: a let-else of several bindings, one of them moved, owns);
+        // a binding ended from below is not.
+        if up { mv.mv_moved.push(x); }
+        // Only what is bound by now: a later `let ... else` binds afresh.
+        if !str::eq(x, n) && mb_is_tracked(&st, x) { st = set_state(a, &st, x, MoveState::Consumed(pos)); }
+        for t in mv.mv_taken.iter() {
+            if str::eq(t.ta_binding, x) { todo.push(t.ta_root); upward.push(up); }     // up: the variable it was taken from
+            if str::eq(t.ta_root, x) { todo.push(t.ta_binding); upward.push(false); }  // down: each binding taken from it
+        }
+    }
+    return st;
+}
+// A `let ... else` of several bindings that takes them from a variable leaves the
+// variable as it was: they are views (225 D1 (a)), and the tuple of them, built in
+// the arm, would otherwise read as moving the arm's bindings out of it.
+fn keep_root(a: Allocator, mv: *const Mv, before: *const Vec<MoveBinding>, after: *const Vec<MoveBinding>, name: str) -> Vec<MoveBinding> {
+    for t in mv.mv_taken.iter() {
+        if str::eq(t.ta_binding, name) && mb_is_tracked(before, t.ta_root) {
+            return set_state(a, after, t.ta_root, mb_state_of(before, t.ta_root));
+        }
+    }
+    return copy_live(a, after);
+}
+fn name_seen(seen: *const Vec<str>, n: str) -> bool {
+    for s in seen.iter() { if str::eq(s, n) { return true; } }
+    return false;
+}
+
 
 fn walk_view_let(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, mv: *const Mv,
                  live: *const Vec<MoveBinding>, name: str, value: *const Texpr) -> Vec<MoveBinding> {
     let mut acc = walk_carrying(structs, enums, a, ar, mv, live, value);
-    if is_affine_typ(structs, value.ty) {
+    if moves_as_owner(structs, enums, value.ty) {
         acc.push(MoveBinding { mb_name: name, mb_state: MoveState::Live });
     }
     return acc;
@@ -1407,20 +1511,21 @@ fn walk_view_let(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
 fn walk_let_tuple_e(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, lmv: *const Mv,
                     live: *const Vec<MoveBinding>, names: *const Vec<str>, value: *const Texpr) -> Vec<MoveBinding> {
     // Views bound together carry their members on as they are.
-    let mut acc = if is_view_let(lmv.mv_view_lets, names.as_slice()[0 as u32]) { walk_carrying(structs, enums, a, ar, lmv, live, value) }
+    let first = names.as_slice()[0 as u32];
+    let mut acc = if is_view_let(lmv.mv_view_lets, first) { keep_root(a, lmv, live, &walk_carrying(structs, enums, a, ar, lmv, live, value), first) }
                   else { walk_expr(structs, enums, a, ar, lmv, live, value) };
     match *value.ty {
-        Typ::TTuple(ts) => { push_member_bindings(structs, &acc, names, &ts); }
+        Typ::TTuple(ts) => { push_member_bindings(structs, enums, &acc, names, &ts); }
         | _o => { }
     }
     return acc;
 }
-fn push_member_bindings(structs: *const Vec<StructSig>, acc: *Vec<MoveBinding>, names: *const Vec<str>,
+fn push_member_bindings(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, acc: *Vec<MoveBinding>, names: *const Vec<str>,
                         tys: *const Vec<*const Typ>) {
     let nl = names.as_slice();
     let tl = tys.as_slice();
     for i in 0 as u32..names.length() {
-        if is_affine_typ(structs, tl[i]) { acc.push(MoveBinding { mb_name: nl[i], mb_state: MoveState::Live }); }
+        if moves_as_owner(structs, enums, tl[i]) { acc.push(MoveBinding { mb_name: nl[i], mb_state: MoveState::Live }); }
     }
 }
 
@@ -1428,7 +1533,7 @@ fn walk_assign_e(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
                  live: *const Vec<MoveBinding>, path: *const Vec<str>, value: *const Texpr)
         -> Vec<MoveBinding> {
     let w = walk_expr(structs, enums, a, ar, mv, live, value);
-    let mut acc = consume_var(structs, a, ar, mv, &w, value);
+    let mut acc = consume_var(structs, enums, a, ar, mv, &w, value);
     if path.length() == 1 as u32 {
         let pl = path.as_slice();
         if mb_is_tracked(&acc, pl[0]) { acc = set_state(a, &acc, pl[0], MoveState::Live); }
@@ -1450,15 +1555,15 @@ fn ret_consume(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
     let mut tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     tail_exprs(v, &tails);
     let mv = Mv { mv_report: rmv.mv_report, mv_err: rmv.mv_err, mv_srcnames: rmv.mv_srcnames, mv_views: rmv.mv_views,
-                  mv_view_lets: rmv.mv_view_lets, mv_view_fns: rmv.mv_view_fns, mv_collect: rmv.mv_collect, mv_tails: &tails };
+                  mv_view_lets: rmv.mv_view_lets, mv_view_fns: rmv.mv_view_fns, mv_collect: rmv.mv_collect, mv_tails: &tails, mv_taken: rmv.mv_taken, mv_moved: rmv.mv_moved };
     let after = walk_expr(structs, enums, a, ar, &mv, live, v);
     let mut affine = false;
     match ret_ty {
-        Option::Some(rt) => { affine = is_affine_typ(structs, rt); }
+        Option::Some(rt) => { affine = moves_as_owner(structs, enums, rt); }
         | Option::None => { }
     }
     if !affine { return after; }
-    return consume_var(structs, a, ar, &mv, &after, v);
+    return consume_var(structs, enums, a, ar, &mv, &after, v);
 }
 
 // Walk a value that goes on as a view, its own views carried as they are.
@@ -1467,7 +1572,7 @@ fn walk_carrying(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
     let mut tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     tail_exprs(value, &tails);
     let mv = Mv { mv_report: lmv.mv_report, mv_err: lmv.mv_err, mv_srcnames: lmv.mv_srcnames, mv_views: lmv.mv_views,
-                  mv_view_lets: lmv.mv_view_lets, mv_view_fns: lmv.mv_view_fns, mv_collect: lmv.mv_collect, mv_tails: &tails };
+                  mv_view_lets: lmv.mv_view_lets, mv_view_fns: lmv.mv_view_fns, mv_collect: lmv.mv_collect, mv_tails: &tails, mv_taken: lmv.mv_taken, mv_moved: lmv.mv_moved };
     return walk_expr(structs, enums, a, ar, &mv, live, value);
 }
 
@@ -1507,12 +1612,14 @@ fn silent_states(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
     let no_lets: Vec<str> = Vec::with_capacity(a, 8);
     let no_fns: Vec<str> = Vec::with_capacity(a, 8);
     let no_tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+    let no_taken: Vec<TakenAt> = Vec::with_capacity(a, 8);
+    let mut no_moved: Vec<str> = Vec::with_capacity(a, 8);
     let mv = Mv { mv_report: false, mv_err: &no_err, mv_srcnames: &no_names, mv_views: &no_views, mv_view_lets: &no_lets,
-                  mv_view_fns: &no_fns, mv_collect: &no_fns, mv_tails: &no_tails };
+                  mv_view_fns: &no_fns, mv_collect: &no_fns, mv_tails: &no_tails, mv_taken: &no_taken, mv_moved: &no_moved };
     let seed = seed_live(a, names);
     let after = walk_expr(structs, enums, a, ar, &mv, &seed, te);
     if !moved { return consume_result(a, &after); }
-    let after_move = consume_var(structs, a, ar, &mv, &after, te);
+    let after_move = consume_var(structs, enums, a, ar, &mv, &after, te);
     return consume_result(a, &after_move);
 }
 fn consume_result(a: Allocator, after: *const Vec<MoveBinding>) -> ConsumeResult {
@@ -1531,20 +1638,74 @@ fn consume_result(a: Allocator, after: *const Vec<MoveBinding>) -> ConsumeResult
     return ConsumeResult { cr_consumed: consumed, cr_partial: partial };
 }
 
+// A `let ... else` with several bindings on a variable: if none of them is moved
+// on anywhere in the function they are views and the variable stays (225 D1 (a));
+// if one is, they own together - each released where it is - and the `let ...
+// else` uses the variable up. The move pass's own walk, silent, says which names
+// it moves; the move pass and the drop pass both ask here.
+pub fn settle_views(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+                    vfacts: *const ViewFacts, tf: *const Tfunc, views: *FnViews) {
+    if !has_several(&views.fv_taken) { return; }
+    let mut no_err: Option<*const CompileError> = Option::None;
+    let no_tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+    let mut moved: Vec<str> = Vec::with_capacity(a, 8);
+    let mv = Mv { mv_report: false, mv_err: &no_err, mv_srcnames: &tf.tf_srcnames, mv_views: &views.fv_names,
+                  mv_view_lets: &views.fv_lets, mv_view_fns: &vfacts.vf_fns, mv_collect: &vfacts.vf_collect,
+                  mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &moved };
+    let mut live: Vec<MoveBinding> = Vec::with_capacity(a, 8);
+    let ps = tf.tf_func.params.as_slice();
+    let ts = tf.tf_param_tys.as_slice();
+    for i in 0 as u32..tf.tf_func.params.length() {
+        if i < tf.tf_param_tys.length() && moves_as_owner(structs, enums, ts[i]) { live.push(MoveBinding { mb_name: ps[i].pname, mb_state: MoveState::Live }); }
+    }
+    let _after = walk_stmts_e(structs, enums, a, ar, &mv, tf.tf_ret_ty, &live, &tf.tf_body);
+    // The lets of several bindings one of which was moved: their bindings own.
+    let mut owning: Vec<str> = Vec::with_capacity(a, 8);
+    let tl = views.fv_taken.as_slice();
+    for i in 0 as u32..views.fv_taken.length() {
+        if several_of(&views.fv_taken, tl[i].ta_let) && name_seen(&moved, tl[i].ta_binding) && !name_seen(&owning, tl[i].ta_let) {
+            owning.push(tl[i].ta_let);
+        }
+    }
+    if owning.length() == 0 { return; }
+    let mut lets: Vec<str> = Vec::with_capacity(a, views.fv_lets.length() + 1);
+    let ll = views.fv_lets.as_slice();
+    for i in 0 as u32..views.fv_lets.length() { if !name_seen(&owning, ll[i]) { lets.push(ll[i]); } }
+    let mut taken: Vec<TakenAt> = Vec::with_capacity(a, views.fv_taken.length() + 1);
+    for i in 0 as u32..views.fv_taken.length() {
+        if !name_seen(&owning, tl[i].ta_let) { taken.push(TakenAt { ta_binding: tl[i].ta_binding, ta_root: tl[i].ta_root, ta_let: tl[i].ta_let }); }
+    }
+    views.fv_lets = lets;
+    views.fv_taken = taken;
+    return;
+}
+fn has_several(taken: *const Vec<TakenAt>) -> bool {
+    let tl = taken.as_slice();
+    for i in 0 as u32..taken.length() { if !str::eq(tl[i].ta_binding, tl[i].ta_let) { return true; } }
+    return false;
+}
+fn several_of(taken: *const Vec<TakenAt>, l: str) -> bool {
+    let tl = taken.as_slice();
+    for i in 0 as u32..taken.length() { if str::eq(tl[i].ta_let, l) && !str::eq(tl[i].ta_binding, l) { return true; } }
+    return false;
+}
+
 // Per-fn entry: seed the live map with affine parameters, then walk the body.
 fn check_fn(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
             err: *Option<*const CompileError>, vfacts: *const ViewFacts, tf: *const Tfunc) {
-    let views = fn_views(a, structs, enums, vfacts, tf);
+    let mut views = fn_views(a, structs, enums, vfacts, tf);
+    settle_views(structs, enums, a, ar, vfacts, tf, &views);
     let no_tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+    let mut moved: Vec<str> = Vec::with_capacity(a, 8);
     let mv = Mv { mv_report: true, mv_err: err, mv_srcnames: &tf.tf_srcnames, mv_views: &views.fv_names,
                   mv_view_lets: &views.fv_lets, mv_view_fns: &vfacts.vf_fns, mv_collect: &vfacts.vf_collect,
-                  mv_tails: &no_tails };
+                  mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &moved };
     let mut live: Vec<MoveBinding> = Vec::with_capacity(a, 8 as u32);
     let ps = tf.tf_func.params.as_slice();
     let ts = tf.tf_param_tys.as_slice();
     let mut i = 0 as u32;
     while i < tf.tf_func.params.length() && i < tf.tf_param_tys.length() {
-        if is_affine_typ(structs, ts[i]) {
+        if moves_as_owner(structs, enums, ts[i]) {
             live.push(MoveBinding { mb_name: ps[i].pname, mb_state: MoveState::Live });
         }
         i = i + 1 as u32;

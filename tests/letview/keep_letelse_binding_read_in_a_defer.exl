@@ -1,0 +1,13 @@
+// A defer reads a binding a let-else took from a variable: the binding is a view
+// (round B), released by nobody, so the defer reads it whole; until round C both
+// payloads stay live. For round C: when the variable starts releasing its payload,
+// that release must come after the scope's defers, or the read in the defer must be
+// refused again - C decides this row, it does not just answer it again.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+enum Two { P(String, String) | N }
+fn main() { let al = raw::make_c_allocator(); let t = Two::P(String::with_str(al, "ab"), String::with_str(al, "ab")); let Two::P(a, b) = t else { return; }; defer { println(b.length() as int); } println(a.length() as int); }
+// answer: accepts
+// answer: 2
+// answer: 2
+// answer: ledger-live 2
+// answer: exit 0

@@ -1,5 +1,6 @@
-// `let .. = it else`, `it` a by-value parameter: the frame holds it, so the
-// binding owns the payload and frees it once.
+// `let .. = it else`, `it` a by-value parameter only read through the binding:
+// the binding is a view of what `it` holds (round B (225 D1 (a), D2 (a))), and an enum is released by
+// nobody until round C - one block stays live.
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -9,3 +10,7 @@ fn count(it: Item) -> int {
     return td.ms.length() as int;
 }
 fn main() { println(count(mk())); }
+// answer: accepts
+// answer: 2
+// answer: ledger-live 1
+// answer: exit 0

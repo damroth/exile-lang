@@ -1,0 +1,21 @@
+// #314 matrix, round B: a value match whose arm ends in a binding taken from another variable is no let-else: that binding is moved, and its variable used up (271).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    let o1 = EO::V(mkv(1));
+    let o2 = EO::N;
+    let EO::V(u) = o1 else { return; };
+    let z = match o2 { EO::V(x) => x | EO::N => u };
+    println(count(z));
+    let EO::V(k) = o1 else { return; };
+    println(k.length() as int);
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_enum_foreign_tail_then_its_variable_again.exl:17:20: error: use of 'o1' after it was consumed at tests/viewmatrix/refuse_enum_foreign_tail_then_its_variable_again.exl:15:49 (move-marked types are use-at-most-once — borrow with '&o1' / take '*const EO' or clone to keep the source live)

@@ -1,4 +1,4 @@
-// #314 matrix, its edges: a map whose closure builds the element hands over owners.
+// #314 matrix, its edges: a map whose closure builds the element hands over owners - a value the loop holds and nothing else does, so a let-else on it owns (round B leaves it so).
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }

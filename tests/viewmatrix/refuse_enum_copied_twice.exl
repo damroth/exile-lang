@@ -1,0 +1,18 @@
+// #314 matrix, round B: a value holding an owner in an enum's payload, copied twice: the second copy uses what the first took.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn main() {
+    let o = EO::V(mkv(1));
+    let p = o;
+    let q = o;
+    let EO::V(v) = q else { return; };
+    println(v.length() as int);
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_enum_copied_twice.exl:13:13: error: use of 'o' after it was consumed at tests/viewmatrix/refuse_enum_copied_twice.exl:12:13 (move-marked types are use-at-most-once — borrow with '&o' / take '*const EO' or clone to keep the source live)

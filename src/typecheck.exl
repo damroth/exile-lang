@@ -12108,6 +12108,11 @@ struct ViewScan {
     vs_views: *Vec<str>,
     vs_view_lets: *Vec<str>,
     vs_rets: *Vec<*const Texpr>,
+    // A `let ... else` on a variable that holds an owner in an enum's payload,
+    // with its binding: the binding is the variable's payload, seen, not taken
+    // (#311) - released by nobody until enums are, and moving it uses up the
+    // variable.
+    vs_taken: *Vec<TakenAt>,
 }
 
 impl ViewScan {
@@ -12172,10 +12177,13 @@ impl ViewScan {
         stmt_exprs_into(s, &exprs);
         for e in exprs.iter() { self.scan_expr(a, e); }
         match *s {
-            Tstmt::TLet { name, value, is_view } => { self.note(name, is_view, value); self.note_let(name, is_view, value); }
+            Tstmt::TLet { name, value, is_view } => {
+                self.note(name, is_view, value); self.note_let(name, is_view, value); self.note_taken(name, name, value);
+            }
             | Tstmt::TLetTuple { names, value, is_view } => {
-                for n in names.iter() { self.note(n, is_view, value); }
-                self.note_let(names.as_slice()[0 as u32], is_view, value);
+                let first = names.as_slice()[0 as u32];
+                for n in names.iter() { self.note(n, is_view, value); self.note_taken(n, first, value); }
+                self.note_let(first, is_view, value);
             }
             | Tstmt::TReturn { value } => { match value { Option::Some(v) => { self.vs_rets.push(v); } | Option::None => { } } }
             // A local a view is assigned to is one from there on: a later owner
@@ -12228,7 +12236,9 @@ impl ViewScan {
     }
     fn scan_match(*const self, a: Allocator, scrutinee: *const Texpr, arms: *const Vec<TmatchArm>) {
         self.scan_expr(a, scrutinee);
-        let viewed = self.views(scrutinee);
+        // A field or an element of a variable, taken apart by value, binds views:
+        // the variable still holds what they reach and releases it.
+        let viewed = self.views(scrutinee) || part_of_a_variable(scrutinee);
         let boxed = reads_a_box(scrutinee);
         for arm in arms.iter() {
             self.note_pattern(&arm.tpat, viewed, boxed);
@@ -12246,6 +12256,20 @@ impl ViewScan {
     // may not shadow), so the release asks the `let`'s name among the `let`s.
     fn note_let(*const self, n: str, is_view: bool, value: *const Texpr) {
         if (is_view || self.views(value)) && !reads_a_box(value) { self.vs_view_lets.push(n); }
+    }
+    // The `let` a `let ... else` lowers to, on a variable held by value whose
+    // enum holds an owner in a payload: the binding is that payload as the
+    // variable still holds it - released by nobody, and a second `let ... else`
+    // binds it again (#311). Moving the binding on uses the variable up.
+    fn note_taken(*const self, n: str, first: str, value: *const Texpr) {
+        let TexprNode::TMatch { scrutinee, arms } = value.e else { return; };
+        let TexprNode::TVar(root) = scrutinee.e else { return; };
+        if !names_an_enum(scrutinee.ty) || !holds_owner(self.vs_structs, self.vs_enums, scrutinee.ty) { return; }
+        // A value the compiler hoisted out of an expression - an `if` or a
+        // `match` of calls - is a temporary nothing else holds: the binding owns.
+        if self.views(scrutinee) || str_starts_with(root, "__") || !tails_are_bindings(&arms) { return; }
+        if str::eq(n, first) { self.vs_view_lets.push(n); }
+        self.vs_taken.push(TakenAt { ta_binding: n, ta_root: root, ta_let: first });
     }
     fn note_pattern(*const self, p: *const Tpattern, viewed: bool, boxed: bool) {
         match *p {
@@ -12298,10 +12322,10 @@ fn param_in(ps: *const Vec<ParamAt>, f: str, i: u32) -> bool {
 // One function's scan, its own parameters tagged as the facts say.
 fn scan_fn(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, facts: *const ViewFacts,
            tf: *const Tfunc, local: *Vec<StrPair>, views: *Vec<str>, lets: *Vec<str>, rets: *Vec<*const Texpr>,
-           args: *Vec<ParamAt>, pushed: *bool) {
+           args: *Vec<ParamAt>, pushed: *bool, taken: *Vec<TakenAt>) {
     let vs = ViewScan { vs_structs: structs, vs_enums: enums, vs_fns: &facts.vf_fns, vs_args: args, vs_pushes: pushed,
                         vs_prelude: str::eq(tf.tf_func.pos.file, "<prelude>"),
-                        vs_local: local, vs_views: views, vs_view_lets: lets, vs_rets: rets };
+                        vs_local: local, vs_views: views, vs_view_lets: lets, vs_rets: rets, vs_taken: taken };
     let mut i = 0 as u32;
     for p in tf.tf_func.params.iter() {
         if param_in(&facts.vf_params, tf.tf_mangled, i) {
@@ -12322,12 +12346,13 @@ fn grow_facts(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<En
         let mut local: Vec<StrPair> = Vec::with_capacity(a, 16);
         let mut views: Vec<str> = Vec::with_capacity(a, 8);
         let mut lets: Vec<str> = Vec::with_capacity(a, 8);
+        let mut taken: Vec<TakenAt> = Vec::with_capacity(a, 8);
         let mut rets: Vec<*const Texpr> = Vec::with_capacity(a, 8);
         let mut args: Vec<ParamAt> = Vec::with_capacity(a, 8);
         let mut pushed = false;
-        scan_fn(a, structs, enums, facts, &tf, &local, &views, &lets, &rets, &args, &pushed);
+        scan_fn(a, structs, enums, facts, &tf, &local, &views, &lets, &rets, &args, &pushed, &taken);
         let vs = ViewScan { vs_structs: structs, vs_enums: enums, vs_fns: &facts.vf_fns, vs_args: &args, vs_pushes: &pushed,
-                            vs_prelude: false, vs_local: &local, vs_views: &views, vs_view_lets: &lets, vs_rets: &rets };
+                            vs_prelude: false, vs_local: &local, vs_views: &views, vs_view_lets: &lets, vs_rets: &rets, vs_taken: &taken };
         if returns_a_value(tf.tf_ret_ty) && !name_in(&facts.vf_fns, tf.tf_mangled) {
             let mut viewed = false;
             for r in rets.iter() { viewed = viewed || vs.views(r); }
@@ -12365,6 +12390,8 @@ pub fn view_facts(a: Allocator, structs: *const Vec<StructSig>, enums: *const Ve
 pub struct FnViews {
     fv_names: Vec<str>,
     fv_lets: Vec<str>,
+    // Each binding a `let ... else` takes from a variable, with the variable.
+    fv_taken: Vec<TakenAt>,
 }
 
 pub fn fn_views(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, facts: *const ViewFacts,
@@ -12375,10 +12402,56 @@ pub fn fn_views(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<
     let mut rets: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     let mut args: Vec<ParamAt> = Vec::with_capacity(a, 8);
     let mut pushed = false;
-    scan_fn(a, structs, enums, facts, tf, &local, &views, &lets, &rets, &args, &pushed);
-    return FnViews { fv_names: views, fv_lets: lets };
+    let mut taken: Vec<TakenAt> = Vec::with_capacity(a, 8);
+    scan_fn(a, structs, enums, facts, tf, &local, &views, &lets, &rets, &args, &pushed, &taken);
+    return FnViews { fv_names: views, fv_lets: lets, fv_taken: taken };
 }
 
+// A field or an element of a variable held by value - not through a pointer, not
+// out of what a call hands over.
+fn part_of_a_variable(e: *const Texpr) -> bool {
+    return match e.e {
+        TexprNode::TFieldAccess { target } => !is_ptr_ty(target.ty) && rooted_in_a_variable(target)
+        | TexprNode::TIndex { base } => is_array_ty(base.ty) && rooted_in_a_variable(base)
+        | _o => false
+    };
+}
+fn rooted_in_a_variable(e: *const Texpr) -> bool {
+    return match e.e { TexprNode::TVar(_n) => true | _o => part_of_a_variable(e) };
+}
+// An enum, generic or not.
+fn names_an_enum(t: *const Typ) -> bool {
+    return match *t { Typ::TEnum(_p) => true | Typ::TEnumApp { path, args } => true | _o => false };
+}
+// Each arm that does not leave hands over the bindings its pattern makes - one, or
+// a tuple of them: the shape a `let ... else` lowers to.
+fn tails_are_bindings(arms: *const Vec<TmatchArm>) -> bool {
+    for arm in arms.iter() {
+        if !arm.tdiverges && !tail_binds(&arm.tpat, arm.tbody) { return false; }
+    }
+    return true;
+}
+// Each value the expression ends in - through a block, a value `if`, an inner
+// `match` - is a binding the pattern makes, or a tuple of them; a branch that
+// ends in no value leaves (a `return` in a block).
+fn tail_binds(p: *const Tpattern, e: *const Texpr) -> bool {
+    return match e.e {
+        TexprNode::TVar(n) => binds_name(p, n)
+        | TexprNode::TTupleLit(es) => members_bound(p, &es)
+        | TexprNode::TBlock { trailing } => match trailing { Option::Some(t) => tail_binds(p, t) | Option::None => true }
+        | TexprNode::TIfExpr { then_val, else_val } => tail_binds(p, then_val) && tail_binds(p, else_val)
+        | TexprNode::TMatch { arms } => inner_tails_bind(p, &arms)
+        | _o => false
+    };
+}
+fn members_bound(p: *const Tpattern, es: *const Vec<*const Texpr>) -> bool {
+    for e in es.iter() { match e.e { TexprNode::TVar(n) => { if !binds_name(p, n) { return false; } } | _o => { return false; } } }
+    return true;
+}
+fn inner_tails_bind(p: *const Tpattern, arms: *const Vec<TmatchArm>) -> bool {
+    for arm in arms.iter() { if !arm.tdiverges && !tail_binds(p, arm.tbody) { return false; } }
+    return true;
+}
 pub fn is_view_let(lets: *const Vec<str>, n: str) -> bool {
     for l in lets.iter() { if str::eq(l, n) { return true; } }
     return false;

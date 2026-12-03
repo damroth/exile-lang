@@ -1,0 +1,19 @@
+// #314 matrix, round B: a hand-written let-else - a value match whose arm ends in its binding through a block, the other leaving - read twice: views both times (271).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn main() {
+    let o = mk(1);
+    let z = match o { Item::Trait(x) => { x } | Item::Other(_k) => { return; } };
+    println(z.name);
+    let w = match o { Item::Trait(x) => { x } | Item::Other(_k) => { return; } };
+    println(w.name);
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: ledger-live 1

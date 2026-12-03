@@ -2638,7 +2638,8 @@ pub fn drop_insert(a: Allocator, ar: *Arena, tp: *Tprogram) -> Option<*const Com
     let mut pending: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let no_names: Vec<str> = Vec::with_capacity(a, 8);
     let no_lets: Vec<str> = Vec::with_capacity(a, 8);
-    let mut fviews = FnViews { fv_names: no_names, fv_lets: no_lets };
+    let no_taken: Vec<TakenAt> = Vec::with_capacity(a, 8);
+    let mut fviews = FnViews { fv_names: no_names, fv_lets: no_lets, fv_taken: no_taken };
     let mut glue = GlueState { gs_err: &err, gs_srcnames: &srcnames,
                                gs_keys: gk, gs_names: gn, gs_meta: gm, gs_kind: gkd,
                                gs_loopdepth: &loopdepth, gs_pending: &pending, gs_view_lets: &fviews.fv_lets };
@@ -2651,6 +2652,7 @@ pub fn drop_insert(a: Allocator, ar: *Arena, tp: *Tprogram) -> Option<*const Com
             // rather than the minted `v__1`.
             glue.gs_srcnames = &f.tf_srcnames;
             fviews = fn_views(a, &tp.tp_struct_index, &tp.tp_enum_index, &tp.tp_views, f);
+            settle_views(&tp.tp_struct_index, &tp.tp_enum_index, a, ar, &tp.tp_views, f, &fviews);
             rewrite_fn(&tp.tp_struct_index, &tp.tp_enum_index, a, ar, &glue, f);
         }
         i = i + 1 as u32;

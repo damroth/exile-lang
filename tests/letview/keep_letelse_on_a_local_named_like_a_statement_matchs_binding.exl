@@ -1,5 +1,6 @@
 // `it` is an arm's binding of a statement match and then a by-value local: the
-// local owns and its binding frees once.
+// local's let-else binding, only read, is a view of what the local holds (round B (225 D1 (a), D2 (a)));
+// the local is released by nobody until round C - a block per call stays live.
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -18,3 +19,8 @@ fn count(o: Option<int>) -> int {
     return td.ms.length() as int;
 }
 fn main() { let s: Option<int> = Option::Some(1); println(count(s)); println(count(s)); }
+// answer: accepts
+// answer: 2
+// answer: 2
+// answer: ledger-live 2
+// answer: exit 0

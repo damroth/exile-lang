@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_var_for_push.exl:14:18: error: 'it' is consumed inside a loop body — the next iteration would re-consume the (already-moved) binding

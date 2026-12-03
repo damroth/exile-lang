@@ -1,0 +1,19 @@
+// #314 matrix, round B: a let-else of two bindings, one used up by a match whose arm moves its payload on: they own (255, 271); the other read and released where it is - an enum, so until round C its payload stays.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EE { P(Item, Item) | Z }
+fn main() {
+    let o = EE::P(mk(1), mk(2));
+    let EE::P(i, j) = o else { return; };
+    match i { Item::Trait(x) => { println(take(x)); } | Item::Other(_k) => { } }
+    match j { Item::Trait(y) => { println(y.name); } | Item::Other(_k) => { } }
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: ledger-live 1

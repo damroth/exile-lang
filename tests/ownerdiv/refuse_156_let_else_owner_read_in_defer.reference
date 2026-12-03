@@ -1,5 +1,0 @@
-accepts
-c 8c5e54eb2bacde1ccac92c4dd506ecd0
-exit 0
-sanitizer none
-alloc-balance 2

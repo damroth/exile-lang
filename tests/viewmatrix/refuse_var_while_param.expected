@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_var_while_param.exl:16:22: error: 'it' is consumed inside a loop body — the next iteration would re-consume the (already-moved) binding
