@@ -697,12 +697,22 @@ pub fn path_eq(a: *const Vec<str>, b: *const Vec<str>) -> bool {
         }
         return true;
     }
+    if joined_length(a) != joined_length(b) { return false; }
     let mut x = JoinedPath::of(a);
     let mut y = JoinedPath::of(b);
     while !x.at_end() && !y.at_end() {
         if x.take() != y.take() { return false; }
     }
     return x.at_end() && y.at_end();
+}
+
+// The length of a path's colon-joined bytes: two paths of different lengths
+// are never equal, whatever their split.
+fn joined_length(p: *const Vec<str>) -> u32 {
+    let sl = p.as_slice();
+    let mut n = 0 as u32;
+    for i in 0 as u32..p.length() { n = n + str::length(sl[i]) + 2; }
+    return if n == 0 { 0 } else { n - 2 };
 }
 
 pub fn opt_typ_eq(x: Option<*const Typ>, y: Option<*const Typ>) -> bool {
@@ -1496,32 +1506,24 @@ fn arms_jump_to_loop(arms: *const Vec<TmatchArm>, continues: bool) -> bool {
 pub fn is_affine_typ(structs: *const Vec<StructSig>, t: *const Typ) -> bool {
     return match *t {
         Typ::TOwnPtr(_inner) => true
-        | Typ::TStruct(path) => {
-            let sl = structs.as_slice();
-            let mut i = 0 as u32;
-            let mut found = false;
-            let mut result = false;
-            while i < structs.length() {
-                if !found && path_eq(&sl[i].sname_path, &path) {
-                    found = true;
-                    if sl[i].ss_is_move {
-                        result = true;
-                    } else {
-                        let fs = sl[i].sfields_ty.as_slice();
-                        let mut j = 0 as u32;
-                        while j < sl[i].sfields_ty.length() {
-                            if is_affine_typ(structs, fs[j].ty) { result = true; }
-                            j = j + 1 as u32;
-                        }
-                    }
-                }
-                i = i + 1 as u32;
-            }
-            result
-        }
+        | Typ::TStruct(path) => struct_affine_by_path(structs, &path)
         | Typ::TArray { elem, size } => owns_its_elements(structs, t)
         | _other => false
     };
+}
+
+// The first struct of that path decides, as every lookup by path here does.
+fn struct_affine_by_path(structs: *const Vec<StructSig>, path: *const Vec<str>) -> bool {
+    let sl = structs.as_slice();
+    for i in 0 as u32..structs.length() {
+        if path_eq(&sl[i].sname_path, path) { return sl[i].ss_is_move || fields_affine(structs, &sl[i].sfields_ty); }
+    }
+    return false;
+}
+fn fields_affine(structs: *const Vec<StructSig>, fields: *const Vec<FieldTy>) -> bool {
+    let fl = fields.as_slice();
+    for i in 0 as u32..fields.length() { if is_affine_typ(structs, fl[i].ty) { return true; } }
+    return false;
 }
 
 // Transitive: the struct's field tree (through struct-VALUE fields) reaches
