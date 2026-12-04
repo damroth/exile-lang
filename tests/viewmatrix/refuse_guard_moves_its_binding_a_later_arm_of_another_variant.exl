@@ -1,0 +1,16 @@
+// #314 matrix, #459: a guard moves its arm's binding: a later arm of another variant is refused too - the static pass does not tell payloads of variants apart.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EW { A(Vec<int>) | B(Vec<int>) }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    let o = EW::A(mkv(1));
+    match o { EW::A(x) if count(x) > 5 => { println(1); } | EW::B(y) => { println(count(y)); } | _z => { } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_guard_moves_its_binding_a_later_arm_of_another_variant.exl:13:89: error: use of 'y' after it was consumed at tests/viewmatrix/refuse_guard_moves_its_binding_a_later_arm_of_another_variant.exl:13:33 (move-marked types are use-at-most-once — borrow with '&y' / take '*const Vec_i32' or clone to keep the source live)

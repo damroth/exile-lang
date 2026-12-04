@@ -1,0 +1,20 @@
+// #314 matrix, #458 / #459: an arm on a binding a let-else took from an outer variable moves the outer variable: through the binding, the arm's binding goes too.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn take_eo(e: EO) -> int { return match e { EO::V(v) => count(v) | EO::N => 0 }; }
+fn rd(v: *const Vec<int>) -> int { return v.length() as int; }
+fn take_oo(e: Option<EO>) -> int { return match e { Option::Some(i) => take_eo(i) | Option::None => 0 }; }
+fn main() {
+    let oo: Option<EO> = Option::Some(EO::V(mkv(1)));
+    let Option::Some(i) = oo else { return; };
+    match i { EO::V(x) => { println(take_oo(oo)); println(rd(&x)); } | EO::N => { } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_arm_on_a_binding_moves_the_outer_variable.exl:17:63: error: use of 'x' after it was consumed at tests/viewmatrix/refuse_arm_on_a_binding_moves_the_outer_variable.exl:17:45 (move-marked types are use-at-most-once — borrow with '&x' / take '*const Vec_i32' or clone to keep the source live)

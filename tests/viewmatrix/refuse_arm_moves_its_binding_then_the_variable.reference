@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_arm_moves_its_binding_then_the_variable.exl:14:64: error: use of 'o' after it was consumed at tests/viewmatrix/refuse_arm_moves_its_binding_then_the_variable.exl:14:43 (move-marked types are use-at-most-once — borrow with '&o' / take '*const EO' or clone to keep the source live)

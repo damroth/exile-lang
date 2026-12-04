@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_arm_copies_the_variable_returns_the_copy_after_a_read.exl:13:71: error: use of 'x' after it was consumed at tests/viewmatrix/refuse_arm_copies_the_variable_returns_the_copy_after_a_read.exl:13:56 (move-marked types are use-at-most-once — borrow with '&x' / take '*const Vec_i32' or clone to keep the source live)

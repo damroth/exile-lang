@@ -1,0 +1,18 @@
+// #314 matrix, #458 / #459: an arm moves its variable, then reads its binding: the binding went with the variable (#458).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn take_eo(e: EO) -> int { return match e { EO::V(v) => count(v) | EO::N => 0 }; }
+fn rd(v: *const Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    let o = EO::V(mkv(1));
+    match o { EO::V(x) => { println(take_eo(o)); println(rd(&x)); } | EO::N => { } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_arm_moves_the_variable_then_reads_its_binding.exl:15:62: error: use of 'x' after it was consumed at tests/viewmatrix/refuse_arm_moves_the_variable_then_reads_its_binding.exl:15:45 (move-marked types are use-at-most-once — borrow with '&x' / take '*const Vec_i32' or clone to keep the source live)

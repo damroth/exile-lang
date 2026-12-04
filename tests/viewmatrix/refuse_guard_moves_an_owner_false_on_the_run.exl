@@ -1,0 +1,16 @@
+// #314 matrix, #458 / #459: a guard moves an owner nothing uses after: the path where the arm's pattern does not match leaves it owned - refused whatever the run does (false here).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn one() -> int { return 1; }
+fn main() {
+    let w = mkv(3);
+    match one() { 1 if count(w) > 5 => { println(1); } | _o => { println(2); } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_guard_moves_an_owner_false_on_the_run.exl:13:5: error: 'w' is moved out in one arm of this match but stays owned in another - auto-drop is static (no runtime drop flags); consume it in every arm or in none

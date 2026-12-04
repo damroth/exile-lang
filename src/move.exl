@@ -639,14 +639,11 @@ fn mark_root_if(a: Allocator, live: *const Vec<MoveBinding>, scrutinee: *const T
     return copy_live(a, live);
 }
 
-fn seed_arm(a: Allocator, base: *const Vec<MoveBinding>, binds: *const Vec<FieldTy>) -> Vec<MoveBinding> {
+// The arm's own bindings enter in [born]: Live, or Consumed where an earlier
+// guard moved what they bind.
+fn seed_arm(a: Allocator, base: *const Vec<MoveBinding>, binds: *const Vec<FieldTy>, born: MoveState) -> Vec<MoveBinding> {
     let mut out = copy_live(a, base);
-    let bs = binds.as_slice();
-    let mut i = 0 as u32;
-    while i < binds.length() {
-        out.push(MoveBinding { mb_name: bs[i].name, mb_state: MoveState::Live });
-        i = i + 1 as u32;
-    }
+    for b in binds.iter() { out.push(MoveBinding { mb_name: b.name, mb_state: born }); }
     return out;
 }
 
@@ -665,21 +662,15 @@ fn drop_binds(a: Allocator, live: *const Vec<MoveBinding>, binds: *const Vec<Fie
     return out;
 }
 
+// A guard runs once its arm's pattern matched: what it moves is moved for the
+// arm's body, and for every arm after it, which runs when the guard was false
+// (#459).
 fn walk_guard(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
-              mv: *const Mv, live: *const Vec<MoveBinding>, g: Option<*const Texpr>) {
-    match g {
-        Option::Some(ge) => { walk_guard_expr(structs, enums, a, ar, mv, live, ge); }
-        | Option::None => { }
-    }
-    return;
-}
-// A guard is walked for what it REPORTS; the bindings it hands back are no use
-// here.  They are bound at function scope rather than dropped on the floor inside
-// the arm above, because an owner discarded inside a match arm is never freed.
-fn walk_guard_expr(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
-                   mv: *const Mv, live: *const Vec<MoveBinding>, ge: *const Texpr) {
-    let _seen = walk_expr(structs, enums, a, ar, mv, live, ge);
-    return;
+              mv: *const Mv, live: *const Vec<MoveBinding>, g: Option<*const Texpr>) -> Vec<MoveBinding> {
+    return match g {
+        Option::Some(ge) => walk_expr(structs, enums, a, ar, mv, live, ge)
+        | Option::None => copy_live(a, live)
+    };
 }
 
 fn fail_arm_unbound(ar: *Arena, mv: *const Mv, pos: Pos) {
@@ -980,10 +971,16 @@ fn consume_tails(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
         | TexprNode::TMatch { scrutinee, ename_path, arms } => {
             let mut have = false;
             let mut acc = copy_live(a, live);
+            let borrowed = borrowed_hop(scrutinee);
+            let root = held_root(scrutinee);
             let al = arms.as_slice();
             for i in 0 as u32..arms.length() {
                 if !(al[i].tdiverges || expr_diverges(al[i].tbody)) {
-                    let s_arm = consume_tails(structs, enums, a, ar, mv, live, al[i].tbody);
+                    // A tail naming a binding of its arm hands that binding on.
+                    let mut binds: Vec<FieldTy> = Vec::with_capacity(a, 8);
+                    if !borrowed { affine_binds_of_pat(structs, enums, a, scrutinee.ty, &al[i].tpat, &binds); }
+                    let taken = arm_taken(a, ar, mv, live, root, &binds);
+                    let s_arm = consume_tails(structs, enums, a, ar, &arm_mv(mv, &taken), live, al[i].tbody);
                     if have { acc = merge_states(a, &acc, &s_arm); }
                     else { acc = copy_live(a, &s_arm); have = true; }
                 }
@@ -1229,18 +1226,27 @@ fn walk_expr(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
         | TexprNode::TMatch { scrutinee, ename_path, arms } => {
             let base = walk_expr(structs, enums, a, ar, mv, live, scrutinee);
             let borrowed = borrowed_hop(scrutinee);
+            let root = held_root(scrutinee);
             let mut have = false;
             let mut acc = copy_live(a, &base);
+            // What the next arm starts from: a guard that ran and was false
+            // leaves what it moved.
+            let mut next = copy_live(a, &base);
+            // Where an earlier guard moved what is matched - the variable or a
+            // binding of its own arm: every later arm's bindings are born there.
+            let mut born = MoveState::Live;
             let al = arms.as_slice();
-            let mut i = 0 as u32;
-            while i < arms.length() {
+            for i in 0 as u32..arms.length() {
                 // Seed the arm's own affine bindings Live, walk guard + body,
                 // then drop those bindings from the result — they are arm-local.
                 let mut binds: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
                 if !borrowed { affine_binds_of_pat(structs, enums, a, scrutinee.ty, &al[i].tpat, &binds); }
-                let seeded = seed_arm(a, &base, &binds);
-                walk_guard(structs, enums, a, ar, mv, &seeded, al[i].tguard);
-                let after_arm = walk_expr(structs, enums, a, ar, mv, &seeded, al[i].tbody);
+                let seeded = seed_arm(a, &next, &binds, born);
+                // While the arm runs its bindings are of the variable's group (#458).
+                let taken = arm_taken(a, ar, mv, &next, root, &binds);
+                let amv = arm_mv(mv, &taken);
+                let guarded = walk_guard(structs, enums, a, ar, &amv, &seeded, al[i].tguard);
+                let after_arm = walk_expr(structs, enums, a, ar, &amv, &guarded, al[i].tbody);
                 if !(al[i].tdiverges || expr_diverges(al[i].tbody)) {
                     arm_leak_gates(structs, enums, a, ar, mv, scrutinee, &al[i].tpat, &binds, &after_arm, borrowed);
                     let cleaned0 = drop_binds(a, &after_arm, &binds);
@@ -1248,7 +1254,13 @@ fn walk_expr(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
                     if have { acc = merge_states(a, &acc, &cleaned); }
                     else { acc = copy_live(a, &cleaned); have = true; }
                 }
-                i = i + 1 as u32;
+                match al[i].tguard {
+                    Option::Some(_g) => {
+                        next = merge_states(a, &next, &drop_binds(a, &guarded, &binds));
+                        born = guard_took(&seeded, &guarded, root, &binds, born);
+                    }
+                    | Option::None => { }
+                }
             }
             if have { acc } else { copy_live(a, &base) }
         }
@@ -1453,31 +1465,96 @@ fn group_of_root(a: Allocator, mv: *const Mv, live: *const Vec<MoveBinding>, scr
 // A variable and the bindings `let ... else` took from it - and from those, on -
 // are one group: when one is used up, so are the others (#311).
 fn end_group(a: Allocator, mv: *const Mv, live: *const Vec<MoveBinding>, n: str, pos: Pos) -> Vec<MoveBinding> {
+    // Nothing taken - almost every function: the group is the name alone.
+    if mv.mv_taken.length() == 0 as u32 { return copy_live(a, live); }
     let mut st = copy_live(a, live);
     let mut todo: Vec<str> = Vec::with_capacity(a, 8);
     let mut upward: Vec<bool> = Vec::with_capacity(a, 8);
+    // The arm a name was reached from, going up: its other bindings are other
+    // payloads, and stay.
+    let mut from_arm: Vec<str> = Vec::with_capacity(a, 8);
     let mut seen: Vec<str> = Vec::with_capacity(a, 8);
     todo.push(n);
     upward.push(true);
+    from_arm.push("");
     let mut k = 0 as u32;
     while k < todo.length() {
         let x = todo.get(k) orelse "";
         let up = upward.get(k) orelse false;
+        let arm = from_arm.get(k) orelse "";
         k = k + 1;
         if name_seen(&seen, x) { continue; }
         seen.push(x);
         // What is used up itself, and each variable a payload went out of with it,
         // is moved (255: a let-else of several bindings, one of them moved, owns);
         // a binding ended from below is not.
-        if up { mv.mv_moved.push(x); }
+        if up && !is_arm_binding(mv, x) && !str_starts_with(x, "#") { mv.mv_moved.push(x); }
         // Only what is bound by now: a later `let ... else` binds afresh.
         if !str::eq(x, n) && mb_is_tracked(&st, x) { st = set_state(a, &st, x, MoveState::Consumed(pos)); }
         for t in mv.mv_taken.iter() {
-            if str::eq(t.ta_binding, x) { todo.push(t.ta_root); upward.push(up); }     // up: the variable it was taken from
-            if str::eq(t.ta_root, x) { todo.push(t.ta_binding); upward.push(false); }  // down: each binding taken from it
+            if str::eq(t.ta_binding, x) { todo.push(t.ta_root); upward.push(up); from_arm.push(arm_key_of(&t)); }  // up: the variable it was taken from
+            if str::eq(t.ta_root, x) && !str::eq(t.ta_let, arm) { todo.push(t.ta_binding); upward.push(false); from_arm.push(""); }  // down: each binding taken from it
         }
     }
     return st;
+}
+// The walk's context for an arm: [taken] in place of the function's list.
+fn arm_mv(mv: *const Mv, taken: *const Vec<TakenAt>) -> Mv {
+    return Mv { mv_report: mv.mv_report, mv_err: mv.mv_err, mv_srcnames: mv.mv_srcnames, mv_views: mv.mv_views,
+                mv_view_lets: mv.mv_view_lets, mv_view_fns: mv.mv_view_fns, mv_collect: mv.mv_collect,
+                mv_tails: mv.mv_tails, mv_taken: taken, mv_moved: mv.mv_moved };
+}
+// The function's taken bindings, and for an arm on a variable each of its own,
+// under a key of the arm: `#` and how many were taken before it, so an arm
+// inside an arm has a key of its own.
+// An arm's binding hides, for the arm, the entry of a `let ... else` later in
+// the function that binds its name - one not bound yet where the arm starts
+// ([live]). A `let ... else` binding in scope keeps its entry: the arm may bind
+// its name, and the entry is the way from its variable to it. On what no
+// variable holds the arm's bindings are rooted at the key alone: of no group, but
+// known as the arm's.
+fn arm_taken(a: Allocator, ar: *Arena, mv: *const Mv, live: *const Vec<MoveBinding>, root: str, binds: *const Vec<FieldTy>) -> Vec<TakenAt> {
+    let mut out: Vec<TakenAt> = Vec::with_capacity(a, mv.mv_taken.length() + binds.length());
+    for t in mv.mv_taken.iter() { if !names_a_bind(binds, t.ta_binding) || mb_is_tracked(live, t.ta_binding) { out.push(t); } }
+    if !binds_an_owner(binds) { return out; }
+    let mut sb = StringBuilder::with_capacity(a, 16);
+    sb.push_str("#"); sb.push_int(mv.mv_taken.length() as int);
+    let key = str::from_slice(ar, sb.as_slice());
+    let held = if str::eq(root, "") { key } else { root };
+    for b in binds.iter() { out.push(TakenAt { ta_binding: b.name, ta_root: held, ta_let: key }); }
+    return out;
+}
+// What a guard leaves the later arms' bindings: Consumed where it moved the
+// matched variable or a binding of its own arm, else what they had (#459). A
+// guard that moves another owner leaves the match whole.
+fn guard_took(before: *const Vec<MoveBinding>, after: *const Vec<MoveBinding>, root: str, binds: *const Vec<FieldTy>, born: MoveState) -> MoveState {
+    for b in binds.iter() { if newly_consumed(before, after, b.name) { return mb_state_of(after, b.name); } }
+    if !str::eq(root, "") && newly_consumed(before, after, root) { return mb_state_of(after, root); }
+    return born;
+}
+fn newly_consumed(before: *const Vec<MoveBinding>, after: *const Vec<MoveBinding>, n: str) -> bool {
+    return match mb_state_of(after, n) {
+        MoveState::Consumed(_p) => match mb_state_of(before, n) { MoveState::Consumed(_q) => false | _o => true }
+        | _o => false
+    };
+}
+fn binds_an_owner(binds: *const Vec<FieldTy>) -> bool {
+    for _b in binds.iter() { return true; }
+    return false;
+}
+fn names_a_bind(binds: *const Vec<FieldTy>, n: str) -> bool {
+    for b in binds.iter() { if str::eq(b.name, n) { return true; } }
+    return false;
+}
+// A binding of an arm the walk is in - never a `let ... else`'s, whatever its name.
+fn is_arm_binding(mv: *const Mv, n: str) -> bool {
+    for t in mv.mv_taken.iter() { if str::eq(t.ta_binding, n) && str_starts_with(t.ta_let, "#") { return true; } }
+    return false;
+}
+// An arm's key, for a binding taken by an arm; "" for one a `let ... else` took.
+fn arm_key_of(t: *const TakenAt) -> str {
+    if str_starts_with(t.ta_let, "#") { return t.ta_let; }
+    return "";
 }
 // A `let ... else` of several bindings that takes them from a variable leaves the
 // variable as it was: they are views (225 D1 (a)), and the tuple of them, built in

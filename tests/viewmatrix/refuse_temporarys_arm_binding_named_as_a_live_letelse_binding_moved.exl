@@ -1,0 +1,21 @@
+// #314 matrix, #459: an arm on a value no variable holds binds the name of a let-else binding in scope and moves it: the let-else's variable is ended by the name.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn take_eo(e: EO) -> int { return match e { EO::V(v) => count(v) | EO::N => 0 }; }
+fn rd(v: *const Vec<int>) -> int { return v.length() as int; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+fn main() {
+    let o1 = EO::V(mkv(1));
+    let EO::V(x) = o1 else { return; };
+    match mke(2) { EO::V(x) => { println(count(x)); println(take_eo(o1)); } | EO::N => { } }
+    println(rd(&x));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_temporarys_arm_binding_named_as_a_live_letelse_binding_moved.exl:17:69: error: use of 'o1' after it was consumed at tests/viewmatrix/refuse_temporarys_arm_binding_named_as_a_live_letelse_binding_moved.exl:17:48 (move-marked types are use-at-most-once — borrow with '&o1' / take '*const EO' or clone to keep the source live)

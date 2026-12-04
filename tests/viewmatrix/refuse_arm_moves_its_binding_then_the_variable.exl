@@ -1,0 +1,17 @@
+// #314 matrix, #458 / #459: an arm moves its binding on, then moves its variable: the variable was used up by the binding.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn take_eo(e: EO) -> int { return match e { EO::V(v) => count(v) | EO::N => 0 }; }
+fn main() {
+    let o = EO::V(mkv(1));
+    match o { EO::V(x) => { println(count(x)); println(take_eo(o)); } | EO::N => { } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_arm_moves_its_binding_then_the_variable.exl:14:64: error: use of 'o' after it was consumed at tests/viewmatrix/refuse_arm_moves_its_binding_then_the_variable.exl:14:43 (move-marked types are use-at-most-once — borrow with '&o' / take '*const EO' or clone to keep the source live)

@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_field_arm_moves_the_struct_then_reads.exl:16:64: error: use of 'x' after it was consumed at tests/viewmatrix/refuse_field_arm_moves_the_struct_then_reads.exl:16:47 (move-marked types are use-at-most-once — borrow with '&x' / take '*const Vec_i32' or clone to keep the source live)

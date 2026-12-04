@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_guard_moves_its_binding_a_catch_all_moves_the_whole.exl:14:87: error: use of 'rest' after it was consumed at tests/viewmatrix/refuse_guard_moves_its_binding_a_catch_all_moves_the_whole.exl:14:33 (move-marked types are use-at-most-once — borrow with '&rest' / take '*const EO' or clone to keep the source live)

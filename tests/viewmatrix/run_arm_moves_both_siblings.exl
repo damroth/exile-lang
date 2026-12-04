@@ -1,0 +1,18 @@
+// #314 matrix, #458 / #459: an arm moves both its bindings on: two payloads, neither ends the other.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum E2 { P(Vec<int>, Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    let o = E2::P(mkv(1), mkv(2));
+    match o { E2::P(v, w) => { println(count(v)); println(count(w)); } | E2::N => { } }
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: ledger-live 0

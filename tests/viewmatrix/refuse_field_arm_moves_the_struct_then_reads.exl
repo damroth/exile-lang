@@ -1,0 +1,19 @@
+// #314 matrix, #458 / #459: an arm on a field of a variable: moving the struct ends the arm's binding, a view of what it holds.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn rd(v: *const Vec<int>) -> int { return v.length() as int; }
+struct SE { e: EO, n: int }
+fn take_se(s: SE) -> int { return s.n + 1; }
+fn main() {
+    let s = SE { e: EO::V(mkv(1)), n: 0 };
+    match s.e { EO::V(x) => { println(take_se(s)); println(rd(&x)); } | EO::N => { } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_field_arm_moves_the_struct_then_reads.exl:16:64: error: use of 'x' after it was consumed at tests/viewmatrix/refuse_field_arm_moves_the_struct_then_reads.exl:16:47 (move-marked types are use-at-most-once — borrow with '&x' / take '*const Vec_i32' or clone to keep the source live)

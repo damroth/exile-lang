@@ -1,0 +1,16 @@
+// #314 matrix, #458 / #459: an earlier guard and the catch-all's guard move one owner: the second runs after the first was false.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn one() -> int { return 1; }
+fn main() {
+    let w = mkv(3);
+    match one() { 1 if count(w) > 0 => { println(1); } | _o if count(w) > 5 => { println(2); } | _o => { println(3); } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_two_guards_move_one_owner.exl:13:70: error: use of 'w' after it was consumed at tests/viewmatrix/refuse_two_guards_move_one_owner.exl:13:30 (move-marked types are use-at-most-once — borrow with '&w' / take '*const Vec_i32' or clone to keep the source live)

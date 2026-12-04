@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_arm_moves_the_variable_into_a_literal.exl:15:82: error: use of 'x' after it was consumed at tests/viewmatrix/refuse_arm_moves_the_variable_into_a_literal.exl:15:45 (move-marked types are use-at-most-once — borrow with '&x' / take '*const Vec_i32' or clone to keep the source live)

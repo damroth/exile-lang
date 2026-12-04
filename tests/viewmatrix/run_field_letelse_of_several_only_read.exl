@@ -1,0 +1,19 @@
+// #314 matrix, #459: a let-else with two bindings on a field, only read: views of what the struct holds (#458).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum E2 { P(Vec<int>, Vec<int>) | N }
+fn rd(v: *const Vec<int>) -> int { return v.length() as int; }
+struct S2 { e: E2, n: int }
+fn main() {
+    let s = S2 { e: E2::P(mkv(1), mkv(2)), n: 0 };
+    let E2::P(p, q) = s.e else { return; };
+    println(rd(&p) + rd(&q));
+}
+// answer: runs
+// answer: 2
+// answer: ledger-live 2

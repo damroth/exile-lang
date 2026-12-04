@@ -1,0 +1,20 @@
+// #314 matrix, #459: a guard takes a box apart and is false: a later arm freeing the whole tree would free the child again.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum T { Lit(int) | Wrap(own *T) }
+fn ft(a: Allocator, e: own *T) { match *e { T::Lit(_n) => { } | T::Wrap(l) => { ft(a, l); } } free(a, e); }
+fn peel(a: Allocator, e: own *T, n: int) -> int {
+    match n { _o if (match *e { T::Wrap(l) => { ft(a, l); 1 } | T::Lit(k) => k }) > n => { free(a, e); return 1; } | _p => { ft(a, e); return 2; } }
+    return 0;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    println(peel(a, new(a) T::Wrap(new(a) T::Lit(1)), 5));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_guard_takes_a_box_apart_a_later_arm_frees_the_tree.exl:12:132: error: use of 'e' after its payload was moved out at tests/viewmatrix/refuse_guard_takes_a_box_apart_a_later_arm_frees_the_tree.exl:12:28 — the children are gone, only releasing the storage is left: `free(alloc, e)`

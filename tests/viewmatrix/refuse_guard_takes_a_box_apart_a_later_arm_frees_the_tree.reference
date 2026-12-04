@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_guard_takes_a_box_apart_a_later_arm_frees_the_tree.exl:12:132: error: use of 'e' after its payload was moved out at tests/viewmatrix/refuse_guard_takes_a_box_apart_a_later_arm_frees_the_tree.exl:12:28 — the children are gone, only releasing the storage is left: `free(alloc, e)`

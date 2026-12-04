@@ -12263,7 +12263,8 @@ impl ViewScan {
     // binds it again (#311). Moving the binding on uses the variable up.
     fn note_taken(*const self, n: str, first: str, value: *const Texpr) {
         let TexprNode::TMatch { scrutinee, arms } = value.e else { return; };
-        let TexprNode::TVar(root) = scrutinee.e else { return; };
+        let root = held_root(scrutinee);
+        if str::eq(root, "") { return; }
         if !names_an_enum(scrutinee.ty) || !holds_owner(self.vs_structs, self.vs_enums, scrutinee.ty) { return; }
         // A value the compiler hoisted out of an expression - an `if` or a
         // `match` of calls - is a temporary nothing else holds: the binding owns.
@@ -12410,14 +12411,7 @@ pub fn fn_views(a: Allocator, structs: *const Vec<StructSig>, enums: *const Vec<
 // A field or an element of a variable held by value - not through a pointer, not
 // out of what a call hands over.
 fn part_of_a_variable(e: *const Texpr) -> bool {
-    return match e.e {
-        TexprNode::TFieldAccess { target } => !is_ptr_ty(target.ty) && rooted_in_a_variable(target)
-        | TexprNode::TIndex { base } => is_array_ty(base.ty) && rooted_in_a_variable(base)
-        | _o => false
-    };
-}
-fn rooted_in_a_variable(e: *const Texpr) -> bool {
-    return match e.e { TexprNode::TVar(_n) => true | _o => part_of_a_variable(e) };
+    return match e.e { TexprNode::TVar(_n) => false | _o => !str::eq(held_root(e), "") };
 }
 // An enum, generic or not.
 fn names_an_enum(t: *const Typ) -> bool {

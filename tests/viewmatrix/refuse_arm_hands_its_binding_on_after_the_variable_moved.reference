@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_arm_hands_its_binding_on_after_the_variable_moved.exl:14:58: error: use of 'x' after it was consumed at tests/viewmatrix/refuse_arm_hands_its_binding_on_after_the_variable_moved.exl:14:53 (move-marked types are use-at-most-once — borrow with '&x' / take '*const Vec_i32' or clone to keep the source live)

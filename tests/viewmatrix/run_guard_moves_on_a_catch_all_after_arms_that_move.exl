@@ -1,0 +1,23 @@
+// #314 matrix, #458 / #459: a guard on a pattern that always matches moves an owner each earlier arm moves: every path moves it once - the earlier arm taken, the guard true, the guard false (#459).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn go(n: int, k: int) {
+    let w = mkv(1);
+    match n { 1 => { println(count(w)); } | _o if count(w) + k > 1 => { println(2); } | _o => { println(3); } }
+}
+fn main() {
+    go(1, 0);
+    go(2, 1);
+    go(2, 0);
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: 3
+// answer: ledger-live 0

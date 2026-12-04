@@ -1520,6 +1520,17 @@ pub fn pats_bind(ps: *const Vec<Tpattern>, n: str) -> bool {
     return false;
 }
 
+// The variable a value is, or is a field or an element of - held by value, not
+// through a pointer, a deref or a slice; "" for anything else.
+pub fn held_root(e: *const Texpr) -> str {
+    return match e.e {
+        TexprNode::TVar(n) => n
+        | TexprNode::TFieldAccess { target } => if is_ptr_like(target.ty) { "" } else { held_root(target) }
+        | TexprNode::TIndex { base } => match *base.ty { Typ::TArray { elem, size } => held_root(base) | _o => "" }
+        | _o => ""
+    };
+}
+
 // ===== What a type owns =====
 //
 // The move pass tracks what is affine, the drop pass releases what a scope end

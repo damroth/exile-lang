@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_guard_moves_its_binding_a_later_value_arm_binds_it_again.exl:14:71: error: use of 'y' after it was consumed at tests/viewmatrix/refuse_guard_moves_its_binding_a_later_value_arm_binds_it_again.exl:14:41 (move-marked types are use-at-most-once — borrow with '&y' / take '*const Vec_i32' or clone to keep the source live)

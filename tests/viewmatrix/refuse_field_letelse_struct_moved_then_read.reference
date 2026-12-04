@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_field_letelse_struct_moved_then_read.exl:18:17: error: use of 'u' after it was consumed at tests/viewmatrix/refuse_field_letelse_struct_moved_then_read.exl:17:21 (move-marked types are use-at-most-once — borrow with '&u' / take '*const Vec_i32' or clone to keep the source live)

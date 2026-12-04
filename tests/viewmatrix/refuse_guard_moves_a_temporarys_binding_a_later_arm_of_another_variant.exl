@@ -1,0 +1,16 @@
+// #314 matrix, #459: the same on a value no variable holds.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EW { A(Vec<int>) | B(Vec<int>) }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn mkw(n: int) -> EW { return EW::B(mkv(n)); }
+fn main() {
+    match mkw(1) { EW::A(x) if count(x) > 5 => { println(1); } | EW::B(y) => { println(count(y)); } | _z => { } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_guard_moves_a_temporarys_binding_a_later_arm_of_another_variant.exl:13:94: error: use of 'y' after it was consumed at tests/viewmatrix/refuse_guard_moves_a_temporarys_binding_a_later_arm_of_another_variant.exl:13:38 (move-marked types are use-at-most-once — borrow with '&y' / take '*const Vec_i32' or clone to keep the source live)

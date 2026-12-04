@@ -1,0 +1,19 @@
+// #314 matrix, #459: the same on a value no variable holds.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+struct Bx { n: int }
+enum L { C(int, own *Bx) | Nl }
+fn eat(a: Allocator, p: own *Bx) -> int { free(a, p); return 1; }
+fn mkl(a: Allocator) -> L { return L::C(1, new(a) Bx { n: 1 }); }
+fn main() {
+    let a = raw::make_c_allocator();
+    match mkl(a) { L::C(_h, t) if eat(a, t) > 5 => { println(1); } | _rest => { println(2); } }
+}
+// answer: runs
+// answer: 2
+// answer: ledger-live 0

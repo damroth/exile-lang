@@ -1,0 +1,18 @@
+// #314 matrix, #459: a guard moves the matched variable and is false: the next arm's binding is born used up, at that move (#459).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn take_eo(e: EO) -> int { return match e { EO::V(v) => count(v) | EO::N => 0 }; }
+fn rd(v: *const Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    let o = EO::V(mkv(1));
+    match o { EO::V(_x) if take_eo(o) > 5 => { println(1); } | EO::V(y) => { println(rd(&y)); } | EO::N => { } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_guard_moves_the_variable_a_later_arm_binds_from_it.exl:15:90: error: use of 'y' after it was consumed at tests/viewmatrix/refuse_guard_moves_the_variable_a_later_arm_binds_from_it.exl:15:36 (move-marked types are use-at-most-once — borrow with '&y' / take '*const Vec_i32' or clone to keep the source live)
