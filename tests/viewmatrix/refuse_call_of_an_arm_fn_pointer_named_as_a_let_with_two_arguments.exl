@@ -1,0 +1,18 @@
+// #314 matrix, #462: an arm binds a fn pointer named as a `let` before it, and calls it with two arguments: refused, the pointer shown as written.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn dbl(n: int) -> int { return n + n; }
+enum EF { F(fn(int) -> int) | N }
+fn main() {
+    let f = 3;
+    let e = EF::F(dbl);
+    match e { EF::F(f) => { println(f(1, 2)); } | EF::N => { } }
+    println(f);
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_call_of_an_arm_fn_pointer_named_as_a_let_with_two_arguments.exl:14:37: error: function pointer 'f' expects 1 argument(s), got 2

@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_arm_binding_named_as_a_moved_let_moved_in_a_loop.exl:16:28: error: 'o' is consumed inside a loop body — the next iteration would re-consume the (already-moved) binding

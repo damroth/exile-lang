@@ -1,2 +1,2 @@
 refuses
-tests/viewmatrix/refuse_temporarys_arm_binding_named_as_a_live_letelse_binding_moved.exl:17:69: error: use of 'o1' after it was consumed at tests/viewmatrix/refuse_temporarys_arm_binding_named_as_a_live_letelse_binding_moved.exl:17:48 (move-marked types are use-at-most-once — borrow with '&o1' / take '*const EO' or clone to keep the source live)
+tests/viewmatrix/refuse_temporarys_arm_binding_named_as_a_live_letelse_binding_moved.exl:18:17: error: use of 'x' after it was consumed at tests/viewmatrix/refuse_temporarys_arm_binding_named_as_a_live_letelse_binding_moved.exl:17:69 (move-marked types are use-at-most-once — borrow with '&x' / take '*const Vec_i32' or clone to keep the source live)

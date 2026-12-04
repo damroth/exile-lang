@@ -1,0 +1,19 @@
+// #314 matrix, #462: an or-pattern binds the name of a `let` before it: refused, the bind shown as written.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum E3 { A(Vec<int>) | B(Vec<int>) | C }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn rd(v: *const Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    let x = mkv(7);
+    let e = E3::B(mkv(3));
+    match e { E3::A(x) | E3::B(x) => { println(rd(&x)); } | E3::C => { } }
+    println(count(x));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_or_pattern_binds_a_name_a_let_takes_before_it.exl:15:15: error: or-pattern alternatives must bind zero variables (got bind 'x'); use separate arms if you need to bind

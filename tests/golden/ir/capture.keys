@@ -48,6 +48,7 @@ generic_methods 56ca51d77b6274bc06e0a7e6b9f2ade7 examples/generic_methods.exl
 generic_trait_methods 343bbeb734281a039c6736034e196740 examples/generic_trait_methods.exl
 generics 6f54ee7aba5d65c071526022a44b8fef examples/generics.exl
 hashmap 05901f3a9ec31c4de9ed18e5f2a632ba examples/hashmap.exl
+hashmap port f731662f5ee71f6a74d27a92d50e33cd
 heap 5b38388a666a14df8aafdde952f1f2fe examples/heap.exl
 hello_world 1d13188fb64afc08475c6b0847740286 examples/hello_world.exl
 hex_literals 75aab25034e9afa3fffa9c208cef5615 examples/hex_literals.exl
@@ -80,6 +81,7 @@ reexport 7b4b29097928afaaba60a4c6933e7807 examples/prelude/greetings.exl
 reexport 9bcaf7f264f9d91d7f5bb5ab6b0a3d27 examples/prelude/mod.exl
 scoped_projection 71c3b6c31d8dc78927a8f99bf9f882d7 examples/scoped_projection.exl
 sibling_shadowing f545533ee3122313d4385bbde6516c1d examples/sibling_shadowing.exl
+sibling_shadowing port f731662f5ee71f6a74d27a92d50e33cd
 slice 0eee4a42b5b0faeb8cc6effd1c69d384 examples/slice.exl
 str_from_slice b5ba0430f1de4e47f71da3e9e750756c examples/str_from_slice.exl
 str_ops c617517cb6e418b12612520dbe3cd17e examples/str_ops.exl

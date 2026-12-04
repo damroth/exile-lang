@@ -1,0 +1,30 @@
+// #314 matrix, #462: the same, the arm breaks.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn take_eo(e: EO) -> int { return match e { EO::V(v) => count(v) | EO::N => 0 }; }
+fn rd(v: *const Vec<int>) -> int { return v.length() as int; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+fn f(o: EO) -> int {
+    let mut i = 0;
+    while i < 2 {
+        i = i + 1;
+        let w = mkv(7);
+        match o { EO::V(w) => { println(rd(&w)); break; } | EO::N => { } }
+        println(count(w));
+    }
+    return take_eo(o);
+}
+fn main() {
+    println(f(mke(3)));
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: ledger-live 0

@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_call_of_an_arm_fn_pointer_named_as_a_let_with_two_arguments.exl:14:37: error: function pointer 'f' expects 1 argument(s), got 2

@@ -5995,7 +5995,11 @@ selfhost-arrayrepeat: $(EXILC_BIN)
 #   run_*     the port's C the answer's byte for byte, clean C89 at -O2, its run
 #             under the ledger the answer's output, no block released twice
 #   refuse_*  the port writes no C and refuses in the answer's line
-VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_live_letelse_binding_arm_moves_its_variable \
+VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_own_moves_the_variable \
+                       refuse_arm_binding_named_as_a_live_letelse_binding_arm_moves_its_variable \
+                       refuse_arm_binding_named_as_a_moved_let_moved_in_a_loop \
+                       refuse_arm_binding_named_as_a_moved_let_moved_twice \
+                       refuse_arm_binding_written_as_a_name_the_compiler_mints \
                        refuse_arm_copies_the_variable_returns_the_copy_after_a_read \
                        refuse_arm_copies_the_variable_then_reads_its_binding \
                        refuse_arm_hands_its_binding_on_after_the_variable_moved \
@@ -6009,6 +6013,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_live_letelse_binding_arm_mo
                        refuse_arm_nested_pattern_moves_the_variable \
                        refuse_arm_on_a_binding_moves_the_outer_variable \
                        refuse_arm_on_a_parameter_moves_it_then_reads \
+                       refuse_arm_on_the_letelse_variable_moves_its_binding_of_the_same_name \
                        refuse_arm_struct_variant_moves_the_variable \
                        refuse_arm_takes_the_variable_apart_again_and_moves \
                        refuse_bound_c_void_vec_built_by_a_call_to_a_generic \
@@ -6022,6 +6027,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_live_letelse_binding_arm_mo
                        refuse_bound_view_call_stored_in_a_field \
                        refuse_bound_view_call_to_param \
                        refuse_bound_view_method_to_param \
+                       refuse_call_of_an_arm_fn_pointer_named_as_a_let_with_two_arguments \
                        refuse_deref_arm_param \
                        refuse_deref_arm_push \
                        refuse_deref_fn_param \
@@ -6143,19 +6149,42 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_live_letelse_binding_arm_mo
                        refuse_guard_on_a_refutable_pattern_moves_its_arm_returns \
                        refuse_guard_takes_a_box_apart_a_later_arm_frees_the_tree \
                        refuse_inner_arm_moves_its_binding_outer_binding_read \
+                       refuse_inner_arm_same_name_moves_its_binding_outer_variable_moved_outer_binding_read \
+                       refuse_inner_arm_same_name_reads_outer_variable_moved_outer_binding_read \
+                       refuse_letelse_in_a_block_of_an_arm_of_its_bindings_name \
+                       refuse_letelse_in_an_arm_of_its_bindings_name \
+                       refuse_or_pattern_binds_a_name_a_let_takes_before_it \
+                       refuse_owner_let_after_an_arm_binding_of_its_name_starts_as_null \
+                       refuse_pattern_binds_twice_a_name_a_let_takes_before_it \
                        refuse_temporarys_arm_binding_named_as_a_live_letelse_binding_moved \
                        refuse_two_guards_move_one_owner \
                        refuse_value_arm_binding_named_as_a_live_letelse_binding_moves_its_variable \
+                       refuse_value_arm_binding_named_as_a_parameter_handed_on_then_used_twice \
                        refuse_var_for_param \
                        refuse_var_for_push \
                        refuse_var_while_param \
                        refuse_var_while_push \
                        run_arm_binding_moved_named_as_a_letelse_binding_read_twice \
                        run_arm_binding_named_as_a_later_letelse_binding \
+                       run_arm_binding_named_as_a_let_in_scope_each_moved_once \
+                       run_arm_binding_named_as_a_let_of_a_closed_block \
+                       run_arm_binding_named_as_a_letelse_binding_another_is_taken_from \
+                       run_arm_binding_named_as_a_letelse_binding_of_a_closed_block_moved \
+                       run_arm_binding_named_as_a_letelse_binding_of_a_closed_block_variable_moved \
+                       run_arm_binding_named_as_a_live_letelse_binding_moved \
                        run_arm_binding_named_as_a_live_letelse_binding_only_reads \
+                       run_arm_binding_named_as_a_moved_let \
+                       run_arm_binding_named_as_a_parameter_each_moved_once \
+                       run_arm_binding_named_as_a_tuple_name \
+                       run_arm_binding_shadows_an_owner_in_scope_arm_returns \
+                       run_arm_binding_shadows_an_owner_in_scope_arm_returns_moving_its_variable \
+                       run_arm_binding_shadows_an_owner_in_scope_arm_tries \
+                       run_arm_binding_shadows_an_owner_in_scope_loop_arm_breaks \
+                       run_arm_binding_shadows_an_owner_in_scope_loop_arm_continues \
                        run_arm_moves_both_siblings \
                        run_arm_moves_the_variable_binding_unused \
                        run_arm_other_arm_moves_the_variable \
+                       run_arm_owner_named_as_a_field_letelse_view_of_another_block \
                        run_arm_reads_in_a_loop_then_the_variable_moved_after \
                        run_arm_reads_its_binding_then_moves_the_variable \
                        run_bound_accessor_in_another_module \
@@ -6194,6 +6223,13 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_live_letelse_binding_arm_mo
                        run_call_if_push \
                        run_call_if_read \
                        run_call_if_return \
+                       run_call_of_a_builtin_named_as_a_renamed_let \
+                       run_call_of_a_function_named_as_a_for_variable \
+                       run_call_of_a_function_named_as_a_renamed_arm_binding \
+                       run_call_of_a_function_named_as_a_renamed_let_of_an_int \
+                       run_call_of_a_let_closure_after_an_arm_binding_of_its_name \
+                       run_call_of_a_let_fn_pointer_after_an_arm_binding_of_its_name \
+                       run_call_of_a_let_fn_pointer_named_as_a_let_of_a_closed_block \
                        run_call_valueif_param \
                        run_call_valueif_push \
                        run_call_valueif_read \
@@ -6320,6 +6356,8 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_live_letelse_binding_arm_mo
                        run_guard_reads_its_arm_moves_the_box \
                        run_guard_reads_its_binding_a_later_arm_moves_it \
                        run_guard_takes_a_box_apart_its_arm_frees_the_root \
+                       run_inner_arm_same_name_moves_its_variable_outer_binding_read_after \
+                       run_inner_arm_same_name_moves_the_outer_variable_reads_its_own \
                        run_value_arm_hands_on_a_binding_named_as_a_letelse_binding \
                        run_var_arm_param \
                        run_var_arm_push \
@@ -6400,7 +6438,7 @@ selfhost-viewmatrix: $(EXILC_BIN)
 	done; \
 	rm -f $(C_OUT)/vm_p.c $(C_OUT)/vm_p.err $(C_OUT)/vm_p.out $(HOST_OUT)/vm_p $(HOST_OUT)/vm_ctl $(C_OUT)/vm_ctl.out; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
-	test $$nr -ge 199 -a $$nf -ge 155 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
+	test $$nr -ge 223 -a $$nf -ge 169 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
 	echo "selfhost-viewmatrix: clean (the ledger sees a block released twice; $$nr run_ rows release each owner once and no view, $$nf refuse_ rows keep a view out of a parameter and a push)"
 
 # ===== associated types under a bound, read where they are written =====
@@ -7871,10 +7909,10 @@ selfhost-freestanding: $(EXILC_BIN)
 	n=`ls examples/*.exl 2>/dev/null | wc -l`; \
 	test "$$n" -ge 90 || { echo "selfhost-freestanding: the corpus walk found only $$n examples - the walk is broken, not the corpus"; exit 1; }; \
 	rm -rf $(C_OUT)/fsm; mkdir -p $(C_OUT)/fsm; \
-	agree=0; rboth=0; bad=0; skip=0; \
+	agree=0; rboth=0; bad=0; skip=0; dropped=; \
 	for f in examples/*.exl; do \
 	  b=`basename $$f .exl`; rm -f $(C_OUT)/fsm/p.c; \
-	  if $(call capture_dropped,tests/golden/freestanding/capture.keys,$$b); then skip=$$((skip+1)); continue; fi; \
+	  if $(call capture_dropped,tests/golden/freestanding/capture.keys,$$b); then skip=$$((skip+1)); dropped="$$dropped $$b"; continue; fi; \
 	  ref=tests/golden/freestanding/$$b.reference; orc=`sed -n '1s/^exit //p' $$ref`; oe=`sed -n 3p $$ref`; \
 	  pe=`$(EXILC_BIN) --target c --freestanding --c-out $(C_OUT)/fsm/p.c $$f 2>&1 >/dev/null`; prc=$$?; \
 	  if [ $$orc -ne 0 ] && [ $$prc -ne 0 ]; then \
@@ -7906,7 +7944,7 @@ selfhost-freestanding: $(EXILC_BIN)
 	diff -q examples/freestanding_print.expected $(C_OUT)/fsm/fp.out >/dev/null \
 	  || { echo "selfhost-freestanding: the port's freestanding binary RAN wrong:"; \
 	       diff examples/freestanding_print.expected $(C_OUT)/fsm/fp.out | head -6; exit 1; }; \
-	echo "selfhost-freestanding: clean ($$agree emissions byte-identical to the reference, $$rboth refused by both with the same first line, and the port's own output is nm-clean and RUNS)"
+	echo "selfhost-freestanding: clean ($$agree emissions byte-identical to the reference, $$rboth refused by both with the same first line, and the port's own output is nm-clean and RUNS; $$skip dropped:$${dropped:- none})"
 
 # ===== the compiler's own source compiles WARNING-FREE =====
 #
@@ -9659,7 +9697,7 @@ LINT_FIXTURES := must_use_prelude must_use_attr must_use_order must_use_modules 
 
 selfhost-port-lint: $(EXILC_BIN)
 	@$(CAPTURE) check port-lint port-lint-examples || exit 1; \
-	fail=0; n=0; dv=0; \
+	fail=0; n=0; dv=0; nd=0; dropped=; \
 	for name in $(LINT_FIXTURES); do \
 	  if [ ! -f tests/lint/$$name.exl ]; then \
 	    echo "selfhost-port-lint: MISSING fixture tests/lint/$$name.exl"; fail=$$((fail+1)); \
@@ -9667,7 +9705,7 @@ selfhost-port-lint: $(EXILC_BIN)
 	done; \
 	for f in $(patsubst %,examples/%.exl,$(EXAMPLE_NAMES)) $(patsubst %,tests/lint/%.exl,$(LINT_FIXTURES)); do \
 	  [ -f $$f ] || continue; \
-	  case $$f in examples/*) if $(call capture_dropped,tests/golden/lint/capture.keys,`basename $$f .exl`); then continue; fi;; esac; \
+	  case $$f in examples/*) if $(call capture_dropped,tests/golden/lint/capture.keys,`basename $$f .exl`); then nd=$$((nd+1)); dropped="$$dropped `basename $$f .exl`"; continue; fi;; esac; \
 	  n=$$((n+1)); \
 	  rm -f $(C_OUT)/lint_p.c $(C_OUT)/lint_o.raw $(C_OUT)/lint_p.raw \
 	        $(C_OUT)/lint_o.err $(C_OUT)/lint_p.err $(C_OUT)/lint_x.err; \
@@ -9703,7 +9741,7 @@ selfhost-port-lint: $(EXILC_BIN)
 	    echo "  md5 `md5sum < $(C_OUT)/lint_p.c | cut -c1-32`, the capture's `sed -n 2p $$ref`"; fail=$$((fail+1)); \
 	  fi; \
 	done; \
-	echo "selfhost-port-lint: $$((n-fail))/$$n agree on the warnings and the C, $$dv of them with the port's own warnings where the reference's are registered wrong; $$fail diverge"; \
+	echo "selfhost-port-lint: $$((n-fail))/$$n agree on the warnings and the C, $$dv of them with the port's own warnings where the reference's are registered wrong; $$fail diverge; $$nd dropped:$${dropped:- none}"; \
 	[ $$fail -eq 0 ]
 
 selfhost-port-errors: host-selfhost-lexer $(EXILC_BIN)

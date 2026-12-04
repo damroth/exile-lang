@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_pattern_binds_twice_a_name_a_let_takes_before_it.exl:14:15: error: duplicate bind name 'x' in pattern

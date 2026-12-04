@@ -1,0 +1,21 @@
+// #314 matrix, #462: a value arm hands on its binding, named as a parameter: the value used twice is refused, the parameter is its own.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+fn f(x: Vec<int>) -> int {
+    let o = mke(2);
+    let r = match o { EO::V(x) => x | EO::N => mkv(0) };
+    return count(r) + count(x) + count(r);
+}
+fn main() {
+    println(f(mkv(1)));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_value_arm_binding_named_as_a_parameter_handed_on_then_used_twice.exl:15:40: error: use of 'r' after it was consumed at tests/viewmatrix/refuse_value_arm_binding_named_as_a_parameter_handed_on_then_used_twice.exl:15:18 (move-marked types are use-at-most-once — borrow with '&r' / take '*const Vec_i32' or clone to keep the source live)

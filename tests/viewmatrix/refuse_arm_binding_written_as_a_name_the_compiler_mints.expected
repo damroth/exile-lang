@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_arm_binding_written_as_a_name_the_compiler_mints.exl:14:21: error: variable 'x__1' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

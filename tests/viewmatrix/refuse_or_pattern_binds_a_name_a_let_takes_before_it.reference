@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_or_pattern_binds_a_name_a_let_takes_before_it.exl:15:15: error: or-pattern alternatives must bind zero variables (got bind 'x'); use separate arms if you need to bind

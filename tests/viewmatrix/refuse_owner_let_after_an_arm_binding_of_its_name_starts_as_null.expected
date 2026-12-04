@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_owner_let_after_an_arm_binding_of_its_name_starts_as_null.exl:16:9: error: owning binding 'x' cannot start as `null` — an `own *T` must own an allocation; initialize it from `new(a) ...` (use a `Nil` enum variant, or a sentinel node, for an empty list)

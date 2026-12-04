@@ -1,0 +1,21 @@
+// #314 matrix, #462: the same in a block of the arm.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn take_eo(e: EO) -> int { return match e { EO::V(v) => count(v) | EO::N => 0 }; }
+fn rd(v: *const Vec<int>) -> int { return v.length() as int; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+fn main() {
+    let o1 = mke(1);
+    let o2 = mke(3);
+    let c = true;
+    match o2 { EO::V(x) => { println(rd(&x)); if c { let EO::V(x) = o1 else { return; }; println(take_eo(o1)); println(rd(&x)); } println(0); } | EO::N => { } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_letelse_in_a_block_of_an_arm_of_its_bindings_name.exl:18:54: error: variable 'x' shadows a binding that is still visible here — two DISJOINT blocks may reuse a name, but this one is nested inside the binding it would hide

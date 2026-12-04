@@ -1,0 +1,19 @@
+// #314 matrix, #462: the same, the local a `for` variable.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn dbl(n: int) -> int { return n + n; }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    println(count(mkv(1)));
+    for dbl in 0..2 { println(dbl(dbl)); }
+}
+// answer: runs
+// answer: 1
+// answer: 0
+// answer: 2
+// answer: ledger-live 0

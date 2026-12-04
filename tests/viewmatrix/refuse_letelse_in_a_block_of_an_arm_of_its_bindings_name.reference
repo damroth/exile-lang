@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_letelse_in_a_block_of_an_arm_of_its_bindings_name.exl:18:54: error: variable 'x' shadows a binding that is still visible here — two DISJOINT blocks may reuse a name, but this one is nested inside the binding it would hide

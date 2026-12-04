@@ -979,7 +979,7 @@ fn consume_tails(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
                     // A tail naming a binding of its arm hands that binding on.
                     let mut binds: Vec<FieldTy> = Vec::with_capacity(a, 8);
                     if !borrowed { affine_binds_of_pat(structs, enums, a, scrutinee.ty, &al[i].tpat, &binds); }
-                    let taken = arm_taken(a, ar, mv, live, root, &binds);
+                    let taken = arm_taken(a, ar, mv, root, &binds);
                     let s_arm = consume_tails(structs, enums, a, ar, &arm_mv(mv, &taken), live, al[i].tbody);
                     if have { acc = merge_states(a, &acc, &s_arm); }
                     else { acc = copy_live(a, &s_arm); have = true; }
@@ -1243,7 +1243,7 @@ fn walk_expr(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
                 if !borrowed { affine_binds_of_pat(structs, enums, a, scrutinee.ty, &al[i].tpat, &binds); }
                 let seeded = seed_arm(a, &next, &binds, born);
                 // While the arm runs its bindings are of the variable's group (#458).
-                let taken = arm_taken(a, ar, mv, &next, root, &binds);
+                let taken = arm_taken(a, ar, mv, root, &binds);
                 let amv = arm_mv(mv, &taken);
                 let guarded = walk_guard(structs, enums, a, ar, &amv, &seeded, al[i].tguard);
                 let after_arm = walk_expr(structs, enums, a, ar, &amv, &guarded, al[i].tbody);
@@ -1488,7 +1488,7 @@ fn end_group(a: Allocator, mv: *const Mv, live: *const Vec<MoveBinding>, n: str,
         // What is used up itself, and each variable a payload went out of with it,
         // is moved (255: a let-else of several bindings, one of them moved, owns);
         // a binding ended from below is not.
-        if up && !is_arm_binding(mv, x) && !str_starts_with(x, "#") { mv.mv_moved.push(x); }
+        if up && !str_starts_with(x, "#") { mv.mv_moved.push(x); }
         // Only what is bound by now: a later `let ... else` binds afresh.
         if !str::eq(x, n) && mb_is_tracked(&st, x) { st = set_state(a, &st, x, MoveState::Consumed(pos)); }
         for t in mv.mv_taken.iter() {
@@ -1506,16 +1506,13 @@ fn arm_mv(mv: *const Mv, taken: *const Vec<TakenAt>) -> Mv {
 }
 // The function's taken bindings, and for an arm on a variable each of its own,
 // under a key of the arm: `#` and how many were taken before it, so an arm
-// inside an arm has a key of its own.
-// An arm's binding hides, for the arm, the entry of a `let ... else` later in
-// the function that binds its name - one not bound yet where the arm starts
-// ([live]). A `let ... else` binding in scope keeps its entry: the arm may bind
-// its name, and the entry is the way from its variable to it. On what no
-// variable holds the arm's bindings are rooted at the key alone: of no group, but
-// known as the arm's.
-fn arm_taken(a: Allocator, ar: *Arena, mv: *const Mv, live: *const Vec<MoveBinding>, root: str, binds: *const Vec<FieldTy>) -> Vec<TakenAt> {
+// inside an arm has a key of its own. An arm's binding has a name no other
+// binding of the function has (typecheck renames it apart), so no entry of the
+// function's is the arm's. On what no variable holds the arm's bindings are
+// rooted at the key alone: of no group, but known as the arm's.
+fn arm_taken(a: Allocator, ar: *Arena, mv: *const Mv, root: str, binds: *const Vec<FieldTy>) -> Vec<TakenAt> {
     let mut out: Vec<TakenAt> = Vec::with_capacity(a, mv.mv_taken.length() + binds.length());
-    for t in mv.mv_taken.iter() { if !names_a_bind(binds, t.ta_binding) || mb_is_tracked(live, t.ta_binding) { out.push(t); } }
+    for t in mv.mv_taken.iter() { out.push(t); }
     if !binds_an_owner(binds) { return out; }
     let mut sb = StringBuilder::with_capacity(a, 16);
     sb.push_str("#"); sb.push_int(mv.mv_taken.length() as int);
@@ -1540,15 +1537,6 @@ fn newly_consumed(before: *const Vec<MoveBinding>, after: *const Vec<MoveBinding
 }
 fn binds_an_owner(binds: *const Vec<FieldTy>) -> bool {
     for _b in binds.iter() { return true; }
-    return false;
-}
-fn names_a_bind(binds: *const Vec<FieldTy>, n: str) -> bool {
-    for b in binds.iter() { if str::eq(b.name, n) { return true; } }
-    return false;
-}
-// A binding of an arm the walk is in - never a `let ... else`'s, whatever its name.
-fn is_arm_binding(mv: *const Mv, n: str) -> bool {
-    for t in mv.mv_taken.iter() { if str::eq(t.ta_binding, n) && str_starts_with(t.ta_let, "#") { return true; } }
     return false;
 }
 // An arm's key, for a binding taken by an arm; "" for one a `let ... else` took.

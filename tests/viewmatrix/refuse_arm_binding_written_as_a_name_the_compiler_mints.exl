@@ -1,0 +1,17 @@
+// #314 matrix, #462: an arm's binding written `x__1`, a name the rename could mint: a reserved name (control: refused on 266 too).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+fn main() {
+    let o = mke(2);
+    match o { EO::V(x__1) => { println(count(x__1)); } | EO::N => { } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_arm_binding_written_as_a_name_the_compiler_mints.exl:14:21: error: variable 'x__1' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

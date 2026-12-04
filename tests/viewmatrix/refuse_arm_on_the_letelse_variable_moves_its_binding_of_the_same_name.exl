@@ -1,0 +1,20 @@
+// #314 matrix, #462: a let-else on a variable, then an arm on that variable binds the same name and moves it: the let-else's binding is ended where the variable is, at the match (#462).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn rd(v: *const Vec<int>) -> int { return v.length() as int; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+fn main() {
+    let o1 = mke(1);
+    let EO::V(x) = o1 else { return; };
+    match o1 { EO::V(x) => { println(count(x)); } | EO::N => { } }
+    println(rd(&x));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_arm_on_the_letelse_variable_moves_its_binding_of_the_same_name.exl:17:17: error: use of 'x' after it was consumed at tests/viewmatrix/refuse_arm_on_the_letelse_variable_moves_its_binding_of_the_same_name.exl:16:11 (move-marked types are use-at-most-once — borrow with '&x' / take '*const Vec_i32' or clone to keep the source live)

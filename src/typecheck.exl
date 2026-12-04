@@ -3688,8 +3688,16 @@ fn walked_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyS
     return match fn_at(a, ar, g, sc, name) {
         Option::Some(FnAt::Declared(mp)) => declared_call(a, ar, g, sc, env, expected, name, args, p, allow_void, &mp)
         | Option::Some(FnAt::Aliased(gf)) => call_or_defer(a, ar, g, sc, env, gf, name, args, p, allow_void, sc.sc_modpath, false)
-        | Option::None => unknown_fn_after_args(a, ar, g, sc, env, name, args, p)
+        | Option::None => written_call(a, ar, g, sc, env, expected, name, args, p, allow_void)
     };
+}
+// A call's name a scope renamed apart (subst_call), where no local of the name
+// holds anything to call, is the function of the name the user wrote.
+fn written_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
+                expected: Option<*const Typ>, name: str, args: *const Vec<*const Expr>, p: Pos, allow_void: bool) -> *const Texpr {
+    let w = sc_src_name_any(sc, name);
+    if str::eq(w, name) { return unknown_fn_after_args(a, ar, g, sc, env, name, args, p); }
+    return elab_bare_call(a, ar, g, sc, env, expected, w, args, p, allow_void);
 }
 fn declared_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
                  expected: Option<*const Typ>, name: str, args: *const Vec<*const Expr>, p: Pos, allow_void: bool,
@@ -4816,8 +4824,9 @@ fn fnptr_ret_of(env: *const Vec<FieldTy>, name: str) -> Option<*const Typ> {
 fn mk_fnptr_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
                  name: str, args: *const Vec<*const Expr>, p: Pos, allow_void: bool) -> *const Texpr {
     let targs = elab_args(a, ar, g, sc, env, args);
-    check_fnptr_call(a, ar, sc, env, "function pointer", name, name, &targs, args, p);
-    void_ret_guard(a, ar, sc, allow_void, fnptr_ret_of(env, name), name, p);
+    let shown = sc_src_name(sc, name);
+    check_fnptr_call(a, ar, sc, env, "function pointer", name, shown, &targs, args, p);
+    void_ret_guard(a, ar, sc, allow_void, fnptr_ret_of(env, name), shown, p);
     return te_node(ar, TexprNode::TCall { mangled: name, args: targs }, ret_or_void(ar, fnptr_ret_of(env, name)), p);
 }
 // An indirect call has its signature in the TYPE, not the globals table — the
@@ -5915,7 +5924,7 @@ fn check_or_pattern(a: Allocator, ar: *Arena, sc: *const TyScope, scrut_ty: *con
         if names.length() > 0 {
             let mut sb = StringBuilder::with_capacity(a, 112);
             sb.push_str("or-pattern alternatives must bind zero variables (got bind '");
-            sb.push_str(names.as_slice()[0 as u32]);
+            sb.push_str(sc_src_name(sc, names.as_slice()[0 as u32]));
             sb.push_str("'); use separate arms if you need to bind");
             tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
             return;
@@ -6528,7 +6537,7 @@ fn check_arm_binds(a: Allocator, ar: *Arena, sc: *const TyScope, arm: *const Mat
         while j < i {
             if str::eq(sl[j], sl[i]) {
                 let mut sb = StringBuilder::with_capacity(a, 56 as u32);
-                sb.push_str("duplicate bind name '"); sb.push_str(sl[i]); sb.push_str("' in pattern");
+                sb.push_str("duplicate bind name '"); sb.push_str(sc_src_name(sc, sl[i])); sb.push_str("' in pattern");
                 tc_fail(ar, sc, arm.arm_pos, str::from_slice(ar, sb.as_slice()));
                 return;
             }
@@ -7287,12 +7296,13 @@ fn subst_var_one(ar: *Arena, from: str, to: str, n: str, p: Pos, orig: *const Ex
 
 fn subst_call(a: Allocator, ar: *Arena, from: str, to: str,
               callee: *const Vec<str>, args: *const Vec<*const Expr>, p: Pos) -> *const Expr {
-    let new_callee = copy_strs(a, callee);
+    // A bare call of the binding - the fn pointer or the closure it holds - calls
+    // it by its new name. A builtin's name in a call is the builtin, whatever
+    // binds it, so it stays.
+    let bare = callee.length() == 1 as u32 && str::eq(callee.get(0 as u32) orelse "", from);
+    let new_callee = if bare && !builtin_before_locals(from) { single_str(a, to) } else { copy_strs(a, callee) };
     let mut new_args: Vec<*const Expr> = Vec::with_capacity(a, 8 as u32);
-    let n = args.length();
-    let sl = args.as_slice();
-    let mut i = 0 as u32;
-    while i < n { new_args.push(subst_var_expr(a, ar, from, to, sl[i])); i = i + 1 as u32; }
+    for x in args.iter() { new_args.push(subst_var_expr(a, ar, from, to, x)); }
     return ast_node(ar, Expr::Call { callee: new_callee, args: new_args, pos: p });
 }
 
@@ -11083,7 +11093,7 @@ fn check_infer_null(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, vty
 fn check_own_starts_null(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, ety: *const Typ, vl: *const Texpr, pos: Pos) {
     let null_lit = match vl.e { TexprNode::TNullLit => true | _e => false };
     if is_own_ptr(ety) && null_lit {
-        tc_fail(ar, sc, pos, msg2(a, ar, "owning binding '", name, "' cannot start as `null` — an `own *T` must own an allocation; initialize it from `new(a) ...` (use a `Nil` enum variant, or a sentinel node, for an empty list)"));
+        tc_fail(ar, sc, pos, msg2(a, ar, "owning binding '", sc_src_name(sc, name), "' cannot start as `null` — an `own *T` must own an allocation; initialize it from `new(a) ...` (use a `Nil` enum variant, or a sentinel node, for an empty list)"));
     }
 }
 fn check_let_ann(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, value: *const Expr,
@@ -14194,6 +14204,10 @@ fn lift_stmts(a: Allocator, ar: *Arena, ctr: *u32, stmts: *const Vec<Tstmt>) -> 
 // `v__1`.  The scheme is deterministic in source order — that is precisely what
 // lets this compiler and the OCaml reference emit the same C.
 //
+// A match arm's binding is renamed as a `let` is when its name is already taken
+// in the function or visible where the arm is (arm_bind); a binding of an arm
+// that keeps its name renames a later `let` of the name apart from it.
+//
 // `for` and `with` are visibility-checked but NOT renamed: their desugars already
 // gensym the binding (`__fvK` / `x__withK`), and renaming here would rename it
 // twice (`i__1__fv2`).
@@ -14201,6 +14215,7 @@ fn lift_stmts(a: Allocator, ar: *Arena, ctr: *u32, stmts: *const Vec<Tstmt>) -> 
 struct ScopeSt {
     ss_params: *Vec<str>,
     ss_taken: *Vec<str>,        // every C name minted in this fn
+    ss_armtaken: *Vec<str>,     // names match arms bind as they are
     ss_mint: *Vec<StrPair>,     // source name -> next suffix, as text
     ss_srcnames: *Vec<StrPair>, // minted C name -> the name the user wrote
     ss_sc: *const TyScope,      // the diagnostic latch, so this pass can reject
@@ -14283,7 +14298,7 @@ fn scope_bind(a: Allocator, ar: *Arena, st: *const ScopeSt, here: *const Vec<str
     // Minting still happens, so everything downstream sees a well-formed body
     // instead of the shadowed one that produced the diagnostic.
     scope_check(a, ar, st, here, visible, name, pos);
-    if names_has(st.ss_taken, name) { return mint_next(a, ar, st, name); }
+    if names_has(st.ss_taken, name) || names_has(st.ss_armtaken, name) { return mint_next(a, ar, st, name); }
     st.ss_taken.push(name);
     st.ss_mint.push(StrPair { a: name, b: "0" });
     return name;
@@ -14529,22 +14544,39 @@ fn scope_enum_args_sc(a: Allocator, ar: *Arena, st: *const ScopeSt, visible: *co
 fn scope_arms_sc(a: Allocator, ar: *Arena, st: *const ScopeSt, visible: *const Vec<str>,
                  arms: *const Vec<MatchArm>) -> Vec<MatchArm> {
     let mut out: Vec<MatchArm> = Vec::with_capacity(a, 8 as u32);
-    let sl = arms.as_slice();
-    let mut i = 0 as u32;
-    while i < arms.length() {
-        // Pattern binds are the arm's own scope and are NOT renamed: they never
-        // reach tf_lets (codegen declares them inside the `case` block), so two
-        // arms binding the same name already coexist.
+    for arm in arms.iter() {
+        // A pattern's binds are the arm's own scope, but the passes below key
+        // their state by name, so each is renamed as a `let` is (arm_bind).
         let mut bs: Vec<str> = Vec::with_capacity(a, 8 as u32);
-        pattern_binds_sc(a, &sl[i].pat, &bs);
+        pattern_binds_sc(a, &arm.pat, &bs);
+        let mut pat = arm.pat;
+        let mut guard = arm.guard;
+        let mut body = arm.body;
+        for n in bs.iter() {
+            let c = arm_bind(a, ar, st, visible, n);
+            if !str::eq(n, c) {
+                pat = subst_pat_name(a, &pat, n, c);
+                guard = subst_opt(a, ar, n, c, guard);
+                body = subst_var_expr(a, ar, n, c, body);
+            }
+        }
         let avis = concat_names(a, &bs, visible);
-        out.push(MatchArm { pat: sl[i].pat,
-                            guard: scope_opt_sc(a, ar, st, &avis, sl[i].guard),
-                            body: scope_expr_sc(a, ar, st, &avis, sl[i].body),
-                            arm_pos: sl[i].arm_pos });
-        i = i + 1 as u32;
+        out.push(MatchArm { pat: pat,
+                            guard: scope_opt_sc(a, ar, st, &avis, guard),
+                            body: scope_expr_sc(a, ar, st, &avis, body),
+                            arm_pos: arm.arm_pos });
     }
     return out;
+}
+// An arm's binding named as a binding of the function - a parameter, a `let`
+// before it, or a binding of an arm it is in - is renamed apart; else it keeps
+// its name, and a later `let` of that name is renamed apart from it. Arms of
+// one match, or of matches one after another, may still share a name: none of
+// them is in scope where another is.
+fn arm_bind(a: Allocator, ar: *Arena, st: *const ScopeSt, visible: *const Vec<str>, n: str) -> str {
+    if names_has(st.ss_taken, n) || names_has(visible, n) { return mint_next(a, ar, st, n); }
+    st.ss_armtaken.push(n);
+    return n;
 }
 fn scope_expr_sc(a: Allocator, ar: *Arena, st: *const ScopeSt, visible: *const Vec<str>,
                  e: *const Expr) -> *const Expr {
@@ -14627,7 +14659,8 @@ pub fn resolve_scopes(a: Allocator, ar: *Arena, sc: *const TyScope, params: *con
         mint.push(StrPair { a: psl[i].pname, b: "0" });
         i = i + 1 as u32;
     }
-    let st = ScopeSt { ss_params: &pn, ss_taken: &taken, ss_mint: &mint,
+    let mut armtaken: Vec<str> = Vec::with_capacity(a, 16 as u32);
+    let st = ScopeSt { ss_params: &pn, ss_taken: &taken, ss_armtaken: &armtaken, ss_mint: &mint,
                        ss_srcnames: sc.sc_srcnames, ss_sc: sc };
     let empty: Vec<str> = Vec::with_capacity(a, 8 as u32);
     return scope_block(a, ar, &st, &pn, body);
@@ -24525,6 +24558,11 @@ fn check_builtin_shadows(a: Allocator, ar: *Arena, items: *const Vec<Item>, err:
 fn refuse_builtin_name(a: Allocator, ar: *Arena, name: str, p: Pos, err: *Option<*const CompileError>) {
     if err_latched(err) || !is_builtin_fn(name) { return; }
     *err = Option::Some(mk_err(ar, p, msg2(a, ar, "'", name, "' is a compiler builtin and cannot be redefined as a top-level function — pick a different name")));
+}
+// A bare call the elaborator answers before any local of the name: a builtin's,
+// and `len`.
+fn builtin_before_locals(name: str) -> bool {
+    return is_builtin_fn(name) || str::eq(name, "len");
 }
 // The reference's `builtins`: the names a single-segment call reaches first.
 fn is_builtin_fn(name: str) -> bool {

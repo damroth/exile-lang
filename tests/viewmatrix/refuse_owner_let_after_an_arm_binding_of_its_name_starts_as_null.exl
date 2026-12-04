@@ -1,0 +1,19 @@
+// #314 matrix, #462: a `let` of an owner after an arm binding of its name starts as null: refused, the name shown as written.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+struct Node { n: int }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+fn main() {
+    let o = mke(2);
+    match o { EO::V(x) => { println(count(x)); } | EO::N => { } }
+    let x: own *Node = null;
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_owner_let_after_an_arm_binding_of_its_name_starts_as_null.exl:16:9: error: owning binding 'x' cannot start as `null` — an `own *T` must own an allocation; initialize it from `new(a) ...` (use a `Nil` enum variant, or a sentinel node, for an empty list)
