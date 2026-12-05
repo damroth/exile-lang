@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_guard_moves_an_owner_by_a_method.exl:16:24: error: cannot move 'b' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_guard_moves_another_owner_a_later_arm_moves_its_binding.exl:14:27: error: cannot move 'w' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

@@ -1,1 +1,1 @@
-tests/viewmatrix/refuse_guard_on_a_refutable_pattern_moves_its_arm_returns.exl:10:37: error: 'w' is moved out in one arm of this match but stays owned in another - auto-drop is static (no runtime drop flags); consume it in every arm or in none
+tests/viewmatrix/refuse_guard_on_a_refutable_pattern_moves_its_arm_returns.exl:10:58: error: cannot move 'w' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

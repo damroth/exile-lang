@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_guard_takes_a_box_apart_its_arm_frees_the_root.exl:12:28: error: cannot move 'e' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

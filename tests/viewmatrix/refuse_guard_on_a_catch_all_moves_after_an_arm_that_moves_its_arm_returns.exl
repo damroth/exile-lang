@@ -1,0 +1,17 @@
+// #314 matrix, G (299): an earlier arm moves the owner, the catch-all's guard moves it and its arm returns: three runs; refused - a guard may not move an owner.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn ge(w: Vec<int>, n: int, k: int) -> int { match n { 1 => { println(count(w)); } | _o if count(w) + k > 1 => { return 2; } | _p => { println(3); } } return 0; }
+fn main() {
+    println(ge(mkv(1), 1, 0));
+    println(ge(mkv(2), 2, 1));
+    println(ge(mkv(3), 2, 0));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_guard_on_a_catch_all_moves_after_an_arm_that_moves_its_arm_returns.exl:10:97: error: cannot move 'w' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

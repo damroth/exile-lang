@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_guard_moves_its_binding_into_a_closure.exl:14:29: error: cannot move 'x' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

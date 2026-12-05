@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_for_vec_in_a_defer_takes_a_temporary.exl:16:22: error: a `for` in a `defer` body cannot take this vector - a `defer` body releases nothing it holds itself, so what the loop does not take would be lost; hand it to a function that loops over it

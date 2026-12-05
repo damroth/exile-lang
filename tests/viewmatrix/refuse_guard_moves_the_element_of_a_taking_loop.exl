@@ -1,0 +1,16 @@
+// #314 matrix, G (299): a guard moves the element of a consuming `for`: named as written, not as the loop names it; refused.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn mkvv(n: int) -> Vec<Vec<int>> { let a = raw::make_c_allocator(); let mut w: Vec<Vec<int>> = Vec::with_capacity(a, 8); for i in 1..=n { w.push(mkv(i)); } return w; }
+fn one() -> int { return 1; }
+fn main() {
+    for x in mkvv(3) { match one() { 1 if count(x) > 5 => { println(1); } | _o => { println(2); } } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_guard_moves_the_element_of_a_taking_loop.exl:13:49: error: cannot move 'x' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

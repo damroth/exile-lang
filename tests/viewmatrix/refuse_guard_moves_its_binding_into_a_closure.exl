@@ -1,0 +1,17 @@
+// #314 matrix, G (299): a guard calls a closure with its arm's binding; refused.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    let o = EO::V(mkv(1));
+    let f = |v: Vec<int>| -> int count(v);
+    match o { EO::V(x) if f(x) > 5 => { println(1); } | _o => { println(2); } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_guard_moves_its_binding_into_a_closure.exl:14:29: error: cannot move 'x' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

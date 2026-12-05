@@ -1,0 +1,21 @@
+// #314 matrix, L (299): rule 1 - a consuming `for` takes a vector from a variable a call used up before, refused as the call beside it is.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn tell(_s: *c_void, p: *c_void, n: u32) { if n < 64 { println(n as int); } else { println(0); } let c = raw::make_c_allocator(); c.free_fn(c.state, p, n); }
+fn loud() -> Allocator { let c = raw::make_c_allocator(); return Allocator { state: c.state, alloc_fn: c.alloc_fn, free_fn: tell }; }
+fn lv(n: int) -> Vec<u8> { let mut v: Vec<u8> = Vec::with_capacity(loud(), (n * 8) as u32); for _i in 0..n { v.push(1 as u8); } return v; }
+fn lw(n: int) -> Vec<Vec<u8>> { let mut w: Vec<Vec<u8>> = Vec::with_capacity(loud(), 8); for i in 1..=n { w.push(lv(i)); } return w; }
+fn ln(x: *const Vec<u8>) -> int { return x.length() as int; }
+fn eat(w: Vec<Vec<u8>>) { for x in w.iter() { println(ln(&x)); } }
+fn main() {
+    let w = lw(2);
+    eat(w);
+    for x in w { println(ln(&x)); }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_for_vec_takes_a_variable_used_up.exl:18:14: error: use of 'w' after it was consumed at tests/viewmatrix/refuse_for_vec_takes_a_variable_used_up.exl:17:9 (move-marked types are use-at-most-once — borrow with '&w' / take '*const Vec_ex_Vec_u8' or clone to keep the source live)

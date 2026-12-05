@@ -1,0 +1,18 @@
+// #314 matrix, G (299): a guard moves a `let` renamed apart from a closed block's `let` of its name: named as written; refused.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn one() -> int { return 1; }
+fn yes() -> bool { return true; }
+fn main() {
+    if yes() { let w = 1; println(w); }
+    let w = mkv(3);
+    match one() { 1 if count(w) > 5 => { println(1); } | _o => { println(2); } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_guard_moves_a_renamed_let.exl:15:30: error: cannot move 'w' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

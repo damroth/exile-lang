@@ -473,6 +473,73 @@ def implant(src, rng, constructs, base):
     return out, f"implant<{os.path.basename(donor_path)[:-4]}>@{start}"
 
 
+# The consuming forms the corpus writes only beside their rows (C1a, 299): a
+# `for` over `.iter()` made a `for` that takes its vector - the loop of every
+# place the corpus iterates, `v` used after it or not - and a match arm given a
+# guard that moves a local into a block (a `match` holding it: a bare block is no
+# expression there) - an owner refused there (G), anything
+# else read. Applied where the base offers either; None when it offers neither.
+ITER_FOR = re.compile(r"\bfor\s+[a-z_][A-Za-z0-9_]*\s+in\s+[^{};\n]*?(\.iter\(\))\s*\{")
+# A match's arms, each as the span of its pattern and of its body. A guard put on
+# one comes with the arm again, unguarded, right after it, so the match stays
+# exhausted whichever arm it is.
+ARM_PAT = re.compile(r"\s*([A-Z][A-Za-z0-9_:]*(?:\([^()]*\))?|_[a-z0-9_]*|[a-z][a-z0-9_]*|\d+)\s*=>")
+
+
+def match_arms(src):
+    """(pattern start, pattern end, body end) of each unguarded arm, match by match."""
+    arms = []
+    for m in re.finditer(r"\bmatch\b[^{};]*\{", src):
+        depth, i, at, open_arm = 1, m.end(), m.end(), None
+        while i < len(src):
+            c = src[i]
+            if c in "{(":
+                depth += 1
+            elif c in "})":
+                depth -= 1
+            sep = depth == 1 and c == "|" and src[i - 1] != "|" and src[i + 1:i + 2] != "|"
+            if depth == 0 or sep:
+                if open_arm:
+                    arms.append(open_arm + (i,))
+                    open_arm = None
+                if depth == 0:
+                    break
+                at = i + 1
+            elif depth == 1 and i == at:
+                a = ARM_PAT.match(src, at)
+                if a:
+                    open_arm = (a.start(1), a.end(1))
+            i += 1
+    return arms
+
+
+def consume(src, rng):
+    cands = [("for", m.start(1), m.end(1), 0) for m in ITER_FOR.finditer(src)]
+    cands += [("guard", ps, pe, be) for ps, pe, be in match_arms(src)]
+    if not cands:
+        return None
+    kind, start, end, body_end = cands[rng.randrange(len(cands))]
+    if kind == "for":
+        return src[:start] + src[end:], f"consume-for@{start}"
+    # The enclosing fn's own names: one bound in another fn is no name here.
+    head = max(src.rfind("fn ", 0, start), 0)
+    names = bindings_before(src[head:], start - head)
+    if not names:
+        return None
+    # A guard that moves an owner is the one the rule is about: names bound to
+    # one (a `Vec`, an `own`, a `new`) are drawn first, three times in four.
+    owners = [n for n in names if re.search(r"\b%s\s*(?::[^=;,)]*(?:Vec|own)|(?::[^=;{}()]*)?=[^;]*(?:Vec|new\(|own))" % re.escape(n), src[head:start])]
+    pool = owners if owners and rng.random() < 0.75 else names
+    name = pool[rng.randrange(len(pool))]
+    guard = f" if (match 0 {{ _g => {{ let g_moved = {name}; true }} }})"
+    arm = src[start:body_end].rstrip()
+    tail = start + len(arm)
+    return src[:end] + guard + src[end:tail] + "\n        | " + arm + src[tail:], f"consume-guard@{start}:{name}"
+
+
+OPS = ["wrap", "graft", "implant", "consume"]
+
+
 class Mixer:
     """Operator weights steered by the measured death-per-stage split (3.2).
 
@@ -573,6 +640,8 @@ def generate(seeds, rng, wraps, pool=None, rate=0.25,
             got = graft(src, rng, pool)
         elif op == "implant" and constructs:
             got = implant(src, rng, constructs, base)
+        elif op == "consume":
+            got = consume(src, rng)
         if got is None:
             op, got = "wrap", wrap(src, rng)
         if got is None:
@@ -963,7 +1032,7 @@ def main():
     os.makedirs(tmpdir, exist_ok=True)
 
     steer = not args.no_steer
-    mixer = Mixer(["wrap", "graft", "implant"]) if steer else None
+    mixer = Mixer(OPS) if steer else None
     weights, demoted = (seed_weights(seeds, args.budget) if steer else (None, 0))
 
     stages = {"gen-fail": 0, "parse": 0, "typecheck": 0,

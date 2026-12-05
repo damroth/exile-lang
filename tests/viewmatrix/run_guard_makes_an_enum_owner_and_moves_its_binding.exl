@@ -1,0 +1,17 @@
+// #314 matrix, G (299): a guard makes an enum owner in a block of its own and moves the binding a match takes from it.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn one() -> int { return 1; }
+fn main() {
+    match one() { 1 if (match 0 { _g => { let o2 = EO::V(mkv(1)); match o2 { EO::V(v2) => count(v2) > 0 | EO::N => false } } }) => { println(1); } | _o => { println(2); } }
+}
+// answer: runs
+// answer: 1
+// answer: ledger-live 0

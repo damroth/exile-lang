@@ -500,7 +500,8 @@ struct WardUse {
 // as the reference numbers them: a `for` loop's `__fvK`/`__feK`/`__itK`, a `with`
 // binding's `__withK`, a `Display` print's `__disp_*K` - and a region's `__sealK`,
 // the port's own. One shared count shifted each family by the others (register #147).
-struct NameCounters { nc_for: u32, nc_with: u32, nc_display: u32, nc_seal: u32 }
+// Beside them, how many `defer` bodies the elaboration is in (`elab_for_vec`).
+struct NameCounters { nc_for: u32, nc_with: u32, nc_display: u32, nc_seal: u32, nc_defer: u32 }
 
 // Where a type is resolved: not in a declaration's field, in one (the nested
 // instances a field names are named, not registered), or in one for the
@@ -1195,6 +1196,7 @@ fn is_builtin_struct(name: str) -> bool {
         || str::eq(name, "String") || str::eq(name, "StringBuilder")
         || str::eq(name, "Allocator") || str::eq(name, "Arena")
         || str::eq(name, "Vec") || str::eq(name, "Slice") || str::eq(name, "VecIter")
+        || str::eq(name, "Vec__IntoIter")
         || str::eq(name, "HashMap") || str::eq(name, "HashMapIter") || str::eq(name, "Slot")
         || str::eq(name, "Map") || str::eq(name, "Filter") || str::eq(name, "Take")
         || str::eq(name, "Enumerate")
@@ -1206,7 +1208,15 @@ fn is_builtin_struct(name: str) -> bool {
 // `scope_lookup_ty`, which walks scopes and compares whole paths.
 fn struct_known(sc: *const TyScope, last: str) -> bool {
     return name_in(sc.sc_structs, last) || name_in(sc.sc_enums, last)
-        || is_prelude_enum(last) || is_builtin_struct(last);
+        || is_prelude_enum(last) || builtin_struct_seen(sc, last);
+}
+// A prelude struct of a reserved spelling (`Vec__IntoIter`, a consuming `for`'s
+// own) is the prelude's alone: no program can name it, build it or give an impl
+// to it - looked up from anywhere else, it is not there. A closure's struct is no
+// prelude's: the compiler mints it where the closure is.
+fn builtin_struct_seen(sc: *const TyScope, name: str) -> bool {
+    return is_builtin_struct(name)
+        && (sc.sc_prelude || tc_starts_with(name, "__closure") || !is_reserved_spelling(name));
 }
 // ===== top-level type aliases =====
 fn name_in_tail(xs: *const Vec<str>, name: str, depth: u32) -> bool {
@@ -1976,7 +1986,7 @@ fn resolve_named_ty(a: Allocator, ar: *Arena, sc: *const TyScope,
     // is asked: `m::Range` names the module's type or nothing, never the prelude's.
     let whole = mu_joined(a, ar, path);
     let hit_struct = spath.length() > 0 as u32;
-    let builtin_struct = !hit_struct && is_builtin_struct(whole);
+    let builtin_struct = !hit_struct && builtin_struct_seen(sc, whole);
     let hit_enum = !hit_struct && !builtin_struct && epath.length() > 0 as u32;
     let hit_prelude_enum = !hit_struct && !builtin_struct && !hit_enum && is_prelude_enum(whole);
     if nargs == 0 as u32 {
@@ -2060,6 +2070,7 @@ fn prelude_struct_tparams(name: str, out: *Vec<str>) {
     if str::eq(name, "RangeInclusive") { out.push("T"); }
     if str::eq(name, "Vec") { out.push("T"); }
     if str::eq(name, "VecIter") { out.push("T"); }
+    if str::eq(name, "Vec__IntoIter") { out.push("T"); }
     // Lazy iterator adapters.
     if str::eq(name, "Map") { out.push("I"); out.push("F"); }
     if str::eq(name, "Filter") { out.push("I"); out.push("P"); }
@@ -4707,6 +4718,22 @@ fn elab_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
         return elab_qualified_call(a, ar, g, sc, env, &init, last, args, p, allow_void);
     }
     let name = callee.get(0 as u32) orelse "";
+    if builtin_before_locals(name) { return elab_builtin_call(a, ar, g, sc, env, expected, name, args, p, allow_void); }
+    if env_is_fnptr(env, name) { return mk_fnptr_call(a, ar, g, sc, env, name, args, p, allow_void); }
+    // Call-desugar: `f(x)` on a local binding whose type implements an
+    // `FnN` trait (it has a `call` method) lowers to `f.call(x)`.
+    if env_has_call_method(a, ar, sc, env, name) {
+        return elab_method_call(a, ar, g, sc, env, expected, ast_node(ar, Expr::Var(name, p)), "call", args, p, allow_void);
+    }
+    return elab_bare_call(a, ar, g, sc, env, expected, name, args, p, allow_void);
+}
+
+// A builtin's call. `elab_call` comes here through `builtin_before_locals` only,
+// so a builtin is one name in that list and one branch here: a branch without its
+// name is never reached, and a name without its branch is called as any function.
+fn elab_builtin_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
+                     expected: Option<*const Typ>, name: str, args: *const Vec<*const Expr>, p: Pos,
+                     allow_void: bool) -> *const Texpr {
     if str::eq(name, "println") || str::eq(name, "print") {
         // Elaborate the args once (avoids double side effects — e.g. a
         // lambda argument would otherwise lift twice); then if the sole
@@ -4758,12 +4785,6 @@ fn elab_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
         let fr_args = elab_args(a, ar, g, sc, env, args);
         check_free(a, ar, sc, args, &fr_args, p, allow_void);
         return te_node(ar, TexprNode::TBuiltinCall { name: name, args: fr_args }, t_i32(ar), p);
-    }
-    if env_is_fnptr(env, name) { return mk_fnptr_call(a, ar, g, sc, env, name, args, p, allow_void); }
-    // Call-desugar: `f(x)` on a local binding whose type implements an
-    // `FnN` trait (it has a `call` method) lowers to `f.call(x)`.
-    if env_has_call_method(a, ar, sc, env, name) {
-        return elab_method_call(a, ar, g, sc, env, expected, ast_node(ar, Expr::Var(name, p)), "call", args, p, allow_void);
     }
     return elab_bare_call(a, ar, g, sc, env, expected, name, args, p, allow_void);
 }
@@ -8618,7 +8639,7 @@ fn is_some_expr(e: Option<*const Expr>) -> bool {
 fn struct_lit_unknown(a: Allocator, ar: *Arena, sc: *const TyScope, tname: *const Vec<str>) -> bool {
     if scope_lookup_ty_in(a, ar, sc, sc.sc_fstructs, tname).length() > 0 as u32 { return false; }
     let last = path_last(tname);
-    if is_builtin_struct(last) { return false; }
+    if builtin_struct_seen(sc, last) { return false; }
     return true;
 }
 fn elab_struct_lit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
@@ -11819,6 +11840,10 @@ fn elab_for_value(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const 
         elab_for_range_value(a, ar, g, sc, gensym, env, ret, k, fv, fe, iter_var, trange, body, fpos, out);
         return;
     }
+    if !iterates && is_vec_instance(a, ar, sc, trange.ty) {
+        elab_for_vec(a, ar, g, sc, gensym, env, ret, k, fv, iter_var, trange, body, fpos, out);
+        return;
+    }
     if !iterates {
         tc_fail(ar, sc, fpos, msg2(a, ar, "`for v in ...` needs a `..` / `..=` range, a `Range<T>` / `RangeInclusive<T>` value, or a type that `impl Iterator`, got ", typ_name(a, ar, trange.ty), ""));
         return;
@@ -11848,6 +11873,96 @@ fn elab_for_range_value(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *
     *sc.sc_loops = *sc.sc_loops - 1;
     let temp = Option::Some(TexprField { name: fr, value: trange });
     out.push(Tstmt::TFor { counter: fv, end_var: fe, range_temp: temp, lo: tlo, hi: thi, inclusive: is_range_inclusive_instance(a, ar, sc, trange.ty), body: tbody, pos: fpos });
+}
+// `for x in v` over a `Vec` held by value takes the vector (L, 299): `v` is handed
+// to `into_items` as an argument by value is - the same refusals, the same use
+// after it - and each element is moved out in its turn into `x`, an owner of the
+// turn. The `Vec__IntoIter` holds the vector and the index of the next element;
+// every way out of the block around the loop - its end, `break`, `return`, `try`
+// - releases it as it releases any owner, and its release (`drop`'s items glue)
+// is the elements from that index, then the buffer.
+//   { let mut __vK = v.into_items();
+//     while __vK.at < __vK.v.count { let x = __take(__vK.v.ptr, __vK.at); __vK.at = __vK.at + 1; <body> } }
+fn elab_for_vec(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, gensym: *NameCounters, env: *Vec<FieldTy>,
+                ret: Option<*const Typ>, k: u32, fv: str, iter_var: str, trange: *const Texpr, body: *const Vec<Stmt>, fpos: Pos, out: *Vec<Tstmt>) {
+    if gensym.nc_defer > 0 { refuse_for_vec_in_defer(a, ar, sc, trange); return; }
+    let no_args: Vec<*const Expr> = Vec::with_capacity(a, 8);
+    let path = recv_base_path(a, trange.ty);
+    let midx = find_method_idx(a, ar, sc, &path, "into_items");
+    if midx < 0 { ice("internal: the prelude's `Vec::into_items` is not registered"); }
+    let into = mk_struct_gen_method_call(a, ar, g, sc, env, midx as u32, trange, &no_args, trange.pos, false);
+    let items = ForVec {
+        fx_items: gensym_name(a, ar, "__v", k), fx_items_ty: into.ty, fx_vec_ty: trange.ty,
+        fx_elem: vec_elem_ty(a, ar, sc, trange.ty) orelse trange.ty, fx_pos: fpos,
+    };
+    note_let_mut(sc, items.fx_items);
+    env.push(FieldTy { name: items.fx_items, ty: into.ty });
+    env.push(FieldTy { name: fv, ty: items.fx_elem });
+    let mut stmts: Vec<Tstmt> = Vec::with_capacity(a, 8);
+    stmts.push(Tstmt::TLet { name: items.fx_items, value: into, decl_ty: into.ty, pos: fpos, is_view: false });
+    let rbody = rename_body(a, ar, iter_var, fv, body);
+    *sc.sc_loops = *sc.sc_loops + 1;
+    let tbody = elab_stmt_body(a, ar, g, sc, gensym, env, ret, &rbody);
+    *sc.sc_loops = *sc.sc_loops - 1;
+    let mut wbody: Vec<Tstmt> = Vec::with_capacity(a, tbody.length() + 8);
+    wbody.push(items.take(a, ar, fv));
+    wbody.push(items.step(ar));
+    for s in tbody.iter() { wbody.push(s); }
+    stmts.push(Tstmt::TWhile { cond: items.more(ar), body: wbody, post: empty_tstmts(a) });
+    let no_tr: Option<*const Texpr> = Option::None;
+    out.push(Tstmt::TExprStmt(te_node(ar, TexprNode::TBlock { stmts: stmts, trailing: no_tr }, t_bool(ar), fpos)));
+}
+// A `defer` body releases nothing it holds itself (#472), so the vector a loop
+// there took would keep what the loop did not take; refused at the vector, named
+// as written.
+fn refuse_for_vec_in_defer(a: Allocator, ar: *Arena, sc: *const TyScope, trange: *const Texpr) {
+    let what = match trange.e {
+        TexprNode::TVar(n) => msg2(a, ar, "'", sc_src_name_any(sc, n), "'")
+        | _o => "this vector"
+    };
+    let it = match trange.e { TexprNode::TVar(_n) => what | _o => "it" };
+    let mut sb = StringBuilder::with_capacity(a, 256);
+    sb.push_str("a `for` in a `defer` body cannot take "); sb.push_str(what);
+    sb.push_str(" - a `defer` body releases nothing it holds itself, so what the loop does not take would be lost; hand ");
+    sb.push_str(it); sb.push_str(" to a function that loops over it");
+    tc_fail(ar, sc, trange.pos, str::from_slice(ar, sb.as_slice()));
+    return;
+}
+// The names and types of a consuming loop's lowering (`elab_for_vec`).
+struct ForVec { fx_items: str, fx_items_ty: *const Typ, fx_vec_ty: *const Typ, fx_elem: *const Typ, fx_pos: Pos }
+impl ForVec {
+    fn node(*const self, ar: *Arena, e: TexprNode, t: *const Typ) -> *const Texpr {
+        return te_node(ar, e, t, self.fx_pos);
+    }
+    fn items(*const self, ar: *Arena) -> *const Texpr {
+        return self.node(ar, TexprNode::TVar(self.fx_items), self.fx_items_ty);
+    }
+    // `__vK.at`
+    fn at(*const self, ar: *Arena) -> *const Texpr {
+        return self.node(ar, TexprNode::TFieldAccess { target: self.items(ar), field: "at" }, t_u32(ar));
+    }
+    // `__vK.v.<f>`
+    fn vec_field(*const self, ar: *Arena, f: str, t: *const Typ) -> *const Texpr {
+        let v = self.node(ar, TexprNode::TFieldAccess { target: self.items(ar), field: "v" }, self.fx_vec_ty);
+        return self.node(ar, TexprNode::TFieldAccess { target: v, field: f }, t);
+    }
+    // `__vK.at < __vK.v.count`
+    pub fn more(*const self, ar: *Arena) -> *const Texpr {
+        return self.node(ar, TexprNode::TBinOp(BinOp::Lt, self.at(ar), self.vec_field(ar, "count", t_u32(ar))), t_bool(ar));
+    }
+    // `let n = __take(__vK.v.ptr, __vK.at);` - the element moved out of the buffer.
+    pub fn take(*const self, a: Allocator, ar: *Arena, n: str) -> Tstmt {
+        let mut args: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+        args.push(self.vec_field(ar, "ptr", ty_node(ar, Typ::TOwnPtr(self.fx_elem))));
+        args.push(self.at(ar));
+        let v = self.node(ar, TexprNode::TBuiltinCall { name: "__take", args: args }, self.fx_elem);
+        return Tstmt::TLet { name: n, value: v, decl_ty: self.fx_elem, pos: self.fx_pos, is_view: false };
+    }
+    // `__vK.at = __vK.at + 1;`
+    pub fn step(*const self, ar: *Arena) -> Tstmt {
+        let one = self.node(ar, TexprNode::TIntLit(1), t_u32(ar));
+        return Tstmt::TAssignField { target: self.items(ar), field: "at", value: self.node(ar, TexprNode::TBinOp(BinOp::Add, self.at(ar), one), t_u32(ar)), pos: self.fx_pos };
+    }
 }
 fn elab_for_iter(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, gensym: *NameCounters, env: *Vec<FieldTy>,
                  ret: Option<*const Typ>, k: u32, fv: str, iter_var: str, trange: *const Texpr, body: *const Vec<Stmt>, fpos: Pos, out: *Vec<Tstmt>) {
@@ -12775,7 +12890,9 @@ fn elab_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
         | Stmt::Continue(pos) => { check_in_loop(ar, sc, "continue", pos); out.push(Tstmt::TContinue(pos)); }
         | Stmt::Defer { body, pos } => {
             check_defer_body(a, ar, sc, &body);
+            gensym.nc_defer = gensym.nc_defer + 1;
             let dbody = elab_stmt_body(a, ar, g, sc, gensym, env, ret, &body);
+            gensym.nc_defer = gensym.nc_defer - 1;
             out.push(Tstmt::TDefer { body: dbody, pos: pos });
         }
         | Stmt::For { iter_var, range, body, pos } => {
@@ -14709,7 +14826,14 @@ fn elab_scoped_body(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *cons
     // was just set and resolve_scopes appended exactly this fn's entries.  Taking
     // it after elab_body would risk a nested elaboration moving the base.
     snapshot_srcnames(sc, srcnames_out);
-    return elab_body(a, ar, g, sc, gensym, env, ret_ty, &scoped);
+    let from = sc.sc_srcnames.length();
+    let tbody = elab_body(a, ar, g, sc, gensym, env, ret_ty, &scoped);
+    // A desugar names what it binds as it elaborates - a `for`'s `__fvK`, an owner
+    // when the loop takes a vector - so after the snapshot. A minted name maps to
+    // one source name in every fn (#171), so the entries since, a nested body's
+    // among them, are read right here too.
+    for i in from..sc.sc_srcnames.length() { srcnames_out.push(sc.sc_srcnames.as_slice()[i]); }
+    return tbody;
 }
 // `sc_srcnames` is program-wide and append-only; a fn's own entries are the
 // window from its rebase point to the end.
@@ -15719,6 +15843,8 @@ fn prelude_struct_info(a: Allocator, ar: *Arena, skip: *const Vec<str>, out: *Ve
     push_prelude_field(a, skip, "VecIter", "data", ty_node(ar, Typ::TConstPtr(ty_node(ar, Typ::TVar("T")))), out);
     push_prelude_field(a, skip, "VecIter", "len", t_u32(ar), out);
     push_prelude_field(a, skip, "VecIter", "pos", t_u32(ar), out);
+    push_prelude_field(a, skip, "Vec__IntoIter", "v", vec_t_ty(a, ar), out);
+    push_prelude_field(a, skip, "Vec__IntoIter", "at", t_u32(ar), out);
     // Allocator seam fields — needed by the synthesised `<Struct>__drop`
     // bodies, which call `self.alloc.free_fn(self.alloc.state, ..)` directly
     // (drop synthesis; the only direct field-access on Allocator).
@@ -15755,6 +15881,14 @@ fn prelude_struct_info(a: Allocator, ar: *Arena, skip: *const Vec<str>, out: *Ve
     push_prelude_field(a, skip, "HashMapIter", "data", ty_node(ar, Typ::TConstPtr(slot_kv_ty(a, ar))), out);
     push_prelude_field(a, skip, "HashMapIter", "len", t_u32(ar), out);
     push_prelude_field(a, skip, "HashMapIter", "pos", t_u32(ar), out);
+}
+// `Vec<T>`, the vector a `Vec__IntoIter` holds.
+fn vec_t_ty(a: Allocator, ar: *Arena) -> *const Typ {
+    let mut sp: Vec<str> = Vec::with_capacity(a, 8);
+    sp.push("Vec");
+    let mut sa: Vec<*const Typ> = Vec::with_capacity(a, 8);
+    sa.push(ty_node(ar, Typ::TVar("T")));
+    return ty_node(ar, Typ::TStructApp { path: sp, args: sa });
 }
 fn slot_kv_ty(a: Allocator, ar: *Arena) -> *const Typ {
     let mut sp: Vec<str> = Vec::with_capacity(a, 8 as u32);
@@ -16943,6 +17077,8 @@ fn register_prelude_methods(a: Allocator, ar: *Arena, pitems: *const Vec<Item>, 
     push_prelude_sg_method(a, ar, pitems, "Vec", "get", true, true, true, Option::Some(ann_app1(a, ar, "Option", "T")), params2(a, ann_app1(a, ar, "Vec", "T"), ann_u32(ar)), out);
     push_prelude_sg_method(a, ar, pitems, "Vec", "as_slice", true, true, true, Option::Some(ann_app1(a, ar, "Slice", "T")), prelude_decl_params(a, pitems, "Vec", "as_slice"), out);
     push_prelude_sg_method(a, ar, pitems, "Vec", "iter", true, true, true, Option::Some(ann_app1(a, ar, "VecIter", "T")), prelude_decl_params(a, pitems, "Vec", "iter"), out);
+    // into_items takes the vector by value for a consuming `for` (never user-called).
+    push_prelude_sg_method(a, ar, pitems, "Vec", "into_items", true, false, false, Option::Some(ann_app1(a, ar, "Vec__IntoIter", "T")), prelude_decl_params(a, pitems, "Vec", "into_items"), out);
     push_prelude_sg_method(a, ar, pitems, "Slice", "length", true, true, true, Option::Some(ann_u32(ar)), prelude_decl_params(a, pitems, "Slice", "length"), out);
     // VecIter<T>: next (*self) -> Option<T>, the iterator protocol `for` lowers to.
     push_prelude_sg_method(a, ar, pitems, "VecIter", "next", true, true, false, Option::Some(ann_app1(a, ar, "Option", "T")), prelude_decl_params(a, pitems, "VecIter", "next"), out);
@@ -17922,7 +18058,7 @@ fn impl_target_in(a: Allocator, ar: *Arena, fstructs: *const Vec<str>, fenums: *
 fn impl_target_found(a: Allocator, ar: *Arena, sc: *const TyScope, modpath: *const Vec<str>, target: *const Vec<str>) -> Vec<str> {
     let p = impl_target_abs(a, ar, sc.sc_fstructs, sc.sc_fenums, modpath, target);
     if p.length() > 0 as u32 { return p; }
-    if target.length() == 1 as u32 && (is_builtin_struct(path_last(target)) || is_prelude_enum(path_last(target))) { return copy_strs(a, target); }
+    if target.length() == 1 as u32 && (builtin_struct_seen(sc, path_last(target)) || is_prelude_enum(path_last(target))) { return copy_strs(a, target); }
     return empty_strs(a);
 }
 fn impl_assoc_in(a: Allocator, ar: *Arena, sc: *const TyScope, root: *const Vec<Item>, prelude: *const Vec<Item>,
@@ -18234,6 +18370,7 @@ fn prelude_struct_tps(a: Allocator, out: *Vec<StructTP>) {
     push_prelude_stp(a, "Slice", out);
     push_prelude_stp(a, "Vec", out);
     push_prelude_stp(a, "VecIter", out);
+    push_prelude_stp(a, "Vec__IntoIter", out);
     push_prelude_stp(a, "Map", out);
     push_prelude_stp(a, "Filter", out);
     push_prelude_stp(a, "Take", out);
@@ -21875,6 +22012,7 @@ fn prelude_source(a: Allocator, ar: *Arena) -> str {
     sb.push_str("}\n");
     sb.push_str("struct Vec<T> { ptr: own *T, count: u32, cap: u32, alloc: Allocator }\n");
     sb.push_str("struct VecIter<T> { data: *const T, len: u32, pos: u32 }\n");
+    sb.push_str("struct Vec__IntoIter<T> { v: Vec<T>, at: u32 }\n");
     sb.push_str("impl<T> Vec<T> {\n");
     sb.push_str("    pub fn with_capacity(a: Allocator, hint: u32) -> Vec<T> {\n");
     sb.push_str("        let cap: u32 = if hint < 8 as u32 { 8 as u32 } else { hint };\n");
@@ -21910,6 +22048,10 @@ fn prelude_source(a: Allocator, ar: *Arena) -> str {
     sb.push_str("    pub fn iter(*const self) -> VecIter<T> {\n");
     sb.push_str("        return VecIter { data: self.ptr as *const T, len: self.count, pos: 0 as u32 };\n");
     sb.push_str("    }\n");
+    // What `for x in v` hands `v` to, taken as an argument by value is: the
+    // vector and the index of the next element its loop moves out; released, it
+    // releases the elements from that index, then the buffer (`elab_for_vec`).
+    sb.push_str("    fn into_items(self) -> Vec__IntoIter<T> { return Vec__IntoIter { v: self, at: 0 }; }\n");
     sb.push_str("}\n");
     sb.push_str("impl<T> Slice<T> {\n");
     sb.push_str("    pub fn length(*const self) -> u32 { return self.len; }\n");
@@ -22845,7 +22987,7 @@ fn prelude_type_names(a: Allocator) -> Vec<str> {
     let mut v: Vec<str> = Vec::with_capacity(a, 16);
     v.push("Range"); v.push("RangeInclusive"); v.push("Slice");
     v.push("Allocator"); v.push("Arena"); v.push("StringBuilder"); v.push("String");
-    v.push("Vec"); v.push("VecIter"); v.push("Slot"); v.push("HashMap"); v.push("HashMapIter");
+    v.push("Vec"); v.push("VecIter"); v.push("Vec__IntoIter"); v.push("Slot"); v.push("HashMap"); v.push("HashMapIter");
     v.push("Map"); v.push("Take"); v.push("Enumerate"); v.push("Filter");
     return v;
 }
@@ -24773,7 +24915,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     // The collection-phase scope never elaborates a body, so its gensym is a
     // throwaway; the real per-fn counter rides through elaborate_fn.
     let z = 0 as u32;
-    let mut gensym_unused = NameCounters { nc_for: z, nc_with: z, nc_display: z, nc_seal: z };
+    let mut gensym_unused = NameCounters { nc_for: z, nc_with: z, nc_display: z, nc_seal: z, nc_defer: z };
     let mut loopdepth = 0 as u32;
     let mut toprunes: Vec<TopRune> = Vec::with_capacity(a, 8 as u32);
     // ===== phase 3: the capability model =====
@@ -24982,7 +25124,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
                         pi_tbinds: &empty_tbinds, pi_genfns: &genfns, pi_genjobs: &genjobs, pi_geninsts: &geninsts, pi_etps: &etps, pi_stps: &stps, pi_assoc: &assoc_binds, pi_lifted: &lifted_lambdas, pi_modpath: &empty_tp, pi_gsigs: &gsigs , pi_xstructs: &xstructs, pi_xaliases: &xaliases, pi_taliases: &taliases, pi_tydefs: &tydefs, pi_tyvisited: &tyvisited, pi_tydepth: &tydepth, pi_field_pos: FieldPos::Not, pi_err: &tc_err, pi_tuples: &tc_tuples, pi_main_method: &tc_main_method, pi_srcnames: &tc_srcnames, pi_srcbase: &tc_srcbase, pi_binds: &tc_binds, pi_bindbase: &tc_bindbase };
     // The program-global name counters, reset once per program as the
     // reference resets its `for_gensym` and `with_gensym`.
-    let mut gensym = NameCounters { nc_for: z, nc_with: z, nc_display: z, nc_seal: z };
+    let mut gensym = NameCounters { nc_for: z, nc_with: z, nc_display: z, nc_seal: z, nc_defer: z };
     let mut funcs: Vec<Tfunc> = Vec::with_capacity(a, 16 as u32);
     let n = items.length();
     let sl = items.as_slice();

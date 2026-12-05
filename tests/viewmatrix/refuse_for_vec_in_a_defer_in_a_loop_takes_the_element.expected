@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_for_vec_in_a_defer_in_a_loop_takes_the_element.exl:17:39: error: a `for` in a `defer` body cannot take 'w' - a `defer` body releases nothing it holds itself, so what the loop does not take would be lost; hand 'w' to a function that loops over it

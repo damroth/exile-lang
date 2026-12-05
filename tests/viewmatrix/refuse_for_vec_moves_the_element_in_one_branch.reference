@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_for_vec_moves_the_element_in_one_branch.exl:16:32: error: 'x' is moved out on one branch but stays owned on the other — auto-drop is static (no runtime drop flags); consume it on every path or on none

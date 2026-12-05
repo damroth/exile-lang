@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_guard_moves_the_variable_by_a_method.exl:15:28: error: cannot move 'o' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

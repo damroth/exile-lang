@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_guard_on_a_catch_all_moves_after_an_arm_that_moves_its_arm_returns.exl:10:97: error: cannot move 'w' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

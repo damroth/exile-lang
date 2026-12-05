@@ -1,0 +1,18 @@
+// #314 matrix, G (299): a guard calls a method that takes what is matched by value; refused.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn take_eo(e: EO) -> int { return match e { EO::V(v) => count(v) | EO::N => 0 }; }
+impl EO { pub fn eat(self) -> int { return take_eo(self); } }
+fn main() {
+    let o = EO::V(mkv(1));
+    match o { EO::V(_x) if o.eat() > 5 => { println(1); } | _o => { println(2); } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_guard_moves_the_variable_by_a_method.exl:15:28: error: cannot move 'o' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

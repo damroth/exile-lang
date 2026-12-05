@@ -1,0 +1,21 @@
+// #314 matrix, #462: the same, the local an arm's binding of an owner renamed apart from a `let` of its name (#467).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+fn main() {
+    let len = 5;
+    let o = mke(2);
+    match o { EO::V(len) => { let data: [int; 3] = [1, 2, 3]; println(len(data) as int + count(len)); } | EO::N => { } }
+    println(len);
+}
+// answer: runs
+// answer: 4
+// answer: 5
+// answer: ledger-live 0

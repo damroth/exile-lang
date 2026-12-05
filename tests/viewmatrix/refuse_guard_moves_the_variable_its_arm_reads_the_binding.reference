@@ -1,2 +1,2 @@
 refuses
-tests/viewmatrix/refuse_guard_moves_the_variable_its_arm_reads_the_binding.exl:15:59: error: use of 'x' after it was consumed at tests/viewmatrix/refuse_guard_moves_the_variable_its_arm_reads_the_binding.exl:15:35 (move-marked types are use-at-most-once — borrow with '&x' / take '*const Vec_i32' or clone to keep the source live)
+tests/viewmatrix/refuse_guard_moves_the_variable_its_arm_reads_the_binding.exl:15:35: error: cannot move 'o' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

@@ -1,2 +1,2 @@
 refuses
-tests/viewmatrix/refuse_guard_moves_an_owner_read_after.exl:15:17: error: use of 'w' after it was consumed at tests/viewmatrix/refuse_guard_moves_an_owner_read_after.exl:14:30 (move-marked types are use-at-most-once — borrow with '&w' / take '*const Vec_i32' or clone to keep the source live)
+tests/viewmatrix/refuse_guard_moves_an_owner_read_after.exl:14:30: error: cannot move 'w' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

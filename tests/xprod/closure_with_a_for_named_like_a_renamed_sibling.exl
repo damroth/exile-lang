@@ -1,0 +1,14 @@
+// A closure whose body binds a `for` variable of a name its fn renamed reads its own binding there, and the renamed capture.
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    if true { let v = 1; let w = 2; println(v + w); }
+    if true {
+        let v = 30; let w = 400;
+        let f = |k: int| -> int match k { _ => { let mut s = 0; for v in 0..3 { s = s + v; } s + w + k } };
+        println(run(f, 1) + v);
+    }
+}
+// answer: exit 0
+// answer: runs
+// answer: 3
+// answer: 434

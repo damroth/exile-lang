@@ -1869,7 +1869,7 @@ fuzz: $(EXILC_BIN) fuzz-partner
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 2
+FUZZ_WITNESS_SEED ?= 1
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -6028,6 +6028,12 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_bound_view_call_to_param \
                        refuse_bound_view_method_to_param \
                        refuse_call_of_an_arm_fn_pointer_named_as_a_let_with_two_arguments \
+                       refuse_call_takes_a_field_of_a_local \
+                       refuse_call_takes_a_field_through_a_pointer \
+                       refuse_call_takes_a_variable_in_an_outer_loop \
+                       refuse_call_takes_a_variable_used_up \
+                       refuse_call_takes_an_arm_binding_on_a_field \
+                       refuse_call_takes_an_element \
                        refuse_deref_arm_param \
                        refuse_deref_arm_push \
                        refuse_deref_fn_param \
@@ -6110,6 +6116,17 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_for_if_push \
                        refuse_for_valueif_param \
                        refuse_for_valueif_push \
+                       refuse_for_vec_in_a_defer_in_a_loop_takes_the_element \
+                       refuse_for_vec_in_a_defer_takes_a_temporary \
+                       refuse_for_vec_in_a_defer_takes_a_variable \
+                       refuse_for_vec_moves_the_element_in_one_branch \
+                       refuse_for_vec_of_ints_used_after \
+                       refuse_for_vec_takes_a_field_of_a_local \
+                       refuse_for_vec_takes_a_field_through_a_pointer \
+                       refuse_for_vec_takes_a_variable_in_an_outer_loop \
+                       refuse_for_vec_takes_a_variable_used_up \
+                       refuse_for_vec_takes_an_arm_binding_on_a_field \
+                       refuse_for_vec_takes_an_element \
                        refuse_for_while_param \
                        refuse_for_while_push \
                        refuse_for_with_param \
@@ -6131,23 +6148,45 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_get_with_param \
                        refuse_get_with_push \
                        refuse_guard_and_the_next_arm_move_one_owner \
+                       refuse_guard_moves_a_box_out_of_a_temporary_a_later_arm_binds_the_whole \
+                       refuse_guard_moves_a_box_out_of_a_variable_a_later_arm_binds_the_whole \
+                       refuse_guard_moves_a_box_out_of_a_variable_a_later_wildcard \
+                       refuse_guard_moves_a_renamed_let \
                        refuse_guard_moves_a_temporarys_binding_a_later_arm_binds_it_again \
                        refuse_guard_moves_a_temporarys_binding_a_later_arm_of_another_variant \
+                       refuse_guard_moves_an_outer_owner_then_what_is_matched \
                        refuse_guard_moves_an_owner_arm_not_reached \
+                       refuse_guard_moves_an_owner_by_a_method \
                        refuse_guard_moves_an_owner_false_on_the_run \
+                       refuse_guard_moves_an_owner_into_a_closure \
                        refuse_guard_moves_an_owner_read_after \
                        refuse_guard_moves_an_owner_true_on_the_run \
                        refuse_guard_moves_an_owner_used_after \
+                       refuse_guard_moves_another_owner_a_later_arm_moves_its_binding \
+                       refuse_guard_moves_its_binding_a_catch_all_after_binds_nothing \
                        refuse_guard_moves_its_binding_a_catch_all_moves_the_whole \
                        refuse_guard_moves_its_binding_a_later_arm_binds_it_again \
                        refuse_guard_moves_its_binding_a_later_arm_of_another_variant \
+                       refuse_guard_moves_its_binding_a_later_arm_uses_an_int_binding \
                        refuse_guard_moves_its_binding_a_later_value_arm_binds_it_again \
+                       refuse_guard_moves_its_binding_into_a_closure \
+                       refuse_guard_moves_on_a_catch_all_after_arms_that_move \
+                       refuse_guard_moves_the_element_of_a_taking_loop \
                        refuse_guard_moves_the_variable_a_later_arm_binds_from_it \
+                       refuse_guard_moves_the_variable_by_a_method \
                        refuse_guard_moves_the_variable_false_its_arm_reads_the_binding \
                        refuse_guard_moves_the_variable_its_arm_reads_the_binding \
+                       refuse_guard_moves_what_is_matched_then_an_outer_owner \
+                       refuse_guard_on_a_catch_all_moves_a_loop_local_its_arm_breaks \
+                       refuse_guard_on_a_catch_all_moves_a_loop_local_its_arm_continues \
+                       refuse_guard_on_a_catch_all_moves_a_parameter_a_later_arm_returns \
+                       refuse_guard_on_a_catch_all_moves_a_parameter_its_arm_returns \
+                       refuse_guard_on_a_catch_all_moves_a_parameter_its_arm_tries \
+                       refuse_guard_on_a_catch_all_moves_after_an_arm_that_moves_its_arm_returns \
                        refuse_guard_on_a_refutable_pattern_moves_a_later_arm_returns \
                        refuse_guard_on_a_refutable_pattern_moves_its_arm_returns \
                        refuse_guard_takes_a_box_apart_a_later_arm_frees_the_tree \
+                       refuse_guard_takes_a_box_apart_its_arm_frees_the_root \
                        refuse_inner_arm_moves_its_binding_outer_binding_read \
                        refuse_inner_arm_same_name_moves_its_binding_outer_variable_moved_outer_binding_read \
                        refuse_inner_arm_same_name_reads_outer_variable_moved_outer_binding_read \
@@ -6162,8 +6201,12 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_value_arm_binding_named_as_a_parameter_handed_on_then_used_twice \
                        refuse_var_for_param \
                        refuse_var_for_push \
+                       refuse_var_guard_param \
+                       refuse_var_guard_push \
                        refuse_var_while_param \
                        refuse_var_while_push \
+                       refuse_vec_into_items_called_by_a_program \
+                       refuse_vec_into_items_named_by_a_program \
                        run_arm_binding_moved_named_as_a_letelse_binding_read_twice \
                        run_arm_binding_named_as_a_later_letelse_binding \
                        run_arm_binding_named_as_a_let_in_scope_each_moved_once \
@@ -6223,6 +6266,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_call_if_push \
                        run_call_if_read \
                        run_call_if_return \
+                       run_call_in_a_defer_takes_a_variable \
                        run_call_of_a_builtin_named_as_a_renamed_let \
                        run_call_of_a_function_named_as_a_for_variable \
                        run_call_of_a_function_named_as_a_renamed_arm_binding \
@@ -6230,6 +6274,8 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_call_of_a_let_closure_after_an_arm_binding_of_its_name \
                        run_call_of_a_let_fn_pointer_after_an_arm_binding_of_its_name \
                        run_call_of_a_let_fn_pointer_named_as_a_let_of_a_closed_block \
+                       run_call_of_len_named_as_a_renamed_arm_binding \
+                       run_call_of_len_named_as_a_renamed_let \
                        run_call_valueif_param \
                        run_call_valueif_push \
                        run_call_valueif_read \
@@ -6318,6 +6364,17 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_for_if_return \
                        run_for_valueif_read \
                        run_for_valueif_return \
+                       run_for_vec_beside_a_struct_named_as_the_preludes \
+                       run_for_vec_body_tries \
+                       run_for_vec_continues \
+                       run_for_vec_in_a_for_vec_breaks \
+                       run_for_vec_iter_keeps_the_vector \
+                       run_for_vec_of_ints_breaks \
+                       run_for_vec_releases_before_its_defers \
+                       run_for_vec_takes_a_call_result_runs_out \
+                       run_for_vec_takes_a_parameter_returns \
+                       run_for_vec_takes_a_variable_breaks \
+                       run_for_vec_takes_an_empty_vector \
                        run_for_while_read \
                        run_for_while_return \
                        run_for_with_read \
@@ -6338,24 +6395,17 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_get_while_return \
                        run_get_with_read \
                        run_get_with_return \
-                       run_guard_moves_a_box_out_of_a_temporary_a_later_arm_binds_the_whole \
-                       run_guard_moves_a_box_out_of_a_variable_a_later_arm_binds_the_whole \
-                       run_guard_moves_a_box_out_of_a_variable_a_later_wildcard \
-                       run_guard_moves_another_owner_a_later_arm_moves_its_binding \
-                       run_guard_moves_its_binding_a_catch_all_after_binds_nothing \
-                       run_guard_moves_its_binding_a_later_arm_uses_an_int_binding \
-                       run_guard_moves_on_a_catch_all_after_arms_that_move \
-                       run_guard_on_a_catch_all_moves_a_loop_local_its_arm_breaks \
-                       run_guard_on_a_catch_all_moves_a_loop_local_its_arm_continues \
-                       run_guard_on_a_catch_all_moves_a_parameter_a_later_arm_returns \
-                       run_guard_on_a_catch_all_moves_a_parameter_its_arm_returns \
-                       run_guard_on_a_catch_all_moves_a_parameter_its_arm_tries \
-                       run_guard_on_a_catch_all_moves_after_an_arm_that_moves_its_arm_returns \
+                       run_guard_copies_an_int_binding_and_an_int \
+                       run_guard_hands_an_owner_to_a_pointer \
+                       run_guard_makes_an_enum_owner_and_moves_it_whole \
+                       run_guard_makes_an_enum_owner_and_moves_its_binding \
+                       run_guard_moves_a_binding_of_a_let_else_made_in_it \
+                       run_guard_moves_an_owner_and_puts_one_back \
+                       run_guard_moves_an_owner_it_makes \
                        run_guard_reads_an_owner \
                        run_guard_reads_an_owner_its_arm_returns \
                        run_guard_reads_its_arm_moves_the_box \
                        run_guard_reads_its_binding_a_later_arm_moves_it \
-                       run_guard_takes_a_box_apart_its_arm_frees_the_root \
                        run_inner_arm_same_name_moves_its_variable_outer_binding_read_after \
                        run_inner_arm_same_name_moves_the_outer_variable_reads_its_own \
                        run_value_arm_hands_on_a_binding_named_as_a_letelse_binding \
@@ -6369,8 +6419,6 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_var_fn_return \
                        run_var_for_read \
                        run_var_for_return \
-                       run_var_guard_param \
-                       run_var_guard_push \
                        run_var_guard_read \
                        run_var_guard_return \
                        run_var_if_param \
@@ -6438,7 +6486,7 @@ selfhost-viewmatrix: $(EXILC_BIN)
 	done; \
 	rm -f $(C_OUT)/vm_p.c $(C_OUT)/vm_p.err $(C_OUT)/vm_p.out $(HOST_OUT)/vm_p $(HOST_OUT)/vm_ctl $(C_OUT)/vm_ctl.out; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
-	test $$nr -ge 223 -a $$nf -ge 169 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
+	test $$nr -ge 228 -a $$nf -ge 212 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
 	echo "selfhost-viewmatrix: clean (the ledger sees a block released twice; $$nr run_ rows release each owner once and no view, $$nf refuse_ rows keep a view out of a parameter and a push)"
 
 # ===== associated types under a bound, read where they are written =====
@@ -9404,6 +9452,8 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
                   two_sibling_let_elses_of_two_payload_types \
                   closure_capturing_two_renamed_siblings closure_with_a_let_else_named_like_a_renamed_sibling \
                   closure_with_a_tuple_named_like_a_renamed_sibling closure_with_a_with_named_like_a_renamed_sibling \
+                  closure_with_an_arm_binding_named_like_a_renamed_sibling closure_with_a_guarded_arm_binding_named_like_a_renamed_sibling \
+                  closure_with_a_for_named_like_a_renamed_sibling \
                   closure_body_siblings_of_two_widths closure_in_a_closure_body_siblings_of_two_widths \
                   generic_fn_lambda_body_siblings_of_two_widths \
                   lambda_body_arms_binding_one_name_at_two_widths lambda_body_let_else_siblings_of_two_widths \

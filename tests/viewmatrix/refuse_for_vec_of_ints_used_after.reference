@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_for_vec_of_ints_used_after.exl:17:13: error: use of 'w' after it was consumed at tests/viewmatrix/refuse_for_vec_of_ints_used_after.exl:16:14 (move-marked types are use-at-most-once — borrow with '&w' / take '*const Vec_i32' or clone to keep the source live)

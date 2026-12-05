@@ -3130,6 +3130,8 @@ fn emit_builtin(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, na
     if str::eq(name, "print") { emit_print_impl(a, ar, out, cg, false, args); return; }
     if str::eq(name, "println") { emit_print_impl(a, ar, out, cg, true, args); return; }
     if str::eq(name, "free") { emit_free_builtin(a, ar, out, cg, args); return; }
+    // The element a consuming `for` moves out of its vector's buffer (`elab_for_vec`).
+    if str::eq(name, "__take") { out.push_str("("); gen_expr(a, ar, out, cg, sl[0]); out.push_str(")["); gen_expr(a, ar, out, cg, sl[1]); out.push_str("]"); return; }
     if str::eq(name, "ptr_offset") { out.push_str("("); gen_expr(a, ar, out, cg, sl[0 as u32]); out.push_str(" + "); gen_expr(a, ar, out, cg, sl[1 as u32]); out.push_str(")"); return; }
     if str::eq(name, "cstr_len") {
         if cg.cg_freestanding { out.push_str("((unsigned long)__ex_strlen("); } else { out.push_str("((unsigned long)strlen("); }

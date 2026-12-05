@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_call_takes_a_variable_in_an_outer_loop.exl:17:26: error: 'w' is consumed inside a loop body — the next iteration would re-consume the (already-moved) binding

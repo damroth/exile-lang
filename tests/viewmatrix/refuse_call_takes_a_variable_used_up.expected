@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_call_takes_a_variable_used_up.exl:18:9: error: use of 'w' after it was consumed at tests/viewmatrix/refuse_call_takes_a_variable_used_up.exl:17:9 (move-marked types are use-at-most-once — borrow with '&w' / take '*const Vec_ex_Vec_u8' or clone to keep the source live)

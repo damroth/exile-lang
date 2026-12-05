@@ -319,8 +319,11 @@ fn mk_glue_tfunc(a: Allocator, _ar: *Arena, name: str, params: Vec<Param>, param
 }
 // `__i = 0; while __i < bound { <inner>; __i = __i + 1 }`.
 fn count_loop(a: Allocator, ar: *Arena, bound: *const Texpr, inner: Vec<Tstmt>, pos: Pos) -> Vec<Tstmt> {
+    return count_loop_from(a, ar, d_te(ar, TexprNode::TIntLit(0), ty_u32(ar), pos), bound, inner, pos);
+}
+// The same loop counting `__i` up from `start` (`build_items_glue`).
+fn count_loop_from(a: Allocator, ar: *Arena, zero: *const Texpr, bound: *const Texpr, inner: Vec<Tstmt>, pos: Pos) -> Vec<Tstmt> {
     let iv = d_te(ar, TexprNode::TVar("__i"), ty_u32(ar), pos);
-    let zero = d_te(ar, TexprNode::TIntLit(0 as int), ty_u32(ar), pos);
     let one = d_te(ar, TexprNode::TIntLit(1 as int), ty_u32(ar), pos);
     let cond = d_te(ar, TexprNode::TBinOp(BinOp::Lt, iv, bound), d_ty(ar, Typ::TBool), pos);
     let stepv = d_te(ar, TexprNode::TBinOp(BinOp::Add, iv, one), ty_u32(ar), pos);
@@ -383,6 +386,48 @@ fn build_vec_glue(a: Allocator, ar: *Arena, structs: *const Vec<StructSig>, enum
     let mut lets: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
     lets.push(FieldTy { name: "__i", ty: ty_u32(ar) });
     return mk_glue_tfunc(a, ar, name, params, ptys, lets, body);
+}
+// __drop_items_N(it): what a consuming `for` has not moved out of its vector -
+// the elements over [it.at, it.v.count), then the buffer.
+fn build_items_glue(a: Allocator, ar: *Arena, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>,
+                    gs: *GlueState, name: str, inst_path: *const Vec<str>) -> Tfunc {
+    let pos = glue_pos();
+    let sig: *const StructSig = &structs.as_slice()[find_struct_idx(structs, inst_path) as u32];
+    let vec_ty = own_or_field_ty(sig, "v", ar);
+    let elem = items_elem(structs, sig) orelse ty_u32(ar);
+    let ity = d_ty(ar, Typ::TPtr(d_ty(ar, Typ::TStruct(copy_strs_d(a, inst_path)))));
+    let it = d_te(ar, TexprNode::TVar("__it"), ity, pos);
+    let vv = field_access(ar, it, "v", vec_ty, pos);
+    let valloc = field_access(ar, vv, "alloc", ty_allocator(a, ar), pos);
+    let ptrf = field_access(ar, vv, "ptr", d_ty(ar, Typ::TOwnPtr(elem)), pos);
+    let iv = d_te(ar, TexprNode::TVar("__i"), ty_u32(ar), pos);
+    let mut inner: Vec<Tstmt> = Vec::with_capacity(a, 8);
+    elem_drop_stmts(a, ar, structs, enums, gs, valloc, d_te(ar, TexprNode::TIndex { base: ptrf, index: iv }, elem, pos), pos, &inner);
+    let mut body = count_loop_from(a, ar, field_access(ar, it, "at", ty_u32(ar), pos), field_access(ar, vv, "count", ty_u32(ar), pos), inner, pos);
+    let bytes = d_te(ar, TexprNode::TBinOp(BinOp::Mul, field_access(ar, vv, "cap", ty_u32(ar), pos), size_of_u32(ar, elem, pos)), ty_u32(ar), pos);
+    body.push(free_via(a, ar, valloc, ptrf, bytes, pos));
+    let mut params: Vec<Param> = Vec::with_capacity(a, 8);
+    params.push(mk_glue_param(ar, "__it", ity));
+    let mut ptys: Vec<*const Typ> = Vec::with_capacity(a, 8);
+    ptys.push(ity);
+    let mut lets: Vec<FieldTy> = Vec::with_capacity(a, 8);
+    lets.push(FieldTy { name: "__i", ty: ty_u32(ar) });
+    return mk_glue_tfunc(a, ar, name, params, ptys, lets, body);
+}
+// The element type of a `Vec__IntoIter`'s vector, when it is one.
+fn items_elem(structs: *const Vec<StructSig>, sig: *const StructSig) -> Option<*const Typ> {
+    for f in sig.sfields_ty.iter() {
+        if str::eq(f.name, "v") {
+            return match *f.ty {
+                Typ::TStruct(p) => {
+                    let vidx = find_struct_idx(structs, &p);
+                    if vidx < 0 { Option::None } else { own_field_pointee(&structs.as_slice()[vidx as u32], "ptr") }
+                }
+                | _o => Option::None
+            };
+        }
+    }
+    return Option::None;
 }
 // A field that owns the NEXT node of the same aggregate (`own *Self`).
 fn is_self_ptr(ft: *const Typ, path: *const Vec<str>, want_enum: bool) -> bool {
@@ -682,6 +727,8 @@ fn drain_glue(a: Allocator, ar: *Arena, structs: *const Vec<StructSig>, enums: *
         } else {
             if kind == 1 as u32 {
                 match *meta { Typ::TStruct(pth) => { out.push(build_hm_glue(a, ar, structs, enums, gs, name, &pth)); } | _o => { } }
+            } else if kind == 3 {
+                match *meta { Typ::TStruct(pth) => { out.push(build_items_glue(a, ar, structs, enums, gs, name, &pth)); } | _o => { } }
             } else {
                 out.push(build_ptr_glue(a, ar, structs, enums, gs, name, meta));
             }
@@ -962,7 +1009,22 @@ fn try_container_glue(a: Allocator, ar: *Arena, structs: *const Vec<StructSig>, 
                       pos: Pos, out: *Vec<Tstmt>) -> bool {
     if try_vec_glue(a, ar, structs, enums, gs, base, sig, pos, out) { return true; }
     if try_hm_glue(a, ar, structs, enums, gs, base, sig, pos, out) { return true; }
-    return false;
+    return try_items_glue(a, ar, structs, enums, gs, base, sig, pos, out);
+}
+
+// A consuming `for`'s `Vec__IntoIter` whose elements own something releases them
+// from its index on, then the buffer (`build_items_glue`); with elements that own
+// nothing its fields drop one by one, which frees the buffer.
+fn try_items_glue(a: Allocator, ar: *Arena, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>,
+                  gs: *GlueState, base: *const Texpr, sig: *const StructSig, pos: Pos, out: *Vec<Tstmt>) -> bool {
+    if !is_root_instance(a, ar, sig, "Vec__IntoIter") { return false; }
+    let Option::Some(elem) = items_elem(structs, sig) else { return false; };
+    if !elem_droppable(structs, enums, elem) { return false; }
+    let g = request_glue(a, ar, gs, key_with_prefix(a, ar, "items:", join_colons(a, ar, &sig.sname_path)), "items", d_ty(ar, Typ::TStruct(copy_strs_d(a, &sig.sname_path))), 3);
+    let mut args: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+    args.push(base_ref_of(ar, base, pos));
+    out.push(glue_call(ar, g, args, pos));
+    return true;
 }
 
 fn try_vec_glue(a: Allocator, ar: *Arena, structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>,

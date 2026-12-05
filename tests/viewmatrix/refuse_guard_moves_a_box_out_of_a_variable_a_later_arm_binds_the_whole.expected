@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_guard_moves_a_box_out_of_a_variable_a_later_arm_binds_the_whole.exl:16:37: error: cannot move 't' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body
