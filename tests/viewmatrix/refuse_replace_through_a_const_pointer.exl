@@ -1,0 +1,17 @@
+// #314 matrix, R (299): a `*const` pointer only reads: no place to write; refused.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn sum(v: *const Vec<int>) -> int { let mut s = 0; for x in v.iter() { s = s + x; } return s; }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn f(p: *const Vec<int>) -> int { let old = replace(p, mkv(2)); return count(old); }
+fn main() {
+    let w = mkv(1);
+    println(f(&w));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_replace_through_a_const_pointer.exl:11:53: error: 'replace' writes where its first argument points, so it needs a `*T`, got *const Vec_i32 - a `*const` pointer only reads

@@ -1,0 +1,19 @@
+// #314 matrix, R (299): a variable gives up its vector for another: the old one is released at its binding's end, the new one at the variable's.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn sum(v: *const Vec<int>) -> int { let mut s = 0; for x in v.iter() { s = s + x; } return s; }
+fn main() {
+    let mut w = mkv(1);
+    let old = replace(&w, mkv(2));
+    println(sum(&old));
+    println(sum(&w));
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: ledger-live 0

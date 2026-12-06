@@ -513,14 +513,24 @@ def match_arms(src):
     return arms
 
 
+# An assignment to a variable, as a statement of its own: `replace` can take the
+# value it overwrites out instead, bound and released at the end of the scope.
+ASSIGN = re.compile(r"(?m)^([ \t]*)([a-z_][A-Za-z0-9_]*)[ \t]*=(?!=)[ \t]*([^;{}\n]+);")
+
+
 def consume(src, rng):
     cands = [("for", m.start(1), m.end(1), 0) for m in ITER_FOR.finditer(src)]
+    cands += [("replace", m.start(), m.end(), 0) for m in ASSIGN.finditer(src)]
     cands += [("guard", ps, pe, be) for ps, pe, be in match_arms(src)]
     if not cands:
         return None
     kind, start, end, body_end = cands[rng.randrange(len(cands))]
     if kind == "for":
         return src[:start] + src[end:], f"consume-for@{start}"
+    if kind == "replace":
+        m = ASSIGN.match(src, start)
+        return (src[:start] + f"{m.group(1)}let g_old{start} = replace(&{m.group(2)}, {m.group(3)});" + src[end:],
+                f"consume-replace@{start}:{m.group(2)}")
     # The enclosing fn's own names: one bound in another fn is no name here.
     head = max(src.rfind("fn ", 0, start), 0)
     names = bindings_before(src[head:], start - head)

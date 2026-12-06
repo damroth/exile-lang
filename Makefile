@@ -5818,6 +5818,8 @@ BLOCKSCOPE_FIXTURES := refuse_arm_owner_moved_on_one_branch \
                        run_live_owner_released_at_a_let_else_return \
                        run_loop_owner_released_at_a_break_in_an_arm \
                        run_loop_owner_released_at_a_continue_in_an_arm \
+                       run_own_let_consumed_right_of_and_beside_a_live_owner \
+                       run_own_let_consumed_right_of_or_beside_a_live_owner \
                        run_own_let_in_a_with_body \
                        run_own_let_in_an_arm_statement_block \
                        run_own_let_in_an_arm_value_block \
@@ -5888,7 +5890,7 @@ selfhost-blockscope: $(EXILC_BIN)
 	done; \
 	rm -f $(C_OUT)/bs_p.c $(C_OUT)/bs_p.err $(C_OUT)/bs_p.out $(HOST_OUT)/bs_p $(HOST_OUT)/bs_ctl $(C_OUT)/bs_ctl.out; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
-	test $$nr -ge 35 -a $$nf -ge 21 || { echo "selfhost-blockscope: $$nr run_ rows and $$nf refuse_ rows passed - each context, each jump and each rule needs its row"; exit 1; }; \
+	test $$nr -ge 37 -a $$nf -ge 21 || { echo "selfhost-blockscope: $$nr run_ rows and $$nf refuse_ rows passed - each context, each jump and each rule needs its row"; exit 1; }; \
 	echo "selfhost-blockscope: clean (the ledger sees a block released twice; $$nr run_ rows release each owner once, only on the path that ran - arms, guards, value-if branches, && and ||, with bodies, jumps in arms, a let-else return - and $$nf refuse_ rows keep a defer, a one-branch move, a view and a consume on an operand's right out of them)"
 
 # ===== `[e; n]` is n copies of one value (#433) =====
@@ -6104,6 +6106,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_field_while_push \
                        refuse_field_with_param \
                        refuse_field_with_push \
+                       refuse_fn_replace \
                        refuse_for_arm_param \
                        refuse_for_arm_push \
                        refuse_for_fn_param \
@@ -6195,6 +6198,23 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_or_pattern_binds_a_name_a_let_takes_before_it \
                        refuse_owner_let_after_an_arm_binding_of_its_name_starts_as_null \
                        refuse_pattern_binds_twice_a_name_a_let_takes_before_it \
+                       refuse_replace_ends_the_bindings_of_its_variable \
+                       refuse_replace_in_a_guard_of_what_is_matched \
+                       refuse_replace_in_a_guard_takes_an_owner_from_outside \
+                       refuse_replace_in_a_loop_takes_an_owner_from_outside \
+                       refuse_replace_in_an_arm_of_what_is_matched_then_reads_its_binding \
+                       refuse_replace_moves_what_its_pointer_reaches \
+                       refuse_replace_not_through_a_pointer \
+                       refuse_replace_result_discarded \
+                       refuse_replace_takes_its_own_variable \
+                       refuse_replace_through_a_binding_of_a_let_else \
+                       refuse_replace_through_a_const_pointer \
+                       refuse_replace_through_a_for_element \
+                       refuse_replace_through_a_got_view \
+                       refuse_replace_through_an_arm_binding \
+                       refuse_replace_through_an_arm_binding_on_a_field \
+                       refuse_replace_with_a_value_of_another_type \
+                       refuse_replace_with_one_argument \
                        refuse_temporarys_arm_binding_named_as_a_live_letelse_binding_moved \
                        refuse_two_guards_move_one_owner \
                        refuse_value_arm_binding_named_as_a_live_letelse_binding_moves_its_variable \
@@ -6408,6 +6428,32 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_guard_reads_its_binding_a_later_arm_moves_it \
                        run_inner_arm_same_name_moves_its_variable_outer_binding_read_after \
                        run_inner_arm_same_name_moves_the_outer_variable_reads_its_own \
+                       run_replace_a_field_through_a_struct_pointer \
+                       run_replace_a_variable_whole \
+                       run_replace_an_array_element \
+                       run_replace_an_element_at_a_computed_index \
+                       run_replace_an_enum_owner_through_a_pointer \
+                       run_replace_an_int \
+                       run_replace_as_a_receiver \
+                       run_replace_as_a_returned_value \
+                       run_replace_as_an_arm_value \
+                       run_replace_beside_a_let_of_its_name \
+                       run_replace_beside_a_read_of_its_place_436 \
+                       run_replace_ends_the_bindings_after_their_last_read \
+                       run_replace_generic \
+                       run_replace_in_a_callee_a_binding_reads_the_old_value_460 \
+                       run_replace_in_a_guard_with_a_fresh_value \
+                       run_replace_in_a_loop \
+                       run_replace_in_a_while_condition \
+                       run_replace_in_the_right_operand_of_and \
+                       run_replace_nested \
+                       run_replace_result_moved_on \
+                       run_replace_result_unused \
+                       run_replace_through_a_called_pointer \
+                       run_replace_through_a_called_pointer_takes_its_own_variable_460 \
+                       run_replace_through_a_pointer_a_binding_reads_the_old_value_460 \
+                       run_replace_through_an_own_pointer \
+                       run_replace_what_an_arm_matched_without_reading_its_binding \
                        run_value_arm_hands_on_a_binding_named_as_a_letelse_binding \
                        run_var_arm_param \
                        run_var_arm_push \
@@ -6486,7 +6532,7 @@ selfhost-viewmatrix: $(EXILC_BIN)
 	done; \
 	rm -f $(C_OUT)/vm_p.c $(C_OUT)/vm_p.err $(C_OUT)/vm_p.out $(HOST_OUT)/vm_p $(HOST_OUT)/vm_ctl $(C_OUT)/vm_ctl.out; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
-	test $$nr -ge 228 -a $$nf -ge 212 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
+	test $$nr -ge 254 -a $$nf -ge 230 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
 	echo "selfhost-viewmatrix: clean (the ledger sees a block released twice; $$nr run_ rows release each owner once and no view, $$nf refuse_ rows keep a view out of a parameter and a push)"
 
 # ===== associated types under a bound, read where they are written =====

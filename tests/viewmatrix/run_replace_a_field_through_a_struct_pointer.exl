@@ -1,0 +1,23 @@
+// #314 matrix, R (299): a `Vec` field through a `*Struct`: the field holds the new vector, the struct's other field stays.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn sum(v: *const Vec<int>) -> int { let mut s = 0; for x in v.iter() { s = s + x; } return s; }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+struct SV { v: Vec<int>, n: int }
+fn swap_in(s: *SV, n: int) -> int { let old = replace(&s.v, mkv(n)); return sum(&old); }
+fn main() {
+    let mut s = SV { v: mkv(1), n: 7 };
+    println(swap_in(&s, 2));
+    println(sum(&s.v));
+    println(s.n);
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: 7
+// answer: ledger-live 0

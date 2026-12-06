@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_replace_through_an_arm_binding_on_a_field.exl:14:57: error: cannot move 'w' - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over

@@ -500,8 +500,9 @@ struct WardUse {
 // as the reference numbers them: a `for` loop's `__fvK`/`__feK`/`__itK`, a `with`
 // binding's `__withK`, a `Display` print's `__disp_*K` - and a region's `__sealK`,
 // the port's own. One shared count shifted each family by the others (register #147).
-// Beside them, how many `defer` bodies the elaboration is in (`elab_for_vec`).
-struct NameCounters { nc_for: u32, nc_with: u32, nc_display: u32, nc_seal: u32, nc_defer: u32 }
+// Beside them, how many `defer` bodies the elaboration is in (`elab_for_vec`),
+// and the `replace` calls lowered so far (`elab_replace`).
+struct NameCounters { nc_for: u32, nc_with: u32, nc_display: u32, nc_seal: u32, nc_defer: u32, nc_replace: u32 }
 
 // Where a type is resolved: not in a declaration's field, in one (the nested
 // instances a field names are named, not registered), or in one for the
@@ -4775,6 +4776,7 @@ fn elab_builtin_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *con
         return te_node(ar, TexprNode::TBuiltinCall { name: name, args: mz_args }, t_i32(ar), p);
     }
     if str::eq(name, "len") { return elab_len(a, ar, g, sc, env, args, p); }
+    if str::eq(name, "replace") { return elab_replace(a, ar, g, sc, env, args, p); }
     if str::eq(name, "default_allocator") {
         check_no_args(a, ar, sc, "default_allocator", args.length(), p);
         register_mono_struct(a, sc, &allocator_path(a));
@@ -4787,6 +4789,87 @@ fn elab_builtin_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *con
         return te_node(ar, TexprNode::TBuiltinCall { name: name, args: fr_args }, t_i32(ar), p);
     }
     return elab_bare_call(a, ar, g, sc, env, expected, name, args, p, allow_void);
+}
+
+// `replace(p, v)`: `v` goes where `p` points and the value that was there comes
+// back - the one way to take an owner out from behind a pointer (299 R). Its
+// arguments run left to right, as a call's (#436), and `v` goes in as a call's
+// argument does; nothing is released. Codegen has no temporaries, so the call is
+// a block whose statements the lift pass moves before the statement it stands in
+// (`splice_replace`):
+//   { let __repl_pK = p; let __repl_vK = v; let __repl_oK = __take(__repl_pK, 0);
+//     *__repl_pK = __repl_vK; __repl_oK }
+// with no `__repl_pK` where `p` reaches a place with nothing to evaluate twice -
+// so an `own *T` variable is not moved into one. The move pass reads the place at
+// `__repl_oK` (`replace_place`).
+fn elab_replace(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
+                args: *const Vec<*const Expr>, p: Pos) -> *const Texpr {
+    let fail = te_node(ar, TexprNode::TIntLit(0), t_i32(ar), p);
+    if args.length() != 2 {
+        builtin_arity(a, ar, sc, "replace", "exactly 2 arguments", args.length(), p);
+        return fail;
+    }
+    let asl = args.as_slice();
+    let tp = elab_expr(a, ar, g, sc, env, none_ty(), asl[0]);
+    let Option::Some(t) = replace_slot(a, ar, sc, tp.ty, tp.pos) else { return fail; };
+    let tv = elab_expr(a, ar, g, sc, env, Option::Some(t), asl[1]);
+    check_arg_ty(a, ar, sc, "replace", 1, t, asl[1], tv.ty, tv.pos);
+    let k = sc.sc_gensym.nc_replace;
+    sc.sc_gensym.nc_replace = k + 1;
+    let rv = gensym_name(a, ar, "__repl_v", k);
+    let ro = gensym_name(a, ar, "__repl_o", k);
+    let mut stmts: Vec<Tstmt> = Vec::with_capacity(a, 8);
+    let mut place = tp;
+    if !replace_place_pure(tp) {
+        let rp = gensym_name(a, ar, "__repl_p", k);
+        stmts.push(Tstmt::TLet { name: rp, value: tp, decl_ty: tp.ty, pos: p, is_view: false });
+        place = te_node(ar, TexprNode::TVar(rp), tp.ty, tp.pos);
+    }
+    stmts.push(Tstmt::TLet { name: rv, value: tv, decl_ty: t, pos: p, is_view: false });
+    let mut targs: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+    targs.push(place);
+    targs.push(te_node(ar, TexprNode::TIntLit(0), t_u32(ar), p));
+    let took = te_node(ar, TexprNode::TBuiltinCall { name: "__take", args: targs }, t, p);
+    stmts.push(Tstmt::TLet { name: ro, value: took, decl_ty: t, pos: p, is_view: false });
+    stmts.push(Tstmt::TAssignDeref { target: place, value: te_node(ar, TexprNode::TVar(rv), t, tv.pos), pos: p });
+    let out = te_node(ar, TexprNode::TVar(ro), t, p);
+    return te_node(ar, TexprNode::TBlock { stmts: stmts, trailing: Option::Some(out) }, t, p);
+}
+// What `replace` writes: the pointee of a pointer it may write through.
+fn replace_slot(a: Allocator, ar: *Arena, sc: *const TyScope, pt: *const Typ, p: Pos) -> Option<*const Typ> {
+    let writes = match *pt { Typ::TPtr(_i) => true | Typ::TOwnPtr(_i) => true | _o => false };
+    if writes { return deref_pointee(pt); }
+    let mut sb = StringBuilder::with_capacity(a, 160);
+    match *pt {
+        Typ::TConstPtr(_i) => {
+            sb.push_str("'replace' writes where its first argument points, so it needs a `*T`, got ");
+            sb.push_str(typ_name(a, ar, pt)); sb.push_str(" - a `*const` pointer only reads");
+        }
+        | _o => { sb.push_str("'replace' expects a pointer `*T` to the place it writes, got "); sb.push_str(typ_name(a, ar, pt)); }
+    }
+    tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
+    return Option::None;
+}
+// A pointer `replace` may evaluate twice: a variable, or `&` of a place reached
+// through fields, derefs and elements indexed by a name or a literal.
+fn replace_place_pure(te: *const Texpr) -> bool {
+    return match te.e {
+        TexprNode::TVar(_n) => true
+        | TexprNode::TRef(inner) => place_pure(inner)
+        | _o => false
+    };
+}
+fn place_pure(te: *const Texpr) -> bool {
+    return match te.e {
+        TexprNode::TVar(_n) => true
+        | TexprNode::TFieldAccess { target, field } => place_pure(target)
+        | TexprNode::TDeref(inner) => place_pure(inner)
+        | TexprNode::TIndex { base, index } => place_pure(base) && index_pure(index)
+        | _o => false
+    };
+}
+fn index_pure(te: *const Texpr) -> bool {
+    return match te.e { TexprNode::TVar(_n) => true | TexprNode::TIntLit(_v) => true | _o => false };
 }
 
 // `Type::method(..)` and `module::fn(..)` are one table in the reference
@@ -13974,6 +14057,18 @@ fn is_block_texpr(te: *const Texpr) -> bool {
     };
 }
 
+// A `replace` lowered to a block (`elab_replace`) has no C form where it stands -
+// not even as the value of a `return` - so wherever it is, its top included, its
+// statements join the prelude and its value is the variable they leave behind.
+fn splice_replace(te: *const Texpr, prelude: *Vec<Tstmt>) -> Option<*const Texpr> {
+    let TexprNode::TBlock { stmts, trailing } = te.e else { return Option::None; };
+    let Option::Some(t) = trailing else { return Option::None; };
+    let TexprNode::TVar(n) = t.e else { return Option::None; };
+    if !tc_starts_with(n, "__repl_o") { return Option::None; }
+    for s in stmts.iter() { prelude.push(s); }
+    return Option::Some(t);
+}
+
 // `[e; n]` is n copies of one value: an element that is no constant and no
 // variable runs once, into a temporary the fill loop copies (#433). A block-
 // shaped one already does - `walk_expr` lifts it - and a plain one is copied as
@@ -14202,6 +14297,7 @@ fn walk_trailing(a: Allocator, ar: *Arena, ctr: *u32, tr: Option<*const Texpr>, 
 
 fn walk_expr(a: Allocator, ar: *Arena, ctr: *u32, allow_top: bool, te: *const Texpr, prelude: *Vec<Tstmt>) -> *const Texpr {
     let walked = walk_subs(a, ar, ctr, te, prelude);
+    match splice_replace(walked, prelude) { Option::Some(v) => { return v; } | Option::None => { } }
     if allow_top { return walked; }
     if !is_block_texpr(walked) { return walked; }
     let nm = lift_name(a, ar, ctr);
@@ -24730,7 +24826,8 @@ fn builtin_before_locals(name: str) -> bool {
 // The reference's `builtins`: the names a single-segment call reaches first.
 fn is_builtin_fn(name: str) -> bool {
     return str::eq(name, "print") || str::eq(name, "println") || str::eq(name, "free") || str::eq(name, "type_name")
-        || str::eq(name, "cstr_len") || str::eq(name, "mem_zero") || str::eq(name, "default_allocator") || str::eq(name, "ptr_offset");
+        || str::eq(name, "cstr_len") || str::eq(name, "mem_zero") || str::eq(name, "default_allocator") || str::eq(name, "ptr_offset")
+        || str::eq(name, "replace");
 }
 fn check_method_c_idents(a: Allocator, ar: *Arena, root: *const Vec<Item>, items: *const Vec<Item>, err: *Option<*const CompileError>) {
     let sl = items.as_slice();
@@ -24915,7 +25012,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     // The collection-phase scope never elaborates a body, so its gensym is a
     // throwaway; the real per-fn counter rides through elaborate_fn.
     let z = 0 as u32;
-    let mut gensym_unused = NameCounters { nc_for: z, nc_with: z, nc_display: z, nc_seal: z, nc_defer: z };
+    let mut gensym_unused = NameCounters { nc_for: z, nc_with: z, nc_display: z, nc_seal: z, nc_defer: z, nc_replace: z };
     let mut loopdepth = 0 as u32;
     let mut toprunes: Vec<TopRune> = Vec::with_capacity(a, 8 as u32);
     // ===== phase 3: the capability model =====
@@ -25124,7 +25221,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
                         pi_tbinds: &empty_tbinds, pi_genfns: &genfns, pi_genjobs: &genjobs, pi_geninsts: &geninsts, pi_etps: &etps, pi_stps: &stps, pi_assoc: &assoc_binds, pi_lifted: &lifted_lambdas, pi_modpath: &empty_tp, pi_gsigs: &gsigs , pi_xstructs: &xstructs, pi_xaliases: &xaliases, pi_taliases: &taliases, pi_tydefs: &tydefs, pi_tyvisited: &tyvisited, pi_tydepth: &tydepth, pi_field_pos: FieldPos::Not, pi_err: &tc_err, pi_tuples: &tc_tuples, pi_main_method: &tc_main_method, pi_srcnames: &tc_srcnames, pi_srcbase: &tc_srcbase, pi_binds: &tc_binds, pi_bindbase: &tc_bindbase };
     // The program-global name counters, reset once per program as the
     // reference resets its `for_gensym` and `with_gensym`.
-    let mut gensym = NameCounters { nc_for: z, nc_with: z, nc_display: z, nc_seal: z, nc_defer: z };
+    let mut gensym = NameCounters { nc_for: z, nc_with: z, nc_display: z, nc_seal: z, nc_defer: z, nc_replace: z };
     let mut funcs: Vec<Tfunc> = Vec::with_capacity(a, 16 as u32);
     let n = items.length();
     let sl = items.as_slice();

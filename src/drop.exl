@@ -2241,9 +2241,12 @@ fn is_short_op(op: BinOp) -> bool {
 }
 fn short_right_holds(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
                      gs: *GlueState, names: *const Vec<str>, op: BinOp, right: *const Texpr, pos: Pos) {
+    // An owner born in the operand is released or consumed in it, on the path
+    // that runs it, and does not exist on the other: only what was live before
+    // the operator can be left half-consumed (#474).
     let res = states_by(structs, enums, a, ar, names, right);
-    if res.cr_consumed.length() > 0 { short_consume_fail(a, ar, gs, res.cr_consumed.as_slice()[0], op, pos); return; }
-    if res.cr_partial.length() > 0 { short_consume_fail(a, ar, gs, res.cr_partial.as_slice()[0], op, pos); }
+    for n in res.cr_consumed.iter() { if name_in(names, n) { short_consume_fail(a, ar, gs, n, op, pos); return; } }
+    for n in res.cr_partial.iter() { if name_in(names, n) { short_consume_fail(a, ar, gs, n, op, pos); return; } }
     return;
 }
 fn short_consume_fail(a: Allocator, ar: *Arena, gs: *GlueState, n: str, op: BinOp, pos: Pos) {

@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_replace_result_discarded.exl:13:5: error: this expression produces an owning value that is silently discarded (and leaked) — bind it with `let` so it can be dropped or consumed

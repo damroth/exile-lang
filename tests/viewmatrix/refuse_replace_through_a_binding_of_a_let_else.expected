@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_replace_through_a_binding_of_a_let_else.exl:16:24: error: cannot replace through 'x' - it reads what 'o' holds, so the value it gave up would stay there as well; replace in 'o', or move 'x' out of it first

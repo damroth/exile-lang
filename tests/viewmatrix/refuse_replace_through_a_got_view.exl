@@ -1,0 +1,19 @@
+// #314 matrix, R (299): through what `Vec::get` gave: a view; refused.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn sum(v: *const Vec<int>) -> int { let mut s = 0; for x in v.iter() { s = s + x; } return s; }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    let mut w: Vec<Vec<int>> = Vec::with_capacity(raw::make_c_allocator(), 8);
+    w.push(mkv(1));
+    let y = w.get(0) orelse mkv(9);
+    let old = replace(&y, mkv(2));
+    println(count(old));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_replace_through_a_got_view.exl:15:24: error: cannot move 'y' - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over

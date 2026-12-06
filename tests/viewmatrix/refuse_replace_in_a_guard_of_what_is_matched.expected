@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_replace_in_a_guard_of_what_is_matched.exl:16:35: error: cannot replace 'o' in a guard - its arm's binding 'x' reads what 'o' holds, and the value would be gone for the arm; replace it in the arm's body

@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_replace_in_a_loop_takes_an_owner_from_outside.exl:15:44: error: 'u' is consumed inside a loop body — the next iteration would re-consume the (already-moved) binding

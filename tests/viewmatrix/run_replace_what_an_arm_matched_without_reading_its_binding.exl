@@ -1,0 +1,26 @@
+// #314 matrix, R (299): an arm replaces what it matched and does not read its binding after: the variable holds the new value after the match and is moved at the end (a local enum releases no payload, #128).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn sum(v: *const Vec<int>) -> int { let mut s = 0; for x in v.iter() { s = s + x; } return s; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn take_eo(e: EO) -> int { return match e { EO::V(v) => count(v) | EO::N => 0 }; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+fn seo(e: *const EO) -> int { return match *e { EO::V(v) => sum(&v) | EO::N => 0 }; }
+fn main() {
+    let mut o = mke(1);
+    match o { EO::V(_x) => { let old = replace(&o, mke(5)); println(seo(&old)); println(take_eo(old)); } | EO::N => { } }
+    println(seo(&o));
+    println(take_eo(o));
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: 5
+// answer: 1
+// answer: ledger-live 0

@@ -1,0 +1,36 @@
+// an owner a block in the right operand of `||` declares and hands to a call, while an owner from outside is live is consumed once each time the operand runs, and never born when it does not (#474).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct W { v: Vec<int> }
+fn peek(w: *const W) -> int { return w.v.length() as int; }
+fn eat(w: W) -> int { return w.v.length() as int; }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn mk(a: Allocator, n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn tk(n: int, v: bool) -> bool { println(n); return v; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let keep = mk(a, 9);
+    let r0 = !tk(0, false) || (match 0 { _g => { let w0 = mk(a, 5); take(w0) > 0 } });
+    if r0 { println(100); } else { println(200); }
+    let r1 = !tk(1, true) || (match 0 { _g => { let w1 = mk(a, 5); take(w1) > 0 } });
+    if r1 { println(100); } else { println(200); }
+    let mut i = 0;
+    while i < 3 {
+        let r3 = !tk(10 + i, true) || (match 0 { _g => { let w3 = mk(a, 5); take(w3) > 0 } });
+        if r3 { println(100); } else { println(200); }
+        i = i + 1;
+    }
+    println(take(keep));
+}
+// answer: runs
+// answer: 0
+// answer: 100
+// answer: 1
+// answer: 100
+// answer: 10
+// answer: 100
+// answer: 11
+// answer: 100
+// answer: 12
+// answer: 100
+// answer: 1
+// answer: ledger-live 0

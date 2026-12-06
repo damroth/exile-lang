@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_replace_in_a_guard_takes_an_owner_from_outside.exl:16:42: error: cannot move 'u' in a guard - a guard only decides whether its arm runs, and what it moved would be gone for the later arms when it is false; move it in the arm's body

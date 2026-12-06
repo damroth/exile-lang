@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_replace_with_a_value_of_another_type.exl:13:27: error: argument 2 of 'replace': expected Vec_i32, got i32

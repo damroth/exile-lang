@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_replace_not_through_a_pointer.exl:13:23: error: 'replace' expects a pointer `*T` to the place it writes, got Vec_i32

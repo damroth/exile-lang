@@ -1,0 +1,27 @@
+// #314 matrix, R (299): an enum owner through a pointer: taken out whole, the variable holds what was left.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn sum(v: *const Vec<int>) -> int { let mut s = 0; for x in v.iter() { s = s + x; } return s; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn take_eo(e: EO) -> int { return match e { EO::V(v) => count(v) | EO::N => 0 }; }
+fn seo(e: *const EO) -> int { return match *e { EO::V(v) => sum(&v) | EO::N => 0 }; }
+fn take_out(p: *EO) -> int { let old = replace(p, EO::N); return take_eo(old); }
+fn main() {
+    let mut o = EO::V(mkv(4));
+    println(seo(&o));
+    println(take_out(&o));
+    println(seo(&o));
+    println(take_eo(o));
+}
+// answer: runs
+// answer: 4
+// answer: 1
+// answer: 0
+// answer: 0
+// answer: ledger-live 0

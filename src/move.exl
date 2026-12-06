@@ -47,6 +47,9 @@ struct Mv {
     mv_taken: *const Vec<TakenAt>,
     // The names the walk saw moved, wherever: what `settle_views` asks.
     mv_moved: *Vec<str>,
+    // The bindings a `replace` of their variable ended (`replace_place`): used
+    // up, but not moved on, so the variable keeps what it holds.
+    mv_ended: *Vec<str>,
 }
 
 fn raise_mv(ar: *Arena, mv: *const Mv, pos: Pos, msg: str) {
@@ -623,14 +626,15 @@ fn slot_owning(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, t: *c
     };
 }
 
-fn mark_root_if(a: Allocator, live: *const Vec<MoveBinding>, scrutinee: *const Texpr,
+fn mark_root_if(a: Allocator, mv: *const Mv, live: *const Vec<MoveBinding>, scrutinee: *const Texpr,
                 binds: *const Vec<FieldTy>, after: *const Vec<MoveBinding>) -> Vec<MoveBinding> {
     let bs = binds.as_slice();
     let mut any = false;
     let mut i = 0 as u32;
     while i < binds.length() {
+        // A binding a `replace` of the variable ended was not moved on.
         match mb_state_of(after, bs[i].name) {
-            MoveState::Consumed(_p) => { any = true; }
+            MoveState::Consumed(_p) => { if !name_seen(mv.mv_ended, bs[i].name) { any = true; } }
             | _o => { }
         }
         i = i + 1 as u32;
@@ -1241,12 +1245,12 @@ fn walk_expr(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
                 let amv = arm_mv(mv, &taken);
                 let seen = mv.mv_moved.length();
                 let guarded = walk_guard(structs, enums, a, ar, &amv, &seeded, al[i].tguard);
-                refuse_guard_move(a, ar, mv, &seeded, &guarded, seen);
+                refuse_guard_move(a, ar, &amv, &seeded, &guarded, seen);
                 let after_arm = walk_expr(structs, enums, a, ar, &amv, &guarded, al[i].tbody);
                 if !(al[i].tdiverges || expr_diverges(al[i].tbody)) {
                     arm_leak_gates(structs, enums, a, ar, mv, scrutinee, &al[i].tpat, &binds, &after_arm, borrowed);
                     let cleaned0 = drop_binds(a, &after_arm, &binds);
-                    let cleaned = group_of_root(a, mv, &mark_root_if(a, &cleaned0, scrutinee, &binds, &after_arm), scrutinee);
+                    let cleaned = group_of_root(a, mv, &mark_root_if(a, mv, &cleaned0, scrutinee, &binds, &after_arm), scrutinee);
                     if have { acc = merge_states(a, &acc, &cleaned); }
                     else { acc = copy_live(a, &cleaned); have = true; }
                 }
@@ -1412,12 +1416,60 @@ fn walk_let_e(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: All
               live: *const Vec<MoveBinding>, name: str, value: *const Texpr) -> Vec<MoveBinding> {
     // A binding that is itself a view copies the view and moves nothing.
     if is_view_let(mv.mv_view_lets, name) { return walk_view_let(structs, enums, a, ar, mv, live, name, value); }
-    let w = walk_expr(structs, enums, a, ar, mv, live, value);
+    let mut w = walk_expr(structs, enums, a, ar, mv, live, value);
+    if minted_as(name, "__repl_o") { w = replace_place(a, ar, mv, &w, value); }
     let mut acc = consume_var(structs, enums, a, ar, mv, &w, value);
     if moves_as_owner(structs, enums, value.ty) {
         acc.push(MoveBinding { mb_name: name, mb_state: MoveState::Live });
     }
     return acc;
+}
+// `replace(p, v)` (`elab_replace`) takes the value out of the place `p` reaches.
+// A view's place is its own copy of what its owner holds: taking that would hand
+// out a second owner, as moving the view would. A variable's place, the whole of
+// it or a part, ends the bindings taken from it, as an assignment to it does -
+// they were views of the value that went out. Behind a pointer nothing is seen
+// (#460).
+fn replace_place(a: Allocator, ar: *Arena, mv: *const Mv, live: *const Vec<MoveBinding>, value: *const Texpr) -> Vec<MoveBinding> {
+    let TexprNode::TBuiltinCall { args } = value.e else { return copy_live(a, live); };
+    let Option::Some(at) = args.get(0) else { return copy_live(a, live); };
+    let TexprNode::TRef(place) = at.e else { return copy_live(a, live); };
+    let Option::Some(root) = place_root(place) else { return copy_live(a, live); };
+    if is_view_of(mv, root) {
+        fail_view_moved(a, ar, mv, place.pos, view_named(ar, mv, root));
+        return copy_live(a, live);
+    }
+    for t in mv.mv_taken.iter() {
+        if str::eq(t.ta_binding, root) { fail_replace_taken(a, ar, mv, place.pos, root, t.ta_root); return copy_live(a, live); }
+    }
+    if !mb_is_tracked(live, root) { return copy_live(a, live); }
+    let st = end_group(a, mv, live, root, value.pos);
+    for m in st.iter() {
+        let was = match mb_state_of(live, m.mb_name) { MoveState::Consumed(_p) => true | _o => false };
+        let now = match m.mb_state { MoveState::Consumed(_p) => true | _o => false };
+        if now && !was { mv.mv_ended.push(m.mb_name); }
+    }
+    return st;
+}
+// A binding taken from a variable is its own copy of what the variable holds: the
+// value `replace` took out of it would stay in the variable as well.
+fn fail_replace_taken(a: Allocator, ar: *Arena, mv: *const Mv, pos: Pos, n: str, root: str) {
+    let mut sb = StringBuilder::with_capacity(a, 224);
+    sb.push_str("cannot replace through '"); sb.push_str(mv_disp(mv, n));
+    sb.push_str("' - it reads what '"); sb.push_str(mv_disp(mv, root));
+    sb.push_str("' holds, so the value it gave up would stay there as well; replace in '"); sb.push_str(mv_disp(mv, root));
+    sb.push_str("', or move '"); sb.push_str(mv_disp(mv, n)); sb.push_str("' out of it first");
+    raise_mv(ar, mv, pos, str::from_slice(ar, sb.as_slice()));
+    return;
+}
+// The variable a place is part of, through its fields and elements.
+fn place_root(te: *const Texpr) -> Option<str> {
+    return match te.e {
+        TexprNode::TVar(n) => Option::Some(n)
+        | TexprNode::TFieldAccess { target, field } => place_root(target)
+        | TexprNode::TIndex { base, index } => place_root(base)
+        | _o => Option::None
+    };
 }
 // A `match` on a variable whose arm hands its own binding on as the value - into a
 // `let`, an argument, a push, an assignment, a literal, a branch around it -
@@ -1491,7 +1543,7 @@ fn end_group(a: Allocator, mv: *const Mv, live: *const Vec<MoveBinding>, n: str,
 fn arm_mv(mv: *const Mv, taken: *const Vec<TakenAt>) -> Mv {
     return Mv { mv_report: mv.mv_report, mv_err: mv.mv_err, mv_srcnames: mv.mv_srcnames, mv_views: mv.mv_views,
                 mv_view_lets: mv.mv_view_lets, mv_view_fns: mv.mv_view_fns, mv_collect: mv.mv_collect,
-                mv_tails: mv.mv_tails, mv_taken: taken, mv_moved: mv.mv_moved };
+                mv_tails: mv.mv_tails, mv_taken: taken, mv_moved: mv.mv_moved, mv_ended: mv.mv_ended };
 }
 // The function's taken bindings, and for an arm on a variable each of its own,
 // under a key of the arm: `#` and how many were taken before it, so an arm
@@ -1511,11 +1563,10 @@ fn arm_taken(a: Allocator, ar: *Arena, mv: *const Mv, root: str, binds: *const V
     return out;
 }
 // A guard only decides whether its arm runs: an owner it moves - an arm's own
-// binding, what is matched, a binding from outside - is refused at the move. The
-// first name the guard's walk saw moved is the one the program wrote (`end_group`
-// records it before the group it ends); a move that ends no group is the only
-// one, and is found among the arm's bindings, what is matched and the rest. An
-// owner born and moved inside the guard is the guard's own and stays allowed.
+// binding, what is matched, a binding from outside - is refused at its first
+// move in source order, under the name the program wrote there - for a binding a
+// `replace` of its variable ended, the variable. An owner born and moved inside
+// the guard is the guard's own and stays allowed.
 fn refuse_guard_move(a: Allocator, ar: *Arena, mv: *const Mv, before: *const Vec<MoveBinding>,
                      after: *const Vec<MoveBinding>, seen: u32) {
     // The first move in source order. Moving what is matched ends its arm's
@@ -1532,7 +1583,23 @@ fn refuse_guard_move(a: Allocator, ar: *Arena, mv: *const Mv, before: *const Vec
         let Option::Some(p) = moved_at(before, after, m.mb_name) else { continue; };
         if str::eq(pick, "") || pos_earlier(p, at) { pick = m.mb_name; at = p; }
     }
-    if !str::eq(pick, "") { guard_move_msg(a, ar, mv, at, pick); }
+    if str::eq(pick, "") { return; }
+    if name_seen(mv.mv_ended, pick) {
+        for t in mv.mv_taken.iter() {
+            if str::eq(t.ta_binding, pick) { guard_replace_msg(a, ar, mv, at, t.ta_root, pick); return; }
+        }
+    }
+    guard_move_msg(a, ar, mv, at, pick);
+    return;
+}
+// A guard that replaces a variable ends the bindings its arm took from it.
+fn guard_replace_msg(a: Allocator, ar: *Arena, mv: *const Mv, at: Pos, root: str, n: str) {
+    let mut sb = StringBuilder::with_capacity(a, 224);
+    sb.push_str("cannot replace '"); sb.push_str(mv_disp(mv, root));
+    sb.push_str("' in a guard - its arm's binding '"); sb.push_str(mv_disp(mv, n));
+    sb.push_str("' reads what '"); sb.push_str(mv_disp(mv, root));
+    sb.push_str("' holds, and the value would be gone for the arm; replace it in the arm's body");
+    raise_mv(ar, mv, at, str::from_slice(ar, sb.as_slice()));
     return;
 }
 // Where the guard moved `n`, when it did.
@@ -1647,7 +1714,7 @@ fn ret_consume(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
     let mut tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     tail_exprs(v, &tails);
     let mv = Mv { mv_report: rmv.mv_report, mv_err: rmv.mv_err, mv_srcnames: rmv.mv_srcnames, mv_views: rmv.mv_views,
-                  mv_view_lets: rmv.mv_view_lets, mv_view_fns: rmv.mv_view_fns, mv_collect: rmv.mv_collect, mv_tails: &tails, mv_taken: rmv.mv_taken, mv_moved: rmv.mv_moved };
+                  mv_view_lets: rmv.mv_view_lets, mv_view_fns: rmv.mv_view_fns, mv_collect: rmv.mv_collect, mv_tails: &tails, mv_taken: rmv.mv_taken, mv_moved: rmv.mv_moved, mv_ended: rmv.mv_ended };
     let after = walk_expr(structs, enums, a, ar, &mv, live, v);
     let mut affine = false;
     match ret_ty {
@@ -1664,7 +1731,7 @@ fn walk_carrying(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
     let mut tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     tail_exprs(value, &tails);
     let mv = Mv { mv_report: lmv.mv_report, mv_err: lmv.mv_err, mv_srcnames: lmv.mv_srcnames, mv_views: lmv.mv_views,
-                  mv_view_lets: lmv.mv_view_lets, mv_view_fns: lmv.mv_view_fns, mv_collect: lmv.mv_collect, mv_tails: &tails, mv_taken: lmv.mv_taken, mv_moved: lmv.mv_moved };
+                  mv_view_lets: lmv.mv_view_lets, mv_view_fns: lmv.mv_view_fns, mv_collect: lmv.mv_collect, mv_tails: &tails, mv_taken: lmv.mv_taken, mv_moved: lmv.mv_moved, mv_ended: lmv.mv_ended };
     return walk_expr(structs, enums, a, ar, &mv, live, value);
 }
 
@@ -1706,8 +1773,10 @@ fn silent_states(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
     let no_tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     let no_taken: Vec<TakenAt> = Vec::with_capacity(a, 8);
     let mut no_moved: Vec<str> = Vec::with_capacity(a, 8);
+    let mut no_ended: Vec<str> = Vec::with_capacity(a, 8);
     let mv = Mv { mv_report: false, mv_err: &no_err, mv_srcnames: &no_names, mv_views: &no_views, mv_view_lets: &no_lets,
-                  mv_view_fns: &no_fns, mv_collect: &no_fns, mv_tails: &no_tails, mv_taken: &no_taken, mv_moved: &no_moved };
+                  mv_view_fns: &no_fns, mv_collect: &no_fns, mv_tails: &no_tails, mv_taken: &no_taken, mv_moved: &no_moved,
+                  mv_ended: &no_ended };
     let seed = seed_live(a, names);
     let after = walk_expr(structs, enums, a, ar, &mv, &seed, te);
     if !moved { return consume_result(a, &after); }
@@ -1741,9 +1810,10 @@ pub fn settle_views(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, 
     let mut no_err: Option<*const CompileError> = Option::None;
     let no_tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     let mut moved: Vec<str> = Vec::with_capacity(a, 8);
+    let mut ended: Vec<str> = Vec::with_capacity(a, 8);
     let mv = Mv { mv_report: false, mv_err: &no_err, mv_srcnames: &tf.tf_srcnames, mv_views: &views.fv_names,
                   mv_view_lets: &views.fv_lets, mv_view_fns: &vfacts.vf_fns, mv_collect: &vfacts.vf_collect,
-                  mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &moved };
+                  mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &moved, mv_ended: &ended };
     let mut live: Vec<MoveBinding> = Vec::with_capacity(a, 8);
     let ps = tf.tf_func.params.as_slice();
     let ts = tf.tf_param_tys.as_slice();
@@ -1789,9 +1859,10 @@ fn check_fn(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Alloc
     settle_views(structs, enums, a, ar, vfacts, tf, &views);
     let no_tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     let mut moved: Vec<str> = Vec::with_capacity(a, 8);
+    let mut ended: Vec<str> = Vec::with_capacity(a, 8);
     let mv = Mv { mv_report: true, mv_err: err, mv_srcnames: &tf.tf_srcnames, mv_views: &views.fv_names,
                   mv_view_lets: &views.fv_lets, mv_view_fns: &vfacts.vf_fns, mv_collect: &vfacts.vf_collect,
-                  mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &moved };
+                  mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &moved, mv_ended: &ended };
     let mut live: Vec<MoveBinding> = Vec::with_capacity(a, 8 as u32);
     let ps = tf.tf_func.params.as_slice();
     let ts = tf.tf_param_tys.as_slice();
