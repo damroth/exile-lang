@@ -1540,14 +1540,15 @@ struct PatC { pc_tests: Vec<str>, pc_binds: Vec<CgBind> }
 fn enum_key(a: Allocator, ar: *Arena, path: *const Vec<str>) -> str {
     return mangle_typ(a, ar, ty_node(ar, Typ::TEnum(copy_strs_cg(a, path))));
 }
+// The enum a path names, found by the path itself - in either of its spellings,
+// as its key would be - with nothing built per enum: every `match` on an enum
+// asks, and a key for each enum of the program made the arena grow with the
+// program's enums at each one.
 @escapes
-fn enum_sig_of(a: Allocator, ar: *Arena, enums: *const Vec<EnumSig>, path: *const Vec<str>) -> Option<*const EnumSig> {
-    let key = enum_key(a, ar, path);
+fn enum_sig_of(enums: *const Vec<EnumSig>, path: *const Vec<str>) -> Option<*const EnumSig> {
     let sl = enums.as_slice();
-    let mut i = 0 as u32;
-    while i < enums.length() {
-        if str::eq(enum_key(a, ar, &sl[i].ename_path), key) { return Option::Some(&sl[i] as *const EnumSig); }
-        i = i + 1 as u32;
+    for i in 0 as u32..enums.length() {
+        if path_eq(&sl[i].ename_path, path) { return Option::Some(&sl[i] as *const EnumSig); }
     }
     let n: Option<*const EnumSig> = Option::None;
     return n;
@@ -1618,7 +1619,7 @@ fn compile_pat(a: Allocator, ar: *Arena, enums: *const Vec<EnumSig>, scrut: str,
             let mut tb = StringBuilder::with_capacity(a, 32 as u32);
             tb.push_str(scrut); tb.push_str(".tag == "); tb.push_str(cname); tb.push_str("_"); tb.push_str(variant);
             tests.push(str::from_slice(ar, tb.as_slice()));
-            let es_opt = match *ty { Typ::TEnum(ep) => enum_sig_of(a, ar, enums, &ep) | _o => { let nn: Option<*const EnumSig> = Option::None; nn } };
+            let es_opt = match *ty { Typ::TEnum(ep) => enum_sig_of(enums, &ep) | _o => { let nn: Option<*const EnumSig> = Option::None; nn } };
             let es = match es_opt { Option::Some(e) => e | Option::None => &enums.as_slice()[0 as u32] as *const EnumSig };
             let bsl = vbinds.as_slice();
             let mut i = 0 as u32;
@@ -1915,7 +1916,7 @@ fn emit_switch_binds(a: Allocator, ar: *Arena, out: *StringBuilder, body_indent:
     match arm.tpat {
         Tpattern::TPVar(n) => emit_scalar_bind(a, ar, out, body_indent, scrutinee, arm, n)
         | Tpattern::TPVariant { variant, tag, binds } => {
-            let es = match enum_sig_of(a, ar, cg.cg_enums, ename_path) { Option::Some(e) => e | Option::None => &cg.cg_enums.as_slice()[0 as u32] as *const EnumSig };
+            let es = match enum_sig_of(cg.cg_enums, ename_path) { Option::Some(e) => e | Option::None => &cg.cg_enums.as_slice()[0 as u32] as *const EnumSig };
             let bsl = binds.as_slice();
             let mut i = 0 as u32;
             while i < binds.length() { emit_variant_field_bind(a, ar, out, body_indent, es, variant, arm, &bsl[i]); i = i + 1 as u32; }
