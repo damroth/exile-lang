@@ -348,12 +348,12 @@ fn run_emit_ast(a: Allocator, ar: *Arena, ca: *const CliArgs) {
 
 fn run_emit_ir(a: Allocator, ar: *Arena, ca: *const CliArgs) {
     match load(a, ar, ca.ca_input) {
-        Result::Ok(prog) => { run_emit_ir_checked(a, ar, ca, &prog); }
+        Result::Ok(prog) => { run_emit_ir_checked(a, ar, ca, prog); }
         | Result::Err(e) => { report_error(a, e); }
     }
     return;
 }
-fn run_emit_ir_checked(a: Allocator, ar: *Arena, ca: *const CliArgs, prog: *const Vec<Item>) {
+fn run_emit_ir_checked(a: Allocator, ar: *Arena, ca: *const CliArgs, prog: Vec<Item>) {
     match check_program(a, ar, prog) {
         Result::Ok(tp) => {
             let mut tprog = tp;
@@ -427,7 +427,7 @@ fn resolve_out(ar: *Arena, ca: *const CliArgs) -> str {
 // `wrote`; host additionally cc-invokes that C into a binary.
 fn run_codegen(a: Allocator, ar: *Arena, ca: *const CliArgs) {
     match load(a, ar, ca.ca_input) {
-        Result::Ok(prog) => { run_codegen_checked(a, ar, ca, &prog); }
+        Result::Ok(prog) => { run_codegen_checked(a, ar, ca, prog); }
         | Result::Err(e) => { report_error(a, e); }
     }
     return;
@@ -451,7 +451,7 @@ fn emit_or_refuse(a: Allocator, ar: *Arena, ca: *const CliArgs, fserr: *const Ve
     return;
 }
 
-fn run_codegen_checked(a: Allocator, ar: *Arena, ca: *const CliArgs, prog: *const Vec<Item>) {
+fn run_codegen_checked(a: Allocator, ar: *Arena, ca: *const CliArgs, prog: Vec<Item>) {
     match check_program(a, ar, prog) {
         Result::Ok(tp) => {
             let mut tprog = tp;

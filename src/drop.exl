@@ -279,7 +279,7 @@ fn glue_pos() -> Pos { return pos::Pos::prelude(); }
 // the shapes glue params ever take (struct / the three pointer flavours).
 fn ann_of_ty(ar: *Arena, t: *const Typ) -> *const TypeAnn {
     return match *t {
-        Typ::TStruct(p) => d_ann(ar, TypeAnn::TyStruct { path: p, args: no_ann_args() })
+        Typ::TStruct(p) => d_ann(ar, TypeAnn::TyStruct { path: p.iter().collect(default_allocator()), args: no_ann_args() })
         | Typ::TPtr(i) => d_ann(ar, TypeAnn::TyPtr(ann_of_ty(ar, i)))
         | Typ::TOwnPtr(i) => d_ann(ar, TypeAnn::TyOwnPtr(ann_of_ty(ar, i)))
         | Typ::TConstPtr(i) => d_ann(ar, TypeAnn::TyConstPtr(ann_of_ty(ar, i)))
@@ -330,9 +330,7 @@ fn count_loop_from(a: Allocator, ar: *Arena, zero: *const Texpr, bound: *const T
     let mut ip: Vec<str> = Vec::with_capacity(a, 8 as u32);
     ip.push("__i");
     let mut body: Vec<Tstmt> = Vec::with_capacity(a, inner.length() + 1 as u32);
-    let isl = inner.as_slice();
-    let mut k = 0 as u32;
-    while k < inner.length() { body.push(isl[k]); k = k + 1 as u32; }
+    for s in inner { body.push(s); }
     body.push(Tstmt::TAssign { path: ip, value: stepv, pos: pos });
     let empty_post: Vec<Tstmt> = Vec::with_capacity(a, 8 as u32);
     let mut out: Vec<Tstmt> = Vec::with_capacity(a, 8 as u32);
@@ -1595,8 +1593,8 @@ fn arms_in_nested(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a:
         match sl[i] {
             Tstmt::TIf { cond, then_body, else_body } => {
                 if !stmts_diverge(&then_body) && !stmts_diverge(&else_body) {
-                    let rt = states_by(structs, enums, a, ar, names, branch_block(a, ar, &then_body, cond));
-                    let re = states_by(structs, enums, a, ar, names, branch_block(a, ar, &else_body, cond));
+                    let rt = branch_leaves(structs, enums, a, ar, names, &then_body);
+                    let re = branch_leaves(structs, enums, a, ar, names, &else_body);
                     branches_agree(a, ar, gs, names, &rt, &re, cond.pos);
                 }
                 arms_in_nested(structs, enums, a, ar, gs, names, &then_body);
@@ -1640,13 +1638,6 @@ fn branch_states(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
                  names: *const Vec<str>, te: *const Texpr, moved: bool) -> ConsumeResult {
     if moved { return moved_by(structs, enums, a, ar, names, te); }
     return states_by(structs, enums, a, ar, names, te);
-}
-// A statement branch, measured as an arm is: as the block it is.
-fn branch_block(a: Allocator, ar: *Arena, stmts: *const Vec<Tstmt>, at: *const Texpr) -> *const Texpr {
-    let mut body: Vec<Tstmt> = Vec::with_capacity(a, stmts.length() + 1 as u32);
-    push_all(stmts, &body);
-    let no_tail: Option<*const Texpr> = Option::None;
-    return d_te(ar, TexprNode::TBlock { stmts: body, trailing: no_tail }, at.ty, at.pos);
 }
 fn branches_agree(a: Allocator, ar: *Arena, gs: *GlueState, names: *const Vec<str>,
                   rt: *const ConsumeResult, re: *const ConsumeResult, pos: Pos) {
@@ -2074,9 +2065,9 @@ fn scope_stmt(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: All
         Tstmt::TLet { name, value, decl_ty, pos, is_view } =>
             Tstmt::TLet { name: name, value: scope_value(structs, enums, a, ar, gs, st, true, value), decl_ty: decl_ty, pos: pos, is_view: is_view }
         | Tstmt::TLetTuple { names, value, pos, is_view } =>
-            Tstmt::TLetTuple { names: names, value: scope_value(structs, enums, a, ar, gs, st, true, value), pos: pos, is_view: is_view }
+            Tstmt::TLetTuple { names: names.iter().collect(a), value: scope_value(structs, enums, a, ar, gs, st, true, value), pos: pos, is_view: is_view }
         | Tstmt::TAssign { path, value, pos } =>
-            Tstmt::TAssign { path: path, value: scope_value(structs, enums, a, ar, gs, st, true, value), pos: pos }
+            Tstmt::TAssign { path: path.iter().collect(a), value: scope_value(structs, enums, a, ar, gs, st, true, value), pos: pos }
         | Tstmt::TAssignField { target, field, value, pos } =>
             Tstmt::TAssignField { target: target, field: field, value: scope_value(structs, enums, a, ar, gs, st, true, value), pos: pos }
         | Tstmt::TAssignIndex { base, index, value, pos } =>
@@ -2085,7 +2076,7 @@ fn scope_stmt(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: All
             Tstmt::TAssignDeref { target: target, value: scope_value(structs, enums, a, ar, gs, st, true, value), pos: pos }
         | Tstmt::TReturn { value, pos } => Tstmt::TReturn { value: scope_opt(structs, enums, a, ar, gs, st, true, value), pos: pos }
         | Tstmt::TExprStmt(e) => Tstmt::TExprStmt(scope_value(structs, enums, a, ar, gs, st, false, e))
-        | _o => *s
+        | _o => s.copy(a)
     };
 }
 fn scope_opt(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
@@ -2114,7 +2105,7 @@ fn scope_value(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
                     Option::Some(g) => apply_expr(structs, enums, a, ar, &st_arm, g)
                     | Option::None => copy_dentries(a, &st_arm)
                 };
-                out.push(TmatchArm { tpat: al[i].tpat, tguard: scope_opt(structs, enums, a, ar, gs, &st_arm, true, al[i].tguard),
+                out.push(TmatchArm { tpat: al[i].tpat.copy(a), tguard: scope_opt(structs, enums, a, ar, gs, &st_arm, true, al[i].tguard),
                                      tbody: scope_value(structs, enums, a, ar, gs, &st_body, yields, al[i].tbody),
                                      tdiverges: al[i].tdiverges, tarm_pos: al[i].tarm_pos });
                 match al[i].tguard {
@@ -2122,7 +2113,7 @@ fn scope_value(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
                     | Option::None => { }
                 }
             }
-            d_te(ar, TexprNode::TMatch { scrutinee: scrutinee, ename_path: ename_path, arms: out }, e.ty, e.pos)
+            d_te(ar, TexprNode::TMatch { scrutinee: scrutinee, ename_path: ename_path.iter().collect(a), arms: out }, e.ty, e.pos)
         }
         | TexprNode::TIfExpr { cond, then_val, else_val, short_circuit } => {
             let st0 = apply_expr(structs, enums, a, ar, st, cond);
@@ -2155,7 +2146,7 @@ fn scope_block(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
     let mut drops: Vec<Tstmt> = Vec::with_capacity(a, 8);
     if !ret { drops_for_live(a, ar, structs, enums, gs, &locals, &drops); }
     let value = if drops.length() > 0 { tail_before(a, ar, yields, tail, &out) } else { tail };
-    push_all(&drops, &out);
+    push_all(drops, &out);
     pending_restore(a, gs, mark);
     return d_te(ar, TexprNode::TBlock { stmts: out, trailing: value }, blk.ty, blk.pos);
 }
@@ -2243,7 +2234,12 @@ fn short_right_holds(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>,
                      gs: *GlueState, names: *const Vec<str>, op: BinOp, right: *const Texpr, pos: Pos) {
     // An owner born in the operand is released or consumed in it, on the path
     // that runs it, and does not exist on the other: only what was live before
-    // the operator can be left half-consumed (#474).
+    // the operator can be left half-consumed (#474). A `let` born there and
+    // left with its payload moved out never reaches this check: its scope's
+    // exit refuses it first (`partial_at_exit` - `step` walks the statement
+    // before it holds its operators). An arm's binding taken apart is not
+    // among the names the walk leaves - nothing releases it today (#128). So
+    // `cr_partial` is filtered as `cr_consumed` is, for what was live before.
     let res = states_by(structs, enums, a, ar, names, right);
     for n in res.cr_consumed.iter() { if name_in(names, n) { short_consume_fail(a, ar, gs, n, op, pos); return; } }
     for n in res.cr_partial.iter() { if name_in(names, n) { short_consume_fail(a, ar, gs, n, op, pos); return; } }
@@ -2322,7 +2318,7 @@ fn walk_apply_one(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a:
                   st: *const Vec<DEntry>, value: *const Texpr, s: *const Tstmt, out: *Vec<Tstmt>) -> Vec<DEntry> {
     let st1 = apply_expr(structs, enums, a, ar, st, value);
     let st2 = consume_rhs_var(structs, enums, a, ar, &st1, value);
-    out.push(*s);
+    out.push(s.copy(a));
     return st2;
 }
 
@@ -2340,7 +2336,7 @@ fn walk_let(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Alloc
         if same && live { drop_stmts_for_entry(a, ar, structs, enums, gs, &es[k], out); }
         k = k + 1 as u32;
     }
-    out.push(*s);
+    out.push(s.copy(a));
     // drop old entry of this name, register the new one
     let mut st3: Vec<DEntry> = Vec::with_capacity(a, st2.length() + 1 as u32);
     let es2 = st2.as_slice();
@@ -2376,7 +2372,7 @@ fn walk_let_tuple(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a:
                   st: *const Vec<DEntry>, names: *const Vec<str>, value: *const Texpr, pos: Pos, is_view: bool, s: *const Tstmt,
                   out: *Vec<Tstmt>) -> Vec<DEntry> {
     let cur = apply_expr(structs, enums, a, ar, st, value);
-    out.push(*s);
+    out.push(s.copy(a));
     if is_view || untracked_var(st, value) || is_view_let(gs.gs_view_lets, names.as_slice()[0 as u32]) { return cur; }
     // Both arms borrow `cur`: a value moved out of one arm only is refused (#411).
     return match *value.ty {
@@ -2423,14 +2419,14 @@ fn walk_assign(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
             if drop_buf.length() > 0 as u32 && assign_needs_temp(value) {
                 let tmp = mk_drop_old_tmp(a, ar, pos);
                 out.push(Tstmt::TLet { name: tmp, value: value, decl_ty: value.ty, pos: pos, is_view: false });
-                push_all(&drop_buf, out);
+                push_all(drop_buf, out);
                 let tv = d_te(ar, TexprNode::TVar(tmp), value.ty, value.pos);
                 let mut np: Vec<str> = Vec::with_capacity(a, 8 as u32);
                 np.push(n);
                 out.push(Tstmt::TAssign { path: np, value: tv, pos: pos });
             } else {
-                push_all(&drop_buf, out);
-                out.push(*s);
+                push_all(drop_buf, out);
+                out.push(s.copy(a));
             }
             // rebind: n becomes Live with new provenance
             let mut st3: Vec<DEntry> = Vec::with_capacity(a, st2.length() + 1 as u32);
@@ -2483,11 +2479,12 @@ fn walk_return(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
     // Sequencing: the return VALUE may read a to-be-dropped binding
     // (`return *buf.p`), so when there are drops and the value is not already
     // a bare var, evaluate it into a temp BEFORE the drops.
-    if drop_buf.length() > 0 as u32 && ret_needs_temp(value) {
-        emit_ret_temp(a, ar, value, pos, &drop_buf, out);
-    } else {
-        push_all(&drop_buf, out);
-        out.push(Tstmt::TReturn { value: value, pos: pos });
+    match value {
+        Option::Some(v) if drop_buf.length() > 0 as u32 && ret_needs_temp(value) => { emit_ret_temp(a, ar, v, pos, drop_buf, out); }
+        | _o => {
+            push_all(drop_buf, out);
+            out.push(Tstmt::TReturn { value: value, pos: pos });
+        }
     }
     return st_exit;
 }
@@ -2505,10 +2502,8 @@ fn assign_needs_temp(value: *const Texpr) -> bool {
     return match value.e { TexprNode::TVar(_n) => false | _o => true };
 }
 
-fn push_all(src: *const Vec<Tstmt>, out: *Vec<Tstmt>) {
-    let sl = src.as_slice();
-    let mut i = 0 as u32;
-    while i < src.length() { out.push(sl[i]); i = i + 1 as u32; }
+fn push_all(src: Vec<Tstmt>, out: *Vec<Tstmt>) {
+    for s in src { out.push(s); }
     return;
 }
 
@@ -2530,18 +2525,12 @@ fn mk_drop_old_tmp(a: Allocator, ar: *Arena, pos: Pos) -> str {
     return str::from_slice(ar, sb.as_slice());
 }
 
-fn emit_ret_temp(a: Allocator, ar: *Arena, value: Option<*const Texpr>, pos: Pos,
-                 drop_buf: *const Vec<Tstmt>, out: *Vec<Tstmt>) {
-    match value {
-        Option::Some(v) => {
-            let tmp = mk_drop_tmp(a, ar, pos);
-            out.push(Tstmt::TLet { name: tmp, value: v, decl_ty: v.ty, pos: pos, is_view: false });
-            push_all(drop_buf, out);
-            let tv = d_te(ar, TexprNode::TVar(tmp), v.ty, v.pos);
-            out.push(Tstmt::TReturn { value: Option::Some(tv), pos: pos });
-        }
-        | Option::None => {}
-    }
+fn emit_ret_temp(a: Allocator, ar: *Arena, v: *const Texpr, pos: Pos, drop_buf: Vec<Tstmt>, out: *Vec<Tstmt>) {
+    let tmp = mk_drop_tmp(a, ar, pos);
+    out.push(Tstmt::TLet { name: tmp, value: v, decl_ty: v.ty, pos: pos, is_view: false });
+    push_all(drop_buf, out);
+    let tv = d_te(ar, TexprNode::TVar(tmp), v.ty, v.pos);
+    out.push(Tstmt::TReturn { value: Option::Some(tv), pos: pos });
     return;
 }
 
@@ -2624,7 +2613,7 @@ fn walk_jump(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
         i = i + 1 as u32;
     }
     drops_for_live(a, ar, structs, enums, gs, &born_here, out);
-    out.push(*s);
+    out.push(s.copy(a));
     return copy_dentries(a, st);
 }
 fn walk_while(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, gs: *GlueState,

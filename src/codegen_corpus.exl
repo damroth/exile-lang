@@ -54,8 +54,11 @@ fn flush(sb: *const StringBuilder) {
     sys::sys_write(1 as c_int, &bytes[0] as *const c_uchar, sb.length() as c_ulong);
 }
 
+// The arena's base is the driver's (`exilc`'s 32 MB, #249): the compiler's own
+// source now takes about 128 bytes of arena per byte, so a 1 MB base left no
+// margin over it when it compiles itself (the fixed point).
 fn arena_cap_for(srclen: u32) -> u32 {
-    return 1048576 as u32 + srclen * 128 as u32;
+    return 33554432 as u32 + srclen * 128 as u32;
 }
 
 
@@ -87,7 +90,7 @@ fn main() {
 
     match load(a, &ar, path) {
         Result::Ok(prog) => {
-            match check_program(a, &ar, &prog) {
+            match check_program(a, &ar, prog) {
                 Result::Ok(tp) => {
                     let mut tprog = tp;
                     drop_report(a, drop_insert(a, &ar, &tprog));

@@ -1083,7 +1083,7 @@ struct Cg {
     cg_ml: *u32,
     // Current defer chain (flattened, LIFO order) at the point being emitted;
     // gen_block keeps it in sync so a `try` desugar's return flushes defers.
-    cg_defers: *Vec<Vec<Tstmt>>,
+    cg_defers: *Vec<*const Tstmt>,
     // How many chain entries belong OUTSIDE the innermost enclosing loop — the
     // watermark `break` / `continue` flush down to (P3).  A loop jump must run the
     // defers registered INSIDE the loop and leave the enclosing scope's alone; the
@@ -1433,7 +1433,7 @@ pub fn emit_simple_stmt(a: Allocator, ar: *Arena, out: *StringBuilder, indent: s
         // exit outlives the region — a `return` after it re-runs the exit, and a
         // sibling arm that never sealed runs it on an uninitialised token.
         | Tstmt::TSeal { body, pos } => {
-            let none: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
+            let none: Vec<*const Tstmt> = Vec::with_capacity(a, 8 as u32);
             let ambient = flatten_defers(a, &none, cg.cg_defers);
             out.push_str(indent); out.push_str("{\n");
             gen_block(a, ar, out, cg_indent(a, ar, indent), cg, &ambient, &body);
@@ -1749,14 +1749,14 @@ fn emit_arm_scoped(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, c
 }
 // A block of statements over the chain active here, the chain restored after.
 fn emit_block_scoped(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, stmts: *const Vec<Tstmt>) {
-    let none: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8);
+    let none: Vec<*const Tstmt> = Vec::with_capacity(a, 8);
     let ambient = flatten_defers(a, &none, cg.cg_defers);
     gen_block(a, ar, out, indent, cg, &ambient, stmts);
     set_defers(cg, &ambient);
 }
 fn emit_scoped(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, stmts: *const Vec<Tstmt>,
                tail: Option<*const Texpr>, assign_to: Option<str>) {
-    let none: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
+    let none: Vec<*const Tstmt> = Vec::with_capacity(a, 8 as u32);
     let ambient = flatten_defers(a, &none, cg.cg_defers);
     gen_block_tail(a, ar, out, indent, cg, &ambient, stmts, tail, assign_to);
     set_defers(cg, &ambient);
@@ -1879,30 +1879,33 @@ fn any_guard(arms: *const Vec<TmatchArm>) -> bool {
 
 // Flat-switch arm case labels: or-alts -> stacked case labels; a wildcard alt
 // -> default; the last arm additionally stacks `default:` (proved exhaustive).
-fn emit_case_labels(a: Allocator, out: *StringBuilder, inner: str, cname: str, arm: *const TmatchArm, is_last: bool) {
-    let alts = match arm.tpat { Tpattern::TPOr(xs) => xs | _o => single_pat(a, arm.tpat) };
-    let asl = alts.as_slice();
+fn emit_case_labels(out: *StringBuilder, inner: str, cname: str, arm: *const TmatchArm, is_last: bool) {
+    let Tpattern::TPOr(alts) = arm.tpat else {
+        if alt_is_wild(&arm.tpat) { out.push_str("default:\n"); return; }
+        emit_alt_label(out, cname, &arm.tpat);
+        if is_last { out.push_str(inner); out.push_str("default:\n"); }
+        return;
+    };
     let mut has_wild = false;
-    let mut i = 0 as u32;
-    while i < alts.length() { match asl[i] { Tpattern::TPWildcard => { has_wild = true; } | Tpattern::TPVar(_n) => { has_wild = true; } | _o => {} } i = i + 1 as u32; }
+    for x in alts.iter() { has_wild = has_wild || alt_is_wild(&x); }
     if has_wild { out.push_str("default:\n"); return; }
-    let mut j = 0 as u32;
-    while j < alts.length() {
-        if j > 0 as u32 { out.push_str(inner); }
-        match asl[j] {
-            Tpattern::TPVariant { variant, tag, binds } => { out.push_str("case "); out.push_str(cname); out.push_str("_"); out.push_str(variant); out.push_str(":\n"); }
-            | Tpattern::TPLit(v) => { out.push_str("case "); out.push_int(v); out.push_str(":\n"); }
-            | Tpattern::TPBool(b) => { out.push_str("case "); out.push_str(if b { "1" } else { "0" }); out.push_str(":\n"); }
-            | _o => {}
-        }
-        j = j + 1 as u32;
+    for p in alts.iter().enumerate() {
+        let (j, x) = p;
+        if j > 0 { out.push_str(inner); }
+        emit_alt_label(out, cname, &x);
     }
     if is_last { out.push_str(inner); out.push_str("default:\n"); }
 }
-fn single_pat(a: Allocator, pat: Tpattern) -> Vec<Tpattern> {
-    let mut out: Vec<Tpattern> = Vec::with_capacity(a, 8 as u32);
-    out.push(pat);
-    return out;
+fn alt_is_wild(p: *const Tpattern) -> bool {
+    return match *p { Tpattern::TPWildcard => true | Tpattern::TPVar(_n) => true | _o => false };
+}
+fn emit_alt_label(out: *StringBuilder, cname: str, p: *const Tpattern) {
+    match *p {
+        Tpattern::TPVariant { variant, tag, binds } => { out.push_str("case "); out.push_str(cname); out.push_str("_"); out.push_str(variant); out.push_str(":\n"); }
+        | Tpattern::TPLit(v) => { out.push_str("case "); out.push_int(v); out.push_str(":\n"); }
+        | Tpattern::TPBool(b) => { out.push_str("case "); out.push_str(if b { "1" } else { "0" }); out.push_str(":\n"); }
+        | _o => {}
+    }
 }
 
 fn emit_scalar_bind(a: Allocator, ar: *Arena, out: *StringBuilder, body_indent: str, scrutinee: *const Texpr, arm: *const TmatchArm, n: str) {
@@ -1947,7 +1950,7 @@ pub fn emit_match_stmt(a: Allocator, ar: *Arena, out: *StringBuilder, indent: st
     let mut i = 0 as u32;
     while i < n {
         out.push_str(inner);
-        emit_case_labels(a, out, inner, cname, &sl[i], i == n - 1 as u32);
+        emit_case_labels(out, inner, cname, &sl[i], i == n - 1 as u32);
         out.push_str(case_indent); out.push_str("{\n");
         emit_switch_binds(a, ar, out, body_indent, cg, ename_path, scrutinee, &sl[i]);
         emit_arm_result(a, ar, out, body_indent, cg, assign_to, &sl[i]);
@@ -1968,18 +1971,21 @@ pub fn emit_match_stmt(a: Allocator, ar: *Arena, out: *StringBuilder, indent: st
 // TIf/TWhile leaf forms are for defer bodies; the real body control flow
 // (return-aware) lives here.
 
-fn emit_cleanups(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, defers: *const Vec<Vec<Tstmt>>) {
-    let sl = defers.as_slice();
-    let mut i = 0 as u32;
-    while i < defers.length() { emit_stmts(a, ar, out, indent, cg, &sl[i]); i = i + 1 as u32; }
+fn emit_cleanups(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, defers: *const Vec<*const Tstmt>) {
+    for d in defers.iter() { emit_defer_body(a, ar, out, indent, cg, d); }
+}
+// A chain holds the `defer` statements themselves, where their block keeps them.
+fn emit_defer_body(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, d: *const Tstmt) {
+    match *d {
+        Tstmt::TDefer { body } => { emit_stmts(a, ar, out, indent, cg, &body); }
+        | _o => { }
+    }
 }
 
 // The first `k` entries of a LIFO chain — the defers registered since the innermost
 // loop began, which is what a `break` / `continue` must run (P3).
-fn emit_cleanups_upto(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, defers: *const Vec<Vec<Tstmt>>, k: u32) {
-    let sl = defers.as_slice();
-    let mut i = 0 as u32;
-    while i < k && i < defers.length() { emit_stmts(a, ar, out, indent, cg, &sl[i]); i = i + 1 as u32; }
+fn emit_cleanups_upto(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, defers: *const Vec<*const Tstmt>, k: u32) {
+    for d in defers.iter().take(k) { emit_defer_body(a, ar, out, indent, cg, d); }
 }
 
 // A loop jump runs the defers registered since the innermost loop began, LIFO and
@@ -1993,29 +1999,17 @@ fn emit_loop_jump(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg
 }
 
 // reverse(my_defers) ++ outer — the full LIFO defer chain at a point.
-fn flatten_defers(a: Allocator, my_defers: *const Vec<Vec<Tstmt>>, outer: *const Vec<Vec<Tstmt>>) -> Vec<Vec<Tstmt>> {
-    let mut out: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
+fn flatten_defers(a: Allocator, my_defers: *const Vec<*const Tstmt>, outer: *const Vec<*const Tstmt>) -> Vec<*const Tstmt> {
+    let mut out: Vec<*const Tstmt> = Vec::with_capacity(a, my_defers.length() + outer.length() + 1);
     let msl = my_defers.as_slice();
-    let n = my_defers.length();
-    let mut i = n;
-    while i > 0 as u32 { out.push(copy_tstmts(a, &msl[i - 1 as u32])); i = i - 1 as u32; }
-    let osl = outer.as_slice();
-    let mut j = 0 as u32;
-    while j < outer.length() { out.push(copy_tstmts(a, &osl[j])); j = j + 1 as u32; }
+    for i in 0 as u32..my_defers.length() { out.push(msl[my_defers.length() - 1 - i]); }
+    for d in outer.iter() { out.push(d); }
     return out;
 }
-fn copy_tstmts(a: Allocator, src: *const Vec<Tstmt>) -> Vec<Tstmt> {
-    let mut out: Vec<Tstmt> = Vec::with_capacity(a, 8 as u32);
-    let sl = src.as_slice();
-    let mut i = 0 as u32;
-    while i < src.length() { out.push(sl[i]); i = i + 1 as u32; }
-    return out;
-}
-fn set_defers(cg: *const Cg, chain: *const Vec<Vec<Tstmt>>) {
-    let mut nv: Vec<Vec<Tstmt>> = Vec::with_capacity(default_allocator(), 8 as u32);
+fn set_defers(cg: *const Cg, chain: *const Vec<*const Tstmt>) {
+    let mut nv: Vec<*const Tstmt> = Vec::with_capacity(default_allocator(), chain.length() + 1);
     let sl = chain.as_slice();
-    let mut i = 0 as u32;
-    while i < chain.length() { nv.push(copy_tstmts(default_allocator(), &sl[i])); i = i + 1 as u32; }
+    for i in 0 as u32..chain.length() { nv.push(sl[i]); }
     *cg.cg_defers = nv;
 }
 
@@ -2029,7 +2023,7 @@ fn value_needs_block(v: *const Texpr) -> bool {
     };
 }
 
-fn emit_return(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, value: Option<*const Texpr>, all: *const Vec<Vec<Tstmt>>) {
+fn emit_return(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, value: Option<*const Texpr>, all: *const Vec<*const Tstmt>) {
     match value {
         Option::None => { emit_cleanups(a, ar, out, indent, cg, all); out.push_str(indent); out.push_str("return;\n"); }
         | Option::Some(v) => emit_return_value(a, ar, out, indent, cg, v, all)
@@ -2042,7 +2036,7 @@ fn ret_slot_ty(cg: *const Cg, v: *const Texpr) -> *const Typ {
     if !is_nullish(v.ty) { return v.ty; }
     return match cg.cg_ret { Option::Some(t) => t | Option::None => v.ty };
 }
-fn emit_return_value(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, v: *const Texpr, all: *const Vec<Vec<Tstmt>>) {
+fn emit_return_value(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, v: *const Texpr, all: *const Vec<*const Tstmt>) {
     let needs = all.length() > 0 as u32 || value_needs_block(v);
     if !needs { out.push_str(indent); out.push_str("return "); gen_expr(a, ar, out, cg, v); out.push_str(";\n"); return; }
     let inner = cg_indent(a, ar, indent);
@@ -2054,7 +2048,7 @@ fn emit_return_value(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str,
     out.push_str(indent); out.push_str("}\n");
 }
 
-fn gen_if(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, outer: *const Vec<Vec<Tstmt>>, my_defers: *const Vec<Vec<Tstmt>>, cond: *const Texpr, then_body: *const Vec<Tstmt>, else_body: *const Vec<Tstmt>) {
+fn gen_if(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, outer: *const Vec<*const Tstmt>, my_defers: *const Vec<*const Tstmt>, cond: *const Texpr, then_body: *const Vec<Tstmt>, else_body: *const Vec<Tstmt>) {
     out.push_str("if ("); gen_expr(a, ar, out, cg, cond); out.push_str(") {\n");
     let nested = flatten_defers(a, my_defers, outer);
     gen_block(a, ar, out, cg_indent(a, ar, indent), cg, &nested, then_body);
@@ -2077,7 +2071,7 @@ fn is_lone_if(body: *const Vec<Tstmt>) -> bool {
     return match body.as_slice()[0 as u32] { Tstmt::TIf { cond, then_body, else_body } => true | _o => false };
 }
 
-pub fn gen_block(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, outer: *const Vec<Vec<Tstmt>>, stmts: *const Vec<Tstmt>) {
+pub fn gen_block(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, outer: *const Vec<*const Tstmt>, stmts: *const Vec<Tstmt>) {
     let no_tail: Option<*const Texpr> = Option::None;
     let no_lhs: Option<str> = Option::None;
     gen_block_tail(a, ar, out, indent, cg, outer, stmts, no_tail, no_lhs);
@@ -2085,9 +2079,9 @@ pub fn gen_block(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg:
 // A block whose value - an arm's trailing expression, assigned to `assign_to` or
 // evaluated for its effect - is computed after its statements and before its own
 // defers run.
-fn gen_block_tail(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, outer: *const Vec<Vec<Tstmt>>,
+fn gen_block_tail(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, outer: *const Vec<*const Tstmt>,
                   stmts: *const Vec<Tstmt>, tail: Option<*const Texpr>, assign_to: Option<str>) {
-    let mut my_defers: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
+    let mut my_defers: Vec<*const Tstmt> = Vec::with_capacity(a, 8 as u32);
     let sl = stmts.as_slice();
     let mut i = 0 as u32;
     let mut returned = false;
@@ -2100,7 +2094,7 @@ fn gen_block_tail(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg
         set_defers(cg, &chain);
         cg.mark(out, indent, sl[i].pos());
         match sl[i] {
-            Tstmt::TDefer { body, pos } => my_defers.push(copy_tstmts(a, &body))
+            Tstmt::TDefer { body, pos } => my_defers.push(&sl[i] as *const Tstmt)
             | Tstmt::TReturn { value, pos } => {
                 // A return terminates the block: emit it (emit_return flushes
                 // the reversed defer chain).  The oracle discards any statements
@@ -2150,13 +2144,13 @@ fn gen_block_tail(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg
         // Fall-through cleanup: this block's own defers only, LIFO (reverse of
         // registration order).  flatten_defers reverses my_defers; the empty
         // outer keeps enclosing-scope defers for their own block-end.
-        let empty_outer: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
+        let empty_outer: Vec<*const Tstmt> = Vec::with_capacity(a, 8 as u32);
         let endchain = flatten_defers(a, &my_defers, &empty_outer);
         emit_cleanups(a, ar, out, indent, cg, &endchain);
     }
 }
 
-fn gen_while(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, outer: *const Vec<Vec<Tstmt>>, my_defers: *const Vec<Vec<Tstmt>>, cond: *const Texpr, body: *const Vec<Tstmt>, post: *const Vec<Tstmt>) {
+fn gen_while(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, outer: *const Vec<*const Tstmt>, my_defers: *const Vec<*const Tstmt>, cond: *const Texpr, body: *const Vec<Tstmt>, post: *const Vec<Tstmt>) {
     out.push_str(indent);
     if post.length() == 0 as u32 { out.push_str("while ("); gen_expr(a, ar, out, cg, cond); out.push_str(") {\n"); }
     else { out.push_str("for (; "); gen_expr(a, ar, out, cg, cond); out.push_str("; "); emit_for_post(a, ar, out, cg, post); out.push_str(") {\n"); }
@@ -2203,8 +2197,8 @@ pub fn gen_function(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg
         out.push_str("    "); out.push_str(c_decl(a, ar, lsl[i].ty, lsl[i].name)); out.push_str(";\n");
         i = i + 1 as u32;
     }
-    let empty: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
-    let mut dchain: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
+    let empty: Vec<*const Tstmt> = Vec::with_capacity(a, 8 as u32);
+    let mut dchain: Vec<*const Tstmt> = Vec::with_capacity(a, 8 as u32);
     let cg2 = Cg { cg_freestanding: cg.cg_freestanding, cg_annotate: cg.cg_annotate, cg_fserr: cg.cg_fserr, cg_enums: cg.cg_enums, cg_structs: cg.cg_structs, cg_fill: cg.cg_fill, cg_ml: cg.cg_ml, cg_defers: &dchain, cg_loopmark: cg.cg_loopmark, cg_ret: tf.tf_ret_ty };
     gen_block(a, ar, out, "    ", &cg2, &empty, &tf.tf_body);
     if str::eq(tf.tf_func.name, "main") { out.push_str("    return 0;\n"); }
@@ -2459,7 +2453,7 @@ pub fn emit_all_functions(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: b
     let dead = DeadPrelude::of(a, tp);
     let mut fillctr: u32 = 0 as u32;
     let mut mlctr: u32 = 0 as u32;
-    let mut dchain: Vec<Vec<Tstmt>> = Vec::with_capacity(a, 8 as u32);
+    let mut dchain: Vec<*const Tstmt> = Vec::with_capacity(a, 8 as u32);
     let mut loopmark = 0 as u32;
     let no_ret: Option<*const Typ> = Option::None;
     let cg = Cg { cg_freestanding: fstd, cg_annotate: ann, cg_fserr: fserr, cg_enums: &tp.tp_enum_index, cg_structs: &tp.tp_struct_index, cg_fill: &fillctr, cg_ml: &mlctr, cg_defers: &dchain, cg_loopmark: &loopmark, cg_ret: no_ret };

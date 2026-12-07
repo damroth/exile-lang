@@ -47,9 +47,15 @@ struct Mv {
     mv_taken: *const Vec<TakenAt>,
     // The names the walk saw moved, wherever: what `settle_views` asks.
     mv_moved: *Vec<str>,
-    // The bindings a `replace` of their variable ended (`replace_place`): used
-    // up, but not moved on, so the variable keeps what it holds.
+    // The bindings a `replace` or an assignment of their variable ended
+    // (`end_taken`): used up, but not moved on, so the variable keeps what it holds.
     mv_ended: *Vec<str>,
+    // The ones among them an assignment ended.
+    mv_assigned: *Vec<str>,
+    // Each read of a binding taken from a variable, in order: what a loop read.
+    mv_read: *Vec<str>,
+    // The states each `continue` of the loop the walk is in carries to its next turn.
+    mv_turns: *Vec<Vec<MoveBinding>>,
 }
 
 fn raise_mv(ar: *Arena, mv: *const Mv, pos: Pos, msg: str) {
@@ -362,6 +368,7 @@ fn check_reads(a: Allocator, ar: *Arena, mv: *const Mv, live: *const Vec<MoveBin
     }
     match te.e {
         TexprNode::TVar(n) => {
+            if taken_binding(mv, n) { mv.mv_read.push(n); }
             match mb_state_of(live, n) {
                 MoveState::Consumed(at) => { fail_use_after_consumed(a, ar, mv, te.pos, n, at, te.ty); }
                 | MoveState::PartialMoved(at) => { fail_use_after_partial(a, ar, mv, te.pos, n, at); }
@@ -469,22 +476,52 @@ fn loop_gate_one(a: Allocator, ar: *Arena, mv: *const Mv, was_live: bool, at: Po
 // re-consumed on the next iteration.  One the loop's body declares is not in the
 // map from before the loop: it is born again on every iteration, so consuming it
 // there consumes a fresh value each time.  The reference reads the missing name as
-// Live and refuses it.
+// Live and refuses it.  A binding taken from a variable that the body ended -
+// the variable moved, replaced or assigned - without moving the binding itself
+// is not consumed again when the loop does not use it: the next turn ends it as
+// this one did, and the variable answers for itself. One the loop reads is read
+// on the next turn after this one ended it.
+//
+// On a `continue` path (`taken_only`) only a binding taken from a variable is
+// checked: an owner moved there is the drop pass's (`moved out on one path
+// through this loop`), and a binding its variable's end ended there is nobody
+// else's.
 fn loop_consume_gate(a: Allocator, ar: *Arena, mv: *const Mv,
-                     before: *const Vec<MoveBinding>, after: *const Vec<MoveBinding>) {
+                     before: *const Vec<MoveBinding>, after: *const Vec<MoveBinding>, seen: Seen, taken_only: bool) {
     if !mv.mv_report { return; }
     let sl = after.as_slice();
     let mut i = 0 as u32;
     while i < after.length() {
-        let was_live = mb_is_tracked(before, sl[i].mb_name)
-            && match mb_state_of(before, sl[i].mb_name) { MoveState::Live => true | _o => false };
-        match sl[i].mb_state {
-            MoveState::Consumed(at) => { loop_gate_one(a, ar, mv, was_live, at, sl[i].mb_name); }
-            | _o2 => { }
+        if !taken_only || taken_binding(mv, sl[i].mb_name) {
+            let was_live = mb_is_tracked(before, sl[i].mb_name)
+                && match mb_state_of(before, sl[i].mb_name) { MoveState::Live => true | _o => false };
+            match sl[i].mb_state {
+                MoveState::Consumed(at) => { if !ended_only(mv, sl[i].mb_name, seen) { loop_gate_one(a, ar, mv, was_live, at, sl[i].mb_name); } }
+                | _o2 => { }
+            }
         }
         i = i + 1 as u32;
     }
     return;
+}
+
+// How far the walk had noted moves and reads where a loop begins.
+struct Seen {
+    moved: u32,
+    read: u32,
+}
+
+// A binding taken from a variable, neither moved nor read since `seen`: what
+// ended it was its variable's end, and nothing after reads it.
+fn ended_only(mv: *const Mv, n: str, seen: Seen) -> bool {
+    if !taken_binding(mv, n) { return false; }
+    for k in seen.moved..mv.mv_moved.length() { if str::eq(mv.mv_moved.get(k) orelse "", n) { return false; } }
+    for k in seen.read..mv.mv_read.length() { if str::eq(mv.mv_read.get(k) orelse "", n) { return false; } }
+    return true;
+}
+fn taken_binding(mv: *const Mv, n: str) -> bool {
+    for t in mv.mv_taken.iter() { if str::eq(t.ta_binding, n) { return true; } }
+    return false;
 }
 
 // An owning slot of a pattern: bound to a name, or left unbound (a wildcard).
@@ -923,11 +960,10 @@ fn consume_var(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
                live: *const Vec<MoveBinding>, te: *const Texpr) -> Vec<MoveBinding> {
     return match te.e {
         TexprNode::TVar(n) => {
-            if is_affine_typ(structs, te.ty) { consume_named(a, ar, mv, live, te, n) }
             // A value that holds an owner in an enum's payload is consumed as an
-            // owner is (#437); a view of one moves as today until the views of
-            // enums are decided (the round after this).
-            else if moves_as_owner(structs, enums, te.ty) && !is_view_of(mv, n) { consume_named(a, ar, mv, live, te, n) }
+            // owner is (#437), and a view of one is refused when moved, as a view
+            // of a struct owner is.
+            if moves_as_owner(structs, enums, te.ty) { consume_named(a, ar, mv, live, te, n) }
             else { copy_live(a, live) }
         }
         // Moving an affine value out of a FIELD would make a second owner of
@@ -942,19 +978,19 @@ fn consume_var(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
         // elements at scope exit, so moving one out is a second owner too.
         | TexprNode::TIndex { base, index } => {
             if ty_is_array(base.ty) { refuse_move_out_of_element(structs, enums, a, ar, mv, te); }
-            consume_unnamed(structs, a, ar, mv, live, te)
+            consume_unnamed(structs, enums, a, ar, mv, live, te)
         }
         | TexprNode::TIfExpr { cond, then_val, else_val } => consume_tails(structs, enums, a, ar, mv, live, te)
         | TexprNode::TMatch { scrutinee, ename_path, arms } => consume_tails(structs, enums, a, ar, mv, live, te)
         | TexprNode::TBlock { stmts, trailing } => consume_tails(structs, enums, a, ar, mv, live, te)
-        | _other => consume_unnamed(structs, a, ar, mv, live, te)
+        | _other => consume_unnamed(structs, enums, a, ar, mv, live, te)
     };
 }
 
-fn consume_unnamed(structs: *const Vec<StructSig>, a: Allocator, ar: *Arena, mv: *const Mv,
+fn consume_unnamed(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, mv: *const Mv,
                    live: *const Vec<MoveBinding>, te: *const Texpr) -> Vec<MoveBinding> {
     let what = unnamed_view(mv, te);
-    if !str::eq(what, "") && is_affine_typ(structs, te.ty) && moves_here(mv, te) { fail_view_moved(a, ar, mv, te.pos, what); }
+    if !str::eq(what, "") && moves_as_owner(structs, enums, te.ty) && moves_here(mv, te) { fail_view_moved(a, ar, mv, te.pos, what); }
     return copy_live(a, live);
 }
 // A value `if`, `match` or block moves what each of its branches ends in (#411):
@@ -1361,17 +1397,19 @@ fn walk_stmt_e(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
     return match *s {
         Tstmt::TLet { name, value, pos } => walk_let_e(structs, enums, a, ar, mv, live, name, value)
         | Tstmt::TLetTuple { names, value, pos } => walk_let_tuple_e(structs, enums, a, ar, mv, live, &names, value)
-        | Tstmt::TAssign { path, value, pos } => walk_assign_e(structs, enums, a, ar, mv, live, &path, value)
+        | Tstmt::TAssign { path, value, pos } => walk_assign_e(structs, enums, a, ar, mv, live, &path, value, pos)
         | Tstmt::TAssignField { target, field, value, pos } => {
             let af = walk_expr(structs, enums, a, ar, mv, live, target);
             let af2 = walk_expr(structs, enums, a, ar, mv, &af, value);
-            consume_var(structs, enums, a, ar, mv, &af2, value)
+            let af3 = consume_var(structs, enums, a, ar, mv, &af2, value);
+            ends_at_place(a, mv, &af3, target, pos)
         }
         | Tstmt::TAssignIndex { base, index, value, pos } => {
             let ai = walk_expr(structs, enums, a, ar, mv, live, base);
             let ai2 = walk_expr(structs, enums, a, ar, mv, &ai, index);
             let ai3 = walk_expr(structs, enums, a, ar, mv, &ai2, value);
-            consume_var(structs, enums, a, ar, mv, &ai3, value)
+            let ai4 = consume_var(structs, enums, a, ar, mv, &ai3, value);
+            ends_at_place(a, mv, &ai4, base, pos)
         }
         | Tstmt::TAssignDeref { target, value, pos } => {
             let ad = walk_expr(structs, enums, a, ar, mv, live, target);
@@ -1399,14 +1437,26 @@ fn walk_stmt_e(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
             }
         }
         | Tstmt::TWhile { cond, body, post } => {
+            let seen = Seen { moved: mv.mv_moved.length(), read: mv.mv_read.length() };
             let lc = walk_expr(structs, enums, a, ar, mv, live, cond);
-            let ab = walk_stmts_e(structs, enums, a, ar, mv, ret_ty, &lc, &body);
+            let mut turns: Vec<Vec<MoveBinding>> = Vec::with_capacity(a, 8);
+            let bmv = loop_mv(mv, &turns);
+            let ab = walk_stmts_e(structs, enums, a, ar, &bmv, ret_ty, &lc, &body);
             let after = walk_stmts_e(structs, enums, a, ar, mv, ret_ty, &ab, &post);
             // If every fall-through path diverges (break / return) there is no
             // re-iteration, so a consume is safe.  Otherwise a Live -> Consumed
             // transition would re-consume the moved binding next time round.
-            if !stmts_diverge(&body) { loop_consume_gate(a, ar, mv, &lc, &after); }
+            if !stmts_diverge(&body) { loop_consume_gate(a, ar, mv, &lc, &after, seen, false); }
+            // What a `continue` carries goes round as well, through `post` (#478).
+            for t in turns.iter() {
+                let at = walk_stmts_e(structs, enums, a, ar, mv, ret_ty, &t, &post);
+                loop_consume_gate(a, ar, mv, &lc, &at, seen, true);
+            }
             after
+        }
+        | Tstmt::TContinue(_p) => {
+            mv.mv_turns.push(copy_live(a, live));
+            copy_live(a, live)
         }
         | _other => copy_live(a, live)
     };
@@ -1443,11 +1493,26 @@ fn replace_place(a: Allocator, ar: *Arena, mv: *const Mv, live: *const Vec<MoveB
         if str::eq(t.ta_binding, root) { fail_replace_taken(a, ar, mv, place.pos, root, t.ta_root); return copy_live(a, live); }
     }
     if !mb_is_tracked(live, root) { return copy_live(a, live); }
-    let st = end_group(a, mv, live, root, value.pos);
+    return end_taken(a, mv, live, root, value.pos, false);
+}
+// A field or an element given a new value: the variable it is part of gives up
+// what the place held.
+fn ends_at_place(a: Allocator, mv: *const Mv, live: *const Vec<MoveBinding>, place: *const Texpr, pos: Pos) -> Vec<MoveBinding> {
+    let Option::Some(root) = place_root(place) else { return copy_live(a, live); };
+    if !mb_is_tracked(live, root) { return copy_live(a, live); }
+    return end_taken(a, mv, live, root, pos, true);
+}
+// A variable that gives up what it holds ends the bindings taken from it; they
+// are noted as ended, not moved, so an arm that did it keeps its variable.
+fn end_taken(a: Allocator, mv: *const Mv, live: *const Vec<MoveBinding>, root: str, pos: Pos, assigned: bool) -> Vec<MoveBinding> {
+    let st = end_group(a, mv, live, root, pos);
     for m in st.iter() {
         let was = match mb_state_of(live, m.mb_name) { MoveState::Consumed(_p) => true | _o => false };
         let now = match m.mb_state { MoveState::Consumed(_p) => true | _o => false };
-        if now && !was { mv.mv_ended.push(m.mb_name); }
+        if now && !was {
+            mv.mv_ended.push(m.mb_name);
+            if assigned { mv.mv_assigned.push(m.mb_name); }
+        }
     }
     return st;
 }
@@ -1540,10 +1605,16 @@ fn end_group(a: Allocator, mv: *const Mv, live: *const Vec<MoveBinding>, n: str,
     return st;
 }
 // The walk's context for an arm: [taken] in place of the function's list.
+// The walk of a loop's body: each `continue` in it notes its state in `turns`.
+fn loop_mv(mv: *const Mv, turns: *Vec<Vec<MoveBinding>>) -> Mv {
+    return Mv { mv_report: mv.mv_report, mv_err: mv.mv_err, mv_srcnames: mv.mv_srcnames, mv_views: mv.mv_views,
+                mv_view_lets: mv.mv_view_lets, mv_view_fns: mv.mv_view_fns, mv_collect: mv.mv_collect,
+                mv_tails: mv.mv_tails, mv_taken: mv.mv_taken, mv_moved: mv.mv_moved, mv_ended: mv.mv_ended, mv_assigned: mv.mv_assigned, mv_read: mv.mv_read, mv_turns: turns };
+}
 fn arm_mv(mv: *const Mv, taken: *const Vec<TakenAt>) -> Mv {
     return Mv { mv_report: mv.mv_report, mv_err: mv.mv_err, mv_srcnames: mv.mv_srcnames, mv_views: mv.mv_views,
                 mv_view_lets: mv.mv_view_lets, mv_view_fns: mv.mv_view_fns, mv_collect: mv.mv_collect,
-                mv_tails: mv.mv_tails, mv_taken: taken, mv_moved: mv.mv_moved, mv_ended: mv.mv_ended };
+                mv_tails: mv.mv_tails, mv_taken: taken, mv_moved: mv.mv_moved, mv_ended: mv.mv_ended, mv_assigned: mv.mv_assigned, mv_read: mv.mv_read, mv_turns: mv.mv_turns };
 }
 // The function's taken bindings, and for an arm on a variable each of its own,
 // under a key of the arm: `#` and how many were taken before it, so an arm
@@ -1565,8 +1636,8 @@ fn arm_taken(a: Allocator, ar: *Arena, mv: *const Mv, root: str, binds: *const V
 // A guard only decides whether its arm runs: an owner it moves - an arm's own
 // binding, what is matched, a binding from outside - is refused at its first
 // move in source order, under the name the program wrote there - for a binding a
-// `replace` of its variable ended, the variable. An owner born and moved inside
-// the guard is the guard's own and stays allowed.
+// `replace` or an assignment of its variable ended, the variable. An owner born
+// and moved inside the guard is the guard's own and stays allowed.
 fn refuse_guard_move(a: Allocator, ar: *Arena, mv: *const Mv, before: *const Vec<MoveBinding>,
                      after: *const Vec<MoveBinding>, seen: u32) {
     // The first move in source order. Moving what is matched ends its arm's
@@ -1586,19 +1657,21 @@ fn refuse_guard_move(a: Allocator, ar: *Arena, mv: *const Mv, before: *const Vec
     if str::eq(pick, "") { return; }
     if name_seen(mv.mv_ended, pick) {
         for t in mv.mv_taken.iter() {
-            if str::eq(t.ta_binding, pick) { guard_replace_msg(a, ar, mv, at, t.ta_root, pick); return; }
+            if str::eq(t.ta_binding, pick) { guard_ends_msg(a, ar, mv, at, t.ta_root, pick); return; }
         }
     }
     guard_move_msg(a, ar, mv, at, pick);
     return;
 }
-// A guard that replaces a variable ends the bindings its arm took from it.
-fn guard_replace_msg(a: Allocator, ar: *Arena, mv: *const Mv, at: Pos, root: str, n: str) {
+// A guard that replaces or assigns a variable ends the bindings its arm took
+// from it.
+fn guard_ends_msg(a: Allocator, ar: *Arena, mv: *const Mv, at: Pos, root: str, n: str) {
+    let verb = if name_seen(mv.mv_assigned, n) { "assign" } else { "replace" };
     let mut sb = StringBuilder::with_capacity(a, 224);
-    sb.push_str("cannot replace '"); sb.push_str(mv_disp(mv, root));
+    sb.push_str("cannot "); sb.push_str(verb); sb.push_str(" '"); sb.push_str(mv_disp(mv, root));
     sb.push_str("' in a guard - its arm's binding '"); sb.push_str(mv_disp(mv, n));
     sb.push_str("' reads what '"); sb.push_str(mv_disp(mv, root));
-    sb.push_str("' holds, and the value would be gone for the arm; replace it in the arm's body");
+    sb.push_str("' holds, and the value would be gone for the arm; "); sb.push_str(verb); sb.push_str(" it in the arm's body");
     raise_mv(ar, mv, at, str::from_slice(ar, sb.as_slice()));
     return;
 }
@@ -1689,15 +1762,19 @@ fn push_member_bindings(structs: *const Vec<StructSig>, enums: *const Vec<EnumSi
 }
 
 fn walk_assign_e(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, mv: *const Mv,
-                 live: *const Vec<MoveBinding>, path: *const Vec<str>, value: *const Texpr)
+                 live: *const Vec<MoveBinding>, path: *const Vec<str>, value: *const Texpr, pos: Pos)
         -> Vec<MoveBinding> {
     let w = walk_expr(structs, enums, a, ar, mv, live, value);
     let mut acc = consume_var(structs, enums, a, ar, mv, &w, value);
-    if path.length() == 1 as u32 {
-        let pl = path.as_slice();
-        if mb_is_tracked(&acc, pl[0]) { acc = set_state(a, &acc, pl[0], MoveState::Live); }
-    }
-    return acc;
+    // A path of more names than one is a module's global (`raw::X`), never a
+    // local, whatever local shares its first name; a field is assigned apart.
+    if path.length() != 1 as u32 { return acc; }
+    let Option::Some(root) = path.get(0) else { return acc; };
+    if !mb_is_tracked(&acc, root) { return acc; }
+    // The variable gives up what it held, as under `replace`: the bindings taken
+    // from it end here, and it holds the new value.
+    acc = end_taken(a, mv, &acc, root, pos, true);
+    return set_state(a, &acc, root, MoveState::Live);
 }
 
 // ---------- drop seam (move.ml:56 states_by) ----------
@@ -1714,7 +1791,7 @@ fn ret_consume(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
     let mut tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     tail_exprs(v, &tails);
     let mv = Mv { mv_report: rmv.mv_report, mv_err: rmv.mv_err, mv_srcnames: rmv.mv_srcnames, mv_views: rmv.mv_views,
-                  mv_view_lets: rmv.mv_view_lets, mv_view_fns: rmv.mv_view_fns, mv_collect: rmv.mv_collect, mv_tails: &tails, mv_taken: rmv.mv_taken, mv_moved: rmv.mv_moved, mv_ended: rmv.mv_ended };
+                  mv_view_lets: rmv.mv_view_lets, mv_view_fns: rmv.mv_view_fns, mv_collect: rmv.mv_collect, mv_tails: &tails, mv_taken: rmv.mv_taken, mv_moved: rmv.mv_moved, mv_ended: rmv.mv_ended, mv_assigned: rmv.mv_assigned, mv_read: rmv.mv_read, mv_turns: rmv.mv_turns };
     let after = walk_expr(structs, enums, a, ar, &mv, live, v);
     let mut affine = false;
     match ret_ty {
@@ -1731,7 +1808,7 @@ fn walk_carrying(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
     let mut tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     tail_exprs(value, &tails);
     let mv = Mv { mv_report: lmv.mv_report, mv_err: lmv.mv_err, mv_srcnames: lmv.mv_srcnames, mv_views: lmv.mv_views,
-                  mv_view_lets: lmv.mv_view_lets, mv_view_fns: lmv.mv_view_fns, mv_collect: lmv.mv_collect, mv_tails: &tails, mv_taken: lmv.mv_taken, mv_moved: lmv.mv_moved, mv_ended: lmv.mv_ended };
+                  mv_view_lets: lmv.mv_view_lets, mv_view_fns: lmv.mv_view_fns, mv_collect: lmv.mv_collect, mv_tails: &tails, mv_taken: lmv.mv_taken, mv_moved: lmv.mv_moved, mv_ended: lmv.mv_ended, mv_assigned: lmv.mv_assigned, mv_read: lmv.mv_read, mv_turns: lmv.mv_turns };
     return walk_expr(structs, enums, a, ar, &mv, live, value);
 }
 
@@ -1754,16 +1831,26 @@ fn tail_exprs(e: *const Texpr, out: *Vec<*const Texpr>) {
 
 pub fn states_by(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
                  names: *const Vec<str>, te: *const Texpr) -> ConsumeResult {
-    return silent_states(structs, enums, a, ar, names, te, false);
+    return silent_states(structs, enums, a, ar, names, Silent::Value(te), false);
 }
 // What [te] leaves of [names] when it is moved as a value: what its branches
 // end in is moved too (#411).
 pub fn moved_by(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
                 names: *const Vec<str>, te: *const Texpr) -> ConsumeResult {
-    return silent_states(structs, enums, a, ar, names, te, true);
+    return silent_states(structs, enums, a, ar, names, Silent::Value(te), true);
+}
+// What a statement branch leaves of [names], walked as the block it is.
+pub fn branch_leaves(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+                     names: *const Vec<str>, stmts: *const Vec<Tstmt>) -> ConsumeResult {
+    return silent_states(structs, enums, a, ar, names, Silent::Branch(stmts), false);
+}
+// What the drop seam walks: a value, or a branch of statements.
+enum Silent {
+    Value(*const Texpr)
+    | Branch(*const Vec<Tstmt>)
 }
 fn silent_states(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
-                 names: *const Vec<str>, te: *const Texpr, moved: bool) -> ConsumeResult {
+                 names: *const Vec<str>, what: Silent, moved: bool) -> ConsumeResult {
     // The drop seam walks silent: no diagnostic may come out of this path.
     let mut no_err: Option<*const CompileError> = Option::None;
     let no_names: Vec<StrPair> = Vec::with_capacity(a, 8 as u32);
@@ -1774,10 +1861,18 @@ fn silent_states(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
     let no_taken: Vec<TakenAt> = Vec::with_capacity(a, 8);
     let mut no_moved: Vec<str> = Vec::with_capacity(a, 8);
     let mut no_ended: Vec<str> = Vec::with_capacity(a, 8);
+    let mut no_turns: Vec<Vec<MoveBinding>> = Vec::with_capacity(a, 8);
     let mv = Mv { mv_report: false, mv_err: &no_err, mv_srcnames: &no_names, mv_views: &no_views, mv_view_lets: &no_lets,
                   mv_view_fns: &no_fns, mv_collect: &no_fns, mv_tails: &no_tails, mv_taken: &no_taken, mv_moved: &no_moved,
-                  mv_ended: &no_ended };
+                  mv_ended: &no_ended, mv_assigned: &no_ended, mv_read: &no_ended, mv_turns: &no_turns };
     let seed = seed_live(a, names);
+    let te = match what {
+        Silent::Value(v) => v
+        | Silent::Branch(stmts) => {
+            let no_ret: Option<*const Typ> = Option::None;
+            return consume_result(a, &walk_stmts_e(structs, enums, a, ar, &mv, no_ret, &seed, stmts));
+        }
+    };
     let after = walk_expr(structs, enums, a, ar, &mv, &seed, te);
     if !moved { return consume_result(a, &after); }
     let after_move = consume_var(structs, enums, a, ar, &mv, &after, te);
@@ -1811,9 +1906,12 @@ pub fn settle_views(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, 
     let no_tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     let mut moved: Vec<str> = Vec::with_capacity(a, 8);
     let mut ended: Vec<str> = Vec::with_capacity(a, 8);
+    let mut assigned: Vec<str> = Vec::with_capacity(a, 8);
+    let mut read: Vec<str> = Vec::with_capacity(a, 8);
+    let mut turns: Vec<Vec<MoveBinding>> = Vec::with_capacity(a, 8);
     let mv = Mv { mv_report: false, mv_err: &no_err, mv_srcnames: &tf.tf_srcnames, mv_views: &views.fv_names,
                   mv_view_lets: &views.fv_lets, mv_view_fns: &vfacts.vf_fns, mv_collect: &vfacts.vf_collect,
-                  mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &moved, mv_ended: &ended };
+                  mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &moved, mv_ended: &ended, mv_assigned: &assigned, mv_read: &read, mv_turns: &turns };
     let mut live: Vec<MoveBinding> = Vec::with_capacity(a, 8);
     let ps = tf.tf_func.params.as_slice();
     let ts = tf.tf_param_tys.as_slice();
@@ -1860,9 +1958,12 @@ fn check_fn(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Alloc
     let no_tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     let mut moved: Vec<str> = Vec::with_capacity(a, 8);
     let mut ended: Vec<str> = Vec::with_capacity(a, 8);
+    let mut assigned: Vec<str> = Vec::with_capacity(a, 8);
+    let mut read: Vec<str> = Vec::with_capacity(a, 8);
+    let mut turns: Vec<Vec<MoveBinding>> = Vec::with_capacity(a, 8);
     let mv = Mv { mv_report: true, mv_err: err, mv_srcnames: &tf.tf_srcnames, mv_views: &views.fv_names,
                   mv_view_lets: &views.fv_lets, mv_view_fns: &vfacts.vf_fns, mv_collect: &vfacts.vf_collect,
-                  mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &moved, mv_ended: &ended };
+                  mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &moved, mv_ended: &ended, mv_assigned: &assigned, mv_read: &read, mv_turns: &turns };
     let mut live: Vec<MoveBinding> = Vec::with_capacity(a, 8 as u32);
     let ps = tf.tf_func.params.as_slice();
     let ts = tf.tf_param_tys.as_slice();

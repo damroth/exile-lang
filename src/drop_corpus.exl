@@ -103,7 +103,7 @@ fn main() {
 
     match load(a, &ar, path) {
         Result::Ok(prog) => {
-            match check_program(a, &ar, &prog) {
+            match check_program(a, &ar, prog) {
                 Result::Ok(tp) => {
                     let mut tprog = tp;
                     // The same prefix the driver runs for `--after-drop`:

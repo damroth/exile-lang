@@ -93,7 +93,7 @@ fn main() {
     // before.  A single-file example with no `use` flows straight through.
     match load(a, &ar, path) {
         Result::Ok(prog) => {
-            match check_program(a, &ar, &prog) {
+            match check_program(a, &ar, prog) {
                 Result::Ok(tp) => {
                     let mut out = StringBuilder::with_capacity(a, 16384 as u32);
                     dump_typed_ir(&tp, path, true, &out);

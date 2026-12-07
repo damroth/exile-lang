@@ -371,7 +371,7 @@ fn hoist(a: Allocator, ar: *Arena, stack: *const Vec<str>, dep: str, modname: st
     let items = parse_file(a, ar, dep, errs);
     let mut substack: Vec<str> = copy_path(a, stack);
     substack.push(dep);
-    let inner = expand_items(a, ar, dep, &substack, &items, hoisted, hoisted_mods, errs);
+    let inner = expand_items(a, ar, dep, &substack, items, hoisted, hoisted_mods, errs);
     hoisted_mods.push(Item::Module(ModuleDecl { mname: modname, mitems: inner, mpos: pos, mis_pub: true }));
     return;
 }
@@ -398,14 +398,8 @@ fn inline_pub_use(a: Allocator, ar: *Arena, from_file: str, path: *const Vec<str
     let items = parse_file(a, ar, dep, errs);
     let mut substack: Vec<str> = copy_path(a, stack);
     substack.push(dep);
-    let inner = expand_items(a, ar, dep, &substack, &items, hoisted, hoisted_mods, errs);
-    let n = inner.length();
-    let isl = inner.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
-        if item_visible_in_wildcard(&isl[i]) { out.push(isl[i]); }
-        i = i + 1 as u32;
-    }
+    let inner = expand_items(a, ar, dep, &substack, items, hoisted, hoisted_mods, errs);
+    for it in inner { if item_visible_in_wildcard(&it) { out.push(it); } }
     return;
 }
 
@@ -436,45 +430,41 @@ fn hoist_use(a: Allocator, ar: *Arena, from_file: str, path: *const Vec<str>, is
 // position): private `use` hoists; `pub use foo::*` inlines; `pub use
 // foo::bar` passes through for typecheck's alias table.
 @escapes
-fn expand_use(a: Allocator, ar: *Arena, from_file: str, it: *const Item, path: *const Vec<str>, is_wildcard: bool, is_pub: bool, pos: Pos,
+fn expand_use(a: Allocator, ar: *Arena, from_file: str, path: Vec<str>, is_wildcard: bool, is_pub: bool, from_glob: bool, pos: Pos,
               stack: *const Vec<str>, hoisted: *Vec<str>, hoisted_mods: *Vec<Item>, out: *Vec<Item>, errs: *Vec<*const CompileError>) {
     if !is_pub {
-        hoist_use(a, ar, from_file, path, is_wildcard, pos, stack, hoisted, hoisted_mods, out, errs);
+        hoist_use(a, ar, from_file, &path, is_wildcard, pos, stack, hoisted, hoisted_mods, out, errs);
         return;
     }
     if is_wildcard {
-        inline_pub_use(a, ar, from_file, path, pos, stack, hoisted, hoisted_mods, out, errs);
+        inline_pub_use(a, ar, from_file, &path, pos, stack, hoisted, hoisted_mods, out, errs);
         return;
     }
-    out.push(*it);
+    out.push(Item::Use { path: path, is_wildcard: is_wildcard, is_pub: is_pub, from_glob: from_glob, pos: pos });
     return;
 }
 // Expand the `use` items in one item, appending the result to `out`.
 @escapes
-fn expand_item(a: Allocator, ar: *Arena, from_file: str, stack: *const Vec<str>, it: *const Item,
+fn expand_item(a: Allocator, ar: *Arena, from_file: str, stack: *const Vec<str>, it: Item,
                hoisted: *Vec<str>, hoisted_mods: *Vec<Item>, out: *Vec<Item>, errs: *Vec<*const CompileError>) {
-    match *it {
-        Item::Use { path, is_wildcard, is_pub, pos } => { expand_use(a, ar, from_file, it, &path, is_wildcard, is_pub, pos, stack, hoisted, hoisted_mods, out, errs); }
+    match it {
+        Item::Use { path, is_wildcard, is_pub, from_glob, pos } => { expand_use(a, ar, from_file, path, is_wildcard, is_pub, from_glob, pos, stack, hoisted, hoisted_mods, out, errs); }
         | Item::Module(m) => {
-            let inner = expand_items(a, ar, from_file, stack, &m.mitems, hoisted, hoisted_mods, errs);
-            out.push(Item::Module(ModuleDecl { mname: m.mname, mitems: inner, mpos: m.mpos, mis_pub: m.mis_pub }));
+            let mut md = m;
+            let items = replace(&md.mitems, Vec::with_capacity(a, 8));
+            let inner = expand_items(a, ar, from_file, stack, items, hoisted, hoisted_mods, errs);
+            out.push(Item::Module(ModuleDecl { mname: md.mname, mitems: inner, mpos: md.mpos, mis_pub: md.mis_pub }));
         }
-        | _other => { out.push(*it); }
+        | other => { out.push(other); }
     }
     return;
 }
 
 @escapes
-fn expand_items(a: Allocator, ar: *Arena, from_file: str, stack: *const Vec<str>, items: *const Vec<Item>,
+fn expand_items(a: Allocator, ar: *Arena, from_file: str, stack: *const Vec<str>, items: Vec<Item>,
                 hoisted: *Vec<str>, hoisted_mods: *Vec<Item>, errs: *Vec<*const CompileError>) -> Vec<Item> {
     let mut out: Vec<Item> = Vec::with_capacity(a, 16 as u32);
-    let n = items.length();
-    let sl = items.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
-        expand_item(a, ar, from_file, stack, &sl[i], hoisted, hoisted_mods, &out, errs);
-        i = i + 1 as u32;
-    }
+    for it in items { expand_item(a, ar, from_file, stack, it, hoisted, hoisted_mods, &out, errs); }
     return out;
 }
 
@@ -491,17 +481,11 @@ pub fn load(a: Allocator, ar: *Arena, entry_path: str) -> Result<Vec<Item>, *con
     let mut errs: Vec<*const CompileError> = Vec::with_capacity(a, 8 as u32);
     stack.push(entry_path);
     let items = parse_file(a, ar, entry_path, &errs);
-    let entry = expand_items(a, ar, entry_path, &stack, &items, &hoisted, &hoisted_mods, &errs);
+    let entry = expand_items(a, ar, entry_path, &stack, items, &hoisted, &hoisted_mods, &errs);
     if errs.length() > 0 as u32 { return Result::Err(errs.as_slice()[0 as u32]); }
     // Hoisted modules first (load order), then the entry file's own items.
     let mut out: Vec<Item> = Vec::with_capacity(a, 16 as u32);
-    let hn = hoisted_mods.length();
-    let hsl = hoisted_mods.as_slice();
-    let mut i = 0 as u32;
-    while i < hn { out.push(hsl[i]); i = i + 1 as u32; }
-    let en = entry.length();
-    let esl = entry.as_slice();
-    let mut j = 0 as u32;
-    while j < en { out.push(esl[j]); j = j + 1 as u32; }
+    for it in hoisted_mods { out.push(it); }
+    for it in entry { out.push(it); }
     return Result::Ok(out);
 }

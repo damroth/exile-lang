@@ -1,0 +1,22 @@
+// #314 matrix, K (#473, 313): a loop in an arm reads the binding of a field, then replaces the field; refused.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn sum(v: *const Vec<int>) -> int { let mut s = 0; for x in v.iter() { s = s + x; } return s; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn take_eo(e: EO) -> int { return match e { EO::V(v) => count(v) | EO::N => 0 }; }
+fn rd(v: *const Vec<int>) -> int { return v.length() as int; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+struct SE { e: EO, n: int }
+fn main() {
+    let mut s = SE { e: mke(1), n: 0 };
+    match s.e { EO::V(x) => { let mut i = 0; while i < 2 { println(rd(&x)); println(take_eo(replace(&s.e, mke(i + 5)))); i = i + 1; } } | EO::N => { } }
+    println(take_eo(replace(&s.e, EO::N)));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_loop_in_an_arm_reads_its_binding_then_replaces_the_field.exl:18:93: error: 'x' is consumed inside a loop body — the next iteration would re-consume the (already-moved) binding

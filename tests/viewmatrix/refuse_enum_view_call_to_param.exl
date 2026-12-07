@@ -1,0 +1,18 @@
+// #314 matrix, its edges: the value of a call that returns a view of an enum, passed by value.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn takei(i: Item) -> int { return match i { Item::Trait(td) => td.name | Item::Other(k) => k }; }
+fn first(w: *const Vec<Item>) -> Item { for it in w.iter() { return it; } return Item::Other(0); }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut w: Vec<Item> = Vec::with_capacity(a, 8);
+    w.push(mk(1));
+    println(takei(first(&w)));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_enum_view_call_to_param.exl:15:19: error: cannot move the value of this call - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over

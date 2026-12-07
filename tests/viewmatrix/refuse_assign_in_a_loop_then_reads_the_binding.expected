@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_assign_in_a_loop_then_reads_the_binding.exl:20:17: error: use of 'x' after it was consumed at tests/viewmatrix/refuse_assign_in_a_loop_then_reads_the_binding.exl:19:19 (move-marked types are use-at-most-once — borrow with '&x' / take '*const Vec_i32' or clone to keep the source live)

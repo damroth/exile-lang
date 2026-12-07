@@ -1,0 +1,21 @@
+// #314 matrix, K (#473, 315): a local named as a module is moved, then the module's global is assigned: the local stays moved; refused.
+pub mod raw { extern var environ: *u8; extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn sum(v: *const Vec<int>) -> int { let mut s = 0; for x in v.iter() { s = s + x; } return s; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn take_eo(e: EO) -> int { return match e { EO::V(v) => count(v) | EO::N => 0 }; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+fn main() {
+    let raw = mke(1);
+    let n = take_eo(raw);
+    raw::environ = raw::environ;
+    println(n + take_eo(raw));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_assign_a_module_global_does_not_give_back_a_moved_local_of_its_name.exl:18:25: error: use of 'raw' after it was consumed at tests/viewmatrix/refuse_assign_a_module_global_does_not_give_back_a_moved_local_of_its_name.exl:16:21 (move-marked types are use-at-most-once — borrow with '&raw' / take '*const EO' or clone to keep the source live)

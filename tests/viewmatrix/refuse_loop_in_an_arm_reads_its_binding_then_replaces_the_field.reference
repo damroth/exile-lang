@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_loop_in_an_arm_reads_its_binding_then_replaces_the_field.exl:18:93: error: 'x' is consumed inside a loop body — the next iteration would re-consume the (already-moved) binding

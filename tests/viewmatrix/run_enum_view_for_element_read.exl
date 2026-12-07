@@ -1,0 +1,23 @@
+// #314 matrix, its edges: a `for` element of a Vec of enums, read where it is.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut w: Vec<Item> = Vec::with_capacity(a, 8);
+    w.push(mk(1));
+    w.push(mk(2));
+    let mut s = 0;
+    for it in w.iter() { match it { Item::Trait(td) => { s = s + td.name; } | Item::Other(k) => { s = s + k; } } }
+    println(s);
+    for it in w { let Item::Trait(td) = it else { continue; }; println(take(td)); }
+}
+// answer: runs
+// answer: 3
+// answer: 1
+// answer: 1
+// answer: ledger-live 0

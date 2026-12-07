@@ -1,0 +1,19 @@
+// #314 matrix, its edges: an enum an arm binds out of a `for` element, passed by value.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn takei(i: Item) -> int { return match i { Item::Trait(td) => td.name | Item::Other(k) => k }; }
+enum Wrap { W(Item) | E }
+struct HW { wr: Wrap }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut w: Vec<Wrap> = Vec::with_capacity(a, 8);
+    w.push(Wrap::W(mk(1)));
+    for b in w.iter() { match b { Wrap::W(i) => { println(takei(i)); } | Wrap::E => { } } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_enum_view_arm_binding_of_a_for_element_to_param.exl:16:65: error: cannot move 'i' - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over

@@ -259,7 +259,7 @@ fn render_expr(e: *const Expr, out: *StringBuilder) {
             out.push_str(" (then ");
             render_stmt_list(&then_blk, out);
             out.push_str(")");
-            render_else(else_blk, out);
+            render_else(&else_blk, out);
             out.push_str(")");
         }
         | Expr::ArrayLit(es, _) => {
@@ -346,8 +346,8 @@ fn render_struct_tail(fs: *const Vec<Field>, out: *StringBuilder) {
 }
 
 // ` (else <stmts>)` suffix on an if-expr, or nothing.
-fn render_else(else_blk: Option<Vec<Stmt>>, out: *StringBuilder) {
-    match else_blk {
+fn render_else(else_blk: *const Option<Vec<Stmt>>, out: *StringBuilder) {
+    match *else_blk {
         Option::Some(b) => {
             out.push_str(" (else ");
             render_stmt_list(&b, out);

@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_assign_in_a_guard_of_what_is_matched.exl:17:46: error: cannot assign 'o' in a guard - its arm's binding 'x' reads what 'o' holds, and the value would be gone for the arm; assign it in the arm's body

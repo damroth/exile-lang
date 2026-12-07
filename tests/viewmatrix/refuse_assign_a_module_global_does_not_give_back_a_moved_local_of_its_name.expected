@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_assign_a_module_global_does_not_give_back_a_moved_local_of_its_name.exl:18:25: error: use of 'raw' after it was consumed at tests/viewmatrix/refuse_assign_a_module_global_does_not_give_back_a_moved_local_of_its_name.exl:16:21 (move-marked types are use-at-most-once — borrow with '&raw' / take '*const EO' or clone to keep the source live)

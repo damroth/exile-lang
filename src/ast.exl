@@ -301,6 +301,39 @@ pub enum Stmt {
     | Seal { body: Vec<Stmt>, pos: Pos }
 }
 
+// A pattern a rewrite keeps as it is goes into the new tree as a copy of its own,
+// its lists with it.
+impl Pattern {
+    pub fn copy(*const self, a: Allocator) -> Pattern {
+        return match *self {
+            Pattern::PVariant { tname, variant, binds, pos } =>
+                Pattern::PVariant { tname: tname.iter().collect(a), variant: variant, binds: binds.copy(a), pos: pos }
+            | Pattern::POr(ps, q) => Pattern::POr(copy_patterns(a, &ps), q)
+            | Pattern::PVar(n, q) => Pattern::PVar(n, q)
+            | Pattern::PWildcard(q) => Pattern::PWildcard(q)
+            | Pattern::PLit(v, q) => Pattern::PLit(v, q)
+            | Pattern::PBool(b, q) => Pattern::PBool(b, q)
+        };
+    }
+}
+impl PatBinds {
+    pub fn copy(*const self, a: Allocator) -> PatBinds {
+        return match *self {
+            PatBinds::PBTuple(ps) => PatBinds::PBTuple(copy_patterns(a, &ps))
+            | PatBinds::PBStruct(fs) => {
+                let mut out: Vec<FieldPat> = Vec::with_capacity(a, fs.length() + 1);
+                for f in fs.iter() { out.push(FieldPat { name: f.name, pat: f.pat.copy(a) }); }
+                PatBinds::PBStruct(out)
+            }
+        };
+    }
+}
+fn copy_patterns(a: Allocator, ps: *const Vec<Pattern>) -> Vec<Pattern> {
+    let mut out: Vec<Pattern> = Vec::with_capacity(a, ps.length() + 1);
+    for p in ps.iter() { out.push(p.copy(a)); }
+    return out;
+}
+
 // ===== Declarations =====
 
 // A function parameter.  `preg` is the optional `@reg(d0)` AmigaOS

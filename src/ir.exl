@@ -292,6 +292,66 @@ impl Tstmt {
             | Tstmt::TSeal { pos } => pos
         };
     }
+
+    // A statement a pass keeps as it is goes into the pass's new list as a copy of
+    // its own, its lists and the bodies under it with it; the expressions stay
+    // the arena's.
+    pub fn copy(*const self, a: Allocator) -> Tstmt {
+        return match *self {
+            Tstmt::TLet { name, value, decl_ty, pos, is_view } =>
+                Tstmt::TLet { name: name, value: value, decl_ty: decl_ty, pos: pos, is_view: is_view }
+            | Tstmt::TLetTuple { names, value, pos, is_view } =>
+                Tstmt::TLetTuple { names: names.iter().collect(a), value: value, pos: pos, is_view: is_view }
+            | Tstmt::TAssign { path, value, pos } => Tstmt::TAssign { path: path.iter().collect(a), value: value, pos: pos }
+            | Tstmt::TAssignField { target, field, value, pos } =>
+                Tstmt::TAssignField { target: target, field: field, value: value, pos: pos }
+            | Tstmt::TAssignIndex { base, index, value, pos } =>
+                Tstmt::TAssignIndex { base: base, index: index, value: value, pos: pos }
+            | Tstmt::TAssignDeref { target, value, pos } => Tstmt::TAssignDeref { target: target, value: value, pos: pos }
+            | Tstmt::TReturn { value, pos } => Tstmt::TReturn { value: value, pos: pos }
+            | Tstmt::TExprStmt(te) => Tstmt::TExprStmt(te)
+            | Tstmt::TIf { cond, then_body, else_body } =>
+                Tstmt::TIf { cond: cond, then_body: copy_tstmt_list(a, &then_body), else_body: copy_tstmt_list(a, &else_body) }
+            | Tstmt::TWhile { cond, body, post } =>
+                Tstmt::TWhile { cond: cond, body: copy_tstmt_list(a, &body), post: copy_tstmt_list(a, &post) }
+            | Tstmt::TBreak(p) => Tstmt::TBreak(p)
+            | Tstmt::TContinue(p) => Tstmt::TContinue(p)
+            | Tstmt::TFor { counter, end_var, range_temp, lo, hi, inclusive, body, pos } =>
+                Tstmt::TFor { counter: counter, end_var: end_var, range_temp: range_temp, lo: lo, hi: hi, inclusive: inclusive,
+                              body: copy_tstmt_list(a, &body), pos: pos }
+            | Tstmt::TForEach { it_var, it_init, body, pos } =>
+                Tstmt::TForEach { it_var: it_var, it_init: it_init, body: copy_tstmt_list(a, &body), pos: pos }
+            | Tstmt::TDefer { body, pos } => Tstmt::TDefer { body: copy_tstmt_list(a, &body), pos: pos }
+            | Tstmt::TSeal { body, pos } => Tstmt::TSeal { body: copy_tstmt_list(a, &body), pos: pos }
+        };
+    }
+}
+fn copy_tstmt_list(a: Allocator, src: *const Vec<Tstmt>) -> Vec<Tstmt> {
+    let mut out: Vec<Tstmt> = Vec::with_capacity(a, src.length() + 1);
+    for s in src.iter() { out.push(s.copy(a)); }
+    return out;
+}
+
+// A pattern a pass keeps as it is, copied with its lists.
+impl Tpattern {
+    pub fn copy(*const self, a: Allocator) -> Tpattern {
+        return match *self {
+            Tpattern::TPVariant { variant, tag, binds } => {
+                let mut out: Vec<TFieldPat> = Vec::with_capacity(a, binds.length() + 1);
+                for b in binds.iter() { out.push(TFieldPat { name: b.name, pat: b.pat.copy(a) }); }
+                Tpattern::TPVariant { variant: variant, tag: tag, binds: out }
+            }
+            | Tpattern::TPOr(ps) => {
+                let mut out: Vec<Tpattern> = Vec::with_capacity(a, ps.length() + 1);
+                for p in ps.iter() { out.push(p.copy(a)); }
+                Tpattern::TPOr(out)
+            }
+            | Tpattern::TPWildcard => Tpattern::TPWildcard
+            | Tpattern::TPVar(n) => Tpattern::TPVar(n)
+            | Tpattern::TPLit(v) => Tpattern::TPLit(v)
+            | Tpattern::TPBool(b) => Tpattern::TPBool(b)
+        };
+    }
 }
 
 // ===== Function + program =====

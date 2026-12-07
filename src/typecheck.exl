@@ -7509,8 +7509,8 @@ impl Rename {
                 let left = self.without_params(a, &params);
                 let inner = Rename { rn_pairs: &left };
                 if left.length() == 0 { e } else {
-                    ast_node(ar, Expr::Lambda { params: params, ret_ty: ret_ty, body: inner.expr(a, ar, body),
-                                                captures: captures, pos: p })
+                    ast_node(ar, Expr::Lambda { params: copy_fielddefs(a, &params), ret_ty: ret_ty, body: inner.expr(a, ar, body),
+                                                captures: captures.iter().collect(a), pos: p })
                 }
             }
             | _leaf => e
@@ -7553,7 +7553,7 @@ impl Rename {
             pattern_binds_sc(a, &arm.pat, &bs);
             let left = self.without(a, &bs);
             let inner = Rename { rn_pairs: &left };
-            out.push(MatchArm { pat: arm.pat, guard: inner.opt(a, ar, arm.guard), body: inner.expr(a, ar, arm.body),
+            out.push(MatchArm { pat: arm.pat.copy(a), guard: inner.opt(a, ar, arm.guard), body: inner.expr(a, ar, arm.body),
                                 arm_pos: arm.arm_pos });
         }
         return out;
@@ -7594,7 +7594,7 @@ impl Rename {
             | Stmt::LetTuple { names, value, is_mut, pos } =>
                 Stmt::LetTuple { names: copy_strs(a, &names), value: self.expr(a, ar, value), is_mut: is_mut, pos: pos }
             | Stmt::LetElse { pat, value, else_body, pos } =>
-                Stmt::LetElse { pat: pat, value: self.expr(a, ar, value), else_body: self.stmts(a, ar, &else_body), pos: pos }
+                Stmt::LetElse { pat: pat.copy(a), value: self.expr(a, ar, value), else_body: self.stmts(a, ar, &else_body), pos: pos }
             | Stmt::Return(v, p) => Stmt::Return(self.opt(a, ar, v), p)
             | Stmt::While { cond, body } => Stmt::While { cond: self.expr(a, ar, cond), body: self.stmts(a, ar, &body) }
             | Stmt::For { iter_var, range, body, pos } =>
@@ -7615,7 +7615,7 @@ impl Rename {
     // A pattern's own bindings, renamed apart by the scope pass; a pattern none
     // of whose bindings is renamed stays as it is.
     pub fn pat_of(*const self, a: Allocator, p: *const Pattern) -> Pattern {
-        if self.rn_pairs.length() == 0 { return *p; }
+        if self.rn_pairs.length() == 0 { return p.copy(a); }
         return self.pat(a, p);
     }
     fn pat(*const self, a: Allocator, p: *const Pattern) -> Pattern {
@@ -7656,13 +7656,6 @@ fn fielddefs_name(params: *const Vec<FieldDef>, n: str) -> bool {
     let mut found = false;
     for f in params.iter() { found = found || str::eq(f.name, n); }
     return found;
-}
-fn copy_stmts(a: Allocator, body: *const Vec<Stmt>) -> Vec<Stmt> {
-    let mut out: Vec<Stmt> = Vec::with_capacity(a, 8 as u32);
-    let sl = body.as_slice();
-    let mut i = 0 as u32;
-    while i < body.length() { out.push(sl[i]); i = i + 1 as u32; }
-    return out;
 }
 fn stmt_binds_name(a: Allocator, s: *const Stmt, n: str) -> bool {
     return match *s {
@@ -10458,7 +10451,7 @@ fn elab_expr_av(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const Ty
         | Expr::Block(stmts, _q) => elab_block(a, ar, g, sc, env, expected, &stmts, p, allow_void)
         | Expr::TupleLit(es, _q) => elab_tuple_lit(a, ar, g, sc, env, &es, p)
         | Expr::If { cond, then_blk, else_blk } =>
-            mk_if_expr(a, ar, g, sc, env, expected, cond, &then_blk, else_blk, p)
+            mk_if_expr(a, ar, g, sc, env, expected, cond, &then_blk, &else_blk, p)
         | Expr::EnumLit { tname, variant } => elab_enumlit(a, ar, g, sc, expected, &tname, variant, p)
         | Expr::Match { scrutinee, arms } => elab_match(a, ar, g, sc, env, expected, scrutinee, &arms, p, allow_void)
         | Expr::FieldAccess(target, field, _q) => elab_field_access(a, ar, g, sc, env, target, field, p)
@@ -10571,8 +10564,8 @@ fn fv_arms(a: Allocator, bound: *const Vec<str>, arms: *const Vec<MatchArm>, acc
         i = i + 1 as u32;
     }
 }
-fn fv_else(a: Allocator, bound: *const Vec<str>, else_blk: Option<Vec<Stmt>>, acc: *Vec<str>) {
-    match else_blk { Option::Some(blk) => fv_stmts(a, bound, &blk, acc) | Option::None => {} }
+fn fv_else(a: Allocator, bound: *const Vec<str>, else_blk: *const Option<Vec<Stmt>>, acc: *Vec<str>) {
+    match *else_blk { Option::Some(blk) => fv_stmts(a, bound, &blk, acc) | Option::None => {} }
 }
 fn fv_lambda(a: Allocator, bound: *const Vec<str>, params: *const Vec<FieldDef>, body: *const Expr, acc: *Vec<str>) {
     let mut b = copy_strs(a, bound);
@@ -10608,7 +10601,7 @@ fn fv_expr(a: Allocator, bound: *const Vec<str>, e: *const Expr, acc: *Vec<str>)
         | Expr::EnumLit { tname, variant, args } => fv_enum_args(a, bound, &args, acc)
         | Expr::Match { scrutinee, arms } => { fv_expr(a, bound, scrutinee, acc); fv_arms(a, bound, &arms, acc); }
         | Expr::Block(stmts, _q) => fv_stmts(a, bound, &stmts, acc)
-        | Expr::If { cond, then_blk, else_blk } => { fv_expr(a, bound, cond, acc); fv_stmts(a, bound, &then_blk, acc); fv_else(a, bound, else_blk, acc); }
+        | Expr::If { cond, then_blk, else_blk } => { fv_expr(a, bound, cond, acc); fv_stmts(a, bound, &then_blk, acc); fv_else(a, bound, &else_blk, acc); }
         | Expr::Lambda { params, ret_ty, body, captures } => fv_lambda(a, bound, &params, body, acc)
         | _other => {}
     }
@@ -10693,9 +10686,9 @@ impl CapSubst {
             | Expr::StructLit { tname, fields, base } => ast_node(ar, Expr::StructLit { tname: copy_strs(a, &tname), fields: self.fields(a, ar, bound, &fields), base: self.opt(a, ar, bound, base), pos: p })
             | Expr::New { tname, fields, base, alloc } => ast_node(ar, Expr::New { tname: copy_strs(a, &tname), fields: self.fields(a, ar, bound, &fields), base: self.opt(a, ar, bound, base), alloc: self.opt(a, ar, bound, alloc), pos: p })
             | Expr::NewEnum { tname, args, alloc } => ast_node(ar, Expr::NewEnum { tname: copy_strs(a, &tname), args: self.exprs(a, ar, bound, &args), alloc: self.opt(a, ar, bound, alloc), pos: p })
-            | Expr::EnumLit { tname, variant, args } => ast_node(ar, Expr::EnumLit { tname: copy_strs(a, &tname), variant: variant, args: self.enum_args(a, ar, bound, args), pos: p })
+            | Expr::EnumLit { tname, variant, args } => ast_node(ar, Expr::EnumLit { tname: copy_strs(a, &tname), variant: variant, args: self.enum_args(a, ar, bound, &args), pos: p })
             | Expr::Match { scrutinee, arms } => ast_node(ar, Expr::Match { scrutinee: self.expr(a, ar, bound, scrutinee), arms: self.arms(a, ar, bound, &arms), pos: p })
-            | Expr::If { cond, then_blk, else_blk } => ast_node(ar, Expr::If { cond: self.expr(a, ar, bound, cond), then_blk: self.stmts(a, ar, bound, &then_blk), else_blk: self.opt_stmts(a, ar, bound, else_blk), pos: p })
+            | Expr::If { cond, then_blk, else_blk } => ast_node(ar, Expr::If { cond: self.expr(a, ar, bound, cond), then_blk: self.stmts(a, ar, bound, &then_blk), else_blk: self.opt_stmts(a, ar, bound, &else_blk), pos: p })
             | Expr::Block(stmts, _q) => ast_node(ar, Expr::Block(self.stmts(a, ar, bound, &stmts), p))
             | Expr::Lambda { params, ret_ty, body, captures } => self.lambda(a, ar, bound, e, p)
         };
@@ -10717,8 +10710,8 @@ impl CapSubst {
         for i in 0 as u32..fields.length() { out.push(Field { name: sl[i].name, value: self.expr(a, ar, bound, sl[i].value) }); }
         return out;
     }
-    fn enum_args(*const self, a: Allocator, ar: *Arena, bound: *const Vec<str>, args: EnumLitArgs) -> EnumLitArgs {
-        return match args {
+    fn enum_args(*const self, a: Allocator, ar: *Arena, bound: *const Vec<str>, args: *const EnumLitArgs) -> EnumLitArgs {
+        return match *args {
             EnumLitArgs::EATuple(es) => EnumLitArgs::EATuple(self.exprs(a, ar, bound, &es))
             | EnumLitArgs::EAStruct(fs) => EnumLitArgs::EAStruct(self.fields(a, ar, bound, &fs))
         };
@@ -10730,12 +10723,12 @@ impl CapSubst {
         for i in 0 as u32..arms.length() {
             let mut b = copy_strs(a, bound);
             pat_bound_names(a, &sl[i].pat, &b);
-            out.push(MatchArm { pat: sl[i].pat, guard: self.opt(a, ar, &b, sl[i].guard), body: self.expr(a, ar, &b, sl[i].body), arm_pos: sl[i].arm_pos });
+            out.push(MatchArm { pat: sl[i].pat.copy(a), guard: self.opt(a, ar, &b, sl[i].guard), body: self.expr(a, ar, &b, sl[i].body), arm_pos: sl[i].arm_pos });
         }
         return out;
     }
-    fn opt_stmts(*const self, a: Allocator, ar: *Arena, bound: *const Vec<str>, ob: Option<Vec<Stmt>>) -> Option<Vec<Stmt>> {
-        return match ob {
+    fn opt_stmts(*const self, a: Allocator, ar: *Arena, bound: *const Vec<str>, ob: *const Option<Vec<Stmt>>) -> Option<Vec<Stmt>> {
+        return match *ob {
             Option::Some(b) => Option::Some(self.stmts(a, ar, bound, &b))
             | Option::None => Option::None
         };
@@ -10771,7 +10764,7 @@ impl CapSubst {
         return match *s {
             Stmt::Let { name, value, ty_ann, is_mut, pos } => { let v = self.expr(a, ar, b, value); b.push(name); Stmt::Let { name: name, value: v, ty_ann: ty_ann, is_mut: is_mut, pos: pos } }
             | Stmt::LetTuple { names, value, is_mut, pos } => { let v = self.expr(a, ar, b, value); for n in names.iter() { b.push(n); } Stmt::LetTuple { names: copy_strs(a, &names), value: v, is_mut: is_mut, pos: pos } }
-            | Stmt::LetElse { pat, value, else_body, pos } => { let v = self.expr(a, ar, b, value); let eb = self.stmts(a, ar, b, &else_body); pat_bound_names(a, &pat, b); Stmt::LetElse { pat: pat, value: v, else_body: eb, pos: pos } }
+            | Stmt::LetElse { pat, value, else_body, pos } => { let v = self.expr(a, ar, b, value); let eb = self.stmts(a, ar, b, &else_body); pat_bound_names(a, &pat, b); Stmt::LetElse { pat: pat.copy(a), value: v, else_body: eb, pos: pos } }
             | Stmt::Assign { path, value, pos } => Stmt::Assign { path: copy_strs(a, &path), value: self.expr(a, ar, b, value), pos: pos }
             | Stmt::AssignField { target, field, value, pos } => Stmt::AssignField { target: self.expr(a, ar, b, target), field: field, value: self.expr(a, ar, b, value), pos: pos }
             | Stmt::AssignIndex { base, index, value, pos } => Stmt::AssignIndex { base: self.expr(a, ar, b, base), index: self.expr(a, ar, b, index), value: self.expr(a, ar, b, value), pos: pos }
@@ -11358,8 +11351,8 @@ fn empty_tstmts(a: Allocator) -> Vec<Tstmt> {
 }
 
 fn elab_else_body(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, gensym: *NameCounters, env: *Vec<FieldTy>, ret: Option<*const Typ>,
-                  else_blk: Option<Vec<Stmt>>) -> Vec<Tstmt> {
-    return match else_blk {
+                  else_blk: *const Option<Vec<Stmt>>) -> Vec<Tstmt> {
+    return match *else_blk {
         Option::Some(blk) => elab_body(a, ar, g, sc, gensym, env, ret, &blk)
         | Option::None => empty_tstmts(a)
     };
@@ -11369,8 +11362,8 @@ fn elab_else_body(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const 
 // value-`if`) — its trailing bare expression is a void statement, so it walks
 // via the statement-context body elaborator.
 fn elab_else_stmt_body(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, gensym: *NameCounters, env: *Vec<FieldTy>, ret: Option<*const Typ>,
-                       else_blk: Option<Vec<Stmt>>) -> Vec<Tstmt> {
-    return match else_blk {
+                       else_blk: *const Option<Vec<Stmt>>) -> Vec<Tstmt> {
+    return match *else_blk {
         Option::Some(blk) => elab_stmt_body(a, ar, g, sc, gensym, env, ret, &blk)
         | Option::None => empty_tstmts(a)
     };
@@ -11429,9 +11422,7 @@ fn elab_with(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
     let mut bstmts: Vec<Tstmt> = Vec::with_capacity(a, 8 as u32);
     bstmts.push(Tstmt::TLet { name: internal, value: ref_e, decl_ty: pty, pos: pos, is_view: false });
     let tbody = elab_stmt_body(a, ar, g, sc, gensym, &benv, ret, &rbody);
-    let tsl = tbody.as_slice();
-    let mut i = 0 as u32;
-    while i < tbody.length() { bstmts.push(tsl[i]); i = i + 1 as u32; }
+    for s in tbody { bstmts.push(s); }
     let no_tr: Option<*const Texpr> = Option::None;
     let blk = te_node(ar, TexprNode::TBlock { stmts: bstmts, trailing: no_tr }, t_bool(ar), pos);
     out.push(Tstmt::TExprStmt(blk));
@@ -11446,7 +11437,7 @@ fn elab_stmt_pos(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const T
         Expr::If { cond, then_blk, else_blk } => {
             let tcond = elab_expr(a, ar, g, sc, env, none_ty(), cond);
             let tthen = elab_stmt_body(a, ar, g, sc, gensym, env, ret, &then_blk);
-            let telse = elab_else_stmt_body(a, ar, g, sc, gensym, env, ret, else_blk);
+            let telse = elab_else_stmt_body(a, ar, g, sc, gensym, env, ret, &else_blk);
             out.push(Tstmt::TIf { cond: tcond, then_body: tthen, else_body: telse });
         }
         // A rune `.write` in statement position lowers to a volatile store, not a
@@ -11551,8 +11542,8 @@ fn check_if_branches(a: Allocator, ar: *Arena, sc: *const TyScope, tthen: *const
 // before the other branch's shape was checked, names the wrong one.
 fn mk_if_expr(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
               expected: Option<*const Typ>, cond: *const Expr, then_blk: *const Vec<Stmt>,
-              else_blk: Option<Vec<Stmt>>, p: Pos) -> *const Texpr {
-    return match else_blk {
+              else_blk: *const Option<Vec<Stmt>>, p: Pos) -> *const Texpr {
+    return match *else_blk {
         Option::Some(eblk) => mk_if_expr_else(a, ar, g, sc, env, expected, cond, then_blk, &eblk, p)
         | Option::None => no_else_value(ar, sc, p)
     };
@@ -11583,7 +11574,7 @@ fn branch_is_value(blk: *const Vec<Stmt>) -> bool {
 // value-`if` returns an `if-expr`; a control-flow `if` (diverging branches)
 // stays a `TIf` statement; anything else returns its value.
 fn elab_tail_if(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, gensym: *NameCounters, env: *Vec<FieldTy>, ret: Option<*const Typ>,
-                cond: *const Expr, then_blk: *const Vec<Stmt>, else_blk: Option<Vec<Stmt>>, p: Pos, out: *Vec<Tstmt>) {
+                cond: *const Expr, then_blk: *const Vec<Stmt>, else_blk: *const Option<Vec<Stmt>>, p: Pos, out: *Vec<Tstmt>) {
     if block_is_value(then_blk) {
         let ifx = mk_if_expr(a, ar, g, sc, env, ret, cond, then_blk, else_blk, p);
         out.push(Tstmt::TReturn { value: Option::Some(ifx), pos: p });
@@ -11599,7 +11590,7 @@ fn elab_tail_ret(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const T
                  e: *const Expr, out: *Vec<Tstmt>) {
     let p = expr_pos(e);
     match *e {
-        Expr::If { cond, then_blk, else_blk } => { elab_tail_if(a, ar, g, sc, gensym, env, ret, cond, &then_blk, else_blk, p, out); }
+        Expr::If { cond, then_blk, else_blk } => { elab_tail_if(a, ar, g, sc, gensym, env, ret, cond, &then_blk, &else_blk, p, out); }
         | _other => {
             let tv = elab_expr(a, ar, g, sc, env, ret, e);
             check_trailing_ty(a, ar, sc, ret, tv, p);
@@ -11990,7 +11981,7 @@ fn elab_for_vec(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const Ty
     let mut wbody: Vec<Tstmt> = Vec::with_capacity(a, tbody.length() + 8);
     wbody.push(items.take(a, ar, fv));
     wbody.push(items.step(ar));
-    for s in tbody.iter() { wbody.push(s); }
+    for s in tbody { wbody.push(s); }
     stmts.push(Tstmt::TWhile { cond: items.more(ar), body: wbody, post: empty_tstmts(a) });
     let no_tr: Option<*const Texpr> = Option::None;
     out.push(Tstmt::TExprStmt(te_node(ar, TexprNode::TBlock { stmts: stmts, trailing: no_tr }, t_bool(ar), fpos)));
@@ -12184,6 +12175,11 @@ fn enum_variant_count(sc: *const TyScope, epath: *const Vec<str>) -> u32 {
 fn le_local_idx(a: Allocator, ar: *Arena, i: u32) -> str {
     return str2(a, ar, "__le_a", int_to_str_c(a, ar, i as int));
 }
+// The name a `let ... else`'s own arm binds what it hands to the `let` under:
+// every `let ... else` of a function mints the same ones.
+fn is_le_local(n: str) -> bool {
+    return str_starts_with(n, "__le_a");
+}
 // Fill each bind's payload type; a field the variant does not carry is an error.
 fn le_type_binds(a: Allocator, ar: *Arena, sc: *const TyScope, epath: *const Vec<str>,
                  variant: str, binds: *const Vec<LeBind>, p: Pos) -> Vec<LeBind> {
@@ -12365,7 +12361,8 @@ impl ViewScan {
     fn yield_of(*const self, e: *const Texpr) -> Yield {
         // A value of a type that holds no owner - a scalar, a `str`, a pointer, a
         // struct of such - hands over nothing, whatever it is read from.
-        if !is_affine_typ(self.vs_structs, e.ty) && !holds_owner(self.vs_structs, self.vs_enums, e.ty) { return Yield::Nothing; }
+        if !is_affine_typ(self.vs_structs, e.ty) && !holds_owner(self.vs_structs, self.vs_enums, e.ty)
+            && !self.members_hold(e.ty) { return Yield::Nothing; }
         return match e.e {
             TexprNode::TVar(n) => if self.tagged_view(n) { Yield::View } else { Yield::Owner }
             | TexprNode::TDeref(_p) => Yield::View
@@ -12380,6 +12377,16 @@ impl ViewScan {
             | TexprNode::TBlock { trailing } => match trailing { Option::Some(t) => self.yield_of(t) | Option::None => Yield::Nothing }
             | _o => Yield::Owner
         };
+    }
+    // The tuple a `let ... else` of several bindings hands its bindings over in
+    // (the user's own tuples hold no owner): a member that holds one is what the
+    // tuple yields, a view of a field as a view.
+    fn members_hold(*const self, t: *const Typ) -> bool {
+        let Typ::TTuple(ts) = *t else { return false; };
+        for m in ts.iter() {
+            if is_affine_typ(self.vs_structs, m) || holds_owner(self.vs_structs, self.vs_enums, m) { return true; }
+        }
+        return false;
     }
     fn joined(*const self, x: *const Texpr, y: *const Texpr) -> Yield {
         let t = self.yield_of(x);
@@ -12513,7 +12520,11 @@ impl ViewScan {
         match *p {
             Tpattern::TPVar(n) => {
                 self.vs_local.push(StrPair { a: n, b: owns_tag(!viewed) });
-                if viewed && !boxed { self.vs_views.push(n); }
+                // A `let ... else`'s own binding is read only by its arm's tail, and
+                // the `let` says whether that tail moves (`note_let`): one the
+                // function's views named would refuse the next `let ... else`'s
+                // owner under the same minted name.
+                if viewed && !boxed && !is_le_local(n) { self.vs_views.push(n); }
             }
             | Tpattern::TPVariant { binds } => { for fp in binds.iter() { self.note_pattern(&fp.pat, viewed, boxed); } }
             | Tpattern::TPOr(xs) => { for x in xs.iter() { self.note_pattern(&x, viewed, boxed); } }
@@ -13408,8 +13419,8 @@ fn atom_arms(a: Allocator, cx: *const AtomCtx, region: u32, arms: *const Vec<Mat
     }
     return;
 }
-fn atom_else(a: Allocator, cx: *const AtomCtx, region: u32, else_blk: Option<Vec<Stmt>>) {
-    match else_blk { Option::Some(blk) => atom_stmts(a, cx, region, &blk) | Option::None => {} }
+fn atom_else(a: Allocator, cx: *const AtomCtx, region: u32, else_blk: *const Option<Vec<Stmt>>) {
+    match *else_blk { Option::Some(blk) => atom_stmts(a, cx, region, &blk) | Option::None => {} }
     return;
 }
 fn atom_expr(a: Allocator, cx: *const AtomCtx, region: u32, e: *const Expr) {
@@ -13437,7 +13448,7 @@ fn atom_expr(a: Allocator, cx: *const AtomCtx, region: u32, e: *const Expr) {
         | Expr::EnumLit { tname, variant, args } => atom_enum_args(a, cx, region, &args)
         | Expr::Match { scrutinee, arms } => { atom_expr(a, cx, region, scrutinee); atom_arms(a, cx, region, &arms); }
         | Expr::Block(stmts, q) => atom_stmts(a, cx, region, &stmts)
-        | Expr::If { cond, then_blk, else_blk } => { atom_expr(a, cx, region, cond); atom_stmts(a, cx, region, &then_blk); atom_else(a, cx, region, else_blk); }
+        | Expr::If { cond, then_blk, else_blk } => { atom_expr(a, cx, region, cond); atom_stmts(a, cx, region, &then_blk); atom_else(a, cx, region, &else_blk); }
         | _other => {}
     }
     return;
@@ -13660,9 +13671,7 @@ fn elab_seal(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
     let mut inner: Vec<Tstmt> = Vec::with_capacity(a, 8 as u32);
     seal_prologue(a, ar, tok, p, &inner);
     let user = elab_stmt_body(a, ar, g, sc, gensym, env, ret, body);
-    let usl = user.as_slice();
-    let mut i = 0 as u32;
-    while i < user.length() { inner.push(usl[i]); i = i + 1 as u32; }
+    for s in user { inner.push(s); }
     return Tstmt::TSeal { body: inner, pos: p };
 }
 fn seal_prologue(a: Allocator, ar: *Arena, tok: str, p: Pos, out: *Vec<Tstmt>) {
@@ -14060,12 +14069,12 @@ fn is_block_texpr(te: *const Texpr) -> bool {
 // A `replace` lowered to a block (`elab_replace`) has no C form where it stands -
 // not even as the value of a `return` - so wherever it is, its top included, its
 // statements join the prelude and its value is the variable they leave behind.
-fn splice_replace(te: *const Texpr, prelude: *Vec<Tstmt>) -> Option<*const Texpr> {
+fn splice_replace(a: Allocator, te: *const Texpr, prelude: *Vec<Tstmt>) -> Option<*const Texpr> {
     let TexprNode::TBlock { stmts, trailing } = te.e else { return Option::None; };
     let Option::Some(t) = trailing else { return Option::None; };
     let TexprNode::TVar(n) = t.e else { return Option::None; };
     if !tc_starts_with(n, "__repl_o") { return Option::None; }
-    for s in stmts.iter() { prelude.push(s); }
+    for s in stmts.iter() { prelude.push(s.copy(a)); }
     return Option::Some(t);
 }
 
@@ -14297,7 +14306,7 @@ fn walk_trailing(a: Allocator, ar: *Arena, ctr: *u32, tr: Option<*const Texpr>, 
 
 fn walk_expr(a: Allocator, ar: *Arena, ctr: *u32, allow_top: bool, te: *const Texpr, prelude: *Vec<Tstmt>) -> *const Texpr {
     let walked = walk_subs(a, ar, ctr, te, prelude);
-    match splice_replace(walked, prelude) { Option::Some(v) => { return v; } | Option::None => { } }
+    match splice_replace(a, walked, prelude) { Option::Some(v) => { return v; } | Option::None => { } }
     if allow_top { return walked; }
     if !is_block_texpr(walked) { return walked; }
     let nm = lift_name(a, ar, ctr);
@@ -14773,8 +14782,8 @@ fn scope_fields_sc(a: Allocator, ar: *Arena, st: *const ScopeSt, visible: *const
     return out;
 }
 fn scope_enum_args_sc(a: Allocator, ar: *Arena, st: *const ScopeSt, visible: *const Vec<str>, rn: *const Rename,
-                      args: EnumLitArgs) -> EnumLitArgs {
-    return match args {
+                      args: *const EnumLitArgs) -> EnumLitArgs {
+    return match *args {
         EnumLitArgs::EATuple(es) => EnumLitArgs::EATuple(scope_args_sc(a, ar, st, visible, rn, &es))
         | EnumLitArgs::EAStruct(fs) => EnumLitArgs::EAStruct(scope_fields_sc(a, ar, st, visible, rn, &fs))
     };
@@ -14819,7 +14828,7 @@ fn scope_expr_sc(a: Allocator, ar: *Arena, st: *const ScopeSt, visible: *const V
         | Expr::If { cond, then_blk, else_blk } =>
             ast_node(ar, Expr::If { cond: scope_expr_sc(a, ar, st, visible, rn, cond),
                                     then_blk: scope_block(a, ar, st, visible, rn.rn_pairs, &then_blk),
-                                    else_blk: scope_else_sc(a, ar, st, visible, rn, else_blk), pos: p })
+                                    else_blk: scope_else_sc(a, ar, st, visible, rn, &else_blk), pos: p })
         | Expr::Match { scrutinee, arms } =>
             ast_node(ar, Expr::Match { scrutinee: scope_expr_sc(a, ar, st, visible, rn, scrutinee),
                                        arms: scope_arms_sc(a, ar, st, visible, rn, &arms), pos: p })
@@ -14862,7 +14871,7 @@ fn scope_expr_sc(a: Allocator, ar: *Arena, st: *const ScopeSt, visible: *const V
                                          alloc: scope_opt_sc(a, ar, st, visible, rn, alloc), pos: p })
         | Expr::EnumLit { tname, variant, args } =>
             ast_node(ar, Expr::EnumLit { tname: copy_strs(a, &tname), variant: variant,
-                                         args: scope_enum_args_sc(a, ar, st, visible, rn, args), pos: p })
+                                         args: scope_enum_args_sc(a, ar, st, visible, rn, &args), pos: p })
         | Expr::FieldAccess(t, f, _q) => ast_node(ar, Expr::FieldAccess(scope_expr_sc(a, ar, st, visible, rn, t), f, p))
         | Expr::Ref(s, _q) => ast_node(ar, Expr::Ref(scope_expr_sc(a, ar, st, visible, rn, s), p))
         | Expr::Deref(s, _q) => ast_node(ar, Expr::Deref(scope_expr_sc(a, ar, st, visible, rn, s), p))
@@ -14873,8 +14882,8 @@ fn scope_expr_sc(a: Allocator, ar: *Arena, st: *const ScopeSt, visible: *const V
     };
 }
 fn scope_else_sc(a: Allocator, ar: *Arena, st: *const ScopeSt, visible: *const Vec<str>, rn: *const Rename,
-                 blk: Option<Vec<Stmt>>) -> Option<Vec<Stmt>> {
-    return match blk {
+                 blk: *const Option<Vec<Stmt>>) -> Option<Vec<Stmt>> {
+    return match *blk {
         Option::Some(b) => Option::Some(scope_block(a, ar, st, visible, rn.rn_pairs, &b))
         | Option::None => { let n: Option<Vec<Stmt>> = Option::None; n }
     };
@@ -18894,7 +18903,7 @@ impl LamWalk {
             | Expr::NewEnum { tname, args, alloc } => { self.opt(a, ar, scn, sca, alloc); self.exprs(a, ar, scn, sca, &args, false); }
             | Expr::Match { scrutinee, arms, pos } => { self.arms(a, ar, scn, sca, &arms); self.expr(a, ar, scn, sca, scrutinee, false); }
             | Expr::If { cond, then_blk, else_blk, pos } => {
-                self.else_blk(a, ar, scn, sca, else_blk);
+                self.else_blk(a, ar, scn, sca, &else_blk);
                 self.stmts(a, ar, scn, sca, &then_blk);
                 self.expr(a, ar, scn, sca, cond, false);
             }
@@ -18909,8 +18918,8 @@ impl LamWalk {
     fn arms(*const self, a: Allocator, ar: *Arena, scn: *const Vec<str>, sca: *const Vec<*const TypeAnn>, arms: *const Vec<MatchArm>) {
         for arm in arms.iter() { self.expr(a, ar, scn, sca, arm.body, false); self.opt(a, ar, scn, sca, arm.guard); }
     }
-    fn else_blk(*const self, a: Allocator, ar: *Arena, scn: *const Vec<str>, sca: *const Vec<*const TypeAnn>, eb: Option<Vec<Stmt>>) {
-        match eb {
+    fn else_blk(*const self, a: Allocator, ar: *Arena, scn: *const Vec<str>, sca: *const Vec<*const TypeAnn>, eb: *const Option<Vec<Stmt>>) {
+        match *eb {
             Option::Some(b) => { self.stmts(a, ar, scn, sca, &b); }
             | Option::None => { }
         }
@@ -19420,49 +19429,29 @@ fn eq_default_ne(a: Allocator, ar: *Arena, target: *const TypeAnn) -> Func {
 fn needs_eq_default(ib: *const ImplBlock, builtin_eq: bool) -> bool {
     return builtin_eq && str::eq(impl_trait_name(ib), "Eq") && !impl_has_method(&ib.iitems, "ne");
 }
-// The impl's own methods, each its own copy: the block made here is a new one.
-fn copy_func(a: Allocator, f: *const Func) -> Func {
-    return Func { name: f.name, c_name: f.c_name, tparams: copy_strs(a, &f.tparams), tbounds: copy_tbounds(a, &f.tbounds),
-                  params: copy_params(a, &f.params), ret_ty: f.ret_ty, body: copy_stmts(a, &f.body), is_pub: f.is_pub,
-                  is_extern: f.is_extern, is_variadic: f.is_variadic, amiga_lib: f.amiga_lib, tier_hint: f.tier_hint,
-                  must_use: f.must_use, escapes_hatch: f.escapes_hatch, pos: f.pos };
-}
-fn with_eq_default(a: Allocator, ar: *Arena, ib: *const ImplBlock) -> ImplBlock {
-    let mut methods: Vec<Func> = Vec::with_capacity(a, 8 as u32);
-    let sl = ib.iitems.as_slice();
-    let mut i = 0 as u32;
-    while i < ib.iitems.length() { methods.push(copy_func(a, &sl[i])); i = i + 1 as u32; }
-    methods.push(eq_default_ne(a, ar, dv_target(a, ar, &ib.itarget, &ib.itparams)));
-    let tr: Option<Vec<str>> = match ib.itrait {
-        Option::Some(tp) => Option::Some(copy_strs(a, &tp))
-        | Option::None => Option::None
-    };
-    return ImplBlock { itparams: copy_strs(a, &ib.itparams), itbounds: copy_tbounds(a, &ib.itbounds), itrait: tr,
-                       iassoc: copy_fielddefs(a, &ib.iassoc), itarget: copy_strs(a, &ib.itarget),
-                       iitems: methods, ipos: ib.ipos };
-}
-fn push_with_eq_default(a: Allocator, ar: *Arena, ib: *const ImplBlock, it: *const Item, builtin_eq: bool, out: *Vec<Item>) {
-    if needs_eq_default(ib, builtin_eq) { out.push(Item::Impl(with_eq_default(a, ar, ib))); return; }
-    out.push(*it);
+// An Eq impl the program wrote without `ne` gets the default one.
+fn push_with_eq_default(a: Allocator, ar: *Arena, ib: ImplBlock, builtin_eq: bool, out: *Vec<Item>) {
+    let mut nb = ib;
+    if needs_eq_default(&nb, builtin_eq) { nb.iitems.push(eq_default_ne(a, ar, dv_target(a, ar, &nb.itarget, &nb.itparams))); }
+    out.push(Item::Impl(nb));
     return;
 }
 @escapes
-fn eq_defaults_in(a: Allocator, ar: *Arena, items: *const Vec<Item>, builtin_eq: bool) -> Vec<Item> {
+fn eq_defaults_in(a: Allocator, ar: *Arena, items: Vec<Item>, builtin_eq: bool) -> Vec<Item> {
     let mut out: Vec<Item> = Vec::with_capacity(a, items.length() + 8 as u32);
-    let sl = items.as_slice();
-    let mut i = 0 as u32;
-    while i < items.length() { eq_default_item(a, ar, &sl[i], builtin_eq, &out); i = i + 1 as u32; }
+    for it in items { eq_default_item(a, ar, it, builtin_eq, &out); }
     return out;
 }
 @escapes
-fn eq_default_item(a: Allocator, ar: *Arena, it: *const Item, builtin_eq: bool, out: *Vec<Item>) {
-    match *it {
-        Item::Impl(ib) => { push_with_eq_default(a, ar, &ib, it, builtin_eq, out); }
+fn eq_default_item(a: Allocator, ar: *Arena, it: Item, builtin_eq: bool, out: *Vec<Item>) {
+    match it {
+        Item::Impl(ib) => { push_with_eq_default(a, ar, ib, builtin_eq, out); }
         | Item::Module(md) => {
-            let inner = eq_defaults_in(a, ar, &md.mitems, builtin_eq);
-            out.push(Item::Module(ModuleDecl { mname: md.mname, mitems: inner, mpos: md.mpos, mis_pub: md.mis_pub }));
+            let mut m = md;
+            let inner = eq_defaults_in(a, ar, replace(&m.mitems, Vec::with_capacity(a, 8)), builtin_eq);
+            out.push(Item::Module(ModuleDecl { mname: m.mname, mitems: inner, mpos: m.mpos, mis_pub: m.mis_pub }));
         }
-        | _o => { out.push(*it); }
+        | other => { out.push(other); }
     }
     return;
 }
@@ -19572,12 +19561,12 @@ fn derive_enum_impls(a: Allocator, ar: *Arena, ed: *const EnumDecl, builtin_eq: 
 // first unsupported derive is the program's first diagnostic, as it is in the
 // reference, which expands before it checks anything.
 @escapes
-fn expand_derives(a: Allocator, ar: *Arena, given: *const Vec<Item>, err: *Option<*const CompileError>) -> Vec<Item> {
-    let builtin_eq = trait_name_count(given, "Eq") == 0 as u32;
+fn expand_derives(a: Allocator, ar: *Arena, given: Vec<Item>, err: *Option<*const CompileError>) -> Vec<Item> {
+    let builtin_eq = trait_name_count(&given, "Eq") == 0 as u32;
+    let mut derived: Vec<Item> = Vec::with_capacity(a, 8);
+    for it in given.iter() { derive_item_impls(a, ar, &it, builtin_eq, err, &derived); }
     let mut out = eq_defaults_in(a, ar, given, builtin_eq);
-    let sl = given.as_slice();
-    let mut i = 0 as u32;
-    while i < given.length() { derive_item_impls(a, ar, &sl[i], builtin_eq, err, &out); i = i + 1 as u32; }
+    for it in derived { out.push(it); }
     return out;
 }
 fn derive_item_impls(a: Allocator, ar: *Arena, it: *const Item, builtin_eq: bool,
@@ -22593,8 +22582,8 @@ fn scall_fields(fields: *const Vec<Field>, nm: str, pm: str) -> bool {
     while i < fields.length() { if scall_e(sl[i].value, nm, pm) { return true; } i = i + 1 as u32; }
     return false;
 }
-fn scall_opt_body(o: Option<Vec<Stmt>>, nm: str, pm: str) -> bool {
-    return match o { Option::Some(b) => body_calls_self(&b, nm, pm) | Option::None => false };
+fn scall_opt_body(o: *const Option<Vec<Stmt>>, nm: str, pm: str) -> bool {
+    return match *o { Option::Some(b) => body_calls_self(&b, nm, pm) | Option::None => false };
 }
 fn scall_e(e: *const Expr, nm: str, pm: str) -> bool {
     return match *e {
@@ -22609,7 +22598,7 @@ fn scall_e(e: *const Expr, nm: str, pm: str) -> bool {
         | Expr::Cast(x, ann, pos) => scall_e(x, nm, pm)
         | Expr::FieldAccess(x, f, pos) => scall_e(x, nm, pm)
         | Expr::Index { base, index, pos } => scall_e(base, nm, pm) || scall_e(index, nm, pm)
-        | Expr::If { cond, then_blk, else_blk } => scall_e(cond, nm, pm) || body_calls_self(&then_blk, nm, pm) || scall_opt_body(else_blk, nm, pm)
+        | Expr::If { cond, then_blk, else_blk } => scall_e(cond, nm, pm) || body_calls_self(&then_blk, nm, pm) || scall_opt_body(&else_blk, nm, pm)
         | Expr::Block(stmts, pos) => body_calls_self(&stmts, nm, pm)
         | Expr::StructLit { tname, fields, base, pos } => scall_fields(&fields, nm, pm)
         | Expr::TupleLit(es, pos) => scall_args(&es, nm, pm)
@@ -24887,7 +24876,7 @@ fn defaults_in_module(a: Allocator, ar: *Arena, mname: str, mitems: *const Vec<I
     trait_defaults_c_idents(a, ar, mitems, tmod, depth + 1 as u32, tidx, ib, err);
 }
 
-pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
+pub fn check_program(a: Allocator, ar: *Arena, given: Vec<Item>)
         -> Result<Tprogram, *const CompileError> {
     let mut tc_err: Option<*const CompileError> = Option::None;
     let mut tc_tuples: Vec<TupleSite> = Vec::with_capacity(a, 8);
@@ -24898,7 +24887,8 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     // A reserved name is the first diagnostic, before a derive's and a by-ref
     // capture's.
     let mut reserved: Option<*const CompileError> = Option::None;
-    reserved_names_items(a, ar, &reserved, given);
+    reserved_names_items(a, ar, &reserved, &given);
+    let user_n = given.length();
     let expanded: *Vec<Item> = ar.alloc_borrowed();
     if expanded == null { arena_oom(ar); }
     *expanded = expand_derives(a, ar, given, &tc_err);
@@ -24915,7 +24905,6 @@ pub fn check_program(a: Allocator, ar: *Arena, given: *const Vec<Item>)
     check_fn_c_idents(a, ar, items, true, &tc_err);
     check_fn_c_idents(a, ar, items, false, &tc_err);
     check_lifted_param_names(a, ar, &sites, false, &tc_err);
-    let user_n = given.length();
     let mut tc_srcnames: Vec<StrPair> = Vec::with_capacity(a, 16 as u32);
     let mut tc_srcbase: u32 = 0 as u32;
     let mut tc_binds: Vec<StrPair> = Vec::with_capacity(a, 16 as u32);

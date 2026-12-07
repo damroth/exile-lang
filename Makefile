@@ -6018,6 +6018,13 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_arm_on_the_letelse_variable_moves_its_binding_of_the_same_name \
                        refuse_arm_struct_variant_moves_the_variable \
                        refuse_arm_takes_the_variable_apart_again_and_moves \
+                       refuse_assign_a_field_then_reads_an_arm_binding_of_it \
+                       refuse_assign_a_module_global_does_not_give_back_a_moved_local_of_its_name \
+                       refuse_assign_an_element_then_reads_an_arm_binding_of_it \
+                       refuse_assign_ends_the_bindings_of_its_variable \
+                       refuse_assign_in_a_guard_of_what_is_matched \
+                       refuse_assign_in_a_loop_then_reads_the_binding \
+                       refuse_assign_in_an_arm_of_what_is_matched_then_reads_its_binding \
                        refuse_bound_c_void_vec_built_by_a_call_to_a_generic \
                        refuse_bound_closure_hands_its_element_on \
                        refuse_bound_collect_of_views \
@@ -6088,6 +6095,13 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_enum_second_letelse_after_one_of_several_moved \
                        refuse_enum_struct_holding_one_copied_twice \
                        refuse_enum_two_letelse_one_moved_other_read \
+                       refuse_enum_view_arm_binding_of_a_for_element_to_param \
+                       refuse_enum_view_call_to_param \
+                       refuse_enum_view_deref_to_param \
+                       refuse_enum_view_for_element_to_param \
+                       refuse_enum_view_get_orelse_to_param \
+                       refuse_enum_view_letelse_binding_on_a_field_to_param \
+                       refuse_enum_view_slice_element_pushed \
                        refuse_field_arm_moves_the_struct_then_reads \
                        refuse_field_arm_param \
                        refuse_field_arm_push \
@@ -6117,6 +6131,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_for_guard_push \
                        refuse_for_if_param \
                        refuse_for_if_push \
+                       refuse_for_reads_a_binding_then_replaces_its_variable \
                        refuse_for_valueif_param \
                        refuse_for_valueif_push \
                        refuse_for_vec_in_a_defer_in_a_loop_takes_the_element \
@@ -6195,9 +6210,22 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_inner_arm_same_name_reads_outer_variable_moved_outer_binding_read \
                        refuse_letelse_in_a_block_of_an_arm_of_its_bindings_name \
                        refuse_letelse_in_an_arm_of_its_bindings_name \
+                       refuse_letelse_of_several_on_a_field_moves_one \
+                       refuse_loop_in_an_arm_reads_its_binding_then_replaces_the_field \
+                       refuse_loop_in_an_arm_reads_its_binding_then_replaces_the_variable \
+                       refuse_loop_moves_a_binding_out_of_a_binding_then_assigns_the_variable \
+                       refuse_loop_reads_a_binding_in_its_condition_then_replaces_its_variable \
+                       refuse_loop_reads_a_binding_its_continue_path_moves_and_assigns_the_variable \
+                       refuse_loop_reads_a_binding_its_continue_path_replaces_the_variable \
+                       refuse_loop_reads_a_binding_then_assigns_its_variable \
+                       refuse_loop_reads_a_binding_then_moves_and_assigns_its_variable \
+                       refuse_loop_reads_a_binding_then_replaces_its_variable \
                        refuse_or_pattern_binds_a_name_a_let_takes_before_it \
                        refuse_owner_let_after_an_arm_binding_of_its_name_starts_as_null \
                        refuse_pattern_binds_twice_a_name_a_let_takes_before_it \
+                       refuse_replace_a_field_then_reads_an_arm_binding_of_it \
+                       refuse_replace_a_field_through_a_binding_of_a_let_else \
+                       refuse_replace_an_element_then_reads_an_arm_binding_of_it \
                        refuse_replace_ends_the_bindings_of_its_variable \
                        refuse_replace_in_a_guard_of_what_is_matched \
                        refuse_replace_in_a_guard_takes_an_owner_from_outside \
@@ -6215,6 +6243,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_replace_through_an_arm_binding_on_a_field \
                        refuse_replace_with_a_value_of_another_type \
                        refuse_replace_with_one_argument \
+                       refuse_replace_with_three_arguments \
                        refuse_temporarys_arm_binding_named_as_a_live_letelse_binding_moved \
                        refuse_two_guards_move_one_owner \
                        refuse_value_arm_binding_named_as_a_live_letelse_binding_moves_its_variable \
@@ -6250,6 +6279,12 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_arm_owner_named_as_a_field_letelse_view_of_another_block \
                        run_arm_reads_in_a_loop_then_the_variable_moved_after \
                        run_arm_reads_its_binding_then_moves_the_variable \
+                       run_assign_a_module_global_keeps_the_bindings_of_a_local_of_its_name \
+                       run_assign_after_moving_the_binding_on \
+                       run_assign_in_a_guard_an_owner_not_matched \
+                       run_assign_in_a_loop_after_moving_the_variable \
+                       run_assign_in_a_loop_after_reading_the_binding \
+                       run_assign_in_a_loop_in_an_arm_after_reading_its_binding \
                        run_bound_accessor_in_another_module \
                        run_bound_enumerate_pairs_a_view \
                        run_bound_filter_closure_reads_its_element \
@@ -6353,6 +6388,9 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_enum_two_payloads_read_twice_on_one_variable \
                        run_enum_variable_assigned_after_binding_moved \
                        run_enum_variable_made_inside_the_loop \
+                       run_enum_view_deref_read \
+                       run_enum_view_for_element_read \
+                       run_enum_view_letelse_binding_on_a_field_read \
                        run_field_arm_read \
                        run_field_arm_reads_then_struct_moved \
                        run_field_arm_return \
@@ -6428,9 +6466,15 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_guard_reads_its_binding_a_later_arm_moves_it \
                        run_inner_arm_same_name_moves_its_variable_outer_binding_read_after \
                        run_inner_arm_same_name_moves_the_outer_variable_reads_its_own \
+                       run_letelse_on_a_letelse_binding_of_a_box \
+                       run_letelse_on_a_view_and_an_arm_binding_of_its_name \
+                       run_letelse_on_the_field_of_a_letelse_binding_of_a_call \
+                       run_loop_continue_path_replaces_the_variable_after_reading_the_binding \
+                       run_replace_a_field_after_reading_an_arm_binding_of_it \
                        run_replace_a_field_through_a_struct_pointer \
                        run_replace_a_variable_whole \
                        run_replace_an_array_element \
+                       run_replace_an_element_after_reading_an_arm_binding_of_it \
                        run_replace_an_element_at_a_computed_index \
                        run_replace_an_enum_owner_through_a_pointer \
                        run_replace_an_int \
@@ -6532,7 +6576,7 @@ selfhost-viewmatrix: $(EXILC_BIN)
 	done; \
 	rm -f $(C_OUT)/vm_p.c $(C_OUT)/vm_p.err $(C_OUT)/vm_p.out $(HOST_OUT)/vm_p $(HOST_OUT)/vm_ctl $(C_OUT)/vm_ctl.out; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
-	test $$nr -ge 254 -a $$nf -ge 230 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
+	test $$nr -ge 269 -a $$nf -ge 259 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
 	echo "selfhost-viewmatrix: clean (the ledger sees a block released twice; $$nr run_ rows release each owner once and no view, $$nf refuse_ rows keep a view out of a parameter and a push)"
 
 # ===== associated types under a bound, read where they are written =====
