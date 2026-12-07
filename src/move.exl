@@ -485,16 +485,23 @@ fn loop_gate_one(a: Allocator, ar: *Arena, mv: *const Mv, was_live: bool, at: Po
 // on the next turn after this one ended it.
 //
 // What a `break` or a `continue` path leaves a binding taken from a variable with
-// joins what the loop leaves with (#479). An owner such a path moved is not
+// joins what the loop leaves with (#479), and so does what it leaves an owner
+// the loop found used up with (#481): the body may have given it a value the
+// jump never saw. An owner the loop found live and such a path moved is not
 // joined: the drop pass refuses a jump that leaves it otherwise than the loop
 // found it.
-fn merge_taken(a: Allocator, mv: *const Mv, out: *const Vec<MoveBinding>, s: *const Vec<MoveBinding>) -> Vec<MoveBinding> {
+fn merge_jump(a: Allocator, mv: *const Mv, before: *const Vec<MoveBinding>, out: *const Vec<MoveBinding>,
+              s: *const Vec<MoveBinding>) -> Vec<MoveBinding> {
     let mut r: Vec<MoveBinding> = Vec::with_capacity(a, out.length());
     for b in out.iter() {
-        let st = if taken_binding(mv, b.mb_name) { merge_two(b.mb_state, mb_state_of(s, b.mb_name)) } else { b.mb_state };
+        let joins = taken_binding(mv, b.mb_name) || found_used(before, b.mb_name);
+        let st = if joins { merge_two(b.mb_state, mb_state_of(s, b.mb_name)) } else { b.mb_state };
         r.push(MoveBinding { mb_name: b.mb_name, mb_state: st });
     }
     return r;
+}
+fn found_used(before: *const Vec<MoveBinding>, n: str) -> bool {
+    return match mb_state_of(before, n) { MoveState::Live => false | _o => true };
 }
 
 // On a `continue` path (`taken_only`) only a binding taken from a variable is
@@ -1470,9 +1477,12 @@ fn walk_stmt_e(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
             for t in turns.iter() {
                 let at = walk_stmts_e(structs, enums, a, ar, mv, ret_ty, &t, &post);
                 loop_consume_gate(a, ar, mv, &lc, &at, seen, true);
-                out = merge_taken(a, mv, &out, &at);
+                out = merge_jump(a, mv, &lc, &out, &at);
             }
-            for b in exits.iter() { out = merge_taken(a, mv, &out, &b); }
+            for b in exits.iter() { out = merge_jump(a, mv, &lc, &out, &b); }
+            // A condition false before the first turn leaves with what the loop
+            // found: what it used up and the body gave a value is used up (#481).
+            if !cond_is_true(cond) { out = merge_states(a, &out, &lc); }
             out
         }
         | Tstmt::TContinue(_p) => {

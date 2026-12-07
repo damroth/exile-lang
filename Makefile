@@ -6124,6 +6124,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_for_arm_param \
                        refuse_for_arm_push \
                        refuse_for_continue_path_replaces_the_variable_binding_read_after_the_loop \
+                       refuse_for_each_of_no_turn_leaves_the_variable_it_assigns_moved \
                        refuse_for_fn_param \
                        refuse_for_fn_push \
                        refuse_for_for_param \
@@ -6132,6 +6133,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_for_guard_push \
                        refuse_for_if_param \
                        refuse_for_if_push \
+                       refuse_for_of_no_turn_leaves_the_variable_it_assigns_moved \
                        refuse_for_reads_a_binding_then_replaces_its_variable \
                        refuse_for_valueif_param \
                        refuse_for_valueif_push \
@@ -6215,10 +6217,12 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_letelse_of_several_on_a_field_moves_one_not_first \
                        refuse_loop_break_path_moves_the_variable_binding_read_after_the_loop \
                        refuse_loop_break_path_replaces_the_variable_binding_read_after_the_loop \
+                       refuse_loop_breaks_before_it_assigns_the_variable_it_found_moved \
                        refuse_loop_continue_path_replaces_the_variable_binding_read_after_the_loop \
                        refuse_loop_in_an_arm_reads_its_binding_then_replaces_the_field \
                        refuse_loop_in_an_arm_reads_its_binding_then_replaces_the_variable \
                        refuse_loop_moves_a_binding_out_of_a_binding_then_assigns_the_variable \
+                       refuse_loop_of_no_turn_leaves_the_variable_it_assigns_moved \
                        refuse_loop_reads_a_binding_an_inner_loops_break_path_replaces_the_variable \
                        refuse_loop_reads_a_binding_an_inner_loops_continue_path_replaces_the_variable \
                        refuse_loop_reads_a_binding_in_its_condition_then_replaces_its_variable \
@@ -6227,6 +6231,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_loop_reads_a_binding_then_assigns_its_variable \
                        refuse_loop_reads_a_binding_then_moves_and_assigns_its_variable \
                        refuse_loop_reads_a_binding_then_replaces_its_variable \
+                       refuse_loop_second_break_path_replaces_the_variable_binding_read_after_the_loop \
                        refuse_or_pattern_binds_a_name_a_let_takes_before_it \
                        refuse_owner_let_after_an_arm_binding_of_its_name_starts_as_null \
                        refuse_pattern_binds_twice_a_name_a_let_takes_before_it \
@@ -6479,6 +6484,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_loop_break_path_replaces_the_variable_after_reading_the_binding \
                        run_loop_continue_path_replaces_the_variable_after_reading_the_binding \
                        run_loop_return_path_replaces_the_variable_binding_read_after_the_loop \
+                       run_loop_without_a_false_condition_assigns_the_variable_it_found_moved \
                        run_replace_a_field_after_reading_an_arm_binding_of_it \
                        run_replace_a_field_through_a_struct_pointer \
                        run_replace_a_variable_whole \
@@ -6585,7 +6591,7 @@ selfhost-viewmatrix: $(EXILC_BIN)
 	done; \
 	rm -f $(C_OUT)/vm_p.c $(C_OUT)/vm_p.err $(C_OUT)/vm_p.out $(HOST_OUT)/vm_p $(HOST_OUT)/vm_ctl $(C_OUT)/vm_ctl.out; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
-	test $$nr -ge 271 -a $$nf -ge 266 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
+	test $$nr -ge 272 -a $$nf -ge 271 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
 	echo "selfhost-viewmatrix: clean (the ledger sees a block released twice; $$nr run_ rows release each owner once and no view, $$nf refuse_ rows keep a view out of a parameter and a push)"
 
 # ===== associated types under a bound, read where they are written =====

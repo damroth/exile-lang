@@ -14963,7 +14963,7 @@ fn always_returns(stmts: *const Vec<Tstmt>) -> bool {
     if n == 0 as u32 { return false; }
     return stmt_returns(&stmts.as_slice()[n - 1 as u32]);
 }
-fn cond_is_true(e: *const Texpr) -> bool {
+pub fn cond_is_true(e: *const Texpr) -> bool {
     return match e.e { TexprNode::TBoolLit(b) => b | _o => false };
 }
 fn stmt_returns(s: *const Tstmt) -> bool {

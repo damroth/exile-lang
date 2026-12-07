@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_loop_of_no_turn_leaves_the_variable_it_assigns_moved.exl:20:25: error: use of 'o' after it was consumed at tests/viewmatrix/refuse_loop_of_no_turn_leaves_the_variable_it_assigns_moved.exl:17:21 (move-marked types are use-at-most-once — borrow with '&o' / take '*const EO' or clone to keep the source live)
