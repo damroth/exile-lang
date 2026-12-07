@@ -56,6 +56,8 @@ struct Mv {
     mv_read: *Vec<str>,
     // The states each `continue` of the loop the walk is in carries to its next turn.
     mv_turns: *Vec<Vec<MoveBinding>>,
+    // The states each `break` of that loop leaves it with.
+    mv_exits: *Vec<Vec<MoveBinding>>,
 }
 
 fn raise_mv(ar: *Arena, mv: *const Mv, pos: Pos, msg: str) {
@@ -482,6 +484,19 @@ fn loop_gate_one(a: Allocator, ar: *Arena, mv: *const Mv, was_live: bool, at: Po
 // this one did, and the variable answers for itself. One the loop reads is read
 // on the next turn after this one ended it.
 //
+// What a `break` or a `continue` path leaves a binding taken from a variable with
+// joins what the loop leaves with (#479). An owner such a path moved is not
+// joined: the drop pass refuses a jump that leaves it otherwise than the loop
+// found it.
+fn merge_taken(a: Allocator, mv: *const Mv, out: *const Vec<MoveBinding>, s: *const Vec<MoveBinding>) -> Vec<MoveBinding> {
+    let mut r: Vec<MoveBinding> = Vec::with_capacity(a, out.length());
+    for b in out.iter() {
+        let st = if taken_binding(mv, b.mb_name) { merge_two(b.mb_state, mb_state_of(s, b.mb_name)) } else { b.mb_state };
+        r.push(MoveBinding { mb_name: b.mb_name, mb_state: st });
+    }
+    return r;
+}
+
 // On a `continue` path (`taken_only`) only a binding taken from a variable is
 // checked: an owner moved there is the drop pass's (`moved out on one path
 // through this loop`), and a binding its variable's end ended there is nobody
@@ -1440,22 +1455,32 @@ fn walk_stmt_e(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
             let seen = Seen { moved: mv.mv_moved.length(), read: mv.mv_read.length() };
             let lc = walk_expr(structs, enums, a, ar, mv, live, cond);
             let mut turns: Vec<Vec<MoveBinding>> = Vec::with_capacity(a, 8);
-            let bmv = loop_mv(mv, &turns);
+            let mut exits: Vec<Vec<MoveBinding>> = Vec::with_capacity(a, 8);
+            let bmv = loop_mv(mv, &turns, &exits);
             let ab = walk_stmts_e(structs, enums, a, ar, &bmv, ret_ty, &lc, &body);
             let after = walk_stmts_e(structs, enums, a, ar, mv, ret_ty, &ab, &post);
             // If every fall-through path diverges (break / return) there is no
             // re-iteration, so a consume is safe.  Otherwise a Live -> Consumed
             // transition would re-consume the moved binding next time round.
             if !stmts_diverge(&body) { loop_consume_gate(a, ar, mv, &lc, &after, seen, false); }
-            // What a `continue` carries goes round as well, through `post` (#478).
+            // What a `continue` carries goes round as well, through `post` (#478),
+            // and the loop leaves with it, as with what each `break` carries (#479):
+            // a binding taken from a variable that such a path ended is ended after it.
+            let mut out = after;
             for t in turns.iter() {
                 let at = walk_stmts_e(structs, enums, a, ar, mv, ret_ty, &t, &post);
                 loop_consume_gate(a, ar, mv, &lc, &at, seen, true);
+                out = merge_taken(a, mv, &out, &at);
             }
-            after
+            for b in exits.iter() { out = merge_taken(a, mv, &out, &b); }
+            out
         }
         | Tstmt::TContinue(_p) => {
             mv.mv_turns.push(copy_live(a, live));
+            copy_live(a, live)
+        }
+        | Tstmt::TBreak(_p) => {
+            mv.mv_exits.push(copy_live(a, live));
             copy_live(a, live)
         }
         | _other => copy_live(a, live)
@@ -1604,17 +1629,18 @@ fn end_group(a: Allocator, mv: *const Mv, live: *const Vec<MoveBinding>, n: str,
     }
     return st;
 }
-// The walk's context for an arm: [taken] in place of the function's list.
-// The walk of a loop's body: each `continue` in it notes its state in `turns`.
-fn loop_mv(mv: *const Mv, turns: *Vec<Vec<MoveBinding>>) -> Mv {
+// The walk of a loop's body: each `continue` in it notes its state in `turns`,
+// each `break` in `exits`.
+fn loop_mv(mv: *const Mv, turns: *Vec<Vec<MoveBinding>>, exits: *Vec<Vec<MoveBinding>>) -> Mv {
     return Mv { mv_report: mv.mv_report, mv_err: mv.mv_err, mv_srcnames: mv.mv_srcnames, mv_views: mv.mv_views,
                 mv_view_lets: mv.mv_view_lets, mv_view_fns: mv.mv_view_fns, mv_collect: mv.mv_collect,
-                mv_tails: mv.mv_tails, mv_taken: mv.mv_taken, mv_moved: mv.mv_moved, mv_ended: mv.mv_ended, mv_assigned: mv.mv_assigned, mv_read: mv.mv_read, mv_turns: turns };
+                mv_tails: mv.mv_tails, mv_taken: mv.mv_taken, mv_moved: mv.mv_moved, mv_ended: mv.mv_ended, mv_assigned: mv.mv_assigned, mv_read: mv.mv_read, mv_turns: turns, mv_exits: exits };
 }
+// The walk's context for an arm: [taken] in place of the function's list.
 fn arm_mv(mv: *const Mv, taken: *const Vec<TakenAt>) -> Mv {
     return Mv { mv_report: mv.mv_report, mv_err: mv.mv_err, mv_srcnames: mv.mv_srcnames, mv_views: mv.mv_views,
                 mv_view_lets: mv.mv_view_lets, mv_view_fns: mv.mv_view_fns, mv_collect: mv.mv_collect,
-                mv_tails: mv.mv_tails, mv_taken: taken, mv_moved: mv.mv_moved, mv_ended: mv.mv_ended, mv_assigned: mv.mv_assigned, mv_read: mv.mv_read, mv_turns: mv.mv_turns };
+                mv_tails: mv.mv_tails, mv_taken: taken, mv_moved: mv.mv_moved, mv_ended: mv.mv_ended, mv_assigned: mv.mv_assigned, mv_read: mv.mv_read, mv_turns: mv.mv_turns, mv_exits: mv.mv_exits };
 }
 // The function's taken bindings, and for an arm on a variable each of its own,
 // under a key of the arm: `#` and how many were taken before it, so an arm
@@ -1791,7 +1817,7 @@ fn ret_consume(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Al
     let mut tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     tail_exprs(v, &tails);
     let mv = Mv { mv_report: rmv.mv_report, mv_err: rmv.mv_err, mv_srcnames: rmv.mv_srcnames, mv_views: rmv.mv_views,
-                  mv_view_lets: rmv.mv_view_lets, mv_view_fns: rmv.mv_view_fns, mv_collect: rmv.mv_collect, mv_tails: &tails, mv_taken: rmv.mv_taken, mv_moved: rmv.mv_moved, mv_ended: rmv.mv_ended, mv_assigned: rmv.mv_assigned, mv_read: rmv.mv_read, mv_turns: rmv.mv_turns };
+                  mv_view_lets: rmv.mv_view_lets, mv_view_fns: rmv.mv_view_fns, mv_collect: rmv.mv_collect, mv_tails: &tails, mv_taken: rmv.mv_taken, mv_moved: rmv.mv_moved, mv_ended: rmv.mv_ended, mv_assigned: rmv.mv_assigned, mv_read: rmv.mv_read, mv_turns: rmv.mv_turns, mv_exits: rmv.mv_exits };
     let after = walk_expr(structs, enums, a, ar, &mv, live, v);
     let mut affine = false;
     match ret_ty {
@@ -1808,7 +1834,7 @@ fn walk_carrying(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
     let mut tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
     tail_exprs(value, &tails);
     let mv = Mv { mv_report: lmv.mv_report, mv_err: lmv.mv_err, mv_srcnames: lmv.mv_srcnames, mv_views: lmv.mv_views,
-                  mv_view_lets: lmv.mv_view_lets, mv_view_fns: lmv.mv_view_fns, mv_collect: lmv.mv_collect, mv_tails: &tails, mv_taken: lmv.mv_taken, mv_moved: lmv.mv_moved, mv_ended: lmv.mv_ended, mv_assigned: lmv.mv_assigned, mv_read: lmv.mv_read, mv_turns: lmv.mv_turns };
+                  mv_view_lets: lmv.mv_view_lets, mv_view_fns: lmv.mv_view_fns, mv_collect: lmv.mv_collect, mv_tails: &tails, mv_taken: lmv.mv_taken, mv_moved: lmv.mv_moved, mv_ended: lmv.mv_ended, mv_assigned: lmv.mv_assigned, mv_read: lmv.mv_read, mv_turns: lmv.mv_turns, mv_exits: lmv.mv_exits };
     return walk_expr(structs, enums, a, ar, &mv, live, value);
 }
 
@@ -1862,9 +1888,10 @@ fn silent_states(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
     let mut no_moved: Vec<str> = Vec::with_capacity(a, 8);
     let mut no_ended: Vec<str> = Vec::with_capacity(a, 8);
     let mut no_turns: Vec<Vec<MoveBinding>> = Vec::with_capacity(a, 8);
+    let mut no_exits: Vec<Vec<MoveBinding>> = Vec::with_capacity(a, 8);
     let mv = Mv { mv_report: false, mv_err: &no_err, mv_srcnames: &no_names, mv_views: &no_views, mv_view_lets: &no_lets,
                   mv_view_fns: &no_fns, mv_collect: &no_fns, mv_tails: &no_tails, mv_taken: &no_taken, mv_moved: &no_moved,
-                  mv_ended: &no_ended, mv_assigned: &no_ended, mv_read: &no_ended, mv_turns: &no_turns };
+                  mv_ended: &no_ended, mv_assigned: &no_ended, mv_read: &no_ended, mv_turns: &no_turns, mv_exits: &no_exits };
     let seed = seed_live(a, names);
     let te = match what {
         Silent::Value(v) => v
@@ -1909,9 +1936,10 @@ pub fn settle_views(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, 
     let mut assigned: Vec<str> = Vec::with_capacity(a, 8);
     let mut read: Vec<str> = Vec::with_capacity(a, 8);
     let mut turns: Vec<Vec<MoveBinding>> = Vec::with_capacity(a, 8);
+    let mut exits: Vec<Vec<MoveBinding>> = Vec::with_capacity(a, 8);
     let mv = Mv { mv_report: false, mv_err: &no_err, mv_srcnames: &tf.tf_srcnames, mv_views: &views.fv_names,
                   mv_view_lets: &views.fv_lets, mv_view_fns: &vfacts.vf_fns, mv_collect: &vfacts.vf_collect,
-                  mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &moved, mv_ended: &ended, mv_assigned: &assigned, mv_read: &read, mv_turns: &turns };
+                  mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &moved, mv_ended: &ended, mv_assigned: &assigned, mv_read: &read, mv_turns: &turns, mv_exits: &exits };
     let mut live: Vec<MoveBinding> = Vec::with_capacity(a, 8);
     let ps = tf.tf_func.params.as_slice();
     let ts = tf.tf_param_tys.as_slice();
@@ -1961,9 +1989,10 @@ fn check_fn(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Alloc
     let mut assigned: Vec<str> = Vec::with_capacity(a, 8);
     let mut read: Vec<str> = Vec::with_capacity(a, 8);
     let mut turns: Vec<Vec<MoveBinding>> = Vec::with_capacity(a, 8);
+    let mut exits: Vec<Vec<MoveBinding>> = Vec::with_capacity(a, 8);
     let mv = Mv { mv_report: true, mv_err: err, mv_srcnames: &tf.tf_srcnames, mv_views: &views.fv_names,
                   mv_view_lets: &views.fv_lets, mv_view_fns: &vfacts.vf_fns, mv_collect: &vfacts.vf_collect,
-                  mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &moved, mv_ended: &ended, mv_assigned: &assigned, mv_read: &read, mv_turns: &turns };
+                  mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &moved, mv_ended: &ended, mv_assigned: &assigned, mv_read: &read, mv_turns: &turns, mv_exits: &exits };
     let mut live: Vec<MoveBinding> = Vec::with_capacity(a, 8 as u32);
     let ps = tf.tf_func.params.as_slice();
     let ts = tf.tf_param_tys.as_slice();

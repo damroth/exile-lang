@@ -1,0 +1,24 @@
+// #314 matrix, K (#479, 302): a loop's `continue` path replaces the variable a let-else binding was taken from, and the binding is read after the loop; refused.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn sum(v: *const Vec<int>) -> int { let mut s = 0; for x in v.iter() { s = s + x; } return s; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn take_eo(e: EO) -> int { return match e { EO::V(v) => count(v) | EO::N => 0 }; }
+fn rd(v: *const Vec<int>) -> int { return v.length() as int; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+fn main() {
+    let mut o = mke(1);
+    let EO::V(x) = o else { return; };
+    let mut i = 0;
+    while i < 2 { i = i + 1; if i == 2 { println(take_eo(replace(&o, mke(i + 5)))); continue; } }
+    println(rd(&x));
+    println(take_eo(o));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_loop_continue_path_replaces_the_variable_binding_read_after_the_loop.exl:20:17: error: use of 'x' after it was consumed at tests/viewmatrix/refuse_loop_continue_path_replaces_the_variable_binding_read_after_the_loop.exl:19:58 (move-marked types are use-at-most-once — borrow with '&x' / take '*const Vec_i32' or clone to keep the source live)
