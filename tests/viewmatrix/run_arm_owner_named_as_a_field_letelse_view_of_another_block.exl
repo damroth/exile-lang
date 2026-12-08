@@ -1,4 +1,4 @@
-// #314 matrix, #462: an arm's owner in one block, a let-else view on a field of the same name in another (the field's view is released by nobody until round C).
+// #314 matrix, #462: an arm's owner in one block, a let-else view on a field of the same name in another (the enum the field holds is released with `s` since C2, R3) - the other path consumes it too (C2, P1; the program that keeps it is refuse_arm_owner_named_as_a_field_letelse_view_the_other_branch_keeps_it).
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -15,10 +15,10 @@ fn main() {
     let o2 = mke(3);
     let s = SE { e: mke(1), n: 0 };
     let c = true;
-    if c { match o2 { EO::V(x) => { println(count(x)); } | EO::N => { } } }
+    if c { match o2 { EO::V(x) => { println(count(x)); } | EO::N => { } } } else { let _k = o2; }
     if c { let EO::V(x) = s.e else { return; }; println(rd(&x)); }
 }
 // answer: runs
 // answer: 1
 // answer: 1
-// answer: ledger-live 1
+// answer: ledger-live 0

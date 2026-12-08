@@ -2499,8 +2499,7 @@ fn fn_at(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, 
     return none;
 }
 fn aliased(o: Option<GlobalFn>) -> Option<FnAt> {
-    let none: Option<FnAt> = Option::None;
-    return match o { Option::Some(gf) => Option::Some(FnAt::Aliased(gf)) | Option::None => none };
+    return match o { Option::Some(gf) => Option::Some(FnAt::Aliased(gf)) | Option::None => Option::None };
 }
 // The function `last` names in module `mp`, never a constant there.
 fn fn_in(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, mp: *const Vec<str>, last: str) -> Option<GlobalFn> {
@@ -7783,10 +7782,9 @@ fn xstruct_has_fields(sc: *const TyScope, name: str) -> bool {
 // The struct a field access is reaching THROUGH: `p.f`, `(*p).f` and `p->f` all
 // name the same struct, so peel the pointer before reporting.
 fn struct_path_of(t: *const Typ) -> Option<Vec<str>> {
-    let none: Option<Vec<str>> = Option::None;
     return match *through_one_ptr(t) {
         Typ::TStruct(path) => Option::Some(path)
-        | _e => none
+        | _e => Option::None
     };
 }
 // A method / field target is a struct or (for methods) an enum, possibly behind
@@ -12154,15 +12152,14 @@ fn le_fail(ar: *Arena, sc: *const TyScope, p: Pos, msg: str) {
 }
 fn le_pat_parts(a: Allocator, ar: *Arena, sc: *const TyScope, pat: *const Pattern,
                 p: Pos) -> Option<VariantPat> {
-    let none: Option<VariantPat> = Option::None;
     return match *pat {
         Pattern::PVariant { tname, variant, binds, pos } =>
             Option::Some(VariantPat { vp_tname: copy_strs(a, &tname), vp_variant: variant, vp_binds: binds, vp_pos: pos })
-        | Pattern::PWildcard(_q) => { le_fail(ar, sc, p, "let-else pattern must be refutable (a qualified variant constructor like `Option::Some(v)`); use a plain `let` for irrefutable bindings"); none }
-        | Pattern::PVar(_n, _q) => { le_fail(ar, sc, p, "let-else pattern must be refutable (a qualified variant constructor like `Option::Some(v)`); use a plain `let` for irrefutable bindings"); none }
-        | Pattern::PLit(_n, _q) => { le_fail(ar, sc, p, "let-else MVP does not support literal patterns; use a `match` or an `if`"); none }
-        | Pattern::PBool(_b, _q) => { le_fail(ar, sc, p, "let-else MVP does not support literal patterns; use a `match` or an `if`"); none }
-        | Pattern::POr(_alts, _q) => { le_fail(ar, sc, p, "let-else MVP does not support or-patterns; spell out one variant or use a `match`"); none }
+        | Pattern::PWildcard(_q) => { le_fail(ar, sc, p, "let-else pattern must be refutable (a qualified variant constructor like `Option::Some(v)`); use a plain `let` for irrefutable bindings"); Option::None }
+        | Pattern::PVar(_n, _q) => { le_fail(ar, sc, p, "let-else pattern must be refutable (a qualified variant constructor like `Option::Some(v)`); use a plain `let` for irrefutable bindings"); Option::None }
+        | Pattern::PLit(_n, _q) => { le_fail(ar, sc, p, "let-else MVP does not support literal patterns; use a `match` or an `if`"); Option::None }
+        | Pattern::PBool(_b, _q) => { le_fail(ar, sc, p, "let-else MVP does not support literal patterns; use a `match` or an `if`"); Option::None }
+        | Pattern::POr(_alts, _q) => { le_fail(ar, sc, p, "let-else MVP does not support or-patterns; spell out one variant or use a `match`"); Option::None }
     };
 }
 struct VariantPat {
@@ -12406,7 +12403,7 @@ impl ViewScan {
     fn yield_of(*const self, e: *const Texpr) -> Yield {
         // A value of a type that holds no owner - a scalar, a `str`, a pointer, a
         // struct of such - hands over nothing, whatever it is read from.
-        if !is_affine_typ(self.vs_structs, e.ty) && !holds_owner(self.vs_structs, self.vs_enums, e.ty)
+        if !is_affine_typ(self.vs_structs, self.vs_enums, e.ty) && !holds_owner(self.vs_structs, self.vs_enums, e.ty)
             && !self.members_hold(e.ty) { return Yield::Nothing; }
         return match e.e {
             TexprNode::TVar(n) => if self.tagged_view(n) { Yield::View } else { Yield::Owner }
@@ -12429,7 +12426,7 @@ impl ViewScan {
     fn members_hold(*const self, t: *const Typ) -> bool {
         let Typ::TTuple(ts) = *t else { return false; };
         for m in ts.iter() {
-            if is_affine_typ(self.vs_structs, m) || holds_owner(self.vs_structs, self.vs_enums, m) { return true; }
+            if is_affine_typ(self.vs_structs, self.vs_enums, m) || holds_owner(self.vs_structs, self.vs_enums, m) { return true; }
         }
         return false;
     }
@@ -12515,7 +12512,7 @@ impl ViewScan {
                 for x in args.iter() {
                     if self.hands_a_view(x) {
                         self.vs_args.push(ParamAt { pa_fn: mangled, pa_index: i });
-                        if i == 1 as u32 && self.vs_prelude && pushes(mangled) && is_affine_typ(self.vs_structs, x.ty) { *self.vs_pushes = true; }
+                        if i == 1 as u32 && self.vs_prelude && pushes(mangled) && is_affine_typ(self.vs_structs, self.vs_enums, x.ty) { *self.vs_pushes = true; }
                     }
                     i = i + 1 as u32;
                 }
@@ -15831,13 +15828,13 @@ fn collect_xfield_info(a: Allocator, ar: *Arena, sc: *const TyScope, modpath: *c
 }
 fn collect_xfield_one(a: Allocator, ar: *Arena, sc: *const TyScope, modpath: *const Vec<str>, it: *const Item, out: *Vec<StructField>) {
     match *it {
-        Item::ExternStruct(es) => { xfield_push(a, ar, &sc.sizes_from(modpath), es.esname, es.esfields, es.espos, out); }
+        Item::ExternStruct(es) => { xfield_push(a, ar, &sc.sizes_from(modpath), es.esname, &es.esfields, es.espos, out); }
         | Item::Module(md) => { collect_xfield_info(a, ar, sc, &path_push(a, modpath, md.mname), &md.mitems, out); }
         | _e => { }
     }
 }
-fn xfield_push(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, fields: Option<Vec<FieldDef>>, p: Pos, out: *Vec<StructField>) {
-    match fields {
+fn xfield_push(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, fields: *const Option<Vec<FieldDef>>, p: Pos, out: *Vec<StructField>) {
+    match *fields {
         Option::Some(fs) => {
             let sl = fs.as_slice();
             let mut i = 0 as u32;

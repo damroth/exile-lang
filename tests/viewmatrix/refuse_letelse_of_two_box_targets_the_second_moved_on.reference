@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_letelse_of_two_box_targets_the_second_moved_on.exl:10:9: error: 'u' had its payload moved out and still owns its storage at scope exit — release it explicitly with `free(alloc, u)`

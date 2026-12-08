@@ -1,0 +1,14 @@
+// #128 C2: an `Option<own *T>` matched by value in a statement, its `Some` arm freeing the box: the `None` arm has nothing of the variable to release.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mkb(a: Allocator, n: int) -> Option<own *int> { let p: own *int = a.alloc(); *p = n; return Option::Some(p); }
+fn dflt(a: Allocator) -> own *int { let d: own *int = a.alloc(); *d = 2; return d; }
+fn go(a: Allocator) -> int {
+    let o = mkb(a, 1);
+    let mut r = 0;
+    match o { Option::Some(p) => { r = *p; a.free(p); } | Option::None => { r = 5; } }
+    return r;
+}
+fn main() { let a = raw::make_c_allocator(); println(go(a)); }
+// answer: runs
+// answer: 1
+// answer: ledger-live 0

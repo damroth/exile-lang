@@ -1,4 +1,4 @@
-// #314 matrix, R8 (319): a let-else takes a view apart through a pointer, a second takes apart what a match on a call hands over, its arm binding named as the first view, a third takes the view apart: each reads its own (#128 leaks the payload).
+// #314 matrix, R8 (319): a let-else takes a view apart through a pointer, a second takes apart what a match on a call hands over, its arm binding named as the first view, a third takes the view apart: each reads its own (the payload released since C2, #128).
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -19,4 +19,4 @@ fn main() { let w = W::Wrap(mk(5)); println(both(&w)); println(both(&w)); }
 // answer: runs
 // answer: 2
 // answer: 2
-// answer: ledger-live 1
+// answer: ledger-live 0

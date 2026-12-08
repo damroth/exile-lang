@@ -1,0 +1,15 @@
+// #128 C2: a `let ... else` binding read in `main`, whose `else` returns: the variable is released at the end of `main`.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+enum EO { V(Vec<int>) | N }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn rd(v: *const Vec<int>) -> int { let mut s = 0; for x in v.iter() { s = s + x; } return s; }
+fn main() {
+    let o = mke(1);
+    let EO::V(x) = o else { return; };
+    println(rd(&x));
+}
+// answer: runs
+// answer: 1
+// answer: ledger-live 0

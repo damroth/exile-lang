@@ -1,0 +1,13 @@
+// #128 C2: an `Option<own *T>` matched by value whose catch-all after the `None` arm keeps the box: the box is never freed.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mkb(a: Allocator, n: int) -> Option<own *int> { let p: own *int = a.alloc(); *p = n; return Option::Some(p); }
+fn dflt(a: Allocator) -> own *int { let d: own *int = a.alloc(); *d = 2; return d; }
+fn go(a: Allocator) -> int {
+    let o = mkb(a, 1);
+    let mut r = 0;
+    match o { Option::None => { r = 2; } | _x => { r = 1; } }
+    return r;
+}
+fn main() { let a = raw::make_c_allocator(); println(go(a)); }
+// answer: refuses
+// answer: tests/viewmatrix/refuse_box_option_catch_all_after_none_keeps_the_box.exl:6:9: error: 'o' holds an `own *T` in an enum's payload and is never consumed - move it, or take it apart with `match` and free the pointer (its allocator is not known here, so it cannot be auto-dropped)

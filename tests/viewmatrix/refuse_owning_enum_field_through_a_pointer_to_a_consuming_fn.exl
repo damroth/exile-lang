@@ -1,0 +1,14 @@
+// #314 matrix, #128 (C2 W1): an enum field whose payload owns, reached through a pointer, is handed to a function that takes it - refused as its struct twin is, the function taking an owner at its other call.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mk(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+enum TE { V(Vec<int>) | N }
+struct H { t: TE }
+fn ke(t: TE) -> int { return match t { TE::V(v) => v.length() as int | TE::N => 0 }; }
+fn g(h: *const H) -> int { return ke(h.t); }
+fn main() {
+    let h = H { t: TE::V(mk(1)) };
+    println(g(&h));
+    println(ke(TE::V(mk(2))));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_owning_enum_field_through_a_pointer_to_a_consuming_fn.exl:7:39: error: cannot move TE out of a field — the parent struct still owns (and will drop) this storage; move the whole struct, or borrow the field instead

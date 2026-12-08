@@ -1,0 +1,16 @@
+// #480 (C2, x03): two let-else take apart the enum a box holds, the second of the first's binding, and the first binding is moved on after the second is read - refused at the box.
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+enum WI { Wrap(Item) | Nil(int) }
+fn mkv(a: Allocator, n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1); v.push(n); return v; }
+fn take_item(i: Item) -> int { return match i { Item::Trait(td) => td.ms.length() as int | Item::Other(k) => k }; }
+fn main() {
+    let a = default_allocator();
+    let t: own *WI = new(a) WI::Wrap(Item::Trait(TD { name: 1, ms: mkv(a, 2) }));
+    let WI::Wrap(inner) = *t else { return; };
+    let Item::Trait(td) = inner else { return; };
+    println(td.ms.length() as int);
+    println(take_item(inner));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_letelse_of_a_box_target_second_binding_moved_on.exl:9:9: error: 't' had its payload moved out and still owns its storage at scope exit — release it explicitly with `free(alloc, t)`

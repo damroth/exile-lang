@@ -860,7 +860,7 @@ fn render_item(it: *const Item, out: *StringBuilder) {
         | Item::Impl(ib) => {
             out.push_str("(impl ");
             render_path(&ib.itarget, out);
-            render_impl_trait(ib.itrait, out);
+            render_impl_trait(&ib.itrait, out);
             out.push_str(" ");
             render_func_list(&ib.iitems, out);
             out.push_str(")");
@@ -906,8 +906,8 @@ fn render_item(it: *const Item, out: *StringBuilder) {
 }
 
 // `impl Foo` is bare; `impl Trait for Foo` carries ` (trait Trait)`.
-fn render_impl_trait(itrait: Option<Vec<str>>, out: *StringBuilder) {
-    match itrait {
+fn render_impl_trait(itrait: *const Option<Vec<str>>, out: *StringBuilder) {
+    match *itrait {
         Option::Some(p) => {
             out.push_str(" (trait ");
             render_path(&p, out);

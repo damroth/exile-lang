@@ -1,4 +1,4 @@
-// #314 matrix, K (#473, 317): a let-else takes the payload out of a box the function holds, a second takes the payload's binding apart (#128 leaks the payload).
+// #314 matrix, K (#473, 317): a let-else takes the payload out of a box the function holds, a second takes the payload's binding apart (the payload released since C2, #128).
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -17,4 +17,4 @@ fn main() {
 }
 // answer: runs
 // answer: 1
-// answer: ledger-live 1
+// answer: ledger-live 0

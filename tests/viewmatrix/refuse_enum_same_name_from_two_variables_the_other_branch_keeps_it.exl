@@ -1,0 +1,19 @@
+// #314 matrix, round B: the same binding name taken from two variables in two blocks: moving one does not touch the other; the branches not taken keep `o1` and `o2`: with no drop flag the owner has no one state after it (C2, P1), refused.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+enum EO { V(Vec<int>) | N }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    let o1 = EO::V(mkv(1));
+    let o2 = EO::V(mkv(2));
+    let k = 1;
+    if k > 0 { let EO::V(v) = o1 else { return; }; println(count(v)); }
+    if k > 0 { let EO::V(v) = o2 else { return; }; println(v.length() as int); }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_enum_same_name_from_two_variables_the_other_branch_keeps_it.exl:15:10: error: 'o1' is moved out on one branch but stays owned on the other — auto-drop is static (no runtime drop flags); consume it on every path or on none

@@ -1,0 +1,16 @@
+// #480 (C2, x08): two boxes taken apart by two let-else, the second's binding moved on: refused at the second box, the first keeps its payload.
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+enum WI { Wrap(Item) | Nil(int) }
+fn mkv(a: Allocator, n: int) -> Vec<int> { let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1); v.push(n); return v; }
+fn take_item(i: Item) -> int { return match i { Item::Trait(td) => td.ms.length() as int | Item::Other(k) => k }; }
+fn main() {
+    let a = default_allocator();
+    let t: own *WI = new(a) WI::Wrap(Item::Trait(TD { name: 1, ms: mkv(a, 2) }));
+    let u: own *WI = new(a) WI::Wrap(Item::Trait(TD { name: 2, ms: mkv(a, 3) }));
+    let WI::Wrap(i1) = *t else { return; };
+    let WI::Wrap(i2) = *u else { return; };
+    println(take_item(i2));
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_letelse_of_two_box_targets_the_second_moved_on.exl:10:9: error: 'u' had its payload moved out and still owns its storage at scope exit — release it explicitly with `free(alloc, u)`

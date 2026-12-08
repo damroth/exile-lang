@@ -1,0 +1,15 @@
+// #314 matrix, #128 (C2 W1): an enum field whose payload owns, reached through a pointer, is moved into a vector - refused as its struct twin is.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mk(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+enum TE { V(Vec<int>) | N }
+struct H { t: TE }
+fn main() {
+    let a = raw::make_c_allocator();
+    let h = H { t: TE::V(mk(1)) };
+    let p = &h;
+    let mut w: Vec<TE> = Vec::with_capacity(a, 8);
+    w.push(p.t);
+    println(w.length() as int);
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_push_an_owning_enum_field_reached_through_a_pointer.exl:11:13: error: cannot move TE out of a field — the parent struct still owns (and will drop) this storage; move the whole struct, or borrow the field instead

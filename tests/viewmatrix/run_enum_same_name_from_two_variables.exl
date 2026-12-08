@@ -1,4 +1,4 @@
-// #314 matrix, round B: the same binding name taken from two variables in two blocks: moving one does not touch the other.
+// #314 matrix, round B: the same binding name taken from two variables in two blocks: moving one does not touch the other - the branch not taken consumes `o1` too (C2, P1; the program that keeps it is refuse_enum_same_name_from_two_variables_the_other_branch_keeps_it).
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -12,10 +12,10 @@ fn main() {
     let o1 = EO::V(mkv(1));
     let o2 = EO::V(mkv(2));
     let k = 1;
-    if k > 0 { let EO::V(v) = o1 else { return; }; println(count(v)); }
+    if k > 0 { let EO::V(v) = o1 else { return; }; println(count(v)); } else { let _k = o1; }
     if k > 0 { let EO::V(v) = o2 else { return; }; println(v.length() as int); }
 }
 // answer: runs
 // answer: 1
 // answer: 1
-// answer: ledger-live 1
+// answer: ledger-live 0

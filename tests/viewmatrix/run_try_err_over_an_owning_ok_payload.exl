@@ -1,0 +1,15 @@
+// #314 matrix, #128 (C2 W3): a try over a call whose Ok payload owns returns its error on the Err path.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mk(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+enum IoErr { Missing | Denied }
+fn list(ok: bool) -> Result<Vec<int>, IoErr> { if !ok { return Result::Err(IoErr::Missing); } return Result::Ok(mk(1)); }
+fn pr(r: Result<int, IoErr>) { match r { Result::Ok(n) => println(n) | Result::Err(_) => println(-1) } }
+fn f(ok: bool) -> Result<int, IoErr> { let v = try list(ok); return Result::Ok(v.length() as int); }
+fn main() {
+    pr(f(false));
+    pr(f(true));
+}
+// answer: runs
+// answer: -1
+// answer: 1
+// answer: ledger-live 0

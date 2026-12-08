@@ -2,7 +2,7 @@
 
 `tests/refdefect` next door is for inputs the reference aborts on. These are not
 those: both compilers accept every file here, and the divergence is in what comes
-out. Two classes, by filename prefix, because the gate walks them differently.
+out. Three classes, by filename prefix, because the gate walks them differently.
 
 ## `named_*` - declarations the reference's own artefact never uses
 
@@ -18,6 +18,29 @@ declaration, that the port add nothing of its own, and that each extra struct be
 mentioned exactly once in the reference's output. The day one of them is used,
 the difference stops being dead weight and the gate goes red - which is the only
 thing that keeps a registered divergence from outliving its reason.
+
+## `released_*` - the same dead declarations, and an enum the port releases
+
+Where the program holds an enum whose payload owns a `String`, the reference
+never releases it (#128) and the port does: it emits release glue, a
+`static void __drop_enum_N(struct ... *__e)` per enum, declared before the
+functions and defined after them, and a `__drop_enum_N(&x);` statement where
+the binding leaves its scope. Both files here also name the prelude type that
+makes the reference emit the dead declarations of `named_`.
+
+The gate strikes the glue from the port's C - each forward declaration, each
+body, each call statement - and holds what is left exactly as a `named_`
+fixture's C is held. The glue's shape is part of the assertion: the port
+naming `__drop_enum_` anywhere else is red. So is a `released_` file whose port
+C has no glue (the port stopped releasing the enum, or the release went
+missing), and one whose reference C has glue of its own (the leak is gone on
+that side, so the release is not the port's alone). A `named_` file whose port
+emits glue is red too, and the gate says the file belongs here.
+
+The output still builds and runs against `.expected`, as in every class. The
+gate refuses to run with fewer than two `released_` fixtures: one reaches the
+glue through a binding, the other through a payload nested in another enum's
+payload, which the glue releases through a second function.
 
 ## `dropped_*` - a call the reference emits and a callee it removed
 

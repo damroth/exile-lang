@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_box_option_catch_all_after_none_keeps_the_box.exl:6:9: error: 'o' holds an `own *T` in an enum's payload and is never consumed - move it, or take it apart with `match` and free the pointer (its allocator is not known here, so it cannot be auto-dropped)

@@ -1,4 +1,4 @@
-// #314 matrix: var taken apart in valueif scope, its binding param.
+// #314 matrix: var taken apart in valueif scope, its binding param - the other path consumes it too (C2, P1; the program that keeps it is refuse_var_valueif_param_the_other_branch_keeps_it).
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -6,11 +6,12 @@ struct H { it: Item }
 fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
 fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
 fn take(t: TD) -> int { return t.ms.length() as int; }
+fn gone(i: Item) -> int { return 0; }
 fn run() -> int {
     let it = mk(1);
     let mut n = 0;
     let c = true;
-    let r = if c { match it { Item::Trait(td) => take(td) | _o => 0 } } else { 0 };
+    let r = if c { match it { Item::Trait(td) => take(td) | _o => 0 } } else { gone(it) };
     n = n + r;
     return n;
 }

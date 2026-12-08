@@ -1,0 +1,16 @@
+// C2 (#128): an arm returns the binding it takes from a variable no arm uses up: the binding is taken, as a let-else binding is, so the return hands the payload on and releases nothing of the variable.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn rd(t: *const TD) -> int { return t.ms.length() as int; }
+fn run() -> TD {
+    let it = mk(1);
+    match it { Item::Trait(td) => { return td; } | Item::Other(k) => { } }
+    return TD { name: 0, ms: mkv(0) };
+}
+fn main() { let t = run(); println(t.ms.length() as int); }
+// answer: runs
+// answer: 1
+// answer: ledger-live 0

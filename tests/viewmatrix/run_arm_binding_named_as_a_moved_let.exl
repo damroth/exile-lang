@@ -1,4 +1,4 @@
-// #314 matrix, #462: a `let` moved, then an arm's binding of its name read (the matched variable stays out: views are released by nobody until round C).
+// #314 matrix, #462: a `let` moved, then an arm's binding of its name read (the matched variable releases what it holds at its scope's end since C2).
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -19,4 +19,4 @@ fn main() {
 // answer: runs
 // answer: 1
 // answer: 1
-// answer: ledger-live 1
+// answer: ledger-live 0

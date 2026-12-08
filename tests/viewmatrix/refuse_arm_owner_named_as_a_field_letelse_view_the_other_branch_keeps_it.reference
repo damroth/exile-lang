@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_arm_owner_named_as_a_field_letelse_view_the_other_branch_keeps_it.exl:18:8: error: 'o2' is moved out on one branch but stays owned on the other — auto-drop is static (no runtime drop flags); consume it on every path or on none

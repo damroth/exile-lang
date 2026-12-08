@@ -1,0 +1,12 @@
+// #128 C2: a `let ... else` binding read at the end of a function that returns nothing: the variable is released at its end.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+enum EO { V(Vec<int>) | N }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn rd(v: *const Vec<int>) -> int { let mut s = 0; for x in v.iter() { s = s + x; } return s; }
+fn f() { let o = mke(1); let EO::V(x) = o else { return; }; println(rd(&x)); }
+fn main() { f(); }
+// answer: runs
+// answer: 1
+// answer: ledger-live 0

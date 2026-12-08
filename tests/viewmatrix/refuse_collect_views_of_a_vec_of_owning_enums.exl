@@ -1,0 +1,13 @@
+// #314 matrix, #128 (C2 W1): a vector of enums whose payload owns collects views of what it still owns, refused as its vector and struct twins are.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mk(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+enum EO { V(Vec<int>) | N }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut w: Vec<EO> = Vec::with_capacity(a, 8);
+    w.push(EO::V(mk(1)));
+    let c = w.iter().collect(a);
+    println(c.length() as int);
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_collect_views_of_a_vec_of_owning_enums.exl:9:21: error: cannot collect views of what a collection still owns - the new collection would hold each owner the first one holds, and both would release it; collect what the elements hold that owns nothing, or build the owners the new collection needs

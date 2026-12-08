@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_var_if_param_the_other_branch_keeps_it.exl:13:8: error: 'it' is moved out on one branch but stays owned on the other — auto-drop is static (no runtime drop flags); consume it on every path or on none

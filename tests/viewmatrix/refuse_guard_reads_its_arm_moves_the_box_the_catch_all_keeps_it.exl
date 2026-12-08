@@ -1,0 +1,19 @@
+// #314 matrix, #459: a guard reads, its arm moves the box: the box is freed once; the catch-all `_rest` keeps the box when the guard is false: with no drop flag the owner has no one state after it (C2, P1), refused.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+struct Bx { n: int }
+enum L { C(int, own *Bx) | Nl }
+fn eat(a: Allocator, p: own *Bx) -> int { free(a, p); return 1; }
+fn mkl(a: Allocator) -> L { return L::C(1, new(a) Bx { n: 1 }); }
+fn main() {
+    let a = raw::make_c_allocator();
+    let l = mkl(a);
+    match l { L::C(h, t) if h > 0 => { println(eat(a, t)); } | _rest => { println(2); } }
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_guard_reads_its_arm_moves_the_box_the_catch_all_keeps_it.exl:15:9: error: 'l' holds an `own *T` in an enum's payload and is never consumed - move it, or take it apart with `match` and free the pointer (its allocator is not known here, so it cannot be auto-dropped)

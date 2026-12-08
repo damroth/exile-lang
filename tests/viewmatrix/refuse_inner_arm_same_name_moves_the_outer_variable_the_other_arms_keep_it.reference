@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_inner_arm_same_name_moves_the_outer_variable_the_other_arms_keep_it.exl:16:30: error: 'o1' is moved out in one arm of this match but stays owned in another - auto-drop is static (no runtime drop flags); consume it in every arm or in none

@@ -1,4 +1,4 @@
-// #314 matrix, #459: a guard reads, its arm moves the box: the box is freed once.
+// #314 matrix, #459: a guard reads, its arm moves the box: the box is freed once - the other path consumes it too (C2, P1; the program that keeps it is refuse_guard_reads_its_arm_moves_the_box_the_catch_all_keeps_it).
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -13,7 +13,7 @@ fn mkl(a: Allocator) -> L { return L::C(1, new(a) Bx { n: 1 }); }
 fn main() {
     let a = raw::make_c_allocator();
     let l = mkl(a);
-    match l { L::C(h, t) if h > 0 => { println(eat(a, t)); } | _rest => { println(2); } }
+    match l { L::C(h, t) if h > 0 => { println(eat(a, t)); } | L::C(h, t) => { println(eat(a, t) + 1); } | L::Nl => { println(2); } }
 }
 // answer: runs
 // answer: 1

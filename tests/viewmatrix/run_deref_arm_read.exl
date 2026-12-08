@@ -26,4 +26,4 @@ fn main() {
 }
 // answer: runs
 // answer: 1
-// answer: ledger-live 1
+// answer: ledger-live 0

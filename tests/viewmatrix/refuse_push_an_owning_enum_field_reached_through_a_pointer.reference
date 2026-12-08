@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_push_an_owning_enum_field_reached_through_a_pointer.exl:11:13: error: cannot move TE out of a field — the parent struct still owns (and will drop) this storage; move the whole struct, or borrow the field instead

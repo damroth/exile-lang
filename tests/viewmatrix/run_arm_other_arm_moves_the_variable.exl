@@ -1,4 +1,4 @@
-// #314 matrix, #458 / #459: the other arm moves the variable: the reading arm's binding is untouched; the variable's payload stays until round C.
+// #314 matrix, #458 / #459: the other arm moves the variable: the reading arm's binding is untouched; the variable releases its payload at its scope's end since C2.
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -16,4 +16,4 @@ fn main() {
 }
 // answer: runs
 // answer: 1
-// answer: ledger-live 1
+// answer: ledger-live 0

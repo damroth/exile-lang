@@ -1,0 +1,20 @@
+// #128 C2: a branch moves the variable a `let ... else` binding was read from and gives it a new value: the new value is released at the end of its scope, once.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+enum EO { V(Vec<int>) | N }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mke(n: int) -> EO { return EO::V(mkv(n)); }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn rd(v: *const Vec<int>) -> int { let mut s = 0; for x in v.iter() { s = s + x; } return s; }
+fn main() {
+    let mut o = mke(1);
+    let EO::V(x) = o else { return; };
+    println(rd(&x));
+    if rd(&x) > 0 { println(count_eo(o)); o = mke(5); }
+    println(2);
+}
+fn count_eo(e: EO) -> int { return match e { EO::V(v) => count(v) | EO::N => 0 }; }
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: 2
+// answer: ledger-live 0

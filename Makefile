@@ -778,15 +778,29 @@ selfhost-loopdrop: $(EXILC_BIN)
 	  echo "selfhost-loopdrop: clean ($$sig $$n fixtures RUN with the witness on, every one ending at alloc-balance 0 - break, continue, nesting, an owner declared before the loop, one reassigned inside it, an outer jump after an inner loop, an owner the iteration's defer consumes, and a loop with no jump)"; \
 	else exit 1; fi
 
+# The port's enum-release glue (#128: the reference never releases an enum
+# whose payload owns), struck from its C where a gate holds the rest to the
+# reference's - a `released_` fixture of tests/refemit, a fixture named in
+# XPROD_RELEASED: each forward declaration, each body and each call statement,
+# and the blank line that opens a declaration's or a body's block.
+DROP_ENUM_GLUE :=function flush() { if (blank) { print ""; blank = 0 } }; \
+  /^static void __drop_enum_[0-9]+\(struct ex_[A-Za-z0-9_]+ \*__e\);$$/ { blank = 0; next }; \
+  /^static void __drop_enum_[0-9]+\(struct ex_[A-Za-z0-9_]+ \*__e\) \{$$/ { blank = 0; inb = 1; next }; \
+  inb { if ($$0 == "}") inb = 0; next }; \
+  /^ +__drop_enum_[0-9]+\(&[A-Za-z_][A-Za-z0-9_]*\);$$/ { next }; \
+  /^$$/ { flush(); blank = 1; next }; \
+  { flush(); print }; \
+  END { flush() }
+
 selfhost-refemit: $(EXILC_BIN)
 	@$(CAPTURE) check refemit || exit 1; \
-	na=0; nb=0; fail=0; \
+	na=0; nb=0; nr=0; fail=0; \
 	rm -rf $(C_OUT)/re; mkdir -p $(C_OUT)/re; \
 	for f in tests/refemit/*.exl; do \
 	  b=`basename $$f .exl`; exp=tests/refemit/$$b.expected; \
 	  test -s $$f || { echo "selfhost-refemit: MISSING/EMPTY $$f"; fail=1; continue; }; \
 	  test -s $$exp || { echo "selfhost-refemit: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/re/o.c $(C_OUT)/re/p.c $(C_OUT)/re/d.txt \
+	  rm -f $(C_OUT)/re/o.c $(C_OUT)/re/p.c $(C_OUT)/re/ps.c $(C_OUT)/re/d.txt \
 	        $(HOST_OUT)/re_p $(C_OUT)/re/run.txt; \
 	  cap=tests/refemit/$$b.reference; oe=`sed -n '1s/^exit //p' $$cap`; sed '1,/^the C:$$/d' $$cap > $(C_OUT)/re/o.c; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/re/p.c $$f >/dev/null 2>&1; pe=$$?; \
@@ -798,12 +812,34 @@ selfhost-refemit: $(EXILC_BIN)
 	  [ "c `md5sum < $(C_OUT)/re/o.c | cut -c1-32`" = "`sed -n 2p $$cap`" ] || { echo "selfhost-refemit: $$cap - its C is not the C its md5 line names"; fail=1; continue; }; \
 	  test -s $(C_OUT)/re/p.c || { echo "selfhost-refemit: EMPTY port C for $$b"; fail=1; continue; }; \
 	  case "$$b" in \
-	    named_*) \
-	      na=`expr $$na + 1`; \
-	      diff $(C_OUT)/re/o.c $(C_OUT)/re/p.c > $(C_OUT)/re/d.txt; \
+	    named_*|released_*) \
+	      pc=$(C_OUT)/re/p.c; \
+	      case "$$b" in \
+	        released_*) \
+	          nr=`expr $$nr + 1`; \
+	          if grep -q '__drop_enum_' $(C_OUT)/re/o.c; then \
+	            echo "selfhost-refemit: $$b - the reference releases the enum itself, so the port's release is no longer its own - move the file under named_"; \
+	            fail=1; continue; \
+	          fi; \
+	          if ! grep -q '__drop_enum_' $(C_OUT)/re/p.c; then \
+	            echo "selfhost-refemit: $$b - the port's C has no __drop_enum_ glue: it no longer releases the enum the reference leaks (#128), so the file is named_ again or a release went missing"; \
+	            fail=1; continue; \
+	          fi; \
+	          awk '$(DROP_ENUM_GLUE)' $(C_OUT)/re/p.c > $(C_OUT)/re/ps.c; pc=$(C_OUT)/re/ps.c; \
+	          if grep -q '__drop_enum_' $$pc; then \
+	            echo "selfhost-refemit: $$b - the port names __drop_enum_ outside a declaration, a body or a call statement of the glue"; \
+	            grep -n '__drop_enum_' $$pc | head -4; fail=1; continue; \
+	          fi; \
+	          ;; \
+	        *) na=`expr $$na + 1`;; \
+	      esac; \
+	      diff $(C_OUT)/re/o.c $$pc > $(C_OUT)/re/d.txt; \
 	      if [ `grep -c '^>' $(C_OUT)/re/d.txt` -ne 0 ]; then \
 	        echo "selfhost-refemit: $$b - the PORT emits lines the reference does not; the registered difference is one-way"; \
 	        grep '^>' $(C_OUT)/re/d.txt | head -4; \
+	        if [ "$$pc" = "$(C_OUT)/re/p.c" ] && grep -q '__drop_enum_' $(C_OUT)/re/p.c; then \
+	          echo "  the port releases an enum here (__drop_enum_ glue) that the reference never releases (#128) - the file belongs under released_"; \
+	        fi; \
 	        if grep -q '^host-c [0-9a-f]' $$cap; then \
 	          dropped=`sed -n 's/^dropped //p' $$cap`; defined=`sed -n 's/^defined//p' $$cap`; \
 	          if [ -n "$$dropped" ] && [ -z "$$defined" ]; then \
@@ -851,7 +887,7 @@ selfhost-refemit: $(EXILC_BIN)
 	        fail=1; \
 	      fi; \
 	      ;; \
-	    *) echo "selfhost-refemit: $$b has no class prefix (named_ or dropped_) - nothing would walk it"; fail=1; continue;; \
+	    *) echo "selfhost-refemit: $$b has no class prefix (named_, released_ or dropped_) - nothing would walk it"; fail=1; continue;; \
 	  esac; \
 	  $(EXILC_BIN) --target host --c-out $(C_OUT)/re/p_host.c --link $(SYS_HOST) -o $(HOST_OUT)/re_p $$f >/dev/null 2>&1; \
 	  if [ ! -x $(HOST_OUT)/re_p ]; then \
@@ -866,8 +902,9 @@ selfhost-refemit: $(EXILC_BIN)
 	rm -rf $(C_OUT)/re; rm -f $(HOST_OUT)/re_p; \
 	if [ $$na -lt 2 ]; then echo "selfhost-refemit: only $$na class-A fixture(s) - one shape is a lower bound, the trigger is a SET"; exit 1; fi; \
 	if [ $$nb -lt 1 ]; then echo "selfhost-refemit: no class-B fixture - the dropped-callee failure would go unwatched"; exit 1; fi; \
+	if [ $$nr -lt 2 ]; then echo "selfhost-refemit: only $$nr released_ fixture(s) - an enum's release reaches the C through a binding and through a nested payload, one each at least"; exit 1; fi; \
 	if [ $$fail -eq 0 ]; then \
-	  echo "selfhost-refemit: clean ($$na named + $$nb dropped; the reference's extra lines are declarations only, each mentioned once and none of its string functions used; its dropped-callee build still fails, each time on a callee it calls and never defines; the port builds, runs and prints its expected output for every one)"; \
+	  echo "selfhost-refemit: clean ($$na named + $$nr released + $$nb dropped; the reference's extra lines are declarations only, the port's only its enum-release glue where the reference leaks the enum, each mentioned once and none of its string functions used; its dropped-callee build still fails, each time on a callee it calls and never defines; the port builds, runs and prints its expected output for every one)"; \
 	else exit 1; fi
 
 selfhost-refdefect: $(EXILC_BIN)
@@ -1869,7 +1906,7 @@ fuzz: $(EXILC_BIN) fuzz-partner
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 1
+FUZZ_WITNESS_SEED ?= 2
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -3521,7 +3558,7 @@ selfhost-letview: $(EXILC_BIN)
 	if [ $$n -lt $$want ]; then echo "selfhost-letview: walked $$n fixtures, $$want are tracked"; exit 1; fi; \
 	test $$nr -ge 36 -a $$nk -ge 20 -a $$nu -ge 3 || { echo "selfhost-letview: $$nr free_twice_ rows, $$nk keep_ rows and $$nu run_ rows ran - a deref through each pointer, an own pointer's and its field, a pointee's field and array, a field chain, a slice's and a Vec's element, a let-else view and its field, a branch, a match and its blocks each way round, an arm's binding as a value, a try, an orelse, the payload kinds, a loop, two bindings, each owning scrutinee and each name an arm's binding once had need one"; exit 1; }; \
 	if [ $$fail -eq 0 ]; then \
-	  echo "selfhost-letview: clean (the ledger sees a block released twice; $$nr free_twice_ rows run with no block freed twice, $$nk keep_ rows free no owner twice (a binding taken from a variable is a view and frees nothing until round C), $$nu run_ rows run, each run and the reference's as pinned)"; \
+	  echo "selfhost-letview: clean (the ledger sees a block released twice; $$nr free_twice_ rows run with no block freed twice, $$nk keep_ rows free no owner twice (a binding taken from a variable is a view and frees nothing - since C2 the variable releases what it holds), $$nu run_ rows run, each run and the reference's as pinned)"; \
 	else exit 1; fi
 
 # ===== register #224 - a let-else pattern's head, which the reference does not read =====
@@ -6016,6 +6053,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_arm_on_a_binding_moves_the_outer_variable \
                        refuse_arm_on_a_parameter_moves_it_then_reads \
                        refuse_arm_on_the_letelse_variable_moves_its_binding_of_the_same_name \
+                       refuse_arm_owner_named_as_a_field_letelse_view_the_other_branch_keeps_it \
                        refuse_arm_struct_variant_moves_the_variable \
                        refuse_arm_takes_the_variable_apart_again_and_moves \
                        refuse_assign_a_field_then_reads_an_arm_binding_of_it \
@@ -6036,6 +6074,8 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_bound_view_call_stored_in_a_field \
                        refuse_bound_view_call_to_param \
                        refuse_bound_view_method_to_param \
+                       refuse_box_option_catch_all_after_none_keeps_the_box \
+                       refuse_box_option_some_arm_keeps_the_box \
                        refuse_call_of_an_arm_fn_pointer_named_as_a_let_with_two_arguments \
                        refuse_call_takes_a_field_of_a_local \
                        refuse_call_takes_a_field_through_a_pointer \
@@ -6043,6 +6083,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_call_takes_a_variable_used_up \
                        refuse_call_takes_an_arm_binding_on_a_field \
                        refuse_call_takes_an_element \
+                       refuse_collect_views_of_a_vec_of_owning_enums \
                        refuse_deref_arm_param \
                        refuse_deref_arm_push \
                        refuse_deref_fn_param \
@@ -6092,6 +6133,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_enum_moved_out_of_a_field \
                        refuse_enum_option_two_letelse_one_moved_other_read \
                        refuse_enum_owner_only_in_an_enum_copied_twice \
+                       refuse_enum_same_name_from_two_variables_the_other_branch_keeps_it \
                        refuse_enum_second_letelse_after_one_of_several_moved \
                        refuse_enum_struct_holding_one_copied_twice \
                        refuse_enum_two_letelse_one_moved_other_read \
@@ -6206,15 +6248,21 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_guard_on_a_catch_all_moves_after_an_arm_that_moves_its_arm_returns \
                        refuse_guard_on_a_refutable_pattern_moves_a_later_arm_returns \
                        refuse_guard_on_a_refutable_pattern_moves_its_arm_returns \
+                       refuse_guard_reads_its_arm_moves_the_box_the_catch_all_keeps_it \
                        refuse_guard_takes_a_box_apart_a_later_arm_frees_the_tree \
                        refuse_guard_takes_a_box_apart_its_arm_frees_the_root \
                        refuse_inner_arm_moves_its_binding_outer_binding_read \
                        refuse_inner_arm_same_name_moves_its_binding_outer_variable_moved_outer_binding_read \
+                       refuse_inner_arm_same_name_moves_its_variable_the_other_arms_keep_it \
+                       refuse_inner_arm_same_name_moves_the_outer_variable_the_other_arms_keep_it \
                        refuse_inner_arm_same_name_reads_outer_variable_moved_outer_binding_read \
                        refuse_letelse_in_a_block_of_an_arm_of_its_bindings_name \
                        refuse_letelse_in_an_arm_of_its_bindings_name \
+                       refuse_letelse_of_a_box_target_binding_moved_on \
+                       refuse_letelse_of_a_box_target_second_binding_moved_on \
                        refuse_letelse_of_several_on_a_field_moves_one \
                        refuse_letelse_of_several_on_a_field_moves_one_not_first \
+                       refuse_letelse_of_two_box_targets_the_second_moved_on \
                        refuse_loop_break_path_moves_the_variable_binding_read_after_the_loop \
                        refuse_loop_break_path_replaces_the_variable_binding_read_after_the_loop \
                        refuse_loop_breaks_before_it_assigns_the_variable_it_found_moved \
@@ -6234,9 +6282,12 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_loop_second_break_path_replaces_the_variable_binding_read_after_the_loop \
                        refuse_loop_while_true_breaks_that_disagree \
                        refuse_loop_while_true_keeps_then_moves_refused_at_the_break_that_moves \
+                       refuse_loop_while_true_third_break_moves_what_the_first_two_keep \
                        refuse_or_pattern_binds_a_name_a_let_takes_before_it \
                        refuse_owner_let_after_an_arm_binding_of_its_name_starts_as_null \
+                       refuse_owning_enum_field_through_a_pointer_to_a_consuming_fn \
                        refuse_pattern_binds_twice_a_name_a_let_takes_before_it \
+                       refuse_push_an_owning_enum_field_reached_through_a_pointer \
                        refuse_replace_a_field_then_reads_an_arm_binding_of_it \
                        refuse_replace_a_field_through_a_binding_of_a_let_else \
                        refuse_replace_an_element_then_reads_an_arm_binding_of_it \
@@ -6262,10 +6313,16 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_two_guards_move_one_owner \
                        refuse_value_arm_binding_named_as_a_live_letelse_binding_moves_its_variable \
                        refuse_value_arm_binding_named_as_a_parameter_handed_on_then_used_twice \
+                       refuse_var_arm_param_the_other_arm_keeps_it \
+                       refuse_var_arm_push_the_other_arm_keeps_it \
                        refuse_var_for_param \
                        refuse_var_for_push \
                        refuse_var_guard_param \
                        refuse_var_guard_push \
+                       refuse_var_if_param_the_other_branch_keeps_it \
+                       refuse_var_if_push_the_other_branch_keeps_it \
+                       refuse_var_valueif_param_the_other_branch_keeps_it \
+                       refuse_var_valueif_push_the_other_branch_keeps_it \
                        refuse_var_while_param \
                        refuse_var_while_push \
                        refuse_vec_into_items_called_by_a_program \
@@ -6288,11 +6345,16 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_arm_binding_shadows_an_owner_in_scope_loop_arm_breaks \
                        run_arm_binding_shadows_an_owner_in_scope_loop_arm_continues \
                        run_arm_moves_both_siblings \
+                       run_arm_moves_the_matched_enum_whole_then_breaks \
+                       run_arm_moves_the_matched_enum_whole_then_returns \
                        run_arm_moves_the_variable_binding_unused \
                        run_arm_other_arm_moves_the_variable \
                        run_arm_owner_named_as_a_field_letelse_view_of_another_block \
                        run_arm_reads_in_a_loop_then_the_variable_moved_after \
                        run_arm_reads_its_binding_then_moves_the_variable \
+                       run_arm_returns_a_value_reading_its_binding \
+                       run_arm_returns_its_binding_from_inside_an_if \
+                       run_arm_returns_its_binding_its_variable_not_released_after \
                        run_assign_a_module_global_keeps_the_bindings_of_a_local_of_its_name \
                        run_assign_after_moving_the_binding_on \
                        run_assign_in_a_guard_an_owner_not_matched \
@@ -6315,6 +6377,12 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_bound_trait_accessor_through_a_bound \
                        run_bound_tree_freed_through_its_own_boxes \
                        run_bound_view_scalars_pushed \
+                       run_box_option_guarded_none_arm_then_a_catch_all \
+                       run_box_option_letelse_whose_else_returns \
+                       run_box_option_match_statement_whose_none_arm_reads_nothing \
+                       run_box_option_match_whose_none_arm_builds_a_default \
+                       run_box_option_orelse_default_built_in_place \
+                       run_branch_moves_and_assigns_the_variable_of_a_letelse_view \
                        run_call_arm_param \
                        run_call_arm_push \
                        run_call_arm_read \
@@ -6480,19 +6548,34 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_guard_reads_its_binding_a_later_arm_moves_it \
                        run_inner_arm_same_name_moves_its_variable_outer_binding_read_after \
                        run_inner_arm_same_name_moves_the_outer_variable_reads_its_own \
+                       run_letelse_binding_as_the_tail_value \
+                       run_letelse_binding_kept_on_the_return_path_taken \
+                       run_letelse_binding_moved_on_the_return_path_taken \
+                       run_letelse_binding_returned \
                        run_letelse_on_a_letelse_binding_of_a_box \
+                       run_letelse_on_a_parameter_moves_its_binding \
                        run_letelse_on_a_view_and_an_arm_binding_of_its_name \
                        run_letelse_on_the_field_of_a_letelse_binding_of_a_call \
+                       run_letelse_view_read_at_the_end_of_a_function_of_no_value \
+                       run_letelse_view_read_in_a_loop \
+                       run_letelse_view_read_in_main \
+                       run_letelse_view_read_in_the_returned_value \
+                       run_letelse_view_read_into_a_let_then_returned \
+                       run_loop_arm_breaks_reading_its_binding \
                        run_loop_break_path_replaces_the_variable_after_reading_the_binding \
                        run_loop_continue_path_replaces_the_variable_after_reading_the_binding \
+                       run_loop_moves_and_assigns_the_variable_of_a_letelse_view \
+                       run_loop_moves_and_assigns_the_variable_of_a_letelse_view_used_after \
                        run_loop_return_path_replaces_the_variable_binding_read_after_the_loop \
                        run_loop_while_true_assigns_a_vector_it_found_moved \
                        run_loop_while_true_breaks_in_a_branch_after_moving \
                        run_loop_while_true_continues_then_moves_and_breaks \
                        run_loop_while_true_inside_a_loop_moves_a_vector_of_the_outer_body \
                        run_loop_while_true_inside_a_loop_moves_the_outer_vector \
+                       run_loop_while_true_inside_a_while_true_moves_the_vector_both_break \
                        run_loop_while_true_moves_a_vector_and_breaks \
                        run_loop_without_a_false_condition_assigns_the_variable_it_found_moved \
+                       run_match_arm_reads_its_binding_the_variable_released_after \
                        run_replace_a_field_after_reading_an_arm_binding_of_it \
                        run_replace_a_field_through_a_struct_pointer \
                        run_replace_a_variable_whole \
@@ -6521,7 +6604,10 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_replace_through_a_pointer_a_binding_reads_the_old_value_460 \
                        run_replace_through_an_own_pointer \
                        run_replace_what_an_arm_matched_without_reading_its_binding \
+                       run_try_err_over_an_owning_ok_payload \
+                       run_try_err_over_an_owning_ok_payload_beside_a_live_owner \
                        run_value_arm_hands_on_a_binding_named_as_a_letelse_binding \
+                       run_value_match_arm_returns_its_binding \
                        run_var_arm_param \
                        run_var_arm_push \
                        run_var_arm_read \
@@ -9311,7 +9397,17 @@ selfhost-port-escape: host-selfhost-escape $(EXILC_BIN)
 # bound conformance now rejects it, so it moved to src/tc_errors as a parity
 # fixture.  c23 is the marker-trait acceptance twin of that closure — an empty
 # `impl Marker for P {}` satisfying a `<T: Marker>` bound.
-XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is_no_cycle \
+#
+# XPROD_RELEASED names the fixtures holding an enum whose payload owns, which
+# the port releases by its tag and the reference never does (#128): the port's
+# C, struck of its __drop_enum_ glue (DROP_ENUM_GLUE), must be the reference's
+# byte for byte, and must have the glue - a fixture whose port C has none is
+# red, as is one naming __drop_enum_ anywhere else. Its run prints what the
+# reference's prints, but where the reference's ends at a balance above zero
+# (its stub counts the blocks) the port's ends at `alloc-balance 0`.
+XPROD_RELEASED := pattern_binding_buffers arm_generic_payload derive_field_dispatch \
+                  derive_clone_enum let_else_one_owner option_of_arena_only_none
+XPROD_FIXTURES :=generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is_no_cycle \
                   let_else_head_of_a_module_enum let_else_head_of_a_user_generic_instance \
                   let_else_root_head_beside_a_module_namesake let_else_in_a_generic_fn \
                   let_else_in_a_module_bare_head let_else_foreign_head_in_an_uncalled_generic_fn \
@@ -9720,7 +9816,11 @@ XPROD_FIXTURES := generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \
-	fail=0; n=0; \
+	fail=0; n=0; nrel=0; nbal=0; \
+	for name in $(XPROD_RELEASED); do \
+	  echo " $(XPROD_FIXTURES) " | grep -q " $$name " \
+	    || { echo "selfhost-xprod: $$name is in XPROD_RELEASED and not in XPROD_FIXTURES - a release nothing walks"; exit 1; }; \
+	done; \
 	for f in tests/xprod/*.exl; do \
 	  b=`basename $$f .exl`; \
 	  echo " $(XPROD_FIXTURES) " | grep -q " $$b " \
@@ -9732,7 +9832,7 @@ selfhost-xprod: $(EXILC_BIN)
 	    echo "selfhost-xprod: MISSING fixture $$f"; fail=$$((fail+1)); continue; \
 	  fi; \
 	  n=$$((n+1)); \
-	  rm -f $(C_OUT)/xp_p.c $(C_OUT)/xp_p_host.c \
+	  rm -f $(C_OUT)/xp_p.c $(C_OUT)/xp_ps.c $(C_OUT)/xp_p_host.c \
 	        $(HOST_OUT)/xp_p \
 	        $(C_OUT)/xp_o.run $(C_OUT)/xp_p.run; \
 	  ref=$${f%.exl}.reference; oe=`sed -n '1s/^exit //p' $$ref`; \
@@ -9743,10 +9843,23 @@ selfhost-xprod: $(EXILC_BIN)
 	  if [ "$$oe" != "$$pe" ] || [ "$$oe" != "0" ]; then \
 	    echo "selfhost-xprod: STATUS $$f oracle=$$oe port=$$pe"; fail=$$((fail+1)); continue; \
 	  fi; \
-	  if [ "c `md5sum < $(C_OUT)/xp_p.c | cut -c1-32`" != "`sed -n 2p $$ref`" ]; then \
-	    echo "selfhost-xprod: C DIVERGE $$f"; \
-	    echo "  md5 `md5sum < $(C_OUT)/xp_p.c | cut -c1-32`, the capture's `sed -n 2p $$ref`"; fail=$$((fail+1)); continue; \
+	  pc=$(C_OUT)/xp_p.c; rel=0; \
+	  if echo " $(XPROD_RELEASED) " | grep -q " $$name "; then \
+	    rel=1; \
+	    grep -q '__drop_enum_' $$pc || { echo "selfhost-xprod: $$f is in XPROD_RELEASED, but the port's C has no __drop_enum_ glue - it no longer releases the enum the reference leaks (#128), so the release went missing or the fixture leaves the list"; fail=$$((fail+1)); continue; }; \
+	    awk '$(DROP_ENUM_GLUE)' $$pc > $(C_OUT)/xp_ps.c; pc=$(C_OUT)/xp_ps.c; \
+	    if grep -q '__drop_enum_' $$pc; then echo "selfhost-xprod: $$f - the port names __drop_enum_ outside a declaration, a body or a call statement of the glue"; fail=$$((fail+1)); continue; fi; \
 	  fi; \
+	  if [ "c `md5sum < $$pc | cut -c1-32`" != "`sed -n 2p $$ref`" ]; then \
+	    echo "selfhost-xprod: C DIVERGE $$f"; \
+	    echo "  md5 `md5sum < $$pc | cut -c1-32`, the capture's `sed -n 2p $$ref`"; \
+	    if [ $$rel -eq 0 ] && grep -q '__drop_enum_' $$pc \
+	       && [ "c `awk '$(DROP_ENUM_GLUE)' $$pc | md5sum | cut -c1-32`" = "`sed -n 2p $$ref`" ]; then \
+	      echo "  struck of its __drop_enum_ glue the C is the reference's: the port releases an enum the reference leaks (#128) - name the fixture in XPROD_RELEASED"; \
+	    fi; \
+	    fail=$$((fail+1)); continue; \
+	  fi; \
+	  nrel=$$((nrel+rel)); \
 	  stub=""; \
 	  if [ -f tests/xprod/$${name}_stub.c ]; then stub="--no-runtime --link tests/xprod/$${name}_stub.c"; fi; \
 	  $(EXILC_BIN) --target host --c-out $(C_OUT)/xp_p_host.c $$stub -o $(HOST_OUT)/xp_p $$f >/dev/null 2>&1; \
@@ -9760,11 +9873,18 @@ selfhost-xprod: $(EXILC_BIN)
 	    fail=$$((fail+1)); continue; \
 	  fi; \
 	  if ! cmp -s $(C_OUT)/xp_o.run $(C_OUT)/xp_p.run; then \
-	    echo "selfhost-xprod: RUN DIVERGE $$f"; \
-	    diff $(C_OUT)/xp_o.run $(C_OUT)/xp_p.run | head -6; fail=$$((fail+1)); \
+	    if [ $$rel -eq 1 ] \
+	       && [ "`grep -v '^alloc-balance ' $(C_OUT)/xp_o.run`" = "`grep -v '^alloc-balance ' $(C_OUT)/xp_p.run`" ] \
+	       && grep -q '^alloc-balance [1-9]' $(C_OUT)/xp_o.run \
+	       && [ "`grep '^alloc-balance ' $(C_OUT)/xp_p.run | sort -u`" = "alloc-balance 0" ]; then \
+	      nbal=$$((nbal+1)); \
+	    else \
+	      echo "selfhost-xprod: RUN DIVERGE $$f"; \
+	      diff $(C_OUT)/xp_o.run $(C_OUT)/xp_p.run | head -6; fail=$$((fail+1)); \
+	    fi; \
 	  fi; \
 	done; \
-	echo "selfhost-xprod: $$((n-fail))/$$n agree; $$fail diverge"; \
+	echo "selfhost-xprod: $$((n-fail))/$$n agree, $$nrel of them with the port's C the reference's and its enum-release glue (#128), $$nbal of those ending at alloc-balance 0 where the reference leaks; $$fail diverge"; \
 	[ $$fail -eq 0 ]
 
 # ===== mono instances of module-scoped generics =====

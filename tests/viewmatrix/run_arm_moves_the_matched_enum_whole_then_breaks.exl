@@ -1,0 +1,24 @@
+// #314 matrix, #128 (C2 W2): an arm in a loop reads its binding, moves the matched variable whole and breaks - the binding leaves with the variable, released once; the other turns move the binding.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mk(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+enum EO { V(Vec<int>) | N }
+fn take(v: Vec<int>) -> int { return v.length() as int; }
+fn take_eo(e: EO) -> int { let EO::V(v) = e else { return 0; }; return take(v); }
+fn rd(v: *const Vec<int>) -> int { return v.as_slice()[0]; }
+fn main() {
+    let mut i = 0;
+    while i < 3 {
+        i = i + 1;
+        let o = EO::V(mk(i));
+        match o {
+            EO::V(y) => { println(rd(&y)); if i == 2 { println(take_eo(o)); break; } println(take(y)); }
+            | EO::N => { }
+        }
+    }
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: 2
+// answer: 1
+// answer: ledger-live 0

@@ -891,9 +891,9 @@ pub fn gen_expr(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, te
         | TexprNode::TStringLit(s) => { out.push_str("\""); escape_c_into(out, s); out.push_str("\""); }
         | TexprNode::TVar(name) => out.push_str(name)
         | TexprNode::TFnRef(name) => out.push_str(name)
-        | TexprNode::TNeg(sub) => emit_unary(a, ar, out, cg, "-", is_atom_int_var(sub.e), sub)
-        | TexprNode::TBitNot(sub) => emit_unary(a, ar, out, cg, "~", is_atom_int_var(sub.e), sub)
-        | TexprNode::TNot(sub) => emit_unary(a, ar, out, cg, "!", is_atom_bool_var(sub.e), sub)
+        | TexprNode::TNeg(sub) => emit_unary(a, ar, out, cg, "-", is_atom_int_var(&sub.e), sub)
+        | TexprNode::TBitNot(sub) => emit_unary(a, ar, out, cg, "~", is_atom_int_var(&sub.e), sub)
+        | TexprNode::TNot(sub) => emit_unary(a, ar, out, cg, "!", is_atom_bool_var(&sub.e), sub)
         | TexprNode::TRef(sub) => emit_unary(a, ar, out, cg, "&", lvalue_like(&sub.e), sub)
         | TexprNode::TDeref(sub) => emit_unary(a, ar, out, cg, "*", lvalue_like(&sub.e), sub)
         | TexprNode::TCast(sub, ann) => {
@@ -926,7 +926,7 @@ pub fn gen_expr(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, te
         }
         | TexprNode::TIndex { base, index } => {
             let suffix = index_suffix(base.ty);
-            if is_index_simple_base(base.e) { gen_expr(a, ar, out, cg, base); }
+            if is_index_simple_base(&base.e) { gen_expr(a, ar, out, cg, base); }
             else { out.push_str("("); gen_expr(a, ar, out, cg, base); out.push_str(")"); }
             out.push_str(suffix);
             gen_expr(a, ar, out, cg, index);
@@ -997,17 +997,17 @@ fn emit_rune_global(a: Allocator, ar: *Arena, out: *StringBuilder, rg: *const Ru
     out.push_str(";\n");
 }
 
-fn is_atom_int_var(n: TexprNode) -> bool {
-    return match n { TexprNode::TIntLit(_x) => true | TexprNode::TVar(_v) => true | _o => false };
+fn is_atom_int_var(n: *const TexprNode) -> bool {
+    return match *n { TexprNode::TIntLit(_x) => true | TexprNode::TVar(_v) => true | _o => false };
 }
-fn is_atom_bool_var(n: TexprNode) -> bool {
-    return match n { TexprNode::TBoolLit(_x) => true | TexprNode::TVar(_v) => true | _o => false };
+fn is_atom_bool_var(n: *const TexprNode) -> bool {
+    return match *n { TexprNode::TBoolLit(_x) => true | TexprNode::TVar(_v) => true | _o => false };
 }
-fn is_index_simple_base(n: TexprNode) -> bool {
-    return match n { TexprNode::TVar(_x) => true | TexprNode::TFieldAccess { target, field } => true | TexprNode::TIndex { base, index } => true | _o => false };
+fn is_index_simple_base(n: *const TexprNode) -> bool {
+    return match *n { TexprNode::TVar(_x) => true | TexprNode::TFieldAccess { target, field } => true | TexprNode::TIndex { base, index } => true | _o => false };
 }
-fn is_ward_addr_node(n: TexprNode) -> bool {
-    return match n { TexprNode::TWardAddr { elem, base, base_sym, offset } => true | _o => false };
+fn is_ward_addr_node(n: *const TexprNode) -> bool {
+    return match *n { TexprNode::TWardAddr { elem, base, base_sym, offset } => true | _o => false };
 }
 
 fn index_suffix(bty: *const Typ) -> str {
@@ -1375,7 +1375,7 @@ pub fn emit_simple_stmt(a: Allocator, ar: *Arena, out: *StringBuilder, indent: s
         }
         | Tstmt::TAssignDeref { target, value, pos } => {
             out.push_str(indent);
-            emit_unary(a, ar, out, cg, "*", is_deref_simple(target.e), target);
+            emit_unary(a, ar, out, cg, "*", is_deref_simple(&target.e), target);
             out.push_str(" = ");
             gen_expr(a, ar, out, cg, value);
             out.push_str(";\n");
@@ -1385,7 +1385,7 @@ pub fn emit_simple_stmt(a: Allocator, ar: *Arena, out: *StringBuilder, indent: s
             // A ward register-file field's base is a `(volatile T*)(...)` CAST, and
             // `[i]` would bind to the cast's operand without parens — wrap only that
             // node, so every existing base's bytes are unchanged.
-            if is_ward_addr_node(base.e) { lb.push_str("("); gen_expr(a, ar, &lb, cg, base); lb.push_str(")"); }
+            if is_ward_addr_node(&base.e) { lb.push_str("("); gen_expr(a, ar, &lb, cg, base); lb.push_str(")"); }
             else { gen_expr(a, ar, &lb, cg, base); }
             match *base.ty { Typ::TPtr(_i) => lb.push_str("[") | Typ::TOwnPtr(_i) => lb.push_str("[") | Typ::TRune { elem, dir } => lb.push_str("[") | _o => lb.push_str(".data[") }
             gen_expr(a, ar, &lb, cg, index);
@@ -1481,8 +1481,8 @@ fn emit_if_stmt(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: 
     out.push_str(indent); out.push_str("}\n");
 }
 
-fn is_deref_simple(n: TexprNode) -> bool {
-    return match n { TexprNode::TVar(_x) => true | TexprNode::TFieldAccess { target, field } => true | _o => false };
+fn is_deref_simple(n: *const TexprNode) -> bool {
+    return match *n { TexprNode::TVar(_x) => true | TexprNode::TFieldAccess { target, field } => true | _o => false };
 }
 
 fn emit_stmts(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, stmts: *const Vec<Tstmt>) {

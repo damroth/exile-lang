@@ -399,7 +399,7 @@ fn inline_pub_use(a: Allocator, ar: *Arena, from_file: str, path: *const Vec<str
     let mut substack: Vec<str> = copy_path(a, stack);
     substack.push(dep);
     let inner = expand_items(a, ar, dep, &substack, items, hoisted, hoisted_mods, errs);
-    for it in inner { if item_visible_in_wildcard(&it) { out.push(it); } }
+    for it in inner { if item_visible_in_wildcard(&it) { out.push(it); } else { let _hidden = it; } }
     return;
 }
 

@@ -698,8 +698,19 @@ fn mark_root_if(a: Allocator, mv: *const Mv, live: *const Vec<MoveBinding>, scru
         }
         i = i + 1 as u32;
     }
-    if any { return mark_root(a, live, scrutinee); }
+    // A root the arm used up itself is used up, not partly moved: its bindings
+    // ended with it.
+    if any && !root_used_up(live, scrutinee) { return mark_root(a, live, scrutinee); }
     return copy_live(a, live);
+}
+fn root_used_up(live: *const Vec<MoveBinding>, scrutinee: *const Texpr) -> bool {
+    // A variable matched by value is used up where it is matched, whatever its
+    // arm did: the state is the same, the place the one a message names.
+    let by_value = match scrutinee.e { TexprNode::TVar(_v) => true | _o => false };
+    if by_value { return false; }
+    let root = held_root(scrutinee);
+    if str::eq(root, "") { return false; }
+    return match mb_state_of(live, root) { MoveState::Consumed(_p) => true | _o => false };
 }
 
 fn seed_arm(a: Allocator, base: *const Vec<MoveBinding>, binds: *const Vec<FieldTy>) -> Vec<MoveBinding> {
@@ -1056,16 +1067,16 @@ fn consume_tails(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: 
 }
 fn refuse_move_out_of_field(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, mv: *const Mv, te: *const Texpr) {
     if str::eq(te.pos.file, "<prelude>") { return; }
-    if is_affine_typ(structs, te.ty) || (moves_as_owner(structs, enums, te.ty) && owned_place(mv, te)) { fail_move_out_of_field(a, ar, mv, te.pos, te.ty); }
+    if is_affine_typ(structs, enums, te.ty) || (moves_as_owner(structs, enums, te.ty) && owned_place(mv, te)) { fail_move_out_of_field(a, ar, mv, te.pos, te.ty); }
 }
 fn refuse_move_out_of_element(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, mv: *const Mv, te: *const Texpr) {
     if str::eq(te.pos.file, "<prelude>") { return; }
-    if is_affine_typ(structs, te.ty) || (moves_as_owner(structs, enums, te.ty) && owned_place(mv, te)) { fail_move_out_of_element(a, ar, mv, te.pos, te.ty); }
+    if is_affine_typ(structs, enums, te.ty) || (moves_as_owner(structs, enums, te.ty) && owned_place(mv, te)) { fail_move_out_of_element(a, ar, mv, te.pos, te.ty); }
 }
 // A field or an element of a variable the function owns by value - not through a
-// pointer, a slice or a view. Moving a value that holds an owner in an enum's
-// payload out of one is refused as moving an owner is (#437); out of what a
-// view reaches it waits for the views of enums.
+// pointer, a slice or a view. Moving a value that holds an owner out of one is
+// refused as moving an owner is (#437); an owner itself - an enum whose payload
+// holds one among them - is refused out of any place.
 fn owned_place(mv: *const Mv, te: *const Texpr) -> bool {
     return match te.e {
         TexprNode::TFieldAccess { target } => !ty_is_pointer(target.ty) && owned_place(mv, target)
@@ -1270,8 +1281,11 @@ fn walk_expr(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allo
             // heap-owning source N times.  Refuse before the copy ships. A type
             // that holds an owner in a variant's payload aliases it the same way
             // (#433), unless the element is a variant with no payload: a table
-            // of empty slots.
-            if is_affine_typ(structs, value.ty) { fail_repeat_affine(ar, mv, value.pos); }
+            // of empty slots. The first line is for a type affine apart from what
+            // a variant holds - read with no enum, as an owner in a payload has
+            // the second line and its table of empty slots.
+            let no_enums: Vec<EnumSig> = Vec::with_capacity(a, 8);
+            if is_affine_typ(structs, &no_enums, value.ty) { fail_repeat_affine(ar, mv, value.pos); }
             else if !bare_variant && holds_owner(structs, enums, value.ty) { fail_repeat_holds_owner(ar, mv, value.pos); }
             w
         }
@@ -1865,42 +1879,43 @@ fn tail_exprs(e: *const Texpr, out: *Vec<*const Texpr>) {
     }
 }
 
-pub fn states_by(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+pub fn states_by(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, views: *const FnViews,
                  names: *const Vec<str>, te: *const Texpr) -> ConsumeResult {
-    return silent_states(structs, enums, a, ar, names, Silent::Value(te), false);
+    return silent_states(structs, enums, a, ar, views, names, Silent::Value(te), false);
 }
 // What [te] leaves of [names] when it is moved as a value: what its branches
 // end in is moved too (#411).
-pub fn moved_by(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+pub fn moved_by(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, views: *const FnViews,
                 names: *const Vec<str>, te: *const Texpr) -> ConsumeResult {
-    return silent_states(structs, enums, a, ar, names, Silent::Value(te), true);
+    return silent_states(structs, enums, a, ar, views, names, Silent::Value(te), true);
 }
 // What a statement branch leaves of [names], walked as the block it is.
-pub fn branch_leaves(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+pub fn branch_leaves(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, views: *const FnViews,
                      names: *const Vec<str>, stmts: *const Vec<Tstmt>) -> ConsumeResult {
-    return silent_states(structs, enums, a, ar, names, Silent::Branch(stmts), false);
+    return silent_states(structs, enums, a, ar, views, names, Silent::Branch(stmts), false);
 }
 // What the drop seam walks: a value, or a branch of statements.
 enum Silent {
     Value(*const Texpr)
     | Branch(*const Vec<Tstmt>)
 }
-fn silent_states(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
+// The drop pass hands the function's views: a `let ... else` that reads what its
+// variable still holds moves nothing here either, and moving its binding on uses
+// the variable up, as in the move pass.
+fn silent_states(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, views: *const FnViews,
                  names: *const Vec<str>, what: Silent, moved: bool) -> ConsumeResult {
     // The drop seam walks silent: no diagnostic may come out of this path.
     let mut no_err: Option<*const CompileError> = Option::None;
     let no_names: Vec<StrPair> = Vec::with_capacity(a, 8 as u32);
     let no_views: Vec<str> = Vec::with_capacity(a, 8);
-    let no_lets: Vec<str> = Vec::with_capacity(a, 8);
     let no_fns: Vec<str> = Vec::with_capacity(a, 8);
     let no_tails: Vec<*const Texpr> = Vec::with_capacity(a, 8);
-    let no_taken: Vec<TakenAt> = Vec::with_capacity(a, 8);
     let mut no_moved: Vec<str> = Vec::with_capacity(a, 8);
     let mut no_ended: Vec<str> = Vec::with_capacity(a, 8);
     let mut no_turns: Vec<Vec<MoveBinding>> = Vec::with_capacity(a, 8);
     let mut no_exits: Vec<Vec<MoveBinding>> = Vec::with_capacity(a, 8);
-    let mv = Mv { mv_report: false, mv_err: &no_err, mv_srcnames: &no_names, mv_views: &no_views, mv_view_lets: &no_lets,
-                  mv_view_fns: &no_fns, mv_collect: &no_fns, mv_tails: &no_tails, mv_taken: &no_taken, mv_moved: &no_moved,
+    let mv = Mv { mv_report: false, mv_err: &no_err, mv_srcnames: &no_names, mv_views: &no_views, mv_view_lets: &views.fv_lets,
+                  mv_view_fns: &no_fns, mv_collect: &no_fns, mv_tails: &no_tails, mv_taken: &views.fv_taken, mv_moved: &no_moved,
                   mv_ended: &no_ended, mv_assigned: &no_ended, mv_read: &no_ended, mv_turns: &no_turns, mv_exits: &no_exits };
     let seed = seed_live(a, names);
     let te = match what {
@@ -2021,7 +2036,7 @@ fn check_fn(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Alloc
 // false everywhere then, so the walk could raise nothing anyway (move.ml:694).
 pub fn check(a: Allocator, ar: *Arena, tp: *const Tprogram) -> Option<*const CompileError> {
     let mut err: Option<*const CompileError> = Option::None;
-    if !any_affine(&tp.tp_struct_index) { return err; }
+    if !any_affine(&tp.tp_struct_index, &tp.tp_enum_index) { return err; }
     let fl = tp.tp_funcs.as_slice();
     let mut i = 0 as u32;
     while i < tp.tp_funcs.length() {
@@ -2031,7 +2046,7 @@ pub fn check(a: Allocator, ar: *Arena, tp: *const Tprogram) -> Option<*const Com
     return err;
 }
 
-fn any_affine(structs: *const Vec<StructSig>) -> bool {
+fn any_affine(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>) -> bool {
     let sl = structs.as_slice();
     let mut i = 0 as u32;
     while i < structs.length() {
@@ -2039,7 +2054,7 @@ fn any_affine(structs: *const Vec<StructSig>) -> bool {
         let fs = sl[i].sfields_ty.as_slice();
         let mut j = 0 as u32;
         while j < sl[i].sfields_ty.length() {
-            if is_affine_typ(structs, fs[j].ty) { return true; }
+            if is_affine_typ(structs, enums, fs[j].ty) { return true; }
             j = j + 1 as u32;
         }
         i = i + 1 as u32;

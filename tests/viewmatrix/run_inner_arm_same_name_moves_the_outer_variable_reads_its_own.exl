@@ -1,4 +1,4 @@
-// #314 matrix, #462: an inner arm binds the outer arm's name, moves the outer arm's variable and reads its own.
+// #314 matrix, #462: an inner arm binds the outer arm's name, moves the outer arm's variable and reads its own - the other path consumes it too (C2, P1; the program that keeps it is refuse_inner_arm_same_name_moves_the_outer_variable_the_other_arms_keep_it).
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -13,7 +13,7 @@ fn rd(v: *const Vec<int>) -> int { return v.length() as int; }
 fn main() {
     let o1 = EO::V(mkv(1));
     let o2 = EO::V(mkv(3));
-    match o1 { EO::V(x) => { match o2 { EO::V(x) => { println(take_eo(o1)); println(rd(&x)); } | EO::N => { } } } | EO::N => { } }
+    match o1 { EO::V(x) => { match o2 { EO::V(x) => { println(take_eo(o1)); println(rd(&x)); } | EO::N => { let _k = o1; } } } | EO::N => { let _k = o1; } }
     println(take_eo(o2));
 }
 // answer: runs

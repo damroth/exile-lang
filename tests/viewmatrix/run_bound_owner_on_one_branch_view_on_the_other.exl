@@ -1,4 +1,4 @@
-// #314 matrix, its edges: a value that is an owner on one branch and a view on the other reads as a view: released by nobody, a leak at worst.
+// #314 matrix, its edges: a value that is an owner on one branch and a view on the other reads as a view: released by nobody, a leak at worst - the one block of `mk(5)`, the vector's payload released since C2.
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -22,4 +22,4 @@ fn main() {
 // answer: runs
 // answer: 1
 // answer: 1
-// answer: ledger-live 2
+// answer: ledger-live 1

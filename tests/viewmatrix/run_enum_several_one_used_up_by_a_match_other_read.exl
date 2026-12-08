@@ -1,4 +1,4 @@
-// #314 matrix, round B: a let-else of two bindings, one used up by a match whose arm moves its payload on: they own (255, 271); the other read and released where it is - an enum, so until round C its payload stays.
+// #314 matrix, round B: a let-else of two bindings, one used up by a match whose arm moves its payload on: they own (255, 271); the other read and released where it is - an enum, its payload with it since C2.
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -16,4 +16,4 @@ fn main() {
 // answer: runs
 // answer: 1
 // answer: 2
-// answer: ledger-live 1
+// answer: ledger-live 0

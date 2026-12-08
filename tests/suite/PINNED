@@ -12,6 +12,7 @@ c_self_f_v_sugar_in_map_i_f_next_adapter_body  #217 a decided divergence - port 
 expect_actually_called_default_method_retained  #208 after the tag, the user's decision - port refuses, reference compiles: actually called default-method retained
 expect_derive_hash_on_a_str_field_folds_through_str_hash  #395 the reference's defect - other C: @derive(Hash) on a str field folds through `str::hash`
 expect_methodcall_rhs_on_typed_receiver_infers  #394 after the tag, the user's decision - port refuses, reference compiles: MethodCall RHS on typed receiver infers
+expect_s4_derive_clone_on_an_enum_string_payload_recurses_through  #128 the reference's leak - other C: the enum's `String` payload released by its tag, the clone's and the original's (C2, R3)
 expect_the_sibling_rename_skips_a_name_the_user_already_took  #171 a decided divergence - port refuses, reference compiles: the sibling rename skips a name the user already took
 refuse_ambiguous_associated_type_projection_rejected  #112 after the tag: both refuse, another first line - another line: ambiguous associated-type projection rejected
 refuse_b11_stealing_an_own_child_through_a_const_borrow_rejected  after the tag: both refuse, another first line - another line: B11: stealing an own child through a *const borrow rejected

@@ -277,6 +277,7 @@ struct Esc {
     // an address and for naming a field; beside them, each one's name after its
     // last `::`, so a lookup compares whole paths only where the names agree.
     e_structs: *const Vec<StructSig>,
+    e_enums: *const Vec<EnumSig>,
     e_stails: *const Vec<str>,
     // In a block's own walk (#434), the owners the block releases: the only
     // storage that is local there - everything older is the caller's, as a
@@ -1849,7 +1850,7 @@ fn block_releases(a: Allocator, esc: *const Esc, outer: *const Vec<Binding>, inn
     for i in 0 as u32..inner.length() {
         if !il[i].bpat && find_binding(outer, il[i].bname) < 0 {
             match local_ty(esc, il[i].bname) {
-                Option::Some(t) => { if released_at_scope_end(esc.e_structs, t) { out.push(il[i].bname); } }
+                Option::Some(t) => { if released_at_scope_end(esc.e_structs, esc.e_enums, t) { out.push(il[i].bname); } }
                 | Option::None => { }
             }
         }
@@ -1895,7 +1896,7 @@ fn block_leaks(a: Allocator, ar: *Arena, esc: *const Esc, outer: *const Vec<Bind
     let mut q_effk = 0 as u32;
     let bq = Esc { e_sum: esc.e_sum, e_rows: esc.e_rows, e_fsum: esc.e_fsum, e_esum: esc.e_esum, e_pnames: esc.e_pnames, e_pown: esc.e_pown,
                    e_report: false, e_err: &q_err, e_ret: &q_ret, e_hret: &q_hret, e_fret: &q_fret, e_eff: &q_eff, e_effk: &q_effk,
-                   e_lets: esc.e_lets, e_ftab: esc.e_ftab, e_srcnames: esc.e_srcnames, e_structs: esc.e_structs, e_stails: esc.e_stails,
+                   e_lets: esc.e_lets, e_ftab: esc.e_ftab, e_srcnames: esc.e_srcnames, e_structs: esc.e_structs, e_enums: esc.e_enums, e_stails: esc.e_stails,
                    e_block: rel };
     let mut st = as_callers(a, outer);
     walk_stmts(a, ar, &bq, &st, body);
@@ -2182,7 +2183,7 @@ fn settle_elems(a: Allocator, ar: *Arena, esc: *const Esc, live: *Vec<Binding>,
     let quiet = Esc { e_sum: esc.e_sum, e_rows: esc.e_rows, e_fsum: esc.e_fsum, e_pnames: esc.e_pnames, e_pown: esc.e_pown, e_report: false,
                       e_err: &quiet_err, e_ret: &quiet_ret, e_hret: &quiet_hret, e_fret: &quiet_fret, e_ftab: esc.e_ftab,
                       e_esum: esc.e_esum, e_eff: esc.e_eff, e_effk: esc.e_effk, e_lets: esc.e_lets,
-                      e_srcnames: esc.e_srcnames, e_structs: esc.e_structs, e_stails: esc.e_stails, e_block: esc.e_block };
+                      e_srcnames: esc.e_srcnames, e_structs: esc.e_structs, e_enums: esc.e_enums, e_stails: esc.e_stails, e_block: esc.e_block };
     let mut moved = true;
     let mut rounds = 0 as u32;
     while moved && rounds < 16 as u32 {
@@ -2517,7 +2518,7 @@ fn load_params(_a: Allocator, tf: *const Tfunc, pnames: *Vec<str>, pown: *Vec<bo
 // and what each field of a returned struct is into `fret` (empty when it returns
 // no struct).
 fn analyze_fn(a: Allocator, ar: *Arena, sum: *Vec<SumEntry>, rows: *const SumIndex, fsum: *Vec<Prov>, esum: *Vec<Prov>,
-              structs: *const Vec<StructSig>, stails: *const Vec<str>, tf: *const Tfunc, report: bool,
+              structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, stails: *const Vec<str>, tf: *const Tfunc, report: bool,
               err: *Option<*const CompileError>, ret_is: *Prov, ret_hd: *Prov, fret: *Vec<Prov>,
               eff: *Vec<Prov>, effk: *u32) {
     let mut pnames: Vec<str> = Vec::with_capacity(a, 8 as u32);
@@ -2529,7 +2530,7 @@ fn analyze_fn(a: Allocator, ar: *Arena, sum: *Vec<SumEntry>, rows: *const SumInd
                     e_err: err, e_ret: ret_is, e_hret: ret_hd, e_fret: fret, e_eff: eff, e_effk: effk,
                     e_lets: &tf.tf_lets,
                     e_ftab: &ftab, e_srcnames: &tf.tf_srcnames,
-                    e_structs: structs, e_stails: stails, e_block: &no_block };
+                    e_structs: structs, e_enums: enums, e_stails: stails, e_block: &no_block };
     let mut live: Vec<Binding> = Vec::with_capacity(a, 8 as u32);
     walk_stmts(a, ar, &esc, &live, &tf.tf_body);
     return;
@@ -2604,9 +2605,9 @@ fn compute_summaries(a: Allocator, ar: *Arena, tp: *const Tprogram, sum: *Vec<Su
     while changed {
         iter = iter + 1 as u32;
         if iter > max_iter { escape_ice(); }
-        let c1 = summarise_list(a, ar, sum, rows, fsum, esum, &tp.tp_struct_index, stails, &tp.tp_pmeth, err);
-        let c2 = summarise_list(a, ar, sum, rows, fsum, esum, &tp.tp_struct_index, stails, &tp.tp_pfree, err);
-        let c3 = summarise_list(a, ar, sum, rows, fsum, esum, &tp.tp_struct_index, stails, &tp.tp_funcs, err);
+        let c1 = summarise_list(a, ar, sum, rows, fsum, esum, &tp.tp_struct_index, &tp.tp_enum_index, stails, &tp.tp_pmeth, err);
+        let c2 = summarise_list(a, ar, sum, rows, fsum, esum, &tp.tp_struct_index, &tp.tp_enum_index, stails, &tp.tp_pfree, err);
+        let c3 = summarise_list(a, ar, sum, rows, fsum, esum, &tp.tp_struct_index, &tp.tp_enum_index, stails, &tp.tp_funcs, err);
         changed = c1 || c2 || c3;
     }
     return;
@@ -2624,7 +2625,7 @@ fn count_analyzable(fs: *const Vec<Tfunc>, c: *u32, mp: *u32) {
     return;
 }
 fn summarise_list(a: Allocator, ar: *Arena, sum: *Vec<SumEntry>, rows: *SumIndex, fsum: *Vec<Prov>, esum: *Vec<Prov>,
-                  structs: *const Vec<StructSig>, stails: *const Vec<str>, fs: *const Vec<Tfunc>,
+                  structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, stails: *const Vec<str>, fs: *const Vec<Tfunc>,
                   err: *Option<*const CompileError>) -> bool {
     let mut changed = false;
     let fl = fs.as_slice();
@@ -2640,7 +2641,7 @@ fn summarise_list(a: Allocator, ar: *Arena, sum: *Vec<SumEntry>, rows: *SumIndex
             let mut ek = 0 as u32;
             while ek < 32 as u32 { eff.push(prov_cs()); ek = ek + 1 as u32; }
             let mut effk = 0 as u32;
-            analyze_fn(a, ar, sum, rows, fsum, esum, structs, stails, &fl[i], false, err, &ret_is, &ret_hd, &fret, &eff, &effk);
+            analyze_fn(a, ar, sum, rows, fsum, esum, structs, enums, stails, &fl[i], false, err, &ret_is, &ret_hd, &fret, &eff, &effk);
             let ri = sum_row_index(sum, rows, fsum, esum, fl[i].tf_mangled);
             let mut nrow = empty_row(fl[i].tf_mangled);
             project_to_summary(ret_is, ret_hd, &nrow);
@@ -2752,14 +2753,14 @@ fn escape_ice() { ice("internal: the escape summaries did not reach a fixpoint")
 // The enforcement phase discards the return-prov: the summary is already at its
 // fixpoint, so only the diagnostics matter here.
 fn analyze_fn_reporting(a: Allocator, ar: *Arena, sum: *Vec<SumEntry>, rows: *const SumIndex, fsum: *Vec<Prov>, esum: *Vec<Prov>,
-                        structs: *const Vec<StructSig>, stails: *const Vec<str>, tf: *const Tfunc,
+                        structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, stails: *const Vec<str>, tf: *const Tfunc,
                         err: *Option<*const CompileError>) {
     let mut ret_is = prov_cs();
     let mut ret_hd = prov_cs();
     let mut fret: Vec<Prov> = Vec::with_capacity(a, 8 as u32);
     let mut eff: Vec<Prov> = Vec::with_capacity(a, 8 as u32);
     let mut effk = 0 as u32;
-    analyze_fn(a, ar, sum, rows, fsum, esum, structs, stails, tf, true, err, &ret_is, &ret_hd, &fret, &eff, &effk);
+    analyze_fn(a, ar, sum, rows, fsum, esum, structs, enums, stails, tf, true, err, &ret_is, &ret_hd, &fret, &eff, &effk);
     return;
 }
 
@@ -2783,7 +2784,7 @@ pub fn check(a: Allocator, ar: *Arena, tp: *const Tprogram) -> Option<*const Com
     while i < tp.tp_funcs.length() {
         let skip = str::eq(fl[i].tf_func.pos.file, "<prelude>")
                    || fl[i].tf_func.is_extern || fl[i].tf_func.escapes_hatch;
-        if !skip { analyze_fn_reporting(a, ar, &sum, &rows, &fsum, &esum, &tp.tp_struct_index, &stails, &fl[i], &err); }
+        if !skip { analyze_fn_reporting(a, ar, &sum, &rows, &fsum, &esum, &tp.tp_struct_index, &tp.tp_enum_index, &stails, &fl[i], &err); }
         i = i + 1 as u32;
     }
     return err;

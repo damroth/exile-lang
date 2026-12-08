@@ -1,0 +1,13 @@
+// #484 (335, h11): a `while true` inside a `while true` moves the vector and breaks, and the outer loop breaks after it: the code after both sees the vector moved and releases nothing more.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    let o = mkv(1);
+    while true { while true { println(count(o)); break; } break; }
+    println(2);
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: ledger-live 0

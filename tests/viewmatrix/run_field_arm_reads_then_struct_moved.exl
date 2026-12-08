@@ -1,4 +1,4 @@
-// #314 matrix, #458 / #459: an arm on a field reads its binding, then the struct is moved: the struct holds the payload, released by nobody until round C.
+// #314 matrix, #458 / #459: an arm on a field reads its binding, then the struct is moved: the struct holds the payload and releases it since C2.
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -18,4 +18,4 @@ fn main() {
 // answer: runs
 // answer: 1
 // answer: 1
-// answer: ledger-live 1
+// answer: ledger-live 0
