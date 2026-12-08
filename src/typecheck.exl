@@ -6340,26 +6340,71 @@ fn etags_path_for(a: Allocator, ar: *Arena, sc: *const TyScope, ipath: *const Ve
 // Tags live under the SKELETON path (`Option`); payload types under the INSTANCE
 // (`Option_i32`).  A constructor needs both, so it asks both.  Getting this wrong
 // is what made a nested witness render as `_`.
+//
+// The program's payload fields are read once for the enum, not once for each
+// field of each variant: a match is checked at every arm, and an enum of many
+// variants asked field by field of every enum's fields made the check a fifth
+// of the compiler compiling itself.
 fn enum_ctors(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ) -> Vec<Ctor> {
     let mut out: Vec<Ctor> = Vec::with_capacity(a, 8 as u32);
     if !is_enum_ty(t) { return out; }
     let ipath = enum_ty_path(a, t);
     let spath = etags_path_for(a, ar, sc, &ipath);
-    let n = sc.sc_etags.length();
-    let sl = sc.sc_etags.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
-        if path_eq(&sl[i].et_path, &spath) { push_ctor(a, sc, &spath, &ipath, sl[i].et_tag, sl[i].et_name, &out); }
-        i = i + 1 as u32;
+    let fs = CtorFields { cf_inst: fields_under(a, sc.sc_mono_efields, &ipath),
+                          cf_plain: fields_under(a, sc.sc_efields, &ipath),
+                          cf_skel: fields_under(a, sc.sc_efields, &spath) };
+    for et in sc.sc_etags.iter() {
+        if path_eq(&et.et_path, &spath) { out.push(Ctor { ct_tag: et.et_tag, ct_ftys: fs.types_of(a, et.et_name) }); }
     }
     return out;
 }
-// The construction lives in its own fn: a Vec built inline in a loop body would
-// be a fresh binding consumed every iteration, which the move pass rejects.
-fn push_ctor(a: Allocator, sc: *const TyScope, spath: *const Vec<str>, ipath: *const Vec<str>,
-             tag: int, name: str, out: *Vec<Ctor>) {
-    out.push(Ctor { ct_tag: tag, ct_ftys: inst_field_tys(a, sc, spath, ipath, name) });
-    return;
+// One payload field of an enum, its path read off.
+struct VariantField {
+    vf_variant: str,
+    vf_name: str,
+    vf_ty: *const Typ,
+}
+// The payload fields an enum's constructors take their types from, each list in
+// the program's order: the instance's (`Option_i32`), those declared under the
+// instance's own path, and the skeleton's (`Option`), whose fields name them.
+struct CtorFields {
+    cf_inst: Vec<VariantField>,
+    cf_plain: Vec<VariantField>,
+    cf_skel: Vec<VariantField>,
+}
+impl CtorFields {
+    // The types of `variant`'s fields, in the skeleton's order: each the
+    // instance's, else the one under the instance's path, else the skeleton's.
+    pub fn types_of(*const self, a: Allocator, variant: str) -> Vec<*const Typ> {
+        let mut out: Vec<*const Typ> = Vec::with_capacity(a, 8 as u32);
+        for f in self.cf_skel.iter() {
+            if !str::eq(f.vf_variant, variant) { continue; }
+            match field_in(&self.cf_inst, variant, f.vf_name) {
+                Option::Some(t) => out.push(t)
+                | Option::None => match field_in(&self.cf_plain, variant, f.vf_name) {
+                    Option::Some(t) => out.push(t)
+                    | Option::None => match field_in(&self.cf_skel, variant, f.vf_name) {
+                        Option::Some(t) => out.push(t)
+                        | Option::None => { }
+                    }
+                }
+            }
+        }
+        return out;
+    }
+}
+fn fields_under(a: Allocator, efields: *const Vec<EnumFieldE>, path: *const Vec<str>) -> Vec<VariantField> {
+    let mut out: Vec<VariantField> = Vec::with_capacity(a, 8 as u32);
+    for e in efields.iter() {
+        if path_eq(&e.ef_path, path) { out.push(VariantField { vf_variant: e.ef_variant, vf_name: e.ef_name, vf_ty: e.ef_ty }); }
+    }
+    return out;
+}
+fn field_in(fs: *const Vec<VariantField>, variant: str, fname: str) -> Option<*const Typ> {
+    for f in fs.iter() {
+        if str::eq(f.vf_name, fname) && str::eq(f.vf_variant, variant) { return Option::Some(f.vf_ty); }
+    }
+    return Option::None;
 }
 // Field NAMES come from the skeleton; each field's TYPE from the instance (the
 // skeleton's is still a `TVar`).

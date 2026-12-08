@@ -1,0 +1,12 @@
+// A generic enum's instance whose payload follows a field of another enum is
+// matched exhaustively - each field covered by its own type's constructors, the
+// instance's `Some` and `None` the second whatever the first field's enum has -
+// so the first diagnostic is the undefined variable after it, not the match.
+enum Side { Left | Middle | Right }
+enum Two<T> { Both(Side, T) | Neither }
+fn main() {
+    let t: Two<Option<int>> = Two::Both(Side::Middle, Option::Some(4));
+    let r = match t { Two::Both(_, Option::Some(n)) => n | Two::Both(_, Option::None) => 0 | Two::Neither => 1 };
+    println(r + q);
+}
+// answer: src/tc_errors/exhaustive_match_of_a_generic_payload_after_another_enum.exl:10:17: error: undefined variable 'q'
