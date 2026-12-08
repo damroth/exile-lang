@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_loop_while_true_breaks_that_disagree.exl:8:60: error: 'o' is moved out on one path through this loop but stays owned on another - auto-drop is static (no runtime drop flags); every `break`, `continue` and the body's end must leave it as the loop found it

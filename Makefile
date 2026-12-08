@@ -6232,6 +6232,8 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_loop_reads_a_binding_then_moves_and_assigns_its_variable \
                        refuse_loop_reads_a_binding_then_replaces_its_variable \
                        refuse_loop_second_break_path_replaces_the_variable_binding_read_after_the_loop \
+                       refuse_loop_while_true_breaks_that_disagree \
+                       refuse_loop_while_true_keeps_then_moves_refused_at_the_break_that_moves \
                        refuse_or_pattern_binds_a_name_a_let_takes_before_it \
                        refuse_owner_let_after_an_arm_binding_of_its_name_starts_as_null \
                        refuse_pattern_binds_twice_a_name_a_let_takes_before_it \
@@ -6484,6 +6486,12 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_loop_break_path_replaces_the_variable_after_reading_the_binding \
                        run_loop_continue_path_replaces_the_variable_after_reading_the_binding \
                        run_loop_return_path_replaces_the_variable_binding_read_after_the_loop \
+                       run_loop_while_true_assigns_a_vector_it_found_moved \
+                       run_loop_while_true_breaks_in_a_branch_after_moving \
+                       run_loop_while_true_continues_then_moves_and_breaks \
+                       run_loop_while_true_inside_a_loop_moves_a_vector_of_the_outer_body \
+                       run_loop_while_true_inside_a_loop_moves_the_outer_vector \
+                       run_loop_while_true_moves_a_vector_and_breaks \
                        run_loop_without_a_false_condition_assigns_the_variable_it_found_moved \
                        run_replace_a_field_after_reading_an_arm_binding_of_it \
                        run_replace_a_field_through_a_struct_pointer \

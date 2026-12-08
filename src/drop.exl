@@ -1761,18 +1761,41 @@ fn is_orelse_match(arms: *const Vec<TmatchArm>) -> bool {
 // a nested block - but not inside a nested loop, which it leaves instead; what
 // the defers it runs consume is counted. The walk holds the body's end of a loop
 // it reaches; `all_loops` holds every path of each loop inside an expression,
-// which the walk does not reach.
-struct LoopFrame { lf_head: *const Vec<DEntry>, lf_exit: *const Vec<DEntry> }
+// which the walk does not reach. A `while true` has no condition to end at
+// (#484): it leaves only by its `break`s, which are held to one another, and the
+// code after it sees the state they leave with - as the move pass reads it (#481).
+struct LoopFrame { lf_head: *const Vec<DEntry>, lf_exit: *const Vec<DEntry>, lf_true: bool, lf_quiet: bool, lf_breaks: *Vec<LoopExit> }
+// What a `break` of a `while true` leaves, and where it stands.
+struct LoopExit { le_st: Vec<DEntry>, le_pos: Pos }
 
 // The loop's jumps, measured from its head; returns the state at the body's end.
 fn loop_jumps_agree(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena,
                     gs: *GlueState, st: *const Vec<DEntry>, cond: *const Texpr, body: *const Vec<Tstmt>,
-                    all_loops: bool) -> Vec<DEntry> {
+                    all_loops: bool, quiet: bool, breaks: *Vec<LoopExit>) -> Vec<DEntry> {
     let st0 = apply_expr(structs, enums, a, ar, st, cond);
-    let fr = LoopFrame { lf_head: st, lf_exit: &st0 };
+    let fr = LoopFrame { lf_head: st, lf_exit: &st0, lf_true: cond_is_true(cond), lf_quiet: quiet, lf_breaks: breaks };
     let frp: *const LoopFrame = &fr;
     let mut pend: Vec<str> = Vec::with_capacity(a, 8 as u32);
-    return lx_stmts(structs, enums, a, ar, gs, &st0, body, &pend, Option::Some(frp), all_loops);
+    let end = lx_stmts(structs, enums, a, ar, gs, &st0, body, &pend, Option::Some(frp), all_loops);
+    if fr.lf_true && !quiet {
+        let bl = breaks.as_slice();
+        for k in 1 as u32..breaks.length() { breaks_agree(a, ar, gs, &st0, &bl[0], &bl[k]); }
+    }
+    return end;
+}
+// The state after a loop: what [base] holds, each name as the first `break` of a
+// `while true` left it; [base] itself when the loop has a condition to end at or
+// no `break`.
+fn exit_state(a: Allocator, base: *const Vec<DEntry>, breaks: *const Vec<LoopExit>) -> Vec<DEntry> {
+    if breaks.length() == 0 { return copy_dentries(a, base); }
+    let first: *const LoopExit = &breaks.as_slice()[0];
+    let mut out: Vec<DEntry> = Vec::with_capacity(a, base.length() + 1);
+    for e in base.iter() {
+        let j = entry_index(&first.le_st, e.den_name);
+        let s2 = if j >= 0 { first.le_st.as_slice()[j as u32].den_status } else { e.den_status };
+        out.push(DEntry { den_name: e.den_name, den_status: s2, den_kind: e.den_kind, den_pos: e.den_pos, den_loop: e.den_loop });
+    }
+    return out;
 }
 fn loop_round_agrees(a: Allocator, ar: *Arena, gs: *GlueState, st: *const Vec<DEntry>, st_round: *const Vec<DEntry>,
                      cond: *const Texpr, body: *const Vec<Tstmt>) {
@@ -1909,11 +1932,15 @@ fn lx_if(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocato
 }
 fn lx_while(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, gs: *GlueState,
             st: *const Vec<DEntry>, cond: *const Texpr, body: *const Vec<Tstmt>, all_loops: bool) -> Vec<DEntry> {
+    let mut breaks: Vec<LoopExit> = Vec::with_capacity(a, 8);
     if all_loops {
-        let e = loop_jumps_agree(structs, enums, a, ar, gs, st, cond, body, true);
+        let e = loop_jumps_agree(structs, enums, a, ar, gs, st, cond, body, true, false, &breaks);
         loop_round_agrees(a, ar, gs, st, &e, cond, body);
+    } else if cond_is_true(cond) {
+        // Held where the loop itself is walked; here only where it leaves.
+        let _e = loop_jumps_agree(structs, enums, a, ar, gs, st, cond, body, false, true, &breaks);
     }
-    return apply_expr(structs, enums, a, ar, st, cond);
+    return exit_state(a, &apply_expr(structs, enums, a, ar, st, cond), &breaks);
 }
 fn lx_defer(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: Allocator, ar: *Arena, gs: *GlueState,
             st: *const Vec<DEntry>, body: *const Vec<Tstmt>, pend: *Vec<str>, all_loops: bool) -> Vec<DEntry> {
@@ -1976,20 +2003,38 @@ fn lx_jump(a: Allocator, ar: *Arena, gs: *GlueState,
 fn lx_jump_to(a: Allocator, ar: *Arena, gs: *GlueState,
               cur: *const Vec<DEntry>, pend: *const Vec<str>, f: *const LoopFrame, round: bool, pos: Pos) {
     let ex = mark_consumed(a, cur, pend);
-    if round { loop_path_check(a, ar, gs, f.lf_head, &ex, pos); } else { loop_path_check(a, ar, gs, f.lf_exit, &ex, pos); }
+    if round { if !f.lf_quiet { loop_path_check(a, ar, gs, f.lf_head, &ex, pos); } return; }
+    // A `while true` is left only by its `break`s: they are held to one another.
+    if f.lf_true { f.lf_breaks.push(LoopExit { le_st: ex, le_pos: pos }); return; }
+    loop_path_check(a, ar, gs, f.lf_exit, &ex, pos);
     return;
 }
 fn loop_path_check(a: Allocator, ar: *Arena, gs: *GlueState, want: *const Vec<DEntry>, got: *const Vec<DEntry>, pos: Pos) {
-    let wl = want.as_slice();
+    let i = first_split(want, got);
+    if i >= 0 { loop_split_fail(a, ar, gs, want.as_slice()[i as u32].den_name, pos); }
+    return;
+}
+// Where [want] and [got] first leave a name they both hold differently: its index
+// in [want], -1 where they agree.
+fn first_split(want: *const Vec<DEntry>, got: *const Vec<DEntry>) -> int {
     let gl = got.as_slice();
-    let mut i = 0 as u32;
-    while i < want.length() {
-        let j = entry_index(got, wl[i].den_name);
-        if j >= 0 as int {
-            if !dstatus_eq(wl[i].den_status, gl[j as u32].den_status) { loop_split_fail(a, ar, gs, wl[i].den_name, pos); return; }
-        }
-        i = i + 1 as u32;
+    for p in want.iter().enumerate() {
+        let (i, w) = p;
+        let j = entry_index(got, w.den_name);
+        if j >= 0 && !dstatus_eq(w.den_status, gl[j as u32].den_status) { return i as int; }
     }
+    return -1;
+}
+// Two `break`s of a `while true` that leave a name differently: refused at the
+// first of them that leaves it unlike the loop found it ([head]), as a jump is
+// refused where it leaves a loop with a condition.
+fn breaks_agree(a: Allocator, ar: *Arena, gs: *GlueState, head: *const Vec<DEntry>, x: *const LoopExit, y: *const LoopExit) {
+    let i = first_split(&x.le_st, &y.le_st);
+    if i < 0 { return; }
+    let n = x.le_st.as_slice()[i as u32].den_name;
+    let h = entry_index(head, n);
+    let x_found = h >= 0 && dstatus_eq(head.as_slice()[h as u32].den_status, x.le_st.as_slice()[i as u32].den_status);
+    loop_split_fail(a, ar, gs, n, if x_found { y.le_pos } else { x.le_pos });
     return;
 }
 // Whether a loop (`loops`) or a jump out of the enclosing one stands anywhere in
@@ -2629,10 +2674,11 @@ fn walk_while(structs: *const Vec<StructSig>, enums: *const Vec<EnumSig>, a: All
     let mut post_out: Vec<Tstmt> = Vec::with_capacity(a, 8 as u32);
     let st_post = walk_stmts(structs, enums, a, ar, gs, &st_body, post, &post_out);
     *gs.gs_loopdepth = saved_depth;
-    if finds_in_stmts(body, false) { let _e = loop_jumps_agree(structs, enums, a, ar, gs, st, cond, body, false); }
+    let mut breaks: Vec<LoopExit> = Vec::with_capacity(a, 8);
+    if finds_in_stmts(body, false) { let _e = loop_jumps_agree(structs, enums, a, ar, gs, st, cond, body, false, false, &breaks); }
     loop_round_agrees(a, ar, gs, st, &st_post, cond, body);
     out.push(Tstmt::TWhile { cond: cond, body: body_out, post: post_out });
-    return st_post;
+    return exit_state(a, &st_post, &breaks);
 }
 
 // ---------- per-fn / whole-program ----------

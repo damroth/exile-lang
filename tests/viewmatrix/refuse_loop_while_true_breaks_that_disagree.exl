@@ -1,0 +1,12 @@
+// #484: a `while true` whose one `break` moved the vector and the other kept it: the code after the loop has no one state, refused at the first `break`, the one that leaves it unlike the loop found it.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    let o = mkv(1);
+    let mut i = 0;
+    while true { i = i + 1; if i >= 2 { println(count(o)); break; } if i > 5 { break; } }
+    println(i);
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_loop_while_true_breaks_that_disagree.exl:8:60: error: 'o' is moved out on one path through this loop but stays owned on another - auto-drop is static (no runtime drop flags); every `break`, `continue` and the body's end must leave it as the loop found it

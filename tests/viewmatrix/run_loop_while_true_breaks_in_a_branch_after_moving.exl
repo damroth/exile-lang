@@ -1,0 +1,14 @@
+// #484: a `while true` moves a vector in a branch that breaks, the body's end going round with it owned: after the loop the vector is used up, as the `break` left it, and released by no one.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    let o = mkv(1);
+    let mut i = 0;
+    while true { i = i + 1; if i >= 2 { println(count(o)); break; } }
+    println(i);
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: ledger-live 0
