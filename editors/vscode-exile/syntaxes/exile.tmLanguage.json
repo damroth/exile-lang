@@ -1,0 +1,35 @@
+{
+  "scopeName": "source.exile",
+  "name": "Exile",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#chars" },
+    { "name": "meta.attribute.exile", "match": "@[A-Za-z_][A-Za-z0-9_]*" },
+    { "name": "keyword.control.exile", "match": "\\b(if|else|while|loop|for|in|break|continue|return|match|try|orelse|defer)\\b" },
+    { "name": "keyword.other.exile", "match": "\\b(fn|let|mut|mod|pub|use|as|struct|impl|trait|view|with|enum|extern|type|const|var|size_of|new|own)\\b" },
+    { "name": "storage.modifier.capability.exile", "match": "\\b(rune|ward|sigil|seal|atomic|chip)\\b" },
+    { "name": "constant.language.exile", "match": "\\b(true|false|null)\\b" },
+    { "name": "support.type.primitive.exile", "match": "\\b(int|bool|str|u8|u16|u32|i8|i16|i32|f32|f64|c_int|c_uint|c_short|c_ushort|c_long|c_ulong|c_char|c_schar|c_uchar|c_void|Self)\\b" },
+    { "name": "constant.numeric.exile", "match": "\\b(0[xX][0-9A-Fa-f]+|[0-9]+(\\.[0-9]+([eE][+-]?[0-9]+)?(f32|f64)?)?)\\b" },
+    { "name": "entity.name.function.exile", "match": "\\b([a-z_][A-Za-z0-9_]*)(?=\\s*\\()" },
+    { "name": "entity.name.type.exile", "match": "\\b[A-Z][A-Za-z0-9_]*\\b" },
+    { "name": "keyword.operator.exile", "match": "=>|::|->|\\.\\.=?|==|!=|<=|>=|&&|\\|\\||<<|>>|[-+*/%=<>!&|^~]" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.marker.exile", "match": "//\\s*(\\?:|!:|bug\\?:|cost\\?:).*$" },
+        { "name": "comment.line.double-slash.exile", "match": "//.*$" },
+        { "name": "comment.block.exile", "begin": "/\\*", "end": "\\*/" }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.exile", "begin": "\"", "end": "\"",
+      "patterns": [{ "name": "constant.character.escape.exile", "match": "\\\\." }]
+    },
+    "chars": {
+      "name": "string.quoted.single.exile", "match": "'(\\\\.|[^'\\\\])'"
+    }
+  }
+}

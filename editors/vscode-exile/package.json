@@ -1,0 +1,31 @@
+{
+  "name": "exile",
+  "displayName": "Exile",
+  "description": "Syntax highlighting for the Exile language (.exl)",
+  "version": "0.0.1",
+  "publisher": "exile-lang",
+  "engines": { "vscode": "^1.60.0" },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [{
+      "id": "exile",
+      "aliases": ["Exile", "exile"],
+      "extensions": [".exl"],
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "exile",
+      "scopeName": "source.exile",
+      "path": "./syntaxes/exile.tmLanguage.json"
+    }],
+    "problemMatchers": [{
+      "name": "exilc",
+      "owner": "exile",
+      "fileLocation": ["relative", "${workspaceFolder}"],
+      "pattern": {
+        "regexp": "^(.*?):(\\d+):(\\d+): (error|warning): (.*)$",
+        "file": 1, "line": 2, "column": 3, "severity": 4, "message": 5
+      }
+    }]
+  }
+}
