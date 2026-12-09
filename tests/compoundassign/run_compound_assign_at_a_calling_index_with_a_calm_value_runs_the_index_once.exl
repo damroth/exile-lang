@@ -1,0 +1,18 @@
+// The tutorial's `v[next()] += 1`: the index calls, the value calls nothing.
+// `next` runs once, so the element it named goes from 5 to 6, its neighbours
+// stay 0 and the counter is 1.
+fn next(k: *u32) -> u32 { *k = *k + 1; return *k; }
+fn main() {
+    let mut k: u32 = 0;
+    let mut v: [int; 4] = [0, 5, 0, 0];
+    v[next(&k)] += 1;
+    println(v[0]);
+    println(v[1]);
+    println(v[2]);
+    println(k as int);
+}
+// answer: runs
+// answer: 0
+// answer: 6
+// answer: 0
+// answer: 1

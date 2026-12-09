@@ -1,0 +1,17 @@
+// The index is computed from a local the value sets to 2, or is a cast of
+// one: each index runs first, so the element written is the one the local
+// named before - arr[1] = 5 - and each line is 50.
+fn bump(p: *int) -> int { *p = 2; return 5; }
+fn main() {
+    let mut i1 = 0;
+    let mut a1: [int; 4] = [0, 0, 0, 0];
+    a1[i1 + 1] = bump(&i1);
+    println(a1[1] * 10 + a1[3]);
+    let mut i2 = 1;
+    let mut a2: [int; 4] = [0, 0, 0, 0];
+    a2[i2 as u32] = bump(&i2);
+    println(a2[1] * 10 + a2[2]);
+}
+// answer: runs
+// answer: 50
+// answer: 50

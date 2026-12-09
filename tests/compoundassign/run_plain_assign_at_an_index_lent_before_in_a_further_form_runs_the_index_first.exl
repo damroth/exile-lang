@@ -1,0 +1,45 @@
+// Each index is lent once before its assignment, in one more form - a tuple
+// `let`, a range's bound, a `with` body, the allocator of a `new` - and the
+// value writes it through that pointer: each place runs first, so each line
+// is 50 (arr[1] = 5) and the local the pointers started at stays 0.
+struct Stash { p: *int }
+struct P { x: int }
+fn stash(s: *Stash, p: *int) -> int { s.p = p; return 1; }
+fn pick(a: Allocator, s: *Stash, p: *int) -> Allocator { s.p = p; return a; }
+fn fire(p: *int) -> int { *p = 2; return 5; }
+fn main() {
+    let a = default_allocator();
+    let mut d = 0;
+    let mut i1 = 1;
+    let mut a1: [int; 4] = [0, 0, 0, 0];
+    let (p1, _z) = (&i1, 0);
+    a1[i1] = fire(p1);
+    println(a1[1] * 10 + a1[2]);
+    let mut i2 = 1;
+    let mut a2: [int; 4] = [0, 0, 0, 0];
+    let mut s2 = Stash { p: &d };
+    for _k in 0..stash(&s2, &i2) { }
+    a2[i2] = fire(s2.p);
+    println(a2[1] * 10 + a2[2]);
+    let mut i3 = 1;
+    let mut a3: [int; 4] = [0, 0, 0, 0];
+    let mut s3 = Stash { p: &d };
+    let mut other = 5;
+    with _w in other { let _r = stash(&s3, &i3); }
+    a3[i3] = fire(s3.p);
+    println(a3[1] * 10 + a3[2]);
+    let mut i4 = 1;
+    let mut a4: [int; 4] = [0, 0, 0, 0];
+    let mut s4 = Stash { p: &d };
+    let q = new(pick(a, &s4, &i4)) P { x: 5 };
+    defer free(a, q);
+    a4[i4] = fire(s4.p);
+    println(a4[1] * 10 + a4[2] + q.x - 5);
+    println(d);
+}
+// answer: runs
+// answer: 50
+// answer: 50
+// answer: 50
+// answer: 50
+// answer: 0

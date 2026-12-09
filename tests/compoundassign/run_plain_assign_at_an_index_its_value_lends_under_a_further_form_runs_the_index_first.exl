@@ -1,0 +1,36 @@
+// Each index is lent only inside its own value, under one more form - a `~`,
+// the condition of an `if`, a match's scrutinee, an arm's guard, a method's
+// receiver - and the call there sets it to 2: each place runs first, so the
+// first line is -60 (arr[1] = ~5) and each other line 50 (arr[1] = 5).
+fn bump(p: *int) -> int { *p = 2; return 5; }
+struct W { p: *int }
+impl W { pub fn get(*const self) -> int { *self.p = 2; return 5; } }
+fn wrap(p: *int) -> W { return W { p: p }; }
+fn main() {
+    let mut i1 = 1;
+    let mut a1: [int; 4] = [0, 0, 0, 0];
+    a1[i1] = ~bump(&i1);
+    println(a1[1] * 10 + a1[2]);
+    let mut i2 = 1;
+    let mut a2: [int; 4] = [0, 0, 0, 0];
+    a2[i2] = if bump(&i2) > 0 { 5 } else { 6 };
+    println(a2[1] * 10 + a2[2]);
+    let mut i3 = 1;
+    let mut a3: [int; 4] = [0, 0, 0, 0];
+    a3[i3] = match bump(&i3) { 5 => 5 | _o => 6 };
+    println(a3[1] * 10 + a3[2]);
+    let mut i4 = 1;
+    let mut a4: [int; 4] = [0, 0, 0, 0];
+    a4[i4] = match 1 { _n if bump(&i4) > 0 => 5 | _o => 6 };
+    println(a4[1] * 10 + a4[2]);
+    let mut i5 = 1;
+    let mut a5: [int; 4] = [0, 0, 0, 0];
+    a5[i5] = wrap(&i5).get();
+    println(a5[1] * 10 + a5[2]);
+}
+// answer: runs
+// answer: -60
+// answer: 50
+// answer: 50
+// answer: 50
+// answer: 50

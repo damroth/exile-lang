@@ -5823,6 +5823,7 @@ COMPOUNDASSIGN_FIXTURES := run_add_assign_on_a_variable_a_field_an_element_and_a
                            run_bitand_assign_on_a_variable_a_field_an_element_and_a_pointee \
                            run_bitor_assign_on_a_variable_a_field_an_element_and_a_pointee \
                            run_bitxor_assign_on_a_variable_a_field_an_element_and_a_pointee \
+                           run_compound_assign_at_a_calling_index_with_a_calm_value_runs_the_index_once \
                            run_compound_assign_at_an_index_the_value_changes_runs_the_place_once \
                            run_compound_assign_in_a_lambdas_arm_reading_its_captures \
                            run_compound_assign_in_sibling_scopes_with_bodies_of_with_and_defer \
@@ -5840,7 +5841,10 @@ COMPOUNDASSIGN_FIXTURES := run_add_assign_on_a_variable_a_field_an_element_and_a
                            run_plain_assign_at_an_index_a_lambda_captures_by_reference_holds_the_index \
                            run_plain_assign_at_an_index_a_method_on_its_struct_changes_runs_the_index_first \
                            run_plain_assign_at_an_index_a_sub_slice_lends_runs_the_index_first \
+                           run_plain_assign_at_an_index_computed_or_cast_from_a_local_the_value_changes_runs_the_index_first \
                            run_plain_assign_at_an_index_inside_a_with_over_it_runs_the_index_first \
+                           run_plain_assign_at_an_index_its_value_lends_under_a_further_form_runs_the_index_first \
+                           run_plain_assign_at_an_index_lent_before_in_a_further_form_runs_the_index_first \
                            run_plain_assign_at_an_index_lent_in_each_expression_form_runs_the_index_first \
                            run_plain_assign_at_an_index_lent_in_each_statement_form_runs_the_index_first \
                            run_plain_assign_at_an_index_lent_through_a_field_or_an_element_runs_the_index_first \
@@ -5850,6 +5854,7 @@ COMPOUNDASSIGN_FIXTURES := run_add_assign_on_a_variable_a_field_an_element_and_a
                            run_plain_assign_in_a_lambda_body_at_an_index_it_lends_runs_the_index_first \
                            run_plain_assign_in_a_loop_at_an_index_lent_further_down_runs_the_index_first \
                            run_plain_assign_of_a_comparison_by_a_types_own_eq_runs_the_index_first \
+                           run_plain_assign_through_a_pointer_the_value_repoints_wherever_it_is_kept_runs_the_pointer_first \
                            run_plain_assign_through_a_pointer_whose_field_the_value_reads_holds_nothing \
                            run_plain_assign_to_a_field_of_a_deref_the_value_repoints_runs_the_pointer_first \
                            run_plain_assign_to_a_field_through_a_call_runs_the_place_first \

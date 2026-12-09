@@ -514,8 +514,9 @@ which it is.
 Each of the ten binary operators `+ - * / % & | ^ << >>` has an
 assignment form: `t op= e` is `t = t op e`, typed the same way. The
 place `t` is run once and before `e`, so `v[next()] += 1` calls `next`
-once, and the `t` it adds to is the value it had before `e` ran. It is a statement, never a value: `let x = (a += 1);` is refused,
-and there is no `++` or `--`.
+once, and the `t` it adds to is the value it had before `e` ran. It is a
+statement, never a value: `let x = (a += 1);` is refused, and there is no
+`++` or `--`.
 
 <!-- exile run output=next -->
 ```rust
