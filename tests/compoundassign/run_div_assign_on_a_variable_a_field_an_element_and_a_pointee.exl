@@ -1,0 +1,23 @@
+// `/=` divides on each target `=` takes - a variable, a field, an element and a
+// pointee - as `t = t / e` would (506).
+struct Cell { v: int }
+fn main() {
+    let mut x = 100;
+    x /= 7;
+    println(x);
+    let mut c = Cell { v: 100 };
+    c.v /= 7;
+    println(c.v);
+    let mut arr: [int; 2] = [0, 100];
+    arr[1] /= 7;
+    println(arr[1]);
+    let mut n = 100;
+    let p = &n;
+    *p /= 7;
+    println(n);
+}
+// answer: runs
+// answer: 14
+// answer: 14
+// answer: 14
+// answer: 14

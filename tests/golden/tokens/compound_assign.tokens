@@ -1,0 +1,220 @@
+;; exile-tokens-dump v1 examples/compound_assign.exl
+Struct @examples/compound_assign.exl:6:1
+(Ident Port) @examples/compound_assign.exl:6:8
+LBrace @examples/compound_assign.exl:6:13
+(Ident flags) @examples/compound_assign.exl:6:15
+Colon @examples/compound_assign.exl:6:20
+(Ident int) @examples/compound_assign.exl:6:22
+Comma @examples/compound_assign.exl:6:25
+(Ident writes) @examples/compound_assign.exl:6:27
+Colon @examples/compound_assign.exl:6:33
+(Ident int) @examples/compound_assign.exl:6:35
+RBrace @examples/compound_assign.exl:6:39
+Fn @examples/compound_assign.exl:9:1
+(Ident pick) @examples/compound_assign.exl:9:4
+LParen @examples/compound_assign.exl:9:8
+(Ident p) @examples/compound_assign.exl:9:9
+Colon @examples/compound_assign.exl:9:10
+Star @examples/compound_assign.exl:9:12
+(Ident Port) @examples/compound_assign.exl:9:13
+RParen @examples/compound_assign.exl:9:17
+Arrow @examples/compound_assign.exl:9:19
+Star @examples/compound_assign.exl:9:22
+(Ident Port) @examples/compound_assign.exl:9:23
+LBrace @examples/compound_assign.exl:9:28
+(Ident p) @examples/compound_assign.exl:10:5
+Dot @examples/compound_assign.exl:10:6
+(Ident writes) @examples/compound_assign.exl:10:7
+PlusEq @examples/compound_assign.exl:10:14
+(Int 1) @examples/compound_assign.exl:10:17
+Semicolon @examples/compound_assign.exl:10:18
+Return @examples/compound_assign.exl:11:5
+(Ident p) @examples/compound_assign.exl:11:12
+Semicolon @examples/compound_assign.exl:11:13
+RBrace @examples/compound_assign.exl:12:1
+Fn @examples/compound_assign.exl:14:1
+(Ident main) @examples/compound_assign.exl:14:4
+LParen @examples/compound_assign.exl:14:8
+RParen @examples/compound_assign.exl:14:9
+LBrace @examples/compound_assign.exl:14:11
+Let @examples/compound_assign.exl:16:5
+Mut @examples/compound_assign.exl:16:9
+(Ident total) @examples/compound_assign.exl:16:13
+Eq @examples/compound_assign.exl:16:19
+(Int 0) @examples/compound_assign.exl:16:21
+Semicolon @examples/compound_assign.exl:16:22
+For @examples/compound_assign.exl:17:5
+(Ident i) @examples/compound_assign.exl:17:9
+In @examples/compound_assign.exl:17:11
+(Int 1) @examples/compound_assign.exl:17:14
+DotDotEq @examples/compound_assign.exl:17:15
+(Int 4) @examples/compound_assign.exl:17:18
+LBrace @examples/compound_assign.exl:17:20
+(Ident total) @examples/compound_assign.exl:17:22
+PlusEq @examples/compound_assign.exl:17:28
+(Ident i) @examples/compound_assign.exl:17:31
+Semicolon @examples/compound_assign.exl:17:32
+RBrace @examples/compound_assign.exl:17:34
+(Ident println) @examples/compound_assign.exl:18:5
+LParen @examples/compound_assign.exl:18:12
+(Ident total) @examples/compound_assign.exl:18:13
+RParen @examples/compound_assign.exl:18:18
+Semicolon @examples/compound_assign.exl:18:19
+Let @examples/compound_assign.exl:22:5
+(Ident enable) @examples/compound_assign.exl:22:9
+Eq @examples/compound_assign.exl:22:16
+(Int 1) @examples/compound_assign.exl:22:18
+Shl @examples/compound_assign.exl:22:20
+(Int 0) @examples/compound_assign.exl:22:23
+Semicolon @examples/compound_assign.exl:22:24
+Let @examples/compound_assign.exl:23:5
+(Ident irq) @examples/compound_assign.exl:23:9
+Eq @examples/compound_assign.exl:23:16
+(Int 1) @examples/compound_assign.exl:23:18
+Shl @examples/compound_assign.exl:23:20
+(Int 3) @examples/compound_assign.exl:23:23
+Semicolon @examples/compound_assign.exl:23:24
+Let @examples/compound_assign.exl:24:5
+Mut @examples/compound_assign.exl:24:9
+(Ident port) @examples/compound_assign.exl:24:13
+Eq @examples/compound_assign.exl:24:18
+(Ident Port) @examples/compound_assign.exl:24:20
+LBrace @examples/compound_assign.exl:24:25
+(Ident flags) @examples/compound_assign.exl:24:27
+Colon @examples/compound_assign.exl:24:32
+(Int 0) @examples/compound_assign.exl:24:34
+Comma @examples/compound_assign.exl:24:35
+(Ident writes) @examples/compound_assign.exl:24:37
+Colon @examples/compound_assign.exl:24:43
+(Int 0) @examples/compound_assign.exl:24:45
+RBrace @examples/compound_assign.exl:24:47
+Semicolon @examples/compound_assign.exl:24:48
+(Ident port) @examples/compound_assign.exl:25:5
+Dot @examples/compound_assign.exl:25:9
+(Ident flags) @examples/compound_assign.exl:25:10
+PipeEq @examples/compound_assign.exl:25:16
+(Ident enable) @examples/compound_assign.exl:25:19
+Pipe @examples/compound_assign.exl:25:26
+(Ident irq) @examples/compound_assign.exl:25:28
+Semicolon @examples/compound_assign.exl:25:31
+(Ident println) @examples/compound_assign.exl:26:5
+LParen @examples/compound_assign.exl:26:12
+(Ident port) @examples/compound_assign.exl:26:13
+Dot @examples/compound_assign.exl:26:17
+(Ident flags) @examples/compound_assign.exl:26:18
+RParen @examples/compound_assign.exl:26:23
+Semicolon @examples/compound_assign.exl:26:24
+(Ident port) @examples/compound_assign.exl:27:5
+Dot @examples/compound_assign.exl:27:9
+(Ident flags) @examples/compound_assign.exl:27:10
+AmpEq @examples/compound_assign.exl:27:16
+Tilde @examples/compound_assign.exl:27:19
+(Ident irq) @examples/compound_assign.exl:27:20
+Semicolon @examples/compound_assign.exl:27:23
+(Ident println) @examples/compound_assign.exl:28:5
+LParen @examples/compound_assign.exl:28:12
+(Ident port) @examples/compound_assign.exl:28:13
+Dot @examples/compound_assign.exl:28:17
+(Ident flags) @examples/compound_assign.exl:28:18
+RParen @examples/compound_assign.exl:28:23
+Semicolon @examples/compound_assign.exl:28:24
+(Ident port) @examples/compound_assign.exl:29:5
+Dot @examples/compound_assign.exl:29:9
+(Ident flags) @examples/compound_assign.exl:29:10
+CaretEq @examples/compound_assign.exl:29:16
+(Ident enable) @examples/compound_assign.exl:29:19
+Semicolon @examples/compound_assign.exl:29:25
+(Ident println) @examples/compound_assign.exl:30:5
+LParen @examples/compound_assign.exl:30:12
+(Ident port) @examples/compound_assign.exl:30:13
+Dot @examples/compound_assign.exl:30:17
+(Ident flags) @examples/compound_assign.exl:30:18
+RParen @examples/compound_assign.exl:30:23
+Semicolon @examples/compound_assign.exl:30:24
+Let @examples/compound_assign.exl:33:5
+Mut @examples/compound_assign.exl:33:9
+(Ident ring) @examples/compound_assign.exl:33:13
+Colon @examples/compound_assign.exl:33:17
+LBracket @examples/compound_assign.exl:33:19
+(Ident int) @examples/compound_assign.exl:33:20
+Semicolon @examples/compound_assign.exl:33:23
+(Int 4) @examples/compound_assign.exl:33:25
+RBracket @examples/compound_assign.exl:33:26
+Eq @examples/compound_assign.exl:33:28
+LBracket @examples/compound_assign.exl:33:30
+(Int 1) @examples/compound_assign.exl:33:31
+Comma @examples/compound_assign.exl:33:32
+(Int 2) @examples/compound_assign.exl:33:34
+Comma @examples/compound_assign.exl:33:35
+(Int 3) @examples/compound_assign.exl:33:37
+Comma @examples/compound_assign.exl:33:38
+(Int 4) @examples/compound_assign.exl:33:40
+RBracket @examples/compound_assign.exl:33:41
+Semicolon @examples/compound_assign.exl:33:42
+(Ident ring) @examples/compound_assign.exl:34:5
+LBracket @examples/compound_assign.exl:34:9
+(Int 3) @examples/compound_assign.exl:34:10
+RBracket @examples/compound_assign.exl:34:11
+ShlEq @examples/compound_assign.exl:34:13
+(Int 2) @examples/compound_assign.exl:34:17
+Semicolon @examples/compound_assign.exl:34:18
+(Ident println) @examples/compound_assign.exl:35:5
+LParen @examples/compound_assign.exl:35:12
+(Ident ring) @examples/compound_assign.exl:35:13
+LBracket @examples/compound_assign.exl:35:17
+(Int 3) @examples/compound_assign.exl:35:18
+RBracket @examples/compound_assign.exl:35:19
+RParen @examples/compound_assign.exl:35:20
+Semicolon @examples/compound_assign.exl:35:21
+Let @examples/compound_assign.exl:36:5
+(Ident p) @examples/compound_assign.exl:36:9
+Eq @examples/compound_assign.exl:36:11
+Amp @examples/compound_assign.exl:36:13
+(Ident total) @examples/compound_assign.exl:36:14
+Semicolon @examples/compound_assign.exl:36:19
+Star @examples/compound_assign.exl:37:5
+(Ident p) @examples/compound_assign.exl:37:6
+MinusEq @examples/compound_assign.exl:37:8
+(Int 4) @examples/compound_assign.exl:37:11
+Semicolon @examples/compound_assign.exl:37:12
+(Ident println) @examples/compound_assign.exl:38:5
+LParen @examples/compound_assign.exl:38:12
+(Ident total) @examples/compound_assign.exl:38:13
+RParen @examples/compound_assign.exl:38:18
+Semicolon @examples/compound_assign.exl:38:19
+(Ident pick) @examples/compound_assign.exl:41:5
+LParen @examples/compound_assign.exl:41:9
+Amp @examples/compound_assign.exl:41:10
+(Ident port) @examples/compound_assign.exl:41:11
+RParen @examples/compound_assign.exl:41:15
+Dot @examples/compound_assign.exl:41:16
+(Ident flags) @examples/compound_assign.exl:41:17
+PlusEq @examples/compound_assign.exl:41:23
+(Int 5) @examples/compound_assign.exl:41:26
+Semicolon @examples/compound_assign.exl:41:27
+(Ident pick) @examples/compound_assign.exl:42:5
+LParen @examples/compound_assign.exl:42:9
+Amp @examples/compound_assign.exl:42:10
+(Ident port) @examples/compound_assign.exl:42:11
+RParen @examples/compound_assign.exl:42:15
+Dot @examples/compound_assign.exl:42:16
+(Ident flags) @examples/compound_assign.exl:42:17
+StarEq @examples/compound_assign.exl:42:23
+(Int 3) @examples/compound_assign.exl:42:26
+Semicolon @examples/compound_assign.exl:42:27
+(Ident println) @examples/compound_assign.exl:43:5
+LParen @examples/compound_assign.exl:43:12
+(Ident port) @examples/compound_assign.exl:43:13
+Dot @examples/compound_assign.exl:43:17
+(Ident flags) @examples/compound_assign.exl:43:18
+RParen @examples/compound_assign.exl:43:23
+Semicolon @examples/compound_assign.exl:43:24
+(Ident println) @examples/compound_assign.exl:44:5
+LParen @examples/compound_assign.exl:44:12
+(Ident port) @examples/compound_assign.exl:44:13
+Dot @examples/compound_assign.exl:44:17
+(Ident writes) @examples/compound_assign.exl:44:18
+RParen @examples/compound_assign.exl:44:24
+Semicolon @examples/compound_assign.exl:44:25
+RBrace @examples/compound_assign.exl:45:1
+Eof @examples/compound_assign.exl:46:1

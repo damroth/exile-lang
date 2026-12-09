@@ -55,6 +55,10 @@ struct Parser {
     // the OCaml in-place split becomes a one-token lookahead flag instead.
     pending_gt: bool,
     gt_pos: Pos,
+    // A `>>=` (ShrEq) closing two generic levels is `>`, `>`, `=`: its pending
+    // `>` leaves the token in place, read once more as the `=` (`eq_left`).
+    gt_then_eq: bool,
+    eq_left: bool,
     // Inside an `impl <Target> { ... }` body this holds `Target`, so a
     // bare `self` receiver is parsed as `self: Target` directly — the
     // OCaml post-parse `replace_self` rewrite without rebuilding methods.
@@ -76,7 +80,7 @@ fn new_parser(a: Allocator, ar: *Arena, toks: Slice<TokenPos>, n: u32) -> Parser
     return Parser {
         toks: toks, n: n, i: 0 as u32, last_pos: pos::Pos::zero(),
         allow_struct_lit: true, allow_bitor: true, allow_chip_mod: false,
-        pending_gt: false, gt_pos: pos::Pos::zero(),
+        pending_gt: false, gt_pos: pos::Pos::zero(), gt_then_eq: false, eq_left: false,
         self_target: no_target,
         err: no_err, a: a, ar: ar,
     };
@@ -103,6 +107,7 @@ fn fail(s: *Parser, p: Pos, msg: str) {
 
 fn peek(s: *const Parser) -> Token {
     if s.pending_gt { return Token::Gt; }
+    if s.eq_left { return Token::Eq; }
     if s.i < s.n { return s.toks[s.i].tok; }
     return Token::Eof;
 }
@@ -119,6 +124,7 @@ fn peek3(s: *const Parser) -> Token {
 
 fn peek_pos(s: *const Parser) -> Pos {
     if s.pending_gt { return s.gt_pos; }
+    if s.eq_left { return eq_pos(s); }
     if s.i < s.n { return s.toks[s.i].pos; }
     return s.last_pos;
 }
@@ -129,8 +135,16 @@ fn advance(s: *Parser) -> TokenPos {
     if s.pending_gt {
         s.pending_gt = false;
         let gp = s.gt_pos;
-        if s.i < s.n { s.last_pos = s.toks[s.i].pos; s.i = s.i + 1 as u32; }
+        if s.gt_then_eq { s.gt_then_eq = false; s.eq_left = true; }
+        else if s.i < s.n { s.last_pos = s.toks[s.i].pos; s.i = s.i + 1 as u32; }
         return TokenPos { tok: Token::Gt, pos: gp };
+    }
+    if s.eq_left {
+        s.eq_left = false;
+        let ep = eq_pos(s);
+        s.last_pos = s.toks[s.i].pos;
+        s.i = s.i + 1;
+        return TokenPos { tok: Token::Eq, pos: ep };
     }
     if s.i >= s.n {
         return TokenPos { tok: Token::Eof, pos: s.last_pos };
@@ -145,13 +159,21 @@ fn advance(s: *Parser) -> TokenPos {
 fn bump(s: *Parser) {
     if s.pending_gt {
         s.pending_gt = false;
-        if s.i < s.n { s.last_pos = s.toks[s.i].pos; s.i = s.i + 1 as u32; }
+        if s.gt_then_eq { s.gt_then_eq = false; s.eq_left = true; }
+        else if s.i < s.n { s.last_pos = s.toks[s.i].pos; s.i = s.i + 1 as u32; }
         return;
     }
+    s.eq_left = false;
     if s.i < s.n {
         s.last_pos = s.toks[s.i].pos;
         s.i = s.i + 1 as u32;
     }
+}
+
+// The `=` a split `>>=` leaves, at its third column.
+fn eq_pos(s: *const Parser) -> Pos {
+    let p = s.toks[s.i].pos;
+    return Pos { line: p.line, col: p.col + 2, file: p.file };
 }
 
 // ===== Token tags + diagnostic spelling =====
@@ -188,6 +210,9 @@ fn tok_tag(t: Token) -> int {
         | Token::Ward => 83
         | Token::Sigil => 84
         | Token::Seal => 85
+        | Token::PlusEq => 86 | Token::MinusEq => 87 | Token::StarEq => 88 | Token::SlashEq => 89
+        | Token::PercentEq => 90 | Token::AmpEq => 91 | Token::PipeEq => 92 | Token::CaretEq => 93
+        | Token::ShlEq => 94 | Token::ShrEq => 95
     }
 }
 
@@ -229,6 +254,10 @@ fn pp(t: Token) -> str {
         | Token::Ward => "'ward'"
         | Token::Sigil => "'sigil'"
         | Token::Seal => "'seal'"
+        | Token::PlusEq => "'+='" | Token::MinusEq => "'-='" | Token::StarEq => "'*='"
+        | Token::SlashEq => "'/='" | Token::PercentEq => "'%='" | Token::AmpEq => "'&='"
+        | Token::PipeEq => "'|='" | Token::CaretEq => "'^='" | Token::ShlEq => "'<<='"
+        | Token::ShrEq => "'>>='"
     }
 }
 
@@ -249,6 +278,10 @@ fn pp_into(out: *StringBuilder, t: Token) {
         | Token::String(v) => { out.push_str("string \""); out.push_str(v); out.push_str("\""); }
         | Token::Float(_f, _is32) => { out.push_str("float ??"); }
         | u => { out.push_str(pp(u)); }
+    }
+    match compound_op(t) {
+        Option::Some(_op) => { out.push_str(" - an assignment is a statement of its own, not a value"); }
+        | Option::None => { }
     }
 }
 
@@ -312,14 +345,20 @@ fn ty_int(is_signed: bool, width: IntWidth) -> TypeAnn {
     return TypeAnn::TyInt { is_signed: is_signed, width: width };
 }
 
-// `>` closing a generic list when the lexer merged two into `>>` (Shr):
-// consume one level, leave a `>` pending for the enclosing one.
+// `>` closing a generic list when the lexer merged two into `>>` (Shr) or
+// `>>=` (ShrEq): consume one level, leave a `>` pending for the enclosing one.
 fn split_shr(s: *Parser) {
     if s.i < s.n {
         match s.toks[s.i].tok {
             Token::Shr => {
                 let p = s.toks[s.i].pos;
                 s.pending_gt = true;
+                s.gt_pos = Pos { line: p.line, col: p.col + 1, file: p.file };
+            }
+            | Token::ShrEq => {
+                let p = s.toks[s.i].pos;
+                s.pending_gt = true;
+                s.gt_then_eq = true;
                 s.gt_pos = Pos { line: p.line, col: p.col + 1, file: p.file };
             }
             | _e => {}
@@ -329,9 +368,11 @@ fn split_shr(s: *Parser) {
 
 // A comma list's missing comma, in the words of the reference's one helper
 // (`parse_comma_list`), which names the list's closing token and nothing else.
+// An assignment met where an item goes is named, as `expect` names it.
 fn fail_comma_or(s: *Parser, close: Token) {
-    let none: Option<Token> = Option::None;
-    efailx(s, peek_pos(s), "expected ',' or ", pp(close), "", "", "", none);
+    let got: Option<Token> = match compound_op(peek(s)) { Option::Some(_op) => Option::Some(peek(s)) | Option::None => Option::None };
+    let sep = match got { Option::Some(_t) => ", got " | Option::None => "" };
+    efailx(s, peek_pos(s), "expected ',' or ", pp(close), sep, "", "", got);
 }
 
 // Comma-separated types until `close` (opener already consumed); trailing
@@ -552,6 +593,7 @@ fn parse_generic_args(s: *Parser, out: *Vec<*const TypeAnn>) {
                 Token::Comma => { bump(s); }
                 | Token::Gt => { bump(s); done = true; }
                 | Token::Shr => { split_shr(s); done = true; }
+                | Token::ShrEq => { split_shr(s); done = true; }
                 | other => {
                     let mut sb = StringBuilder::with_capacity(s.a, 48 as u32);
                     sb.push_str("expected ',' or '>' in generic arguments, got ");
@@ -2087,8 +2129,8 @@ fn stmt_match(s: *Parser) -> Stmt {
     return mk_exprstmt(s, e);
 }
 
-// General statement: an expression, then `=` (assignment) / `}` (block
-// value) / `;` (expr-stmt).
+// General statement: an expression, then `=` (assignment) / `op=` (compound
+// assignment) / `}` (block value) / `;` (expr-stmt).
 fn stmt_general(s: *Parser) -> Stmt {
     let e = parse_expr(s);
     if peek_is(s, Token::Eq) {
@@ -2098,9 +2140,42 @@ fn stmt_general(s: *Parser) -> Stmt {
         expect(s, Token::Semicolon);
         return stmt_assign_target(s, e, value, pos);
     }
-    if peek_is(s, Token::RBrace) { return mk_tail(s, e); }
+    let Option::Some(op) = compound_op(peek(s)) else {
+        if peek_is(s, Token::RBrace) { return mk_tail(s, e); }
+        expect(s, Token::Semicolon);
+        return mk_exprstmt(s, e);
+    };
+    let pos = peek_pos(s);
+    bump(s);
+    let value = parse_expr(s);
     expect(s, Token::Semicolon);
-    return mk_exprstmt(s, e);
+    return stmt_compound_target(s, e, op, value, pos);
+}
+
+fn compound_op(t: Token) -> Option<BinOp> {
+    return match t {
+        Token::PlusEq => Option::Some(BinOp::Add) | Token::MinusEq => Option::Some(BinOp::Sub)
+        | Token::StarEq => Option::Some(BinOp::Mul) | Token::SlashEq => Option::Some(BinOp::Div)
+        | Token::PercentEq => Option::Some(BinOp::Mod) | Token::AmpEq => Option::Some(BinOp::BitAnd)
+        | Token::PipeEq => Option::Some(BinOp::BitOr) | Token::CaretEq => Option::Some(BinOp::BitXor)
+        | Token::ShlEq => Option::Some(BinOp::Shl) | Token::ShrEq => Option::Some(BinOp::Shr)
+        | _ => Option::None
+    };
+}
+
+// `t op= e` on the targets `=` takes; typecheck reads it as `t = t op e` with
+// the place run once.
+fn stmt_compound_target(s: *Parser, e: *const Expr, op: BinOp, value: *const Expr, pos: Pos) -> Stmt {
+    let fits = match *e {
+        Expr::Var(_n, _p) => true
+        | Expr::FieldAccess(_t, _f, _p) => true
+        | Expr::Index { base, index, pos } => true
+        | Expr::Deref(_t, _p) => true
+        | Expr::EnumLit { tname, variant, pos } => true
+        | _ => false
+    };
+    if !fits { fail(s, pos, "invalid assignment target"); }
+    return Stmt::CompoundAssign { target: e, op: op, value: value, pos: pos };
 }
 
 fn stmt_assign_target(s: *Parser, e: *const Expr, value: *const Expr, pos: Pos) -> Stmt {
@@ -2351,6 +2426,7 @@ fn tparams_sep(s: *Parser) -> bool {
         Token::Comma => { bump(s); false }
         | Token::Gt => { bump(s); true }
         | Token::Shr => { split_shr(s); true }
+        | Token::ShrEq => { split_shr(s); true }
         | _e => {
             fail_comma_or(s, Token::Gt);
             true

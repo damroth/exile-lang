@@ -1,0 +1,7 @@
+// `f %= 2.0` types as `f = f % 2.0`: `%` is not built in for a float (506).
+fn main() {
+    let mut f = 1.5;
+    f %= 2.0;
+    println(1);
+}
+// answer: src/tc_errors/compound_rem_assign_to_a_float.exl:4:7: error: operator '%' is not built-in for float (use the libm `fmod`/`fmodf` extern fn when binding it lands)

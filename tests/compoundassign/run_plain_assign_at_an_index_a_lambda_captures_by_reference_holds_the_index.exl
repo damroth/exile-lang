@@ -1,0 +1,14 @@
+// A lambda captures the index by reference: the place holds the index before
+// the value calls the lambda, as for any local the body lends.
+fn run<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let mut i = 1;
+    let k = [&i] |x: int| -> int x + i + 8;
+    let mut arr: [int; 4] = [0, 0, 0, 0];
+    arr[i] = run(k, 1);
+    println(arr[1]);
+    println(arr[2]);
+}
+// answer: runs
+// answer: 10
+// answer: 0

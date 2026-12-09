@@ -1,0 +1,8 @@
+// `t op= e` in a defer body is read as `t = t op e` there too: a `return`
+// inside its value is refused as one inside `=`'s value is.
+fn main() {
+    let mut t = 1;
+    defer { t += match t { 1 => { return; } | _o => { 2 } }; }
+    println(t);
+}
+// answer: src/tc_errors/compound_assign_in_a_defer_body_whose_value_returns.exl:5:35: error: 'return' inside a defer body is not supported

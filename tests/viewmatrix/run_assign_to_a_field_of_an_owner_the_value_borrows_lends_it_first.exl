@@ -1,0 +1,17 @@
+// The value takes the owner's address, so the place holds the pointer first -
+// lent from the owner, not moved out of it: written in place by `=` and by
+// `+=`, and the owner released once.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct P { x: int }
+fn peek(o: *own *P) -> int { let q: *P = *o; return q.x + 6; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let o: own *P = a.alloc();
+    o.x = 1;
+    o.x = peek(&o);
+    o.x += peek(&o);
+    println(o.x);
+}
+// answer: runs
+// answer: 20
+// answer: ledger-live 0

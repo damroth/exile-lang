@@ -1,0 +1,17 @@
+// `=` runs its place before its value (the user, 2026-12-08): a call reaching
+// the field runs before the call giving the value, whatever order the C
+// compiler would pick for the two sides of its own `=`.
+struct Counter { hits: int, total: int }
+fn pick(c: *Counter) -> *Counter { println("place"); c.hits = c.hits + 1; return c; }
+fn val(n: int) -> int { println("value"); return n; }
+fn main() {
+    let mut c = Counter { hits: 0, total: 5 };
+    pick(&c).total = val(7);
+    println(c.total);
+    println(c.hits);
+}
+// answer: runs
+// answer: place
+// answer: value
+// answer: 7
+// answer: 1

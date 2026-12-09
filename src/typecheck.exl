@@ -502,7 +502,9 @@ struct WardUse {
 // the port's own. One shared count shifted each family by the others (register #147).
 // Beside them, how many `defer` bodies the elaboration is in (`elab_for_vec`),
 // and the `replace` calls lowered so far (`elab_replace`).
-struct NameCounters { nc_for: u32, nc_with: u32, nc_display: u32, nc_seal: u32, nc_defer: u32, nc_replace: u32 }
+// `nc_taken` is what the body being elaborated lends (`AddrTaken`).
+struct NameCounters { nc_for: u32, nc_with: u32, nc_display: u32, nc_seal: u32, nc_defer: u32, nc_replace: u32, nc_place: u32,
+                      nc_taken: *const AddrTaken }
 
 // Where a type is resolved: not in a declaration's field, in one (the nested
 // instances a field names are named, not registered), or in one for the
@@ -2275,6 +2277,7 @@ fn defer_expr(ar: *Arena, p: Pos) -> *const Texpr {
 }
 fn zero_pos() -> Pos { return Pos { line: 0 as int, col: 0 as int, file: "" }; }
 
+fn none_ann() -> Option<*const TypeAnn> { return Option::None; }
 fn none_ty() -> Option<*const Typ> {
     let n: Option<*const Typ> = Option::None;
     return n;
@@ -7630,6 +7633,8 @@ impl Rename {
                 Stmt::Let { name: name, value: self.expr(a, ar, value), ty_ann: ty_ann, is_mut: is_mut, pos: pos }
             | Stmt::AssignDeref { target, value, pos } =>
                 Stmt::AssignDeref { target: self.expr(a, ar, target), value: self.expr(a, ar, value), pos: pos }
+            | Stmt::CompoundAssign { target, op, value, pos } =>
+                Stmt::CompoundAssign { target: self.expr(a, ar, target), op: op, value: self.expr(a, ar, value), pos: pos }
             | Stmt::AssignField { target, field, value, pos } =>
                 Stmt::AssignField { target: self.expr(a, ar, target), field: field, value: self.expr(a, ar, value), pos: pos }
             | Stmt::AssignIndex { base, index, value, pos } =>
@@ -10663,6 +10668,7 @@ fn fv_stmts(a: Allocator, bound: *const Vec<str>, stmts: *const Vec<Stmt>, acc: 
             | Stmt::AssignField { target, field, value } => { fv_expr(a, &b, target, acc); fv_expr(a, &b, value, acc); }
             | Stmt::AssignIndex { base, index, value } => { fv_expr(a, &b, base, acc); fv_expr(a, &b, index, acc); fv_expr(a, &b, value, acc); }
             | Stmt::AssignDeref { target, value } => { fv_expr(a, &b, target, acc); fv_expr(a, &b, value, acc); }
+            | Stmt::CompoundAssign { target, op, value } => { fv_expr(a, &b, target, acc); fv_expr(a, &b, value, acc); }
             | Stmt::Return(oe, _q) => fv_opt(a, &b, oe, acc)
             | Stmt::ExprStmt(e) => fv_expr(a, &b, e, acc)
             | Stmt::Tail(e) => fv_expr(a, &b, e, acc)
@@ -10812,6 +10818,7 @@ impl CapSubst {
             | Stmt::AssignField { target, field, value, pos } => Stmt::AssignField { target: self.expr(a, ar, b, target), field: field, value: self.expr(a, ar, b, value), pos: pos }
             | Stmt::AssignIndex { base, index, value, pos } => Stmt::AssignIndex { base: self.expr(a, ar, b, base), index: self.expr(a, ar, b, index), value: self.expr(a, ar, b, value), pos: pos }
             | Stmt::AssignDeref { target, value, pos } => Stmt::AssignDeref { target: self.expr(a, ar, b, target), value: self.expr(a, ar, b, value), pos: pos }
+            | Stmt::CompoundAssign { target, op, value, pos } => Stmt::CompoundAssign { target: self.expr(a, ar, b, target), op: op, value: self.expr(a, ar, b, value), pos: pos }
             | Stmt::Return(v, p) => Stmt::Return(self.opt(a, ar, b, v), p)
             | Stmt::ExprStmt(e) => Stmt::ExprStmt(self.expr(a, ar, b, e))
             | Stmt::Tail(e) => Stmt::Tail(self.expr(a, ar, b, e))
@@ -11759,6 +11766,7 @@ fn check_defer_stmt(a: Allocator, ar: *Arena, sc: *const TyScope, st: *const Stm
         | Stmt::AssignField { target, field, value, pos } => { check_defer_expr(a, ar, sc, value); }
         | Stmt::AssignIndex { base, index, value, pos } => { check_defer_expr(a, ar, sc, value); }
         | Stmt::AssignDeref { target, value, pos } => { check_defer_expr(a, ar, sc, value); }
+        | Stmt::CompoundAssign { target, op, value, pos } => { check_defer_expr(a, ar, sc, value); }
         | Stmt::Break(bp) => { }
         | Stmt::Continue(cp) => { }
         | Stmt::RuneDecl { name, elem, addr, dir, pos } => { }
@@ -12932,10 +12940,471 @@ fn bind_tuple_names(names: *const Vec<str>, tty: *const Typ, env: *Vec<FieldTy>)
     }
 }
 
+// ===== The order of an assignment, and `t op= e` =====
+//
+// An assignment runs its place before its value (the user, 2026-12-08): where
+// the value may call, every part of the place a call could change - what the
+// place itself calls, an index, a pointer it goes through - is read first into
+// a temporary `__placeK` the assignment then names, so the place is the one it
+// was before the value ran. `t op= e` is `t = t op e` with its place held the
+// same way, so the place runs once, and with `t` read before `e` where a call
+// in `e` could change it, so its operands run left to right. The statements
+// stand in a block, and the temporaries end with it.
+
+// An expression that runs no call. A literal - `E::V(x)` included, which is
+// written as a call - runs what its parts run; an enum literal is a unit
+// variant's, its payload-carrying twins being a call or a struct literal; `==`
+// and `!=` call a type's own `eq` unless an operand is a scalar, a pointer or
+// a `str`, which they compare as C does or by the runtime.
+fn runs_no_call(a: Allocator, ar: *Arena, cx: *const PlaceCx, e: *const Expr) -> bool {
+    return match *e {
+        Expr::IntLit(_v, _p) => true
+        | Expr::FloatLit(_f, _w, _p) => true
+        | Expr::BoolLit(_b, _p) => true
+        | Expr::StringLit(_v, _p) => true
+        | Expr::NullLit(_p) => true
+        | Expr::SizeOf(_t, _p) => true
+        | Expr::Var(_n, _p) => true
+        | Expr::Neg(x, _p) => runs_no_call(a, ar, cx, x)
+        | Expr::BitNot(x, _p) => runs_no_call(a, ar, cx, x)
+        | Expr::Not(x, _p) => runs_no_call(a, ar, cx, x)
+        | Expr::Cast(x, _t, _p) => runs_no_call(a, ar, cx, x)
+        | Expr::FieldAccess(x, _f, _p) => runs_no_call(a, ar, cx, x)
+        | Expr::Ref(x, _p) => runs_no_call(a, ar, cx, x)
+        | Expr::Deref(x, _p) => runs_no_call(a, ar, cx, x)
+        | Expr::BinOp(o, l, r, _p) => match o {
+            BinOp::EqEq => cx.compared_plainly(a, ar, l, r) && runs_no_call(a, ar, cx, l) && runs_no_call(a, ar, cx, r)
+            | BinOp::NotEq => cx.compared_plainly(a, ar, l, r) && runs_no_call(a, ar, cx, l) && runs_no_call(a, ar, cx, r)
+            | _k => runs_no_call(a, ar, cx, l) && runs_no_call(a, ar, cx, r)
+        }
+        | Expr::Index { base, index, pos } => runs_no_call(a, ar, cx, base) && runs_no_call(a, ar, cx, index)
+        | Expr::TupleLit(es, _p) => none_calls(a, ar, cx, &es)
+        | Expr::ArrayLit(es, _p) => none_calls(a, ar, cx, &es)
+        | Expr::ArrayRepeat { value, count, pos } => runs_no_call(a, ar, cx, value) && runs_no_call(a, ar, cx, count)
+        | Expr::StructLit { tname, fields, base, pos } => no_field_calls(a, ar, cx, &fields) && match base {
+            Option::Some(b) => runs_no_call(a, ar, cx, b)
+            | Option::None => true
+        }
+        | Expr::Call { callee, args, pos } => cx.is_variant(a, ar, &callee) && none_calls(a, ar, cx, &args)
+        | Expr::EnumLit { tname, variant, args, pos } => true
+        | _o => false
+    };
+}
+fn none_calls(a: Allocator, ar: *Arena, cx: *const PlaceCx, es: *const Vec<*const Expr>) -> bool {
+    for e in es.iter() { if !runs_no_call(a, ar, cx, e) { return false; } }
+    return true;
+}
+fn no_field_calls(a: Allocator, ar: *Arena, cx: *const PlaceCx, fs: *const Vec<Field>) -> bool {
+    for f in fs.iter() { if !runs_no_call(a, ar, cx, f.value) { return false; } }
+    return true;
+}
+fn is_cast(e: *const Expr) -> bool {
+    return match *e { Expr::Cast(_x, _t, _p) => true | _o => false };
+}
+fn is_range(e: *const Expr) -> bool {
+    return match *e { Expr::Range { lo, hi, inclusive, pos } => true | _o => false };
+}
+
+// The locals a body lends, as written: `&v` and a by-reference capture lend `v`
+// itself (`at_whole`); `&v.f`, `&v[i]`, a method called on `v` and `with x in
+// v...` lend what is in `v` (`at_inner`) - all of it, unless `v` is a pointer,
+// whose own value they do not lend. A call may change what a body lent, and
+// nothing else of its locals. A sub-slice `v[lo..hi]` lends what is in `v`
+// too: `as` takes the `const` off what it points at. A lambda's body is a body
+// of its own, and lends its own locals; what it holds of the enclosing body is
+// a copy, or a by-reference capture.
+struct AddrTaken { at_whole: Vec<str>, at_inner: Vec<str>, }
+impl AddrTaken {
+    pub fn none(a: Allocator) -> AddrTaken {
+        let whole: Vec<str> = Vec::with_capacity(a, 8);
+        let inner: Vec<str> = Vec::with_capacity(a, 8);
+        return AddrTaken { at_whole: whole, at_inner: inner };
+    }
+    pub fn of(a: Allocator, body: *const Vec<Stmt>) -> AddrTaken {
+        let mut tk = AddrTaken::none(a);
+        tk.stmts(body);
+        return tk;
+    }
+    fn lend(*self, e: *const Expr, whole: bool) {
+        match *e {
+            Expr::Var(n, _p) => self.mark(n, whole)
+            | Expr::FieldAccess(t, _f, _p) => self.lend(t, false)
+            | Expr::Index { base, index, pos } => self.lend(base, false)
+            | _o => { }
+        }
+    }
+    fn mark(*self, n: str, whole: bool) {
+        if whole { self.at_whole.push(n); return; }
+        self.at_inner.push(n);
+    }
+    fn stmts(*self, body: *const Vec<Stmt>) {
+        for s in body.iter() { self.stmt(&s); }
+    }
+    fn stmt(*self, s: *const Stmt) {
+        match *s {
+            Stmt::Let { name, value, ty_ann, is_mut, pos } => self.expr(value)
+            | Stmt::LetTuple { names, value, is_mut, pos } => self.expr(value)
+            | Stmt::LetElse { pat, value, else_body, pos } => { self.expr(value); self.stmts(&else_body); }
+            | Stmt::Assign { path, value, pos } => self.expr(value)
+            | Stmt::AssignField { target, field, value, pos } => { self.expr(target); self.expr(value); }
+            | Stmt::AssignIndex { base, index, value, pos } => { self.expr(base); self.expr(index); self.expr(value); }
+            | Stmt::AssignDeref { target, value, pos } => { self.expr(target); self.expr(value); }
+            | Stmt::CompoundAssign { target, op, value, pos } => { self.expr(target); self.expr(value); }
+            | Stmt::Return(v, _q) => self.opt(v)
+            | Stmt::ExprStmt(e) => self.expr(e)
+            | Stmt::Tail(e) => self.expr(e)
+            | Stmt::While { cond, body } => { self.expr(cond); self.stmts(&body); }
+            | Stmt::For { iter_var, range, body, pos } => { self.expr(range); self.stmts(&body); }
+            | Stmt::Defer { body, pos } => self.stmts(&body)
+            | Stmt::With { target, name, body, pos } => { self.lend(target, false); self.expr(target); self.stmts(&body); }
+            | Stmt::RuneDecl { name, elem, addr, dir, pos } => self.expr(addr)
+            | Stmt::WardInst { name, ward_ty, addr, pos } => self.expr(addr)
+            | Stmt::Seal { body, pos } => self.stmts(&body)
+            | _o => { }
+        }
+    }
+    fn opt(*self, e: Option<*const Expr>) {
+        match e { Option::Some(x) => self.expr(x) | Option::None => { } }
+    }
+    fn exprs(*self, es: *const Vec<*const Expr>) {
+        for e in es.iter() { self.expr(e); }
+    }
+    fn fields(*self, fs: *const Vec<Field>) {
+        for f in fs.iter() { self.expr(f.value); }
+    }
+    fn expr(*self, e: *const Expr) {
+        match *e {
+            Expr::Neg(x, _q) => self.expr(x)
+            | Expr::BitNot(x, _q) => self.expr(x)
+            | Expr::Not(x, _q) => self.expr(x)
+            | Expr::BinOp(_op, l, r, _q) => { self.expr(l); self.expr(r); }
+            | Expr::Call { callee, args, pos } => self.exprs(&args)
+            | Expr::Cast(x, _t, _q) => self.expr(x)
+            | Expr::TupleLit(es, _q) => self.exprs(&es)
+            | Expr::StructLit { tname, fields, base, pos } => { self.fields(&fields); self.opt(base); }
+            | Expr::FieldAccess(x, _f, _q) => self.expr(x)
+            | Expr::Ref(x, _q) => { self.lend(x, true); self.expr(x); }
+            | Expr::Deref(x, _q) => self.expr(x)
+            | Expr::New { tname, fields, base, alloc, pos } => { self.fields(&fields); self.opt(base); self.opt(alloc); }
+            | Expr::NewEnum { tname, args, alloc, pos } => { self.exprs(&args); self.opt(alloc); }
+            | Expr::MethodCall { receiver, name, args, pos } => { self.lend(receiver, false); self.expr(receiver); self.exprs(&args); }
+            | Expr::Match { scrutinee, arms, pos } => {
+                self.expr(scrutinee);
+                for arm in arms.iter() { self.opt(arm.guard); self.expr(arm.body); }
+            }
+            | Expr::Orelse(l, r, _q) => { self.expr(l); self.expr(r); }
+            | Expr::Try(x, _q) => self.expr(x)
+            | Expr::ArrayLit(es, _q) => self.exprs(&es)
+            | Expr::ArrayRepeat { value, count, pos } => { self.expr(value); self.expr(count); }
+            | Expr::Index { base, index, pos } => {
+                if is_range(index) { self.lend(base, false); }
+                self.expr(base);
+                self.expr(index);
+            }
+            | Expr::Lambda { params, ret_ty, body, captures, pos } => {
+                for c in captures.iter() { if c.by_ref { self.at_whole.push(c.name); } }
+            }
+            | Expr::Range { lo, hi, inclusive, pos } => { self.expr(lo); self.expr(hi); }
+            | Expr::Block(stmts, _q) => self.stmts(&stmts)
+            | Expr::If { cond, then_blk, else_blk, pos } => {
+                self.expr(cond);
+                self.stmts(&then_blk);
+                match else_blk { Option::Some(b) => self.stmts(&b) | Option::None => { } }
+            }
+            | _leaf => { }
+        }
+    }
+}
+
+// The arena holds what a body lends for as long as the elaboration reads it.
+fn taken_of(a: Allocator, ar: *Arena, body: *const Vec<Stmt>) -> *const AddrTaken {
+    let n: *AddrTaken = ar.alloc_borrowed();
+    if n == null { arena_oom(ar); }
+    *n = AddrTaken::of(a, body);
+    return n as *const AddrTaken;
+}
+fn taken_none(a: Allocator, ar: *Arena) -> *const AddrTaken {
+    let n: *AddrTaken = ar.alloc_borrowed();
+    if n == null { arena_oom(ar); }
+    *n = AddrTaken::none(a);
+    return n as *const AddrTaken;
+}
+
+// What an assignment's place is read against: the scope's constants, the
+// locals' types, and what the body lends.
+struct PlaceCx { px_sc: *const TyScope, px_env: *const Vec<FieldTy>, px_tk: *const AddrTaken, }
+impl PlaceCx {
+    // The type of a place no call runs in, as its names, fields and pointers tell.
+    fn ty(*const self, a: Allocator, ar: *Arena, e: *const Expr) -> Option<*const Typ> {
+        return match *e {
+            Expr::Var(n, _p) => env_lookup(self.px_env, n)
+            | Expr::FieldAccess(t, f, _p) => match self.ty(a, ar, t) {
+                Option::Some(tt) => struct_field_ty(self.px_sc, tt, f)
+                | Option::None => none_ty()
+            }
+            | Expr::Index { base, index, pos } => match self.ty(a, ar, base) {
+                Option::Some(bt) => if is_ptr_ty(bt) { deref_pointee(bt) } else { index_elem_ty(a, ar, self.px_sc, bt) }
+                | Option::None => none_ty()
+            }
+            | Expr::Deref(t, _p) => match self.ty(a, ar, t) {
+                Option::Some(tt) => deref_pointee(tt)
+                | Option::None => none_ty()
+            }
+            | _o => none_ty()
+        };
+    }
+    pub fn is_ptr(*const self, a: Allocator, ar: *Arena, e: *const Expr) -> bool {
+        return match self.ty(a, ar, e) { Option::Some(t) => is_ptr_ty(t) | Option::None => false };
+    }
+    pub fn is_owner(*const self, a: Allocator, ar: *Arena, e: *const Expr) -> bool {
+        return match self.ty(a, ar, e) {
+            Option::Some(t) => match *t { Typ::TOwnPtr(_i) => true | _o => false }
+            | Option::None => false
+        };
+    }
+    fn is_array(*const self, a: Allocator, ar: *Arena, e: *const Expr) -> bool {
+        return match self.ty(a, ar, e) {
+            Option::Some(t) => match array_elem_ty(t) { Option::Some(_el) => true | Option::None => false }
+            | Option::None => false
+        };
+    }
+    // Whether a path called is an enum's variant, which builds its value.
+    pub fn is_variant(*const self, a: Allocator, ar: *Arena, callee: *const Vec<str>) -> bool {
+        let init = path_init(a, callee);
+        let qinit = qualify_in_scope(a, ar, self.px_sc, self.px_sc.sc_fenums, &init);
+        return variant_tag(self.px_sc.sc_etags, &qinit, path_last(callee)) >= 0;
+    }
+    // Whether `l == r` compares as C does, with no `eq` of a type to call.
+    pub fn compared_plainly(*const self, a: Allocator, ar: *Arena, l: *const Expr, r: *const Expr) -> bool {
+        return self.plain_operand(a, ar, l) || self.plain_operand(a, ar, r);
+    }
+    fn plain_operand(*const self, a: Allocator, ar: *Arena, e: *const Expr) -> bool {
+        return match *e {
+            Expr::IntLit(_v, _p) => true
+            | Expr::FloatLit(_f, _w, _p) => true
+            | Expr::BoolLit(_b, _p) => true
+            | Expr::NullLit(_p) => true
+            | Expr::StringLit(_v, _p) => true
+            | _o => match self.ty(a, ar, e) {
+                Option::Some(t) => is_scalar_ty(t) || is_float_ty(t) || is_ptr_ty(t) || is_string_ty(t)
+                | Option::None => false
+            }
+        };
+    }
+    // A value no call can change: a literal, a constant, a local the body does
+    // not lend, a field or an element such a local holds by value, and what is
+    // computed from those.
+    pub fn steady(*const self, a: Allocator, ar: *Arena, e: *const Expr) -> bool {
+        return match *e {
+            Expr::IntLit(_v, _p) => true
+            | Expr::FloatLit(_f, _w, _p) => true
+            | Expr::BoolLit(_b, _p) => true
+            | Expr::StringLit(_v, _p) => true
+            | Expr::NullLit(_p) => true
+            | Expr::SizeOf(_t, _p) => true
+            | Expr::Var(n, _p) => match env_lookup(self.px_env, n) {
+                Option::Some(t) => !name_in(&self.px_tk.at_whole, n) && (is_ptr_ty(t) || !name_in(&self.px_tk.at_inner, n))
+                | Option::None => name_in(self.px_sc.sc_consts, n)
+            }
+            | Expr::Neg(x, _p) => self.steady(a, ar, x)
+            | Expr::BitNot(x, _p) => self.steady(a, ar, x)
+            | Expr::Not(x, _p) => self.steady(a, ar, x)
+            | Expr::Cast(x, _t, _p) => self.steady(a, ar, x)
+            | Expr::BinOp(_o, l, r, _p) => self.steady(a, ar, l) && self.steady(a, ar, r)
+            | Expr::FieldAccess(t, _f, _p) => match self.ty(a, ar, t) {
+                Option::Some(tt) => !is_ptr_ty(tt) && self.steady(a, ar, t)
+                | Option::None => false
+            }
+            | Expr::Index { base, index, pos } => self.is_array(a, ar, base) && self.steady(a, ar, base) && self.steady(a, ar, index)
+            | _o => false
+        };
+    }
+    // Whether a place, after a value that may call, is still the place it was:
+    // what `PlaceRun::hold` binds nothing of.
+    fn still(*const self, a: Allocator, ar: *Arena, e: *const Expr) -> bool {
+        return match *e {
+            Expr::Var(_n, _p) => true
+            | Expr::FieldAccess(t, _f, _p) => self.base_still(a, ar, t)
+            | Expr::Index { base, index, pos } => self.base_still(a, ar, base) && self.steady(a, ar, index)
+            | Expr::Deref(t, _p) => self.steady(a, ar, t)
+            | _o => runs_no_call(a, ar, self, e)
+        };
+    }
+    fn base_still(*const self, a: Allocator, ar: *Arena, e: *const Expr) -> bool {
+        if self.is_ptr(a, ar, e) || is_cast(e) { return self.steady(a, ar, e); }
+        return self.still(a, ar, e);
+    }
+    // Whether `t = v` holds its place before its value.
+    pub fn holds(*const self, a: Allocator, ar: *Arena, s: *const Stmt) -> bool {
+        return match *s {
+            Stmt::AssignField { target, field, value, pos } => !runs_no_call(a, ar, self, value) && !self.base_still(a, ar, target)
+            | Stmt::AssignIndex { base, index, value, pos } =>
+                !runs_no_call(a, ar, self, value) && !(self.base_still(a, ar, base) && self.steady(a, ar, index))
+            | Stmt::AssignDeref { target, value, pos } => !runs_no_call(a, ar, self, value) && !self.steady(a, ar, target)
+            | _o => false
+        };
+    }
+}
+fn assign_holds(a: Allocator, ar: *Arena, sc: *const TyScope, gensym: *const NameCounters, env: *const Vec<FieldTy>, s: *const Stmt) -> bool {
+    return match *s {
+        Stmt::AssignField { target, field, value, pos } => PlaceCx { px_sc: sc, px_env: env, px_tk: gensym.nc_taken }.holds(a, ar, s)
+        | Stmt::AssignIndex { base, index, value, pos } => PlaceCx { px_sc: sc, px_env: env, px_tk: gensym.nc_taken }.holds(a, ar, s)
+        | Stmt::AssignDeref { target, value, pos } => PlaceCx { px_sc: sc, px_env: env, px_tk: gensym.nc_taken }.holds(a, ar, s)
+        | _o => false
+    };
+}
+// `t = v` written back from a place, at the position `=` gives each target.
+fn assign_to(a: Allocator, place: *const Expr, value: *const Expr) -> Stmt {
+    return match *place {
+        Expr::Var(n, p) => Stmt::Assign { path: single_str(a, n), value: value, pos: p }
+        | Expr::FieldAccess(t, f, p) => Stmt::AssignField { target: t, field: f, value: value, pos: p }
+        | Expr::Index { base, index, pos } => Stmt::AssignIndex { base: base, index: index, value: value, pos: pos }
+        | Expr::Deref(t, p) => Stmt::AssignDeref { target: t, value: value, pos: p }
+        | Expr::EnumLit { tname, variant, args, pos } => Stmt::Assign { path: path_push(a, &tname, variant), value: value, pos: pos }
+        | _o => Stmt::ExprStmt(value)
+    };
+}
+// The statements an assignment runs as: a `let` for each temporary its place
+// binds, then the assignment. `pr_roots` are the temporaries a place stands in.
+struct PlaceRun { pr_run: Vec<Stmt>, pr_roots: Vec<str>, pr_pos: Pos, }
+impl PlaceRun {
+    fn at(a: Allocator, pos: Pos) -> PlaceRun {
+        let run: Vec<Stmt> = Vec::with_capacity(a, 8);
+        let roots: Vec<str> = Vec::with_capacity(a, 8);
+        return PlaceRun { pr_run: run, pr_roots: roots, pr_pos: pos };
+    }
+    pub fn of_compound(a: Allocator, ar: *Arena, gensym: *NameCounters, cx: *const PlaceCx, target: *const Expr, op: BinOp,
+                       value: *const Expr, pos: Pos) -> PlaceRun {
+        let mut pr = PlaceRun::at(a, pos);
+        let calm = runs_no_call(a, ar, cx, value);
+        let place = if calm { pr.settle(a, ar, gensym, cx, target) } else { pr.hold(a, ar, gensym, cx, target) };
+        // The operand `t` is read before the value too, where a call could change it.
+        let old = if calm || cx.steady(a, ar, target) { place } else { pr.bind(a, ar, gensym, place, false) };
+        pr.pr_run.push(assign_to(a, place, ast_node(ar, Expr::BinOp(op, old, value, pos))));
+        return pr;
+    }
+    pub fn of_assign(a: Allocator, ar: *Arena, gensym: *NameCounters, cx: *const PlaceCx, s: *const Stmt) -> PlaceRun {
+        let mut pr = PlaceRun::at(a, pos::Pos::zero());
+        match *s {
+            Stmt::AssignField { target, field, value, pos } => {
+                pr.pr_pos = pos;
+                let t = pr.hold_base(a, ar, gensym, cx, target);
+                pr.pr_run.push(Stmt::AssignField { target: t, field: field, value: value, pos: pos });
+            }
+            | Stmt::AssignIndex { base, index, value, pos } => {
+                pr.pr_pos = pos;
+                let b = pr.hold_base(a, ar, gensym, cx, base);
+                let i = pr.held(a, ar, gensym, cx, index);
+                pr.pr_run.push(Stmt::AssignIndex { base: b, index: i, value: value, pos: pos });
+            }
+            | Stmt::AssignDeref { target, value, pos } => {
+                pr.pr_pos = pos;
+                let t = pr.held(a, ar, gensym, cx, target);
+                pr.pr_run.push(Stmt::AssignDeref { target: t, value: value, pos: pos });
+            }
+            | _o => { }
+        }
+        return pr;
+    }
+    // The place with what it calls bound, for a value that calls nothing: the
+    // names, fields and derefs it goes through stay as written, left to right.
+    fn settle(*self, a: Allocator, ar: *Arena, gensym: *NameCounters, cx: *const PlaceCx, e: *const Expr) -> *const Expr {
+        return match *e {
+            Expr::Var(_n, _p) => e
+            | Expr::FieldAccess(t, f, p) => { let st = self.settle(a, ar, gensym, cx, t); ast_node(ar, Expr::FieldAccess(st, f, p)) }
+            | Expr::Deref(t, p) => { let st = self.settle(a, ar, gensym, cx, t); ast_node(ar, Expr::Deref(st, p)) }
+            | Expr::Index { base, index, pos } => {
+                let b = self.settle(a, ar, gensym, cx, base);
+                let i = self.part(a, ar, gensym, cx, index, false);
+                ast_node(ar, Expr::Index { base: b, index: i, pos: pos })
+            }
+            | _o => self.part(a, ar, gensym, cx, e, true)
+        };
+    }
+    // The place held for a value that may call: besides what it calls, each
+    // index and each pointer it goes through a call could change is read first.
+    // `PlaceCx::still` is what this binds nothing of.
+    fn hold(*self, a: Allocator, ar: *Arena, gensym: *NameCounters, cx: *const PlaceCx, e: *const Expr) -> *const Expr {
+        return match *e {
+            Expr::Var(_n, _p) => e
+            | Expr::FieldAccess(t, f, p) => { let st = self.hold_base(a, ar, gensym, cx, t); ast_node(ar, Expr::FieldAccess(st, f, p)) }
+            | Expr::Deref(t, p) => { let st = self.held(a, ar, gensym, cx, t); ast_node(ar, Expr::Deref(st, p)) }
+            | Expr::Index { base, index, pos } => {
+                let b = self.hold_base(a, ar, gensym, cx, base);
+                let i = self.held(a, ar, gensym, cx, index);
+                ast_node(ar, Expr::Index { base: b, index: i, pos: pos })
+            }
+            | _o => self.part(a, ar, gensym, cx, e, true)
+        };
+    }
+    // What a field or an element is reached from: a pointer is a value to hold,
+    // a struct or an array a place.
+    fn hold_base(*self, a: Allocator, ar: *Arena, gensym: *NameCounters, cx: *const PlaceCx, e: *const Expr) -> *const Expr {
+        if cx.is_ptr(a, ar, e) || is_cast(e) { return self.held(a, ar, gensym, cx, e); }
+        return self.hold(a, ar, gensym, cx, e);
+    }
+    // A value of the place read before the value: an owner is lent, not moved.
+    fn held(*self, a: Allocator, ar: *Arena, gensym: *NameCounters, cx: *const PlaceCx, e: *const Expr) -> *const Expr {
+        if cx.steady(a, ar, e) { return e; }
+        if cx.is_owner(a, ar, e) {
+            let p = expr_pos(e);
+            return self.bind(a, ar, gensym, ast_node(ar, Expr::Ref(ast_node(ar, Expr::Deref(e, p)), p)), false);
+        }
+        return self.bind(a, ar, gensym, e, false);
+    }
+    fn part(*self, a: Allocator, ar: *Arena, gensym: *NameCounters, cx: *const PlaceCx, e: *const Expr, root: bool) -> *const Expr {
+        if runs_no_call(a, ar, cx, e) { return e; }
+        return self.bind(a, ar, gensym, e, root);
+    }
+    fn bind(*self, a: Allocator, ar: *Arena, gensym: *NameCounters, e: *const Expr, root: bool) -> *const Expr {
+        let k = gensym.nc_place;
+        gensym.nc_place = k + 1;
+        let name = gensym_name(a, ar, "__place", k);
+        let p = expr_pos(e);
+        self.pr_run.push(Stmt::Let { name: name, value: e, ty_ann: none_ann(), is_mut: true, pos: p });
+        if root { self.pr_roots.push(name); }
+        return ast_node(ar, Expr::Var(name, p));
+    }
+}
+// The run in a block of its own; a lone assignment as it stands. A place that
+// stands in a value a call returns is refused: it is gone once the statement
+// ends, so what it would write is lost.
+fn elab_place_run(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, gensym: *NameCounters, env: *Vec<FieldTy>, ret: Option<*const Typ>,
+                  pr: *const PlaceRun, out: *Vec<Tstmt>) {
+    if pr.pr_run.length() == 1 {
+        elab_stmt(a, ar, g, sc, gensym, env, ret, &pr.pr_run.as_slice()[0], out);
+        return;
+    }
+    let mut benv = copy_fieldtys(a, env);
+    let mut bstmts: Vec<Tstmt> = Vec::with_capacity(a, 8);
+    for st in pr.pr_run.iter() {
+        elab_stmt(a, ar, g, sc, gensym, &benv, ret, &st, &bstmts);
+        match st {
+            Stmt::Let { name, value, ty_ann, is_mut, pos } => {
+                let t = env_lookup(&benv, name) orelse t_bool(ar);
+                if name_in(&pr.pr_roots, name) && ty_is_value(t) {
+                    tc_fail(ar, sc, pos, msg3(a, ar, "the place this assignment writes is in a '", typ_name(a, ar, t),
+                        "' a call returns, gone once the statement ends - bind it with `let mut` and assign to that", "", ""));
+                }
+            }
+            | _o => { }
+        }
+    }
+    out.push(Tstmt::TExprStmt(te_node(ar, TexprNode::TBlock { stmts: bstmts, trailing: none_texpr() }, t_bool(ar), pr.pr_pos)));
+}
+
 fn elab_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, gensym: *NameCounters, env: *Vec<FieldTy>, ret: Option<*const Typ>,
              s: *const Stmt, out: *Vec<Tstmt>) {
     match *s {
-        Stmt::Let { name, value, ty_ann, is_mut, pos } => {
+        _w if assign_holds(a, ar, sc, gensym, env, s) => {
+            let cx = PlaceCx { px_sc: sc, px_env: env, px_tk: gensym.nc_taken };
+            elab_place_run(a, ar, g, sc, gensym, env, ret, &PlaceRun::of_assign(a, ar, gensym, &cx, s), out);
+        }
+        | Stmt::CompoundAssign { target, op, value, pos } => {
+            let cx = PlaceCx { px_sc: sc, px_env: env, px_tk: gensym.nc_taken };
+            elab_place_run(a, ar, g, sc, gensym, env, ret, &PlaceRun::of_compound(a, ar, gensym, &cx, target, op, value, pos), out);
+        }
+        | Stmt::Let { name, value, ty_ann, is_mut, pos } => {
             let exp = let_expected(a, ar, sc, ty_ann, pos);
             let vl = elab_expr(a, ar, g, sc, env, exp, value);
             let ety = let_env_ty(a, ar, sc, ty_ann, vl.ty, pos);
@@ -13413,6 +13882,7 @@ fn atom_stmts(a: Allocator, cx: *const AtomCtx, region: u32, stmts: *const Vec<S
             | Stmt::AssignField { target, field, value } => { atom_expr(a, cx, region, target); atom_expr(a, cx, region, value); }
             | Stmt::AssignIndex { base, index, value } => { atom_expr(a, cx, region, base); atom_expr(a, cx, region, index); atom_expr(a, cx, region, value); }
             | Stmt::AssignDeref { target, value } => { atom_expr(a, cx, region, target); atom_expr(a, cx, region, value); }
+            | Stmt::CompoundAssign { target, op, value } => { atom_expr(a, cx, region, target); atom_expr(a, cx, region, value); }
             | Stmt::Return(oe, q) => { atom_opt(a, cx, region, oe); }
             | Stmt::ExprStmt(e) => { atom_expr(a, cx, region, e); }
             | Stmt::Tail(e) => { atom_expr(a, cx, region, e); }
@@ -14774,6 +15244,10 @@ fn scope_one(a: Allocator, ar: *Arena, st: *const ScopeSt, here: *Vec<str>,
             out.push(Stmt::AssignDeref { target: scope_expr_sc(a, ar, st, &vis, &rn, target),
                                          value: scope_expr_sc(a, ar, st, &vis, &rn, value), pos: pos });
         }
+        | Stmt::CompoundAssign { target, op, value, pos } => {
+            out.push(Stmt::CompoundAssign { target: scope_expr_sc(a, ar, st, &vis, &rn, target), op: op,
+                                            value: scope_expr_sc(a, ar, st, &vis, &rn, value), pos: pos });
+        }
         | Stmt::Return(v, p) => { out.push(Stmt::Return(scope_opt_sc(a, ar, st, &vis, &rn, v), p)); }
         | Stmt::ExprStmt(e) => { out.push(Stmt::ExprStmt(scope_expr_sc(a, ar, st, &vis, &rn, e))); }
         | Stmt::Tail(e) => { out.push(Stmt::Tail(scope_expr_sc(a, ar, st, &vis, &rn, e))); }
@@ -14974,6 +15448,9 @@ fn elab_scoped_body(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *cons
     // it after elab_body would risk a nested elaboration moving the base.
     snapshot_srcnames(sc, srcnames_out);
     let from = sc.sc_srcnames.length();
+    // What this body lends, for the order of its assignments; no body is
+    // elaborated inside another, so each sets its own.
+    gensym.nc_taken = taken_of(a, ar, &scoped);
     let tbody = elab_body(a, ar, g, sc, gensym, env, ret_ty, &scoped);
     // A desugar names what it binds as it elaborates - a `for`'s `__fvK`, an owner
     // when the loop takes a vector - so after the snapshot. A minted name maps to
@@ -15431,6 +15908,7 @@ fn fors_in_stmt(s: *const Stmt) -> u32 {
         | Stmt::AssignField { target, field, value, pos } => fors_in_expr(target) + fors_in_expr(value)
         | Stmt::AssignIndex { base, index, value, pos } => fors_in_expr(base) + fors_in_expr(index) + fors_in_expr(value)
         | Stmt::AssignDeref { target, value, pos } => fors_in_expr(target) + fors_in_expr(value)
+        | Stmt::CompoundAssign { target, op, value, pos } => fors_in_expr(target) + fors_in_expr(value)
         | Stmt::Return(o, _p) => fors_in_opt(o)
         | Stmt::ExprStmt(e) => fors_in_expr(e)
         | Stmt::Tail(e) => fors_in_expr(e)
@@ -18996,6 +19474,7 @@ impl LamWalk {
                 | Stmt::AssignField { target, field, value } => { self.expr(a, ar, &ln, &la, value, false); self.expr(a, ar, &ln, &la, target, false); }
                 | Stmt::AssignIndex { base, index, value } => { self.expr(a, ar, &ln, &la, value, false); self.expr(a, ar, &ln, &la, index, false); self.expr(a, ar, &ln, &la, base, false); }
                 | Stmt::AssignDeref { target, value } => { self.expr(a, ar, &ln, &la, value, false); self.expr(a, ar, &ln, &la, target, false); }
+                | Stmt::CompoundAssign { target, op, value } => { self.expr(a, ar, &ln, &la, value, false); self.expr(a, ar, &ln, &la, target, false); }
                 | Stmt::While { cond, body } => { self.stmts(a, ar, &ln, &la, &body); self.expr(a, ar, &ln, &la, cond, false); }
                 | Stmt::For { iter_var, range, body } => { self.stmts(a, ar, &ln, &la, &body); self.expr(a, ar, &ln, &la, range, false); }
                 | Stmt::Defer { body } => self.stmts(a, ar, &ln, &la, &body)
@@ -22657,6 +23136,7 @@ fn scall_stmt(s: *const Stmt, nm: str, pm: str) -> bool {
         | Stmt::AssignField { target, field, value, pos } => scall_e(target, nm, pm) || scall_e(value, nm, pm)
         | Stmt::AssignIndex { base, index, value, pos } => scall_e(base, nm, pm) || scall_e(index, nm, pm) || scall_e(value, nm, pm)
         | Stmt::AssignDeref { target, value, pos } => scall_e(target, nm, pm) || scall_e(value, nm, pm)
+        | Stmt::CompoundAssign { target, op, value, pos } => scall_e(target, nm, pm) || scall_e(value, nm, pm)
         | Stmt::Return(o, pos) => match o { Option::Some(e) => scall_e(e, nm, pm) | Option::None => false }
         | Stmt::ExprStmt(e) => scall_e(e, nm, pm)
         | Stmt::Tail(e) => scall_e(e, nm, pm)
@@ -24578,6 +25058,7 @@ fn reserved_names_stmt(a: Allocator, ar: *Arena, err: *Option<*const CompileErro
             reserved_names_expr(a, ar, err, value);
         }
         | Stmt::AssignDeref { target, value, pos } => { reserved_names_expr(a, ar, err, target); reserved_names_expr(a, ar, err, value); }
+        | Stmt::CompoundAssign { target, op, value, pos } => { reserved_names_expr(a, ar, err, target); reserved_names_expr(a, ar, err, value); }
         | Stmt::Return(v, _q) => reserved_names_opt(a, ar, err, v)
         | Stmt::ExprStmt(e) => reserved_names_expr(a, ar, err, e)
         | Stmt::Tail(e) => reserved_names_expr(a, ar, err, e)
@@ -25043,7 +25524,8 @@ pub fn check_program(a: Allocator, ar: *Arena, given: Vec<Item>)
     // The collection-phase scope never elaborates a body, so its gensym is a
     // throwaway; the real per-fn counter rides through elaborate_fn.
     let z = 0 as u32;
-    let mut gensym_unused = NameCounters { nc_for: z, nc_with: z, nc_display: z, nc_seal: z, nc_defer: z, nc_replace: z };
+    let mut gensym_unused = NameCounters { nc_for: z, nc_with: z, nc_display: z, nc_seal: z, nc_defer: z, nc_replace: z, nc_place: z,
+                                              nc_taken: taken_none(a, ar) };
     let mut loopdepth = 0 as u32;
     let mut toprunes: Vec<TopRune> = Vec::with_capacity(a, 8 as u32);
     // ===== phase 3: the capability model =====
@@ -25252,7 +25734,8 @@ pub fn check_program(a: Allocator, ar: *Arena, given: Vec<Item>)
                         pi_tbinds: &empty_tbinds, pi_genfns: &genfns, pi_genjobs: &genjobs, pi_geninsts: &geninsts, pi_etps: &etps, pi_stps: &stps, pi_assoc: &assoc_binds, pi_lifted: &lifted_lambdas, pi_modpath: &empty_tp, pi_gsigs: &gsigs , pi_xstructs: &xstructs, pi_xaliases: &xaliases, pi_taliases: &taliases, pi_tydefs: &tydefs, pi_tyvisited: &tyvisited, pi_tydepth: &tydepth, pi_field_pos: FieldPos::Not, pi_err: &tc_err, pi_tuples: &tc_tuples, pi_main_method: &tc_main_method, pi_srcnames: &tc_srcnames, pi_srcbase: &tc_srcbase, pi_binds: &tc_binds, pi_bindbase: &tc_bindbase };
     // The program-global name counters, reset once per program as the
     // reference resets its `for_gensym` and `with_gensym`.
-    let mut gensym = NameCounters { nc_for: z, nc_with: z, nc_display: z, nc_seal: z, nc_defer: z, nc_replace: z };
+    let mut gensym = NameCounters { nc_for: z, nc_with: z, nc_display: z, nc_seal: z, nc_defer: z, nc_replace: z, nc_place: z,
+                                       nc_taken: taken_none(a, ar) };
     let mut funcs: Vec<Tfunc> = Vec::with_capacity(a, 16 as u32);
     let n = items.length();
     let sl = items.as_slice();

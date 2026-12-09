@@ -1,0 +1,16 @@
+// The base, then the index, then the value: `cells(&g).v[slot()] op= val()`
+// runs each call once, left to right (506; the user, 2026-12-08).
+struct Grid { v: [int; 3] }
+fn cells(g: *Grid) -> *Grid { println("base"); return g; }
+fn slot() -> u32 { println("index"); return 2 as u32; }
+fn val(n: int) -> int { println("value"); return n; }
+fn main() {
+    let mut g = Grid { v: [1, 2, 3] };
+    cells(&g).v[slot()] -= val(10);
+    println(g.v[2]);
+}
+// answer: runs
+// answer: base
+// answer: index
+// answer: value
+// answer: -7

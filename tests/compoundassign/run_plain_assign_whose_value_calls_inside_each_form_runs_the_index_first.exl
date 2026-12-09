@@ -1,0 +1,72 @@
+// The value's call that changes the index stands inside one form each - `-`,
+// `!`, a cast, a field of a call, `&` of an element, a deref, an operator, an
+// index, an enum's payload, a tuple, an array, an array of one value, a struct
+// and the struct it updates, a variant with named fields: each value may
+// call, so each place runs first.
+struct Two { a: int, b: int }
+enum E { N | V(int) | S { v: int } }
+fn poke(q: *int) -> int { *q = *q + 1; return 10; }
+fn poke0(q: *int) -> int { *q = *q + 1; return 0; }
+fn pokeb(q: *int) -> bool { *q = *q + 1; return false; }
+fn pokeu(q: *int) -> u8 { *q = *q + 1; return 10 as u8; }
+fn pokep(q: *int) -> *int { *q = *q + 1; return q; }
+fn two(x: int) -> Two { return Two { a: x, b: 0 }; }
+fn fst(t: (int, int)) -> int { let (x, _y) = t; return x; }
+fn b2i(b: bool) -> int { if b { return 1; } return 0; }
+fn show(a: [int; 4]) { println(a[1] * 10 + a[2]); }
+fn main() {
+    let mut i1 = 1; let mut c1: [int; 4] = [0, 0, 0, 0];
+    c1[i1] = -poke(&i1); println(c1[1] * 10 + c1[2]);
+    let mut i2 = 1; let mut f2: [bool; 4] = [false, false, false, false];
+    f2[i2] = !pokeb(&i2); println(b2i(f2[1]) * 10 + b2i(f2[2]));
+    let mut i3 = 1; let mut c3: [int; 4] = [0, 0, 0, 0];
+    c3[i3] = pokeu(&i3) as int; show(c3);
+    let mut i4 = 1; let mut c4: [int; 4] = [0, 0, 0, 0];
+    c4[i4] = two(poke(&i4)).a; show(c4);
+    let mut i5 = 1; let mut d5 = 0; let mut c5: [*int; 4] = [&d5, &d5, &d5, &d5];
+    let zs: [int; 2] = [5, 6];
+    c5[i5] = &zs[poke0(&i5)]; if c5[1] == &zs[0] && c5[2] == &d5 { println(1); } else { println(0); }
+    let mut i6 = 1; let mut c6: [int; 4] = [0, 0, 0, 0];
+    c6[i6] = *pokep(&i6); println(c6[1] * 10 + c6[2]);
+    let mut i7 = 1; let mut c7: [int; 4] = [0, 0, 0, 0];
+    c7[i7] = 1 + poke(&i7); println(c7[1] * 10 + c7[2]);
+    let mut i8 = 1; let mut c8: [int; 4] = [0, 0, 0, 0];
+    let ws: [int; 2] = [10, 20];
+    c8[i8] = ws[poke0(&i8)]; show(c8);
+    let mut i9 = 1; let mut c9: [E; 4] = [E::N, E::N, E::N, E::N];
+    c9[i9] = E::V(poke(&i9));
+    match c9[1] { E::V(v) => println(v) | _o => println(0) }
+    match c9[2] { E::V(v) => println(v) | _o => println(0) }
+    let mut i10 = 1; let mut t10: [(int, int); 4] = [(0, 0), (0, 0), (0, 0), (0, 0)];
+    t10[i10] = (poke(&i10), 0); println(fst(t10[1]) * 10 + fst(t10[2]));
+    let mut i11 = 1; let mut a11: [[int; 2]; 4] = [[0, 0], [0, 0], [0, 0], [0, 0]];
+    a11[i11] = [poke(&i11), 0]; println(a11[1][0] * 10 + a11[2][0]);
+    let mut i12 = 1; let mut a12: [[int; 2]; 4] = [[0, 0], [0, 0], [0, 0], [0, 0]];
+    a12[i12] = [poke(&i12); 2]; println(a12[1][0] * 10 + a12[2][0]);
+    let mut i13 = 1; let mut s13: [Two; 4] = [two(0), two(0), two(0), two(0)];
+    s13[i13] = Two { a: poke(&i13), b: 0 }; println(s13[1].a * 10 + s13[2].a);
+    let mut i14 = 1; let mut s14: [Two; 4] = [two(0), two(0), two(0), two(0)];
+    s14[i14] = Two { b: 0, ..two(poke(&i14)) }; println(s14[1].a * 10 + s14[2].a);
+    let mut i15 = 1; let mut c15: [E; 4] = [E::N, E::N, E::N, E::N];
+    c15[i15] = E::S { v: poke(&i15) };
+    match c15[1] { E::S { v } => println(v) | _o => println(0) }
+    match c15[2] { E::S { v } => println(v) | _o => println(0) }
+}
+// answer: runs
+// answer: -100
+// answer: 10
+// answer: 100
+// answer: 100
+// answer: 1
+// answer: 20
+// answer: 110
+// answer: 100
+// answer: 10
+// answer: 0
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 10
+// answer: 0

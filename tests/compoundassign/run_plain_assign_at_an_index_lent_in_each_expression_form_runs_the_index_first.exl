@@ -1,0 +1,96 @@
+// Each index is lent once, inside one form of expression - an operator, a
+// cast, a tuple, a struct, a field of a call, a deref, `new` of a struct and
+// of an enum, a method's arguments, a match arm, `orelse`, `try`, an array,
+// an index, a block arm, an `if` statement - and the value writes it through
+// that pointer: each place runs first, so each line is 100 (arr[1] = 10).
+struct Two { a: int, b: int }
+enum E { N | V(int) }
+struct K { k: int }
+impl K { pub fn keep(*const self, pp: **int, q: *int) -> int { *pp = q; return 0; } }
+fn poke(q: *int) -> int { *q = *q + 1; return 10; }
+fn keep(pp: **int, q: *int) -> int { *pp = q; return 0; }
+fn keepr(pp: **int, q: *int) -> *int { *pp = q; return q; }
+fn two(x: int) -> Two { return Two { a: x, b: 0 }; }
+fn none_int() -> Option<int> { return Option::None; }
+fn some_int(x: int) -> Option<int> { return Option::Some(x); }
+fn show(a: [int; 4]) { println(a[1] * 10 + a[2]); }
+fn by_try(d: *int) -> Option<int> {
+    let mut i = 1;
+    let mut arr: [int; 4] = [0, 0, 0, 0];
+    let mut p = d;
+    let z = try some_int(keep(&p, &i));
+    arr[i] = poke(p);
+    show(arr);
+    return Option::Some(z);
+}
+fn main() {
+    let mut d = 0;
+    let mut i1 = 1; let mut a1: [int; 4] = [0, 0, 0, 0]; let mut p1 = &d;
+    let z1 = keep(&p1, &i1) + 0;
+    a1[i1] = poke(p1); show(a1);
+    let mut i2 = 1; let mut a2: [int; 4] = [0, 0, 0, 0]; let mut p2 = &d;
+    let z2 = keep(&p2, &i2) as u8;
+    a2[i2] = poke(p2); show(a2);
+    let mut i3 = 1; let mut a3: [int; 4] = [0, 0, 0, 0]; let mut p3 = &d;
+    let z3 = (keep(&p3, &i3), 0);
+    a3[i3] = poke(p3); show(a3);
+    let mut i4 = 1; let mut a4: [int; 4] = [0, 0, 0, 0]; let mut p4 = &d;
+    let z4 = Two { a: keep(&p4, &i4), b: 0 };
+    a4[i4] = poke(p4); show(a4);
+    let mut i5 = 1; let mut a5: [int; 4] = [0, 0, 0, 0]; let mut p5 = &d;
+    let z5 = two(keep(&p5, &i5)).a;
+    a5[i5] = poke(p5); show(a5);
+    let mut i6 = 1; let mut a6: [int; 4] = [0, 0, 0, 0]; let mut p6 = &d;
+    let z6 = *keepr(&p6, &i6);
+    a6[i6] = poke(p6); show(a6);
+    let al = default_allocator();
+    let mut i7 = 1; let mut a7: [int; 4] = [0, 0, 0, 0]; let mut p7 = &d;
+    let z7 = new(al) Two { a: keep(&p7, &i7), b: 0 };
+    a7[i7] = poke(p7); show(a7);
+    let mut i8 = 1; let mut a8: [int; 4] = [0, 0, 0, 0]; let mut p8 = &d;
+    let z8 = new(al) E::V(keep(&p8, &i8));
+    a8[i8] = poke(p8); show(a8);
+    let mut i9 = 1; let mut a9: [int; 4] = [0, 0, 0, 0]; let mut p9 = &d;
+    let kk = K { k: 0 };
+    let z9 = kk.keep(&p9, &i9);
+    a9[i9] = poke(p9); show(a9);
+    let mut i10 = 1; let mut a10: [int; 4] = [0, 0, 0, 0]; let mut p10 = &d;
+    let z10 = match d { _x => keep(&p10, &i10) };
+    a10[i10] = poke(p10); show(a10);
+    let mut i11 = 1; let mut a11: [int; 4] = [0, 0, 0, 0]; let mut p11 = &d;
+    let z11 = none_int() orelse keep(&p11, &i11);
+    a11[i11] = poke(p11); show(a11);
+    let r12 = by_try(&d);
+    let mut i13 = 1; let mut a13: [int; 4] = [0, 0, 0, 0]; let mut p13 = &d;
+    let z13 = [keep(&p13, &i13), 0];
+    a13[i13] = poke(p13); show(a13);
+    let mut i14 = 1; let mut a14: [int; 4] = [0, 0, 0, 0]; let mut p14 = &d;
+    let zs: [int; 2] = [5, 6];
+    let z14 = zs[keep(&p14, &i14)];
+    a14[i14] = poke(p14); show(a14);
+    let mut i15 = 1; let mut a15: [int; 4] = [0, 0, 0, 0]; let mut p15 = &d;
+    let z15 = match d { _x => { keep(&p15, &i15) } };
+    a15[i15] = poke(p15); show(a15);
+    let mut i16 = 1; let mut a16: [int; 4] = [0, 0, 0, 0]; let mut p16 = &d;
+    if true { keep(&p16, &i16); }
+    a16[i16] = poke(p16); show(a16);
+    println(d);
+}
+// answer: runs
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 0

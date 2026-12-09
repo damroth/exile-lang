@@ -1,0 +1,23 @@
+// `v[next()] op= e` calls `next` once, before the value: the place is run once
+// and first (506; the user, 2026-12-08).
+fn next(k: *u32) -> u32 { println("index"); let i = *k; *k = i + 1; return i; }
+fn val(n: int) -> int { println("value"); return n; }
+fn main() {
+    let mut v: [int; 3] = [10, 20, 30];
+    let mut k = 0 as u32;
+    v[next(&k)] += val(1);
+    v[next(&k)] *= val(3);
+    println(v[0]);
+    println(v[1]);
+    println(v[2]);
+    println(k as int);
+}
+// answer: runs
+// answer: index
+// answer: value
+// answer: index
+// answer: value
+// answer: 11
+// answer: 60
+// answer: 30
+// answer: 2

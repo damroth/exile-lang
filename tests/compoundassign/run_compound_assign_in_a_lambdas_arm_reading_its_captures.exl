@@ -1,0 +1,15 @@
+// `op=` in a block a lambda's arm holds, its value reading what the lambda
+// captures by value and by reference: the capture is found in the value and
+// read through the closure, as in `y = y + m` (506).
+fn run_unary<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let m = 5;
+    let n = 100;
+    let f = |k: int| -> int match k { 0 => 0 | _ => { let mut y = k; y += m; y *= 2; y } };
+    let g = [&n] |k: int| -> int match k { 0 => 0 | _ => { let mut y = k; y -= n; y } };
+    println(run_unary(f, 3));
+    println(run_unary(g, 1));
+}
+// answer: runs
+// answer: 16
+// answer: -99

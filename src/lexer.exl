@@ -554,36 +554,67 @@ fn lex_one(lx: *Lexer, toks: *Vec<TokenPos>) -> Result<bool, *const CompileError
         }
     }
     else if c == '&' as u8 {
-        if lx.peek1() == '&' as u8 { lx.advance(); lx.advance(); emit(toks, Token::AmpAmp, p); }
-        else { lx.advance(); emit(toks, Token::Amp, p); }
+        match lx.peek1() {
+            '&' => { lx.advance(); lx.advance(); emit(toks, Token::AmpAmp, p); }
+            | '=' => { lx.advance(); lx.advance(); emit(toks, Token::AmpEq, p); }
+            | _ => { lx.advance(); emit(toks, Token::Amp, p); }
+        }
     }
     else if c == ':' as u8 {
         if lx.peek1() == ':' as u8 { lx.advance(); lx.advance(); emit(toks, Token::DoubleColon, p); }
         else { lx.advance(); emit(toks, Token::Colon, p); }
     }
     else if c == '+' as u8 {
-        if lx.peek1() == '+' as u8 { lx.advance(); lx.advance(); emit(toks, Token::PlusPlus, p); }
-        else { lx.advance(); emit(toks, Token::Plus, p); }
+        match lx.peek1() {
+            '+' => { lx.advance(); lx.advance(); emit(toks, Token::PlusPlus, p); }
+            | '=' => { lx.advance(); lx.advance(); emit(toks, Token::PlusEq, p); }
+            | _ => { lx.advance(); emit(toks, Token::Plus, p); }
+        }
     }
-    else if c == '*' as u8 { lx.advance(); emit(toks, Token::Star, p); }
+    else if c == '*' as u8 {
+        match lx.peek1() {
+            '=' => { lx.advance(); lx.advance(); emit(toks, Token::StarEq, p); }
+            | _ => { lx.advance(); emit(toks, Token::Star, p); }
+        }
+    }
     else if c == '/' as u8 {
-        if lx.peek1() == '/' as u8 { skip_line_comment(lx); }
-        else if lx.peek1() == '*' as u8 { return skip_block_comment(lx, p); }
-        else { lx.advance(); emit(toks, Token::Slash, p); }
+        match lx.peek1() {
+            '/' => { skip_line_comment(lx); }
+            | '*' => { return skip_block_comment(lx, p); }
+            | '=' => { lx.advance(); lx.advance(); emit(toks, Token::SlashEq, p); }
+            | _ => { lx.advance(); emit(toks, Token::Slash, p); }
+        }
     }
     else if c == '-' as u8 {
-        if lx.peek1() == '>' as u8 { lx.advance(); lx.advance(); emit(toks, Token::Arrow, p); }
-        else { lx.advance(); emit(toks, Token::Minus, p); }
+        match lx.peek1() {
+            '>' => { lx.advance(); lx.advance(); emit(toks, Token::Arrow, p); }
+            | '=' => { lx.advance(); lx.advance(); emit(toks, Token::MinusEq, p); }
+            | _ => { lx.advance(); emit(toks, Token::Minus, p); }
+        }
     }
     else if c == '<' as u8 {
-        if lx.peek1() == '=' as u8 { lx.advance(); lx.advance(); emit(toks, Token::LtEq, p); }
-        else if lx.peek1() == '<' as u8 { lx.advance(); lx.advance(); emit(toks, Token::Shl, p); }
-        else { lx.advance(); emit(toks, Token::Lt, p); }
+        match lx.peek1() {
+            '=' => { lx.advance(); lx.advance(); emit(toks, Token::LtEq, p); }
+            | '<' => {
+                match lx.peek2() {
+                    '=' => { lx.advance(); lx.advance(); lx.advance(); emit(toks, Token::ShlEq, p); }
+                    | _ => { lx.advance(); lx.advance(); emit(toks, Token::Shl, p); }
+                }
+            }
+            | _ => { lx.advance(); emit(toks, Token::Lt, p); }
+        }
     }
     else if c == '>' as u8 {
-        if lx.peek1() == '=' as u8 { lx.advance(); lx.advance(); emit(toks, Token::GtEq, p); }
-        else if lx.peek1() == '>' as u8 { lx.advance(); lx.advance(); emit(toks, Token::Shr, p); }
-        else { lx.advance(); emit(toks, Token::Gt, p); }
+        match lx.peek1() {
+            '=' => { lx.advance(); lx.advance(); emit(toks, Token::GtEq, p); }
+            | '>' => {
+                match lx.peek2() {
+                    '=' => { lx.advance(); lx.advance(); lx.advance(); emit(toks, Token::ShrEq, p); }
+                    | _ => { lx.advance(); lx.advance(); emit(toks, Token::Shr, p); }
+                }
+            }
+            | _ => { lx.advance(); emit(toks, Token::Gt, p); }
+        }
     }
     else if c == '=' as u8 {
         if lx.peek1() == '=' as u8 { lx.advance(); lx.advance(); emit(toks, Token::EqEq, p); }
@@ -595,13 +626,26 @@ fn lex_one(lx: *Lexer, toks: *Vec<TokenPos>) -> Result<bool, *const CompileError
         else { lx.advance(); emit(toks, Token::Bang, p); }
     }
     else if c == '|' as u8 {
-        if lx.peek1() == '|' as u8 { lx.advance(); lx.advance(); emit(toks, Token::PipePipe, p); }
-        else if lx.peek1() == '>' as u8 { lx.advance(); lx.advance(); emit(toks, Token::PipeGt, p); }
-        else { lx.advance(); emit(toks, Token::Pipe, p); }
+        match lx.peek1() {
+            '|' => { lx.advance(); lx.advance(); emit(toks, Token::PipePipe, p); }
+            | '>' => { lx.advance(); lx.advance(); emit(toks, Token::PipeGt, p); }
+            | '=' => { lx.advance(); lx.advance(); emit(toks, Token::PipeEq, p); }
+            | _ => { lx.advance(); emit(toks, Token::Pipe, p); }
+        }
     }
-    else if c == '^' as u8 { lx.advance(); emit(toks, Token::Caret, p); }
+    else if c == '^' as u8 {
+        match lx.peek1() {
+            '=' => { lx.advance(); lx.advance(); emit(toks, Token::CaretEq, p); }
+            | _ => { lx.advance(); emit(toks, Token::Caret, p); }
+        }
+    }
     else if c == '~' as u8 { lx.advance(); emit(toks, Token::Tilde, p); }
-    else if c == '%' as u8 { lx.advance(); emit(toks, Token::Percent, p); }
+    else if c == '%' as u8 {
+        match lx.peek1() {
+            '=' => { lx.advance(); lx.advance(); emit(toks, Token::PercentEq, p); }
+            | _ => { lx.advance(); emit(toks, Token::Percent, p); }
+        }
+    }
     else if c == '?' as u8 { lx.advance(); emit(toks, Token::Question, p); }
     else if c == '@' as u8 { lx.advance(); emit(toks, Token::At, p); }
     else if c == 39 as u8 { return lex_char(lx, toks, p); }

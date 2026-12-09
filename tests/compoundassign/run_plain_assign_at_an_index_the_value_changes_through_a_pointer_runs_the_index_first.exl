@@ -1,0 +1,15 @@
+// The value changes the index through a pointer: the place runs first, so the
+// element written is the one the index named before the value ran.
+fn bump(p: *int) -> int { *p = *p + 1; return 10; }
+fn main() {
+    let mut arr: [int; 4] = [0, 0, 0, 0];
+    let mut i = 1;
+    arr[i] = bump(&i);
+    println(arr[1]);
+    println(arr[2]);
+    println(i);
+}
+// answer: runs
+// answer: 10
+// answer: 0
+// answer: 2

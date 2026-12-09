@@ -1,0 +1,30 @@
+// The value points the pointer the place goes through elsewhere: `*p = ...`,
+// `*p += ...` and `q.x = ...` write where the pointer pointed before.
+struct P { x: int }
+fn repoint(pp: **int, to: *int) -> int { *pp = to; return 10; }
+fn repoint_p(qq: **P, to: *P) -> int { *qq = to; return 30; }
+fn main() {
+    let mut x = 1;
+    let mut y = 2;
+    let mut p = &x;
+    *p = repoint(&p, &y);
+    println(x);
+    println(y);
+    p = &x;
+    *p += repoint(&p, &y);
+    println(x);
+    println(y);
+    let mut s = P { x: 0 };
+    let mut t = P { x: 0 };
+    let mut q = &s;
+    q.x = repoint_p(&q, &t);
+    println(s.x);
+    println(t.x);
+}
+// answer: runs
+// answer: 10
+// answer: 2
+// answer: 20
+// answer: 2
+// answer: 30
+// answer: 0

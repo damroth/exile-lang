@@ -1,0 +1,20 @@
+// The index is a field the value changes - through the struct, and through the
+// field itself - and the place runs first either way.
+struct S { i: int }
+fn bump_s(s: *S) -> int { s.i = s.i + 1; return 10; }
+fn bump_i(p: *int) -> int { *p = *p + 1; return 20; }
+fn main() {
+    let mut arr: [int; 4] = [0, 0, 0, 0];
+    let mut s = S { i: 1 };
+    arr[s.i] = bump_s(&s);
+    arr[s.i] = bump_i(&s.i);
+    println(arr[1]);
+    println(arr[2]);
+    println(arr[3]);
+    println(s.i);
+}
+// answer: runs
+// answer: 10
+// answer: 20
+// answer: 0
+// answer: 3

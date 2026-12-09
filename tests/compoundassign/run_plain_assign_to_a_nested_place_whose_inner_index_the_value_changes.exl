@@ -1,0 +1,16 @@
+// A nested place, `a[i].v[j]`, whose inner index the value changes: both
+// indices are the ones before the value.
+struct R { v: [int; 3] }
+fn bump(p: *int) -> int { *p = *p + 1; return 10; }
+fn main() {
+    let r = R { v: [0, 0, 0] };
+    let mut a: [R; 2] = [r, r];
+    let i = 1;
+    let mut j = 1;
+    a[i].v[j] = bump(&j);
+    println(a[1].v[1]);
+    println(a[1].v[2]);
+}
+// answer: runs
+// answer: 10
+// answer: 0

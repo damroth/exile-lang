@@ -1,0 +1,14 @@
+// `op=` on the fourth target `=` takes - a path or a bare name to an extern
+// variable - writes the variable once, as `=` does (506).
+mod raw { extern var K: int; }
+mod m { pub mod raw { extern var J: int; } }
+fn main() {
+    K += 5;
+    raw::K *= 2;
+    m::raw::J -= 1;
+    println(K);
+    println(m::raw::J);
+}
+// answer: runs
+// answer: 12
+// answer: 9

@@ -1,0 +1,12 @@
+// The value of `op=` is an expression like any: a lambda in it is lifted and
+// captures as it would in `t = t op e`.
+fn run_unary<F: |int|->int>(f: F, x: int) -> int { f(x) }
+fn main() {
+    let m = 5;
+    let mut t = 1;
+    t += run_unary(|k: int| -> int k * m, 3);
+    t *= run_unary([&m] |k: int| -> int k + m, 1);
+    println(t);
+}
+// answer: runs
+// answer: 96

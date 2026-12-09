@@ -1,0 +1,1 @@
+src/parse_errors/compound_assign_as_an_argument.exl:5:15: error: expected ',' or ')', got '*=' - an assignment is a statement of its own, not a value

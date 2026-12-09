@@ -1,0 +1,17 @@
+// An assignment in a lambda's body, at an index the body lends to the value:
+// what the body of a lambda lends counts as the enclosing body's does, so the
+// place runs first (arr[1] = 10).
+fn poke(q: *int) -> int { *q = *q + 1; return 10; }
+fn main() {
+    let f = |x: int| -> int match x {
+        _y => {
+            let mut j = 1;
+            let mut arr: [int; 4] = [0, 0, 0, 0];
+            arr[j] = poke(&j);
+            arr[1] * 10 + arr[2] + x
+        }
+    };
+    println(f(0));
+}
+// answer: runs
+// answer: 100

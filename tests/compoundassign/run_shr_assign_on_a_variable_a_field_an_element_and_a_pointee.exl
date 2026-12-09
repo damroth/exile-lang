@@ -1,0 +1,23 @@
+// `>>=` shifts right on each target `=` takes - a variable, a field, an element and a
+// pointee - as `t = t >> e` would (506).
+struct Cell { v: int }
+fn main() {
+    let mut x = 200;
+    x >>= 3;
+    println(x);
+    let mut c = Cell { v: 200 };
+    c.v >>= 3;
+    println(c.v);
+    let mut arr: [int; 2] = [0, 200];
+    arr[1] >>= 3;
+    println(arr[1]);
+    let mut n = 200;
+    let p = &n;
+    *p >>= 3;
+    println(n);
+}
+// answer: runs
+// answer: 25
+// answer: 25
+// answer: 25
+// answer: 25

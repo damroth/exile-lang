@@ -1,0 +1,12 @@
+// The value takes the address of a field the pointer reaches, not of the
+// pointer: no call can point it elsewhere, so the place is held as written.
+struct P { x: int, y: int }
+fn get(p: *int) -> int { return *p + 1; }
+fn main() {
+    let mut s = P { x: 1, y: 0 };
+    let p = &s;
+    p.y = get(&p.x);
+    println(s.y);
+}
+// answer: runs
+// answer: 2

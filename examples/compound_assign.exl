@@ -1,0 +1,45 @@
+// Compound assignment - `t op= e` is `t = t op e`, with the place `t` run
+// once.  Each of the ten binary operators has one: `+= -= *= /= %=` for
+// counting, `&= |= ^= <<= >>=` for flags and masks.  It is a statement,
+// never a value: `let x = (a += 1);` is refused.
+
+struct Port { flags: int, writes: int }
+
+// A place reached through a call: `+=` calls it once.
+fn pick(p: *Port) -> *Port {
+    p.writes += 1;
+    return p;
+}
+
+fn main() {
+    // Counting.
+    let mut total = 0;
+    for i in 1..=4 { total += i; }
+    println(total);                   // 10
+
+    // Flags in a field: set with `|=`, clear with `&=` and `~`, toggle
+    // with `^=`.
+    let enable = 1 << 0;
+    let irq    = 1 << 3;
+    let mut port = Port { flags: 0, writes: 0 };
+    port.flags |= enable | irq;
+    println(port.flags);              // 9
+    port.flags &= ~irq;
+    println(port.flags);              // 1
+    port.flags ^= enable;
+    println(port.flags);              // 0
+
+    // An element, and a pointee.
+    let mut ring: [int; 4] = [1, 2, 3, 4];
+    ring[3] <<= 2;
+    println(ring[3]);                 // 16
+    let p = &total;
+    *p -= 4;
+    println(total);                   // 6
+
+    // The place runs once: `pick` is called once per statement.
+    pick(&port).flags += 5;
+    pick(&port).flags *= 3;
+    println(port.flags);              // 15
+    println(port.writes);             // 2
+}

@@ -1,0 +1,13 @@
+// `+=` whose value changes the index through a pointer: the place runs once,
+// before the value - read and written at the element the index named first.
+fn bump(p: *int) -> int { *p = *p + 1; return 10; }
+fn main() {
+    let mut b: [int; 4] = [100, 200, 300, 400];
+    let mut j = 1;
+    b[j] += bump(&j);
+    println(b[1]);
+    println(b[2]);
+}
+// answer: runs
+// answer: 210
+// answer: 300

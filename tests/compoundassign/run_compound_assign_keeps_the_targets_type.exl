@@ -1,0 +1,17 @@
+// `t op= e` types as `t = t op e`: a `u8` wraps where its `=` does, a literal
+// takes the target's type, a float adds as a float (506).
+fn main() {
+    let mut b: u8 = 250 as u8;
+    b += 10 as u8;
+    println(b as int);
+    let mut w: u32 = 4000000000 as u32;
+    w += 1;
+    println(w as int - 4000000000);
+    let mut f = 1.5;
+    f *= 3.0;
+    println(f);
+}
+// answer: runs
+// answer: 4
+// answer: 1
+// answer: 4.5

@@ -1,0 +1,74 @@
+// What holds nothing: `op=` whose value calls nothing, at an index the body
+// lends or reads through a pointer; `op=` whose target is a local no call can
+// reach; `=` at a lent index whose value is a literal, or a comparison whose
+// one side is a literal, a scalar, a float, a pointer or a `str`; `=` at an
+// index named like a local a lambda's body lends of its own. The C reads the
+// place as written.
+struct Two { a: int, b: int }
+enum E { N | V(int) | S { v: int } }
+fn bumpc(q: *int) -> int { *q = *q + 100; return *q; }
+fn fst(t: (int, int)) -> int { let (x, _y) = t; return x; }
+fn bump(p: *int) -> int { *p = *p + 100; return 10; }
+fn main() {
+    let mut i = 1;
+    let mut y = 0;
+    let p = &i;
+    let mut arr: [int; 4] = [0, 0, 0, 0];
+    arr[i] += 5;
+    arr[*p] -= 1;
+    let mut x = 1;
+    x += bump(&y);
+    println(arr[1]);
+    println(x);
+    println(y);
+    let t0 = Two { a: 7, b: 8 };
+    let mut tt: [(int, int); 4] = [(0, 0), (0, 0), (0, 0), (0, 0)];
+    let mut aa: [[int; 2]; 4] = [[0, 0], [0, 0], [0, 0], [0, 0]];
+    let mut ss: [Two; 4] = [t0, t0, t0, t0];
+    let mut es: [E; 4] = [E::N, E::N, E::N, E::N];
+    let mut fl: [bool; 4] = [false, false, false, false];
+    let s: str = "x";
+    tt[i] = (1, 2);
+    aa[i] = [3, 4];
+    aa[*p] = [5; 2];
+    ss[i] = Two { a: 1, b: 2 };
+    ss[*p] = Two { a: 3, ..t0 };
+    es[i] = E::V(9);
+    fl[i] = y == 100;
+    fl[*p] = s != "y";
+    println(fst(tt[1]) + aa[1][0] + ss[1].a + ss[1].b);
+    match es[1] { E::V(v) => println(v) | _o => println(0) }
+    if fl[1] { println(1); } else { println(0); }
+    let mut zz = 100;
+    let fx = 2.0;
+    let fy = 4.0;
+    let s2: str = "x";
+    let q2 = &y;
+    fl[i] = y + 1 == 101;
+    fl[*p] = fx * 2.0 == 4.0;
+    fl[i] = (y > 99 && y < 101) == true;
+    fl[*p] = (q2 as *int) != null;
+    fl[i] = y == zz;
+    fl[*p] = fx != fy;
+    fl[i] = q2 == p;
+    fl[*p] = s == s2;
+    fl[i] = (s as str) != "y";
+    if fl[1] { println(1); } else { println(0); }
+    es[*p] = E::S { v: 3 };
+    match es[1] { E::S { v } => println(v) | _o => println(0) }
+    let mut k = 1;
+    let g = |x: int| -> int match x { _y => { let mut k = 1; bumpc(&k) } };
+    let mut ks: [int; 4] = [0, 0, 0, 0];
+    ks[k] = g(0);
+    println(ks[1] + k);
+}
+// answer: runs
+// answer: 4
+// answer: 11
+// answer: 100
+// answer: 17
+// answer: 9
+// answer: 1
+// answer: 1
+// answer: 3
+// answer: 102

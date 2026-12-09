@@ -1,0 +1,9 @@
+// `=` runs its place first where both sides call (the user, 2026-12-08), into a
+// temporary: a struct a call returns by value would be written and lost.
+struct A { x: int }
+fn make() -> A { return A { x: 1 }; }
+fn val() -> int { return 2; }
+fn main() {
+    make().x = val();
+}
+// answer: src/tc_errors/plain_assign_to_a_field_of_a_value_a_call_returns_beside_a_calling_value.exl:7:5: error: the place this assignment writes is in a 'A' a call returns, gone once the statement ends - bind it with `let mut` and assign to that

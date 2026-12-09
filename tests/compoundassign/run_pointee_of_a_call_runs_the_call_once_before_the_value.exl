@@ -1,0 +1,15 @@
+// `*at(&n) op= e` calls `at` once, before the value (506; the user, 2026-12-08).
+fn at(p: *int) -> *int { println("place"); return p; }
+fn val(n: int) -> int { println("value"); return n; }
+fn main() {
+    let mut n = 6;
+    *at(&n) |= val(9);
+    *at(&n) <<= val(1);
+    println(n);
+}
+// answer: runs
+// answer: place
+// answer: value
+// answer: place
+// answer: value
+// answer: 30

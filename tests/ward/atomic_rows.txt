@@ -12,5 +12,6 @@ atomic_one_member:an atomic group needs at least two members
 atomic_outside_seal:field 'a' of ward 'Regs' is in an atomic group and must be accessed inside a seal
 atomic_save_outside_seal:field 'dmaconr' of ward 'Regs' is in an atomic group and must be accessed inside a seal
 atomic_toplevel_outside_seal:field 'intenar' of ward 'C' is in an atomic group and must be accessed inside a seal
+atomic_compound_assign_outside_seal:field 'a' of ward 'Regs' is in an atomic group and must be accessed inside a seal
 atomic_two_regions:field 'b' of ward 'Regs' is in an atomic group whose members are accessed in a different seal region - one group, one region
 atomic_same_member_twice:field 'a' of ward 'Regs' is in an atomic group whose members are accessed in a different seal region - one group, one region

@@ -1,0 +1,1 @@
+src/tc_errors/compound_add_assign_of_an_int_to_a_u8.exl:6:7: error: operator '+' between incompatible types u8 and i32

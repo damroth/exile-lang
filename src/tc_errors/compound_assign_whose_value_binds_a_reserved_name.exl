@@ -1,0 +1,8 @@
+// The reserved names are read in `t op= e`'s value as in `=`'s: a match arm
+// binding `__k` is refused there.
+fn main() {
+    let mut t = 1;
+    t += match t { __k => { __k } };
+    println(t);
+}
+// answer: src/tc_errors/compound_assign_whose_value_binds_a_reserved_name.exl:5:20: error: variable '__k' is a reserved name - one holding `__`, or starting with `ex_` or with `_` and a capital letter, belongs to the compiler and C

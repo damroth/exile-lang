@@ -1,0 +1,32 @@
+// `op=` on a name two sibling blocks both declare, in a `with` body and in a
+// `defer` body, as `=` there.
+fn main() {
+    let c = 1;
+    if c > 0 {
+        let mut x = 7;
+        x += 1;
+        println(x);
+    }
+    if c > 0 {
+        let mut x = 20;
+        x -= 1;
+        println(x);
+    }
+    let mut v: [int; 2] = [1, 2];
+    with p in v[1] { *p += 40; }
+    println(v[1]);
+    let mut d = 0;
+    if c > 0 {
+        defer { d += 100; println(d); }
+        d += 1;
+    }
+    let mut i = 0;
+    while i < 3 { i += 1; }
+    println(i);
+}
+// answer: runs
+// answer: 8
+// answer: 19
+// answer: 42
+// answer: 101
+// answer: 3

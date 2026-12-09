@@ -570,6 +570,15 @@ fn render_stmt(s: *const Stmt, out: *StringBuilder) {
             render_expr(value, out);
             out.push_str(")");
         }
+        | Stmt::CompoundAssign { target, op, value } => {
+            out.push_str("(assign-op ");
+            out.push_str(binop_name(op));
+            out.push_str(" ");
+            render_expr(target, out);
+            out.push_str(" ");
+            render_expr(value, out);
+            out.push_str(")");
+        }
         | Stmt::Return(value, _) => {
             match value {
                 Option::Some(e) => {

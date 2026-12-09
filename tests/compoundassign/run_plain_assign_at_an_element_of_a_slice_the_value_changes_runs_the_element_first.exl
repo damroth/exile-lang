@@ -1,0 +1,16 @@
+// The index is an element of a slice; the value changes that element through
+// a pointer into the array the slice views. An element of a slice is read
+// from memory, so it runs before the value (arr[1] = 10).
+fn poke(q: *int) -> int { *q = *q + 1; return 10; }
+fn main() {
+    let mut iy: [int; 2] = [1, 0];
+    let mut arr: [int; 4] = [0, 0, 0, 0];
+    let qy = &iy[0];
+    let sl = iy[0..2];
+    arr[sl[0]] = poke(qy);
+    println(arr[1] * 10 + arr[2]);
+    println(iy[0]);
+}
+// answer: runs
+// answer: 100
+// answer: 2

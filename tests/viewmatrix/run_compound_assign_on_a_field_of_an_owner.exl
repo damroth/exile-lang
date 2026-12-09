@@ -1,0 +1,22 @@
+// The drop pass reads `op=` on a field of an owner as the `=` it stands for: a
+// field that owns nothing is written in place, through the owner or through a
+// pointer a call returns, and the owner is released once (506).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mk(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+struct Holder { v: Vec<int>, n: int }
+fn pick(h: *Holder) -> *Holder { println("place"); return h; }
+fn val(k: int) -> int { println("value"); return k; }
+fn main() {
+    let mut h = Holder { v: mk(4), n: 1 };
+    h.n += 10;
+    pick(&h).n *= val(3);
+    h.n -= h.v.length() as int;
+    println(h.n);
+    println(h.v.as_slice()[0]);
+}
+// answer: runs
+// answer: place
+// answer: value
+// answer: 32
+// answer: 4
+// answer: ledger-live 0

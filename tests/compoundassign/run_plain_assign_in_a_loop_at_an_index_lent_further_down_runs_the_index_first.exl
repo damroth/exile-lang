@@ -1,0 +1,24 @@
+// In a loop, the index is lent only further down the body - so from the second
+// time round the value changes it - and the place still runs first.
+fn bump(p: *int) -> int { *p = *p + 1; return 10; }
+fn main() {
+    let mut arr: [int; 4] = [0, 0, 0, 0];
+    let mut i = 1;
+    let mut dummy = 0;
+    let mut p = &dummy;
+    let mut k = 0;
+    while k < 2 {
+        arr[i] = bump(p);
+        p = &i;
+        k = k + 1;
+    }
+    println(arr[1]);
+    println(arr[2]);
+    println(i);
+    println(dummy);
+}
+// answer: runs
+// answer: 10
+// answer: 0
+// answer: 2
+// answer: 1

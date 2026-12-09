@@ -1,0 +1,7 @@
+// `op=` is a statement, never a value: as a condition it is refused at the
+// operator (506).
+fn main() {
+    let mut a = 1;
+    if a <<= 1 { println(a); }
+}
+// answer: src/parse_errors/compound_assign_as_a_condition.exl:5:10: error: expected '{', got '<<=' - an assignment is a statement of its own, not a value

@@ -277,6 +277,8 @@ pub enum Stmt {
     | AssignIndex { base: *const Expr, index: *const Expr,
                     value: *const Expr, pos: Pos }
     | AssignDeref { target: *const Expr, value: *const Expr, pos: Pos }
+    // `t op= e`: `t` is one of the targets above, `pos` the operator's.
+    | CompoundAssign { target: *const Expr, op: BinOp, value: *const Expr, pos: Pos }
     | Return(Option<*const Expr>, Pos)
     | ExprStmt(*const Expr)
     | Tail(*const Expr)

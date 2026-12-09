@@ -1,0 +1,19 @@
+// `pick(&c).total op= e` calls `pick` once, before the value: the field is
+// reached through the pointer the one call returns (506; the user, 2026-12-08).
+struct Counter { hits: int, total: int }
+fn pick(c: *Counter) -> *Counter { println("place"); c.hits = c.hits + 1; return c; }
+fn val(n: int) -> int { println("value"); return n; }
+fn main() {
+    let mut c = Counter { hits: 0, total: 5 };
+    pick(&c).total += val(7);
+    pick(&c).total -= val(2);
+    println(c.total);
+    println(c.hits);
+}
+// answer: runs
+// answer: place
+// answer: value
+// answer: place
+// answer: value
+// answer: 10
+// answer: 2

@@ -1,0 +1,15 @@
+// `with` lends the index to its body, and the value writes through the name
+// it binds: the element written is the one the index named first.
+fn set(p: *int) -> int { *p = 2; return 10; }
+fn main() {
+    let mut j = 1;
+    let mut b: [int; 4] = [0, 0, 0, 0];
+    with p in j { b[j] = set(p); }
+    println(b[1]);
+    println(b[2]);
+    println(j);
+}
+// answer: runs
+// answer: 10
+// answer: 0
+// answer: 2

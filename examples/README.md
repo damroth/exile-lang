@@ -27,6 +27,7 @@ and links back here at each step.
 | `comparisons` | comparison and equality operators |
 | `logical_not` | `!` on `bool` |
 | `bitwise` | bitwise, shift and modulo - the register-poking operators |
+| `compound_assign` | `+=`, `\|=` and the other eight - the place run once |
 | `if_else` | `if`/`else` in statement and expression position |
 | `while_loop` | `while` |
 | `loop_break_continue` | `loop`, `break`, `continue` |

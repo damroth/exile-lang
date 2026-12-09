@@ -88,6 +88,17 @@ pub enum Token {
     | Tilde
     | Shl
     | Shr
+    // `t op= e`, a statement of its own: the ten binary operators and `=`.
+    | PlusEq
+    | MinusEq
+    | StarEq
+    | SlashEq
+    | PercentEq
+    | AmpEq
+    | PipeEq
+    | CaretEq
+    | ShlEq
+    | ShrEq
     | True
     | False
     | Question

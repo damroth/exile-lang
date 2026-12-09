@@ -1,0 +1,18 @@
+// A method called on the struct whose field is the index lends the struct to
+// the call: the place runs first.
+struct S { i: int }
+impl S {
+    pub fn bump(*self) -> int { self.i = self.i + 1; return 10; }
+}
+fn main() {
+    let mut arr: [int; 4] = [0, 0, 0, 0];
+    let mut s = S { i: 1 };
+    arr[s.i] = s.bump();
+    println(arr[1]);
+    println(arr[2]);
+    println(s.i);
+}
+// answer: runs
+// answer: 10
+// answer: 0
+// answer: 2

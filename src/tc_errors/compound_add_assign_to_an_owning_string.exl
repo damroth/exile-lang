@@ -1,0 +1,8 @@
+// `s += t` types as `s = s + t`: `+` takes no owning `String` (506).
+fn main() {
+    let a = default_allocator();
+    let mut s = String::with_str(a, "x");
+    s += String::with_str(a, "y");
+    println(1);
+}
+// answer: src/tc_errors/compound_add_assign_to_an_owning_string.exl:5:7: error: operator '+' requires integer operands, got String and String

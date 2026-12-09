@@ -1,0 +1,21 @@
+// In a lambda's body, an index captured by reference is read through the
+// closure, and the value changes it through a pointer the lambda is given:
+// the place runs first (arr[1] = 10), and the capture sees the change.
+fn poke(q: *int) -> int { *q = *q + 1; return 10; }
+fn run<F: |*int|->int>(f: F, x: *int) -> int { f(x) }
+fn main() {
+    let mut i = 1;
+    let p = &i;
+    let f = [&i] |q: *int| -> int match 0 {
+        _y => {
+            let mut arr: [int; 4] = [0, 0, 0, 0];
+            arr[i] = poke(q);
+            arr[1] * 10 + arr[2]
+        }
+    };
+    println(run(f, p));
+    println(i);
+}
+// answer: runs
+// answer: 100
+// answer: 2

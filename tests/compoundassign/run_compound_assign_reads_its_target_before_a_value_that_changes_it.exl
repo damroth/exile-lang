@@ -1,0 +1,23 @@
+// `t op= e` is `t = t op e`, its operands left to right: where a call in `e`
+// could change `t`, `t` is read first - a variable lent to the call, an
+// element lent through a pointer, a field through a pointer. 1 + 10 each.
+struct P { x: int }
+fn bump(p: *int) -> int { *p = *p + 100; return 10; }
+fn bumpx(p: *P) -> int { p.x = p.x + 100; return 10; }
+fn main() {
+    let mut x = 1;
+    x += bump(&x);
+    println(x);
+    let mut v: [int; 2] = [1, 1];
+    let pv = &v[0];
+    v[0] += bump(pv);
+    println(v[0]);
+    let mut q = P { x: 1 };
+    let pq = &q;
+    pq.x += bumpx(pq);
+    println(q.x);
+}
+// answer: runs
+// answer: 11
+// answer: 11
+// answer: 11

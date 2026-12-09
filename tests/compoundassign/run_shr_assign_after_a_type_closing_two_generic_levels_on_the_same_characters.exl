@@ -1,0 +1,10 @@
+// `>>=` closes two generic levels and opens a `let`'s value, as `>>` then `=`
+// did before it was one token; as a statement it shifts right (506).
+struct W<T> { t: T }
+fn main() {
+    let mut w: W<W<int>>= W { t: W { t: 12 } };
+    w.t.t >>= 2;
+    println(w.t.t);
+}
+// answer: runs
+// answer: 3

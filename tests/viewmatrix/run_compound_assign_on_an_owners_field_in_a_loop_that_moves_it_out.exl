@@ -1,0 +1,21 @@
+// `op=` on a count beside an owning field, in a loop whose last turn moves the
+// owner on: the drop pass sees the `=` it stands for and releases the owner
+// once, where it was moved (506).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mk(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+struct Holder { v: Vec<int>, n: int }
+fn sink(h: Holder) -> int { return h.n + h.v.as_slice()[0]; }
+fn main() {
+    let mut h = Holder { v: mk(100), n: 0 };
+    let mut i = 0;
+    while true {
+        h.n += i;
+        i += 1;
+        if i == 4 { println(sink(h)); break; }
+    }
+    println(i);
+}
+// answer: runs
+// answer: 106
+// answer: 4
+// answer: ledger-live 0

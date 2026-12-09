@@ -1208,7 +1208,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-compoundassign selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1229,7 +1229,7 @@ EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port
   selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
   selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control \
-  selfhost-suite selfhost-shortcircuit selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
+  selfhost-suite selfhost-shortcircuit selfhost-compoundassign selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -2236,11 +2236,13 @@ ASSIGNTARGET_FIXTURES := div_bare_name_in_a_child_of_the_module_with_the_constan
                          run_bare_name_in_the_module_of_its_extern_beside_a_root_constant \
                          run_bare_name_in_the_module_of_its_extern_beside_a_root_fn \
                          run_bare_name_naming_nothing_in_scope \
+                         run_compound_assign_through_a_path_and_a_bare_name_to_extern_vars \
                          run_nested_path_naming_the_extern_var_itself \
                          run_path_beside_a_local_named_like_its_module \
                          run_path_from_a_child_to_a_root_module \
                          run_path_naming_the_extern_var_itself \
                          run_path_to_one_of_two_extern_vars_of_the_c_name \
+                         run_plain_assign_at_an_extern_var_index_the_value_changes_runs_the_index_first \
                          run_read_bare_name_naming_only_an_extern_const \
                          run_read_path_naming_the_extern_its_module_declares \
                          run_read_unit_variant_no_module_holds_as_a_value \
@@ -5802,6 +5804,99 @@ selfhost-shortcircuit: $(EXILC_BIN)
 	if [ $$n -lt 1 ]; then echo "selfhost-shortcircuit: no fixture - the operators would go unheld"; exit 1; fi; \
 	echo "selfhost-shortcircuit: clean ($$n fixtures: eight forms the lift pass hoists, as the right operand of && and of ||, in a let and in a while condition, and the operators nested, under !, beside a call or a hoisted form on the left, as a guard, an argument, a return and a lambda body - none runs when the left operand decides)"
 
+# ===== `t op= e`, and an assignment runs its place first (506) =====
+#
+# `t op= e` is `t = t op e` with the place run once: each of the ten operators on
+# a variable, a field, an element and a pointee; an index, a field reached
+# through a call and a call's pointee run once and before the value; a lambda in
+# the value, sibling scopes and the bodies of `with` and `defer`; the target's
+# type kept; `>>=` still closing two generic levels. `=` runs its place before
+# its value where both call (the user, 2026-12-08), whatever order the C
+# compiler would give the two sides of its own `=`. Each fixture's answer is
+# written by hand (tests/README.md): the port's C is the answer's byte for
+# byte, builds as clean C89 at -O2 under the warnings the compiler's own build
+# keeps, and runs to the answer's output. The refusals stand in src/parse_errors
+# and src/tc_errors, an owner's field in tests/viewmatrix, a path in
+# tests/assigntarget.
+COMPOUNDASSIGN_FIXTURES := run_add_assign_on_a_variable_a_field_an_element_and_a_pointee \
+                           run_assign_through_a_pointer_the_value_repoints_runs_the_pointer_first \
+                           run_bitand_assign_on_a_variable_a_field_an_element_and_a_pointee \
+                           run_bitor_assign_on_a_variable_a_field_an_element_and_a_pointee \
+                           run_bitxor_assign_on_a_variable_a_field_an_element_and_a_pointee \
+                           run_compound_assign_at_an_index_the_value_changes_runs_the_place_once \
+                           run_compound_assign_in_a_lambdas_arm_reading_its_captures \
+                           run_compound_assign_in_sibling_scopes_with_bodies_of_with_and_defer \
+                           run_compound_assign_keeps_the_targets_type \
+                           run_compound_assign_reads_its_target_before_a_value_that_changes_it \
+                           run_compound_assign_whose_value_holds_a_capturing_lambda \
+                           run_compound_assign_whose_value_or_target_no_call_changes_holds_nothing \
+                           run_div_assign_on_a_variable_a_field_an_element_and_a_pointee \
+                           run_element_at_a_calling_index_runs_its_index_once_before_the_value \
+                           run_element_of_a_calling_base_at_a_calling_index_runs_each_once_in_order \
+                           run_field_through_a_call_returning_a_pointer_runs_the_call_once_before_the_value \
+                           run_mul_assign_on_a_variable_a_field_an_element_and_a_pointee \
+                           run_plain_assign_at_a_field_index_the_value_changes_runs_the_index_first \
+                           run_plain_assign_at_an_element_of_a_slice_the_value_changes_runs_the_element_first \
+                           run_plain_assign_at_an_index_a_lambda_captures_by_reference_holds_the_index \
+                           run_plain_assign_at_an_index_a_method_on_its_struct_changes_runs_the_index_first \
+                           run_plain_assign_at_an_index_a_sub_slice_lends_runs_the_index_first \
+                           run_plain_assign_at_an_index_inside_a_with_over_it_runs_the_index_first \
+                           run_plain_assign_at_an_index_lent_in_each_expression_form_runs_the_index_first \
+                           run_plain_assign_at_an_index_lent_in_each_statement_form_runs_the_index_first \
+                           run_plain_assign_at_an_index_lent_through_a_field_or_an_element_runs_the_index_first \
+                           run_plain_assign_at_an_index_read_through_a_pointer_runs_the_index_first \
+                           run_plain_assign_at_an_index_the_value_changes_through_a_pointer_runs_the_index_first \
+                           run_plain_assign_in_a_lambda_body_at_an_index_it_captures_by_reference_runs_the_index_first \
+                           run_plain_assign_in_a_lambda_body_at_an_index_it_lends_runs_the_index_first \
+                           run_plain_assign_in_a_loop_at_an_index_lent_further_down_runs_the_index_first \
+                           run_plain_assign_of_a_comparison_by_a_types_own_eq_runs_the_index_first \
+                           run_plain_assign_through_a_pointer_whose_field_the_value_reads_holds_nothing \
+                           run_plain_assign_to_a_field_of_a_deref_the_value_repoints_runs_the_pointer_first \
+                           run_plain_assign_to_a_field_through_a_call_runs_the_place_first \
+                           run_plain_assign_to_a_nested_place_whose_inner_index_the_value_changes \
+                           run_plain_assign_to_an_element_at_a_calling_index_runs_the_place_first \
+                           run_plain_assign_to_the_pointee_of_a_call_runs_the_place_first \
+                           run_plain_assign_whose_value_calls_inside_each_form_runs_the_index_first \
+                           run_pointee_of_a_call_runs_the_call_once_before_the_value \
+                           run_rem_assign_on_a_variable_a_field_an_element_and_a_pointee \
+                           run_shl_assign_on_a_variable_a_field_an_element_and_a_pointee \
+                           run_shr_assign_after_a_type_closing_two_generic_levels_on_the_same_characters \
+                           run_shr_assign_on_a_variable_a_field_an_element_and_a_pointee \
+                           run_sub_assign_on_a_variable_a_field_an_element_and_a_pointee
+.PHONY: selfhost-compoundassign
+selfhost-compoundassign: $(EXILC_BIN)
+	@$(CAPTURE) check compoundassign || exit 1; \
+	n=0; fail=0; \
+	for b in $(COMPOUNDASSIGN_FIXTURES); do \
+	  test -f tests/compoundassign/$$b.exl || { echo "selfhost-compoundassign: MISSING tests/compoundassign/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/compoundassign/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(COMPOUNDASSIGN_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-compoundassign: $$b is not in COMPOUNDASSIGN_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(COMPOUNDASSIGN_FIXTURES); do \
+	  f=tests/compoundassign/$$b.exl; exp=tests/compoundassign/$$b.expected; ans=tests/compoundassign/$$b.reference; \
+	  rm -f $(C_OUT)/ca_p.c $(C_OUT)/ca_p.err $(C_OUT)/ca_run.txt $(HOST_OUT)/ca_p; \
+	  case "$$b" in run_*) ;; *) echo "selfhost-compoundassign: $$b has no class prefix (run_)"; fail=1; continue;; esac; \
+	  test -s $$exp || { echo "selfhost-compoundassign: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-compoundassign: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  test "`head -1 $$ans`" = runs || { echo "selfhost-compoundassign: $$b - an answer that does not run"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	  $(EXILC_BIN) --target c --c-out $(C_OUT)/ca_p.c $$f >/dev/null 2>$(C_OUT)/ca_p.err \
+	    || { echo "selfhost-compoundassign: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/ca_p.err`"; fail=1; continue; }; \
+	  test -s $(C_OUT)/ca_p.c || { echo "selfhost-compoundassign: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	  test "c `md5sum < $(C_OUT)/ca_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-compoundassign: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	  cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/ca_p $(C_OUT)/ca_p.c $(SYS_HOST) \
+	    || { echo "selfhost-compoundassign: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	  $(HOST_OUT)/ca_p > $(C_OUT)/ca_run.txt 2>&1; \
+	  cmp -s $(C_OUT)/ca_run.txt $$exp || { echo "selfhost-compoundassign: $$b - OUTPUT"; diff $$exp $(C_OUT)/ca_run.txt | head -4; fail=1; continue; }; \
+	  tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-compoundassign: $$b - .expected is not the answer's output"; fail=1; }; \
+	done; \
+	rm -f $(C_OUT)/ca_p.c $(C_OUT)/ca_p.err $(C_OUT)/ca_run.txt $(HOST_OUT)/ca_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-compoundassign: no fixture - the operators would go unheld"; exit 1; fi; \
+	echo "selfhost-compoundassign: clean ($$n fixtures: the ten operators on a variable, a field, an element and a pointee, the place run once and before the value - an index, a field through a call, a call's pointee, a base and its index - a lambda in the value, sibling scopes, with and defer bodies, the target's type, >>= after two generic levels, and = running its place first where both sides call)"
+
 # ===== a block that stands where a value does is a scope (#74, #341, #431) =====
 #
 # A match arm's body, a guard and a branch of a value `if` the lift pass gave
@@ -6327,6 +6422,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_var_while_push \
                        refuse_vec_into_items_called_by_a_program \
                        refuse_vec_into_items_named_by_a_program \
+                       run_arm_binding_a_payload_returns_before_moving_it \
                        run_arm_binding_moved_named_as_a_letelse_binding_read_twice \
                        run_arm_binding_named_as_a_later_letelse_binding \
                        run_arm_binding_named_as_a_let_in_scope_each_moved_once \
@@ -6361,6 +6457,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_assign_in_a_loop_after_moving_the_variable \
                        run_assign_in_a_loop_after_reading_the_binding \
                        run_assign_in_a_loop_in_an_arm_after_reading_its_binding \
+                       run_assign_to_a_field_of_an_owner_the_value_borrows_lends_it_first \
                        run_bound_accessor_in_another_module \
                        run_bound_enumerate_pairs_a_view \
                        run_bound_filter_closure_reads_its_element \
@@ -6425,6 +6522,8 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_call_with_push \
                        run_call_with_read \
                        run_call_with_return \
+                       run_compound_assign_on_a_field_of_an_owner \
+                       run_compound_assign_on_an_owners_field_in_a_loop_that_moves_it_out \
                        run_deref_arm_read \
                        run_deref_arm_return \
                        run_deref_fn_read \

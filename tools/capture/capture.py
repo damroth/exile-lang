@@ -39,7 +39,9 @@ the port (EXILC_BIN, default `_build/out/host/exilc`) as the reference was run,
 and writes the port's answer only when every line but its `c <md5>` lines is the
 trailer's; otherwise it prints both and writes nothing. The key says `hand` and
 names the port binary the C came from, and the C is left in
-`_build/expect/SET/NAME.c` for the review to read. A golden dump has no trailer:
+`_build/expect/SET/NAME.c` for the review to read. A set over the examples, which
+carry no trailer, reads its hand answer from `NAME.answer` beside the capture,
+plain lines, and keys it with the fixture. A golden dump has no trailer:
 `expect` writes the port's dump, its key saying `port`. A set whose answer holds
 facts other than an outcome, a line and C (a script's, a ledger's, an
 escape-divergence's, an owner-divergence's, a loop-exit's) has no hand-written
@@ -98,6 +100,7 @@ SETS = {
     'heldinst':          tests('heldinst', 'pcv', cc='line', secs=10),
     'derefdot':          tests('derefdot', 'pcv', cc='line', secs=10),
     'shortcircuit':      tests('shortcircuit', 'pcv', cc='fixed'),
+    'compoundassign':    tests('compoundassign', 'pcv', cc='fixed'),
     'blockscope':        tests('blockscope', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
     'arrayrepeat':       tests('arrayrepeat', 'pcv', cc='fixed'),
     'viewmatrix':        tests('viewmatrix', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
@@ -164,10 +167,10 @@ SETS.update({
     'mono-modules':       script('tests/mono', HOSTRUN, ext='.reference', links=[SYS_HOST]),
     'port-lint':          script('tests/lint', LINT, ext='.lint', exclude='tier_*'),
     'port-lint-examples': script('examples', LINT, dir='tests/golden/lint', ext='.reference', exclude='error_*',
-                                skips_dropped=True),
+                                skips_dropped=True, answers='.answer'),
     'freestanding':       script('examples', '''
 ref --target c --freestanding --c-out $T/o.c $F 2>$T/e >/dev/null; echo "exit $?"; cee $T/o.c; head -1 $T/e
-''', dir='tests/golden/freestanding', ext='.reference', skips_dropped=True),
+''', dir='tests/golden/freestanding', ext='.reference', skips_dropped=True, answers='.answer'),
     'fnptr-tags':         script('tests/fnptrtags', '''
 ref --target c --c-out $T/o.c $F >/dev/null 2>&1; echo "exit $?"; cee $T/o.c
 if cc -ansi -w -c -o /dev/null $T/o.c 2>/dev/null; then echo "builds 1"; else echo "builds 0"; fi
@@ -201,7 +204,7 @@ ref --target c --profile standard --c-out $T/o.c $F >/dev/null 2>$T/e; echo "exi
 grep "generic fn '" $T/e | sed "s/.*generic fn '\\([^']*\\)'.*/warned \\1/" | sort -u
 for fn in `grep "^$B:" tests/lint/tier_exceptions.txt | cut -d: -f2`; do echo "instance $fn `grep -c "${fn}_" $T/o.c`"; done
 ''', dir='tests/golden/tier', ext='.reference', exclude='error_*', links=['tests/lint/tier_exceptions.txt'],
-       skips_dropped=True),
+       skips_dropped=True, answers='.answer'),
     # Where the reference's host build fails, `dropped` names the functions its
     # errors declare implicitly and `defined` those of them its C defines: a
     # dropped callee is one dropped and not defined; with none dropped, the
@@ -260,7 +263,7 @@ ref --target c --c-out $T/t.c $T/$B.twin.exl >/dev/null 2>&1; echo "twin-`cee $T
 cat $T/e
 ''', ext='.reference'),
     'port-escape':        script('tests/escape', ESCAPE, ext='.reference'),
-    'port-escape-examples': script('examples', ESCAPE, dir='tests/golden/escape', ext='.reference', exclude='error_*',
+    'port-escape-examples': script('examples', ESCAPE, dir='tests/golden/escape', ext='.reference', exclude='error_*', answers='.answer',
                                   skips_dropped=True),
     # The reference's cost report of each program, from its stderr: the status,
     # the human report from its header on, and the json report's line.
@@ -656,7 +659,7 @@ def do_expect(name, wanted):
     if not after_tag():
         print('capture expect %s: before the tag the reference answers a fixture (capture.py write %s %s)' % (name, name, wanted[0]))
         return 1
-    if s['kind'] not in HAND_KINDS + ('dump',) and not s.get('hand'):
+    if s['kind'] not in HAND_KINDS + ('dump',) and not s.get('hand') and not s.get('answers'):
         print('capture expect %s: no hand-written form yet - its answer holds facts other than an outcome, a line and C;'
               ' the round that adds a fixture here writes one (tests/README.md)' % name)
         return 1
@@ -667,7 +670,14 @@ def do_expect(name, wanted):
     fx = names_of(s, wanted)[0]
     b = stem(fx)
     hand = None
-    if s['kind'] != 'dump':
+    beside = beside_of(s, fx)
+    if beside is not None:
+        lines = open(beside, encoding='utf-8', errors='replace').read().splitlines() if os.path.isfile(beside) else []
+        if not lines:
+            print('capture expect %s: MISSING/EMPTY %s - write by hand, line for line, what the gate reads of the program (tests/README.md)' % (name, beside))
+            return 1
+        hand = ''.join(l + '\n' for l in lines)
+    elif s['kind'] != 'dump':
         lines = [m.group(1) or '' for m in (ANSWER.match(l) for l in open(fx, encoding='utf-8', errors='replace').read().splitlines()) if m]
         if not lines:
             print('capture expect %s: %s has no `// answer:` line - write by hand what the program does (tests/README.md)' % (name, b))
@@ -703,7 +713,7 @@ def do_expect(name, wanted):
     with open(capture_path(s, fx), 'w') as out:
         out.write(text)
     keys = read_keys(s)
-    keys[b] = [(md5(p), p) for p in inputs(fx) + run_links(s, fx, text)] + [('hand' if hand is not None else 'port', md5(port))]
+    keys[b] = [(md5(p), p) for p in inputs(fx) + run_links(s, fx, text) + ([beside] if beside else [])] + [('hand' if hand is not None else 'port', md5(port))]
     write_keys(s, keys)
     print('capture expect %s: %s - %s written%s' % (name, b, capture_path(s, fx), ', its C in %s for the review' % kept if kept else ''))
     return 0
@@ -741,8 +751,13 @@ def do_write(ref, name, wanted):
 
 # A key's line is the question where it names the fixture or a file a `use`
 # reaches; the rest - stubs, headers, the runtime, a table - is the environment.
-def is_question(p, fx):
-    return p == os.path.normpath(fx) or p.endswith('.exl')
+# A hand answer written beside the capture (a set over the examples) is asked as
+# the fixture is: an edit to it, or its removal, makes the capture stale.
+def beside_of(s, fx):
+    return os.path.normpath(os.path.join(s['dir'], stem(fx) + s['answers'])) if s.get('answers') else None
+
+def is_question(p, fx, s):
+    return p == os.path.normpath(fx) or p.endswith('.exl') or p == beside_of(s, fx)
 
 def dropped(keys, b):
     return bool(keys.get(b)) and keys[b][0][0] == 'dropped'
@@ -782,15 +797,16 @@ def do_check(name):
         if says_nothing(s, text):
             print('capture check %s: %s says nothing past its class - %s' % (name, b, cap)); bad += 1; continue
         if after:
-            asked = {q: m for m, q in entries if is_question(q, fx)}
-            now = inputs(fx)
+            asked = {q: m for m, q in entries if is_question(q, fx, s)}
+            beside = beside_of(s, fx)
+            now = inputs(fx) + ([beside] if beside and os.path.isfile(beside) else [])
             changed = [q for q in sorted(asked) if q not in now or md5(q) != asked[q]] \
                 + [q for q in now if q not in asked]
             if changed:
                 print('capture check %s: %s is stale - %s changed since its capture, and after the tag nothing captures it again: answer it by hand (capture.py expect %s %s) or drop it (capture.py drop %s %s)'
                       % (name, b, ' '.join(changed), name, b, name, b)); bad += 1
             for m, q in entries:
-                if not is_question(q, fx) and (not os.path.isfile(q) or md5(q) != m):
+                if not is_question(q, fx, s) and (not os.path.isfile(q) or md5(q) != m):
                     drift[q] = drift.get(q, 0) + 1
             continue
         made = inputs(fx) + run_links(s, fx, text)
@@ -1176,6 +1192,8 @@ EXPECT_SET = dict(kind='refuses', dir='tests/eset', ext='.reference')
 # a host run, so the plant needs no compiler.
 EXPECT_SCRIPT_SET = dict(kind='script', dir='tests/eset', ext='.sref', keys='script.keys', hand=True,
                          script='echo "exit 0"; echo "c 0123456789abcdef0123456789abcdef"; echo runs; echo 7\n')
+# The same set answered beside its fixture, as the sets over the examples are.
+EXPECT_BESIDE_SET = dict(EXPECT_SCRIPT_SET, hand=False, keys='beside.keys', answers='.answer')
 EXPECT_SCRIPT_TRAILER = '// answer: exit 0\n// answer: runs\n// answer: 7\n'
 EXPECT_TRAILER = '// answer: refuses\n// answer: tests/eset/a.exl:1:1: error: refused by the port\n'
 EXPECT_PORTS = {
@@ -1219,6 +1237,19 @@ def expect_script(trailer):
     keyed = ' hand ' in open(keys_path(EXPECT_SCRIPT_SET)).read()
     return do_check('_selftest_s')[0] if keyed else 1
 
+def expect_beside(answer):
+    if answer is not None:
+        open('tests/eset/a.answer', 'w').write(answer)
+    rc = do_expect('_selftest_b', ['a'])
+    if rc != 0:
+        return rc
+    keyed = ' hand ' in open(keys_path(EXPECT_BESIDE_SET)).read()
+    if not keyed:
+        return 1
+    rc = do_check('_selftest_b')[0]
+    open('tests/eset/a.answer', 'a').write('8\n')
+    return rc or (0 if do_check('_selftest_b')[0] else 1)
+
 def expect_with(port, trailer):
     expect_trailer(trailer)
     os.environ['EXILC_BIN'] = os.path.abspath(port)
@@ -1239,6 +1270,12 @@ EXPECT_PLANTS = [
     ('a script set answered by hand', (True, lambda: expect_script(EXPECT_SCRIPT_TRAILER), 0, 'tests/eset/a.sref written', False)),
     ('a script set the port answers otherwise', (True, lambda: expect_script(EXPECT_SCRIPT_TRAILER.replace('7', '8')), 1,
                                                   'the port answers otherwise', False)),
+    ('a script set answered beside its fixture, its answer then edited', (True, lambda: expect_beside('exit 0\nruns\n7\n'), 0,
+                                                                            'tests/eset/a.sref written', False)),
+    ('a script set answered beside its fixture otherwise', (True, lambda: expect_beside('exit 0\nruns\n8\n'), 1,
+                                                             'the port answers otherwise', False)),
+    ('a script set with no answer beside its fixture', (True, lambda: expect_beside(None), 1,
+                                                         'MISSING/EMPTY tests/eset/a.answer', False)),
     ('the port missing', (True, lambda: (os.environ.__setitem__('EXILC_BIN', 'no-port'), do_expect('_selftest_e', ['a']))[1], 1,
                           'MISSING port binary no-port', False)),
     ('--ref given', (True, lambda: main(['--ref', 'x', 'check', 'all']), 1, '--ref - the reference left the tree', False)),
@@ -1249,6 +1286,7 @@ def selftest_expect(home, tagged):
     saved = os.environ.get('EXILC_BIN')
     SETS['_selftest_e'] = EXPECT_SET
     SETS['_selftest_s'] = EXPECT_SCRIPT_SET
+    SETS['_selftest_b'] = EXPECT_BESIDE_SET
     SETS['_selftest_g'] = dict(SETS['golden-ir'])
     try:
         for name, (tag, act, rc_want, want, stands) in EXPECT_PLANTS:
@@ -1281,7 +1319,7 @@ def selftest_expect(home, tagged):
                 print('capture selftest: expect - %s: wanted %s "%s": %s' % (
                     name, 'a refusal' if rc_want else 'a pass', want, out.getvalue().strip() or 'nothing')); bad += 1
     finally:
-        del SETS['_selftest_e'], SETS['_selftest_s'], SETS['_selftest_g']
+        del SETS['_selftest_e'], SETS['_selftest_s'], SETS['_selftest_b'], SETS['_selftest_g']
         if saved is None:
             os.environ.pop('EXILC_BIN', None)
         else:

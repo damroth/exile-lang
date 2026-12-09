@@ -1,0 +1,17 @@
+// A member read in the value of `t op= e` with no seal anywhere: the group
+// rule reads `+=`'s value as it reads `=`'s.
+mod raw { extern var SCRATCH: [u8; 8]; }
+
+ward Regs {
+    a: u16 at 0x00 readwrite;
+    b: u16 at 0x04 readwrite;
+
+    atomic { a, b }
+}
+
+fn main() {
+    ward r: Regs at &raw::SCRATCH;
+    let mut t = 1;
+    t += r.a.read() as int;
+    println(t);
+}

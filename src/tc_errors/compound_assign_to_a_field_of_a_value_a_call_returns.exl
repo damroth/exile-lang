@@ -1,0 +1,8 @@
+// The place of `op=` is run once, into a temporary: a struct a call returns by
+// value would be written and lost with the statement, so it is refused.
+struct A { x: int }
+fn make() -> A { return A { x: 1 }; }
+fn main() {
+    make().x += 1;
+}
+// answer: src/tc_errors/compound_assign_to_a_field_of_a_value_a_call_returns.exl:6:5: error: the place this assignment writes is in a 'A' a call returns, gone once the statement ends - bind it with `let mut` and assign to that

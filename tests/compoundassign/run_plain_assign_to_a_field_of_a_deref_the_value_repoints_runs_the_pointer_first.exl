@@ -1,0 +1,15 @@
+// `(*q).x = ...` whose value points `q` elsewhere writes where `q` pointed
+// before, as `q.x = ...` does.
+struct P { x: int }
+fn repoint_p(qq: **P, to: *P) -> int { *qq = to; return 30; }
+fn main() {
+    let mut s = P { x: 0 };
+    let mut t = P { x: 0 };
+    let mut q = &s;
+    (*q).x = repoint_p(&q, &t);
+    println(s.x);
+    println(t.x);
+}
+// answer: runs
+// answer: 30
+// answer: 0

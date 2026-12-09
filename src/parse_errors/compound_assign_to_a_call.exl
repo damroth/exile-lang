@@ -1,0 +1,6 @@
+// `op=` takes the targets `=` takes: a call's value is not one (506).
+fn f() -> int { return 1; }
+fn main() {
+    f() += 1;
+}
+// answer: src/parse_errors/compound_assign_to_a_call.exl:4:9: error: invalid assignment target

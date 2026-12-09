@@ -1,0 +1,18 @@
+// The index is an extern variable the value changes with no `&` - a global
+// any call may write: the place runs first, by a bare name and by a path.
+mod raw { extern var G: int; }
+fn bump_g() -> int { G = G + 1; return 10; }
+fn main() {
+    let mut arr: [int; 4] = [0, 0, 0, 0];
+    arr[G] = bump_g();
+    arr[raw::G] = bump_g();
+    println(arr[1]);
+    println(arr[2]);
+    println(arr[3]);
+    println(G);
+}
+// answer: runs
+// answer: 10
+// answer: 10
+// answer: 0
+// answer: 3

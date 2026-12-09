@@ -1,0 +1,8 @@
+// `op=` is a statement, never a value: as an element it is refused at the
+// operator (506).
+fn main() {
+    let mut a = 1;
+    let v = [a |= 1, 2];
+    println(v[0]);
+}
+// answer: src/parse_errors/compound_assign_in_an_array_literal.exl:5:16: error: expected ',', ';' or ']' in array literal, got '|=' - an assignment is a statement of its own, not a value

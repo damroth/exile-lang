@@ -1,0 +1,7 @@
+// `f <<= 1` types as `f = f << 1`: `<<` takes integers (506).
+fn main() {
+    let mut f = 1.5;
+    f <<= 1;
+    println(1);
+}
+// answer: src/tc_errors/compound_shl_assign_to_a_float.exl:4:7: error: operator '<<' requires integer operands, got f64 and i32

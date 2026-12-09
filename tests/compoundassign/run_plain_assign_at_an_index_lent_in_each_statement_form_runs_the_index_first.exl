@@ -1,0 +1,70 @@
+// Each index is lent once, in one form of statement - a `let ... else`, a
+// store through a pointer, an `if` statement, a block's tail, a `for` body, a
+// `defer` body, a `seal` body, a `return` - and the value writes it through
+// that pointer: each place runs first, so each line is 100 (arr[1] = 10).
+fn poke(q: *int) -> int { *q = *q + 1; return 10; }
+fn some(q: *int) -> Option<*int> { return Option::Some(q); }
+fn by_return() -> int {
+    let mut i = 1;
+    let mut arr: [int; 4] = [0, 0, 0, 0];
+    return match 0 { _z => { let p = &i; arr[i] = poke(p); arr[1] * 10 + arr[2] } };
+}
+fn main() {
+    let mut d = 0;
+    let mut i1 = 1;
+    let mut a1: [int; 4] = [0, 0, 0, 0];
+    let Option::Some(p1) = some(&i1) else { return; };
+    a1[i1] = poke(p1);
+    println(a1[1] * 10 + a1[2]);
+    let mut i2 = 1;
+    let mut a2: [int; 4] = [0, 0, 0, 0];
+    let mut p2 = &d;
+    let pp = &p2;
+    *pp = &i2;
+    a2[i2] = poke(p2);
+    println(a2[1] * 10 + a2[2]);
+    let mut i3 = 1;
+    let mut a3: [int; 4] = [0, 0, 0, 0];
+    let mut p3 = &d;
+    if true { p3 = &i3; }
+    a3[i3] = poke(p3);
+    println(a3[1] * 10 + a3[2]);
+    let mut i4 = 1;
+    let mut a4: [int; 4] = [0, 0, 0, 0];
+    let p4 = if true { &i4 } else { &d };
+    a4[i4] = poke(p4);
+    println(a4[1] * 10 + a4[2]);
+    let mut i5 = 1;
+    let mut a5: [int; 4] = [0, 0, 0, 0];
+    let mut p5 = &d;
+    for k in 0..1 { p5 = &i5; }
+    a5[i5] = poke(p5);
+    println(a5[1] * 10 + a5[2]);
+    let mut i6 = 1;
+    let mut a6: [int; 4] = [0, 0, 0, 0];
+    let mut p6 = &d;
+    if true {
+        defer { p6 = &i6; }
+    }
+    a6[i6] = poke(p6);
+    println(a6[1] * 10 + a6[2]);
+    let mut i7 = 1;
+    let mut a7: [int; 4] = [0, 0, 0, 0];
+    let mut p7 = &d;
+    seal { p7 = &i7; }
+    a7[i7] = poke(p7);
+    println(a7[1] * 10 + a7[2]);
+    println(by_return());
+    println(d);
+}
+// answer: runs
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 0
+// answer: seal-balance 0 misnest 0

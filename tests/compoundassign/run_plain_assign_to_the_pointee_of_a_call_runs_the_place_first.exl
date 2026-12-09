@@ -1,0 +1,13 @@
+// `=` runs its place before its value (the user, 2026-12-08): the call giving
+// the pointer runs before the value's.
+fn at(p: *int) -> *int { println("place"); return p; }
+fn val(n: int) -> int { println("value"); return n; }
+fn main() {
+    let mut n = 3;
+    *at(&n) = val(9);
+    println(n);
+}
+// answer: runs
+// answer: place
+// answer: value
+// answer: 9

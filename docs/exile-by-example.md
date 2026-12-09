@@ -255,7 +255,9 @@ hi
   `let sum: int = add(3, 4);`.
 - A binding is assigned once. `let mut x = ...` lets the program assign
   to `x` again, and to its fields and elements. A parameter takes `mut`
-  the same way: `fn f(mut n: int)`.
+  the same way: `fn f(mut n: int)`. An assignment runs its place before
+  its value: in `a[i] = next(&i)` the element written is the one `i`
+  named before `next` ran.
 - A statement ends with `;`. The last expression of a block, written
   without `;`, is the block's value, and a function whose body ends in
   one returns it without `return`. `if` and `match` give a value the
@@ -506,6 +508,35 @@ fn main() {
 which it is.
 
 [examples/bitwise.exl](../examples/bitwise.exl)
+
+### Compound assignment - `+=`, `|=` and the rest
+
+Each of the ten binary operators `+ - * / % & | ^ << >>` has an
+assignment form: `t op= e` is `t = t op e`, typed the same way. The
+place `t` is run once and before `e`, so `v[next()] += 1` calls `next`
+once, and the `t` it adds to is the value it had before `e` ran. It is a statement, never a value: `let x = (a += 1);` is refused,
+and there is no `++` or `--`.
+
+<!-- exile run output=next -->
+```rust
+fn main() {
+    let mut flags = 0;
+    flags |= 1 << 3;
+    flags += 2;
+    flags <<= 1;
+    let mut v: [int; 2] = [5, 7];
+    v[1] *= 3;
+    println(flags);
+    println(v[1]);
+}
+```
+
+```text
+20
+21
+```
+
+[examples/compound_assign.exl](../examples/compound_assign.exl)
 
 ### Logical not - `!`
 

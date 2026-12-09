@@ -1,0 +1,13 @@
+// `=` runs its place before its value (the user, 2026-12-08): the index's call
+// runs before the value's.
+fn slot() -> u32 { println("index"); return 1 as u32; }
+fn val(n: int) -> int { println("value"); return n; }
+fn main() {
+    let mut v: [int; 3] = [10, 20, 30];
+    v[slot()] = val(4);
+    println(v[1]);
+}
+// answer: runs
+// answer: index
+// answer: value
+// answer: 4

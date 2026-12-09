@@ -1,0 +1,1 @@
+src/tc_errors/compound_add_assign_to_a_bool.exl:4:7: error: operator '+' requires integer operands, got bool and i32

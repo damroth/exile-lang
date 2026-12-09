@@ -108,6 +108,16 @@ fn render_token(t: *const Token, out: *StringBuilder) {
         | Token::Tilde => { out.push_str("Tilde"); }
         | Token::Shl => { out.push_str("Shl"); }
         | Token::Shr => { out.push_str("Shr"); }
+        | Token::PlusEq => { out.push_str("PlusEq"); }
+        | Token::MinusEq => { out.push_str("MinusEq"); }
+        | Token::StarEq => { out.push_str("StarEq"); }
+        | Token::SlashEq => { out.push_str("SlashEq"); }
+        | Token::PercentEq => { out.push_str("PercentEq"); }
+        | Token::AmpEq => { out.push_str("AmpEq"); }
+        | Token::PipeEq => { out.push_str("PipeEq"); }
+        | Token::CaretEq => { out.push_str("CaretEq"); }
+        | Token::ShlEq => { out.push_str("ShlEq"); }
+        | Token::ShrEq => { out.push_str("ShrEq"); }
         | Token::True => { out.push_str("True"); }
         | Token::False => { out.push_str("False"); }
         | Token::Question => { out.push_str("Question"); }

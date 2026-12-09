@@ -48,6 +48,13 @@ hand. Its golden dumps are the port's: `make expect SET=golden-tokens NAME=...`,
 and the same for `golden-ast`, `golden-ir` and `golden-ir-drop`; the review
 reads them.
 
+An example carries no trailer, so the four sets that ask other facts of it -
+`port-lint-examples`, `freestanding`, `tier-examples`, `port-escape-examples` -
+read its hand answer from `NAME.answer` beside the capture, in the set's
+directory under `tests/golden`: plain lines, as the gate reads them, less any
+`c <md5>` line. `make expect` then writes the capture as for a trailer, and an
+edit to the `.answer` makes the capture stale.
+
 ## A test must be able to fail
 
 A new test is red on the compiler before the change it pins - the previous

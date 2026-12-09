@@ -1,0 +1,7 @@
+// `a -= 1` writes `a` as `a = a - 1` does: an immutable `a` is refused at its name.
+fn main() {
+    let a = 1;
+    a -= 1;
+    println(a);
+}
+// answer: src/tc_errors/compound_assign_to_an_immutable_variable.exl:4:5: error: cannot assign to immutable 'a' — declare it with `let mut`

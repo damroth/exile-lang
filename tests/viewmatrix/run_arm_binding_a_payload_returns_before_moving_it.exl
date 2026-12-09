@@ -1,0 +1,16 @@
+// #128 (C2, 341): an arm that binds the payload of the enum it matched by value
+// and returns before moving it on releases the payload on that return, once;
+// the other turn moves it on and releases nothing.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mk(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+enum EO { V(Vec<int>) | N }
+fn take(v: Vec<int>) -> int { return v.as_slice()[0]; }
+fn f(e: EO, early: bool) -> int { return match e { EO::V(v) => { if early { return 7; } take(v) } | EO::N => 0 }; }
+fn main() {
+    println(f(EO::V(mk(3)), true));
+    println(f(EO::V(mk(3)), false));
+}
+// answer: runs
+// answer: 7
+// answer: 3
+// answer: ledger-live 0

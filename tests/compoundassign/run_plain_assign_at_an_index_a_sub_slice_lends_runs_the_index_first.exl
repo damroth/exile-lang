@@ -1,0 +1,14 @@
+// A sub-slice of the array lends what is in it: the value takes the slice,
+// drops the const of its element with `as` and writes the index there. The
+// place runs first (arr[1] = 10).
+fn poke(s: Slice<int>) -> int { let p = &s[0] as *int; *p = 2; return 10; }
+fn main() {
+    let mut idx: [int; 2] = [1, 0];
+    let mut arr: [int; 4] = [0, 0, 0, 0];
+    arr[idx[0]] = poke(idx[0..2]);
+    println(arr[1] * 10 + arr[2]);
+    println(idx[0]);
+}
+// answer: runs
+// answer: 100
+// answer: 2

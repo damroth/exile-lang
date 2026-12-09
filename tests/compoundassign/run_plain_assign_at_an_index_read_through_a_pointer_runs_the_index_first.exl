@@ -1,0 +1,17 @@
+// The index is read through a pointer the body never lends: what it points at
+// is memory any call may write, so the place runs first.
+struct S { i: int }
+fn bump_s(s: *S) -> int { s.i = s.i + 1; return 10; }
+fn main() {
+    let mut arr: [int; 4] = [0, 0, 0, 0];
+    let mut s = S { i: 1 };
+    let p = &s;
+    arr[p.i] = bump_s(p);
+    println(arr[1]);
+    println(arr[2]);
+    println(s.i);
+}
+// answer: runs
+// answer: 10
+// answer: 0
+// answer: 2
