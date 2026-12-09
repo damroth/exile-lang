@@ -865,10 +865,6 @@ fn holds_of_opt(a: Allocator, esc: *const Esc, live: *const Vec<Binding>,
         | Option::None => base
     };
 }
-// A Prov carries no address, only numbers, but it is computed from a state
-// built here, and the reference compiler - which builds this file - counts only
-// scalars as values that cannot carry one.
-@escapes
 fn arms_prov(a: Allocator, esc: *const Esc, live: *const Vec<Binding>, scrutinee: *const Texpr,
              arms: *const Vec<TmatchArm>, holds: bool) -> Prov {
     let pis = is_of(a, esc, live, scrutinee);

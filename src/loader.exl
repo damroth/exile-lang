@@ -35,7 +35,6 @@ fn str_in(v: *const Vec<str>, s: str) -> bool {
     return false;
 }
 
-@escapes
 fn cat2(a: Allocator, ar: *Arena, x: str, y: str) -> str {
     let mut sb = StringBuilder::with_capacity(a, 64 as u32);
     sb.push_str(x);
@@ -89,7 +88,6 @@ fn read_file(path: str, sb: *StringBuilder) {
 // ===== Path resolution =====
 
 // `<dir>` of a file path — everything before the last `/` (or `.` if none).
-@escapes
 fn dirname(_a: Allocator, ar: *Arena, path: str) -> str {
     let bytes = str::as_bytes(path);
     let n = str::length(path);
@@ -104,7 +102,6 @@ fn dirname(_a: Allocator, ar: *Arena, path: str) -> str {
 }
 
 // `<dir>/seg0/seg1/...` (no suffix).
-@escapes
 fn join_segments(a: Allocator, ar: *Arena, dir: str, segs: *const Vec<str>) -> str {
     let mut sb = StringBuilder::with_capacity(a, 64 as u32);
     sb.push_str(dir);
@@ -117,7 +114,6 @@ fn join_segments(a: Allocator, ar: *Arena, dir: str, segs: *const Vec<str>) -> s
 
 // `use a::b` from `from_file` -> `<dir>/a/b.exl`, else `<dir>/a/b/mod.exl`,
 // else the `.exl` form (for the not-found diagnostic).
-@escapes
 fn resolve_use(a: Allocator, ar: *Arena, from_file: str, segs: *const Vec<str>) -> str {
     let dir = dirname(a, ar, from_file);
     let joined = join_segments(a, ar, dir, segs);
@@ -236,7 +232,6 @@ pub fn total_source_bytes(a: Allocator, entry_path: str) -> u32 {
 fn empty_items(a: Allocator) -> Vec<Item> {
     return Vec::with_capacity(a, 8 as u32);
 }
-@escapes
 fn parse_file(a: Allocator, ar: *Arena, path: str, errs: *Vec<*const CompileError>) -> Vec<Item> {
     // An unreadable input is an ERROR, not an empty program.  Without this a
     // typo in the path compiled silently to an empty translation unit and
@@ -312,7 +307,6 @@ fn push_export_name(it: *const Item, out: *Vec<str>) {
 // Accumulate the exports contributed by one `use` item (a void helper so the
 // `while` body stays statement-typed): a `pub use Y::*` pulls in Y's exports
 // transitively; a `pub use Y::name` contributes `name`; private uses nothing.
-@escapes
 fn exports_from_use(a: Allocator, ar: *Arena, file: str, path: *const Vec<str>, is_wildcard: bool, is_pub: bool,
                     visited: *Vec<str>, errs: *Vec<*const CompileError>, out: *Vec<str>) {
     if !is_pub { return; }
@@ -328,7 +322,6 @@ fn exports_from_use(a: Allocator, ar: *Arena, file: str, path: *const Vec<str>, 
     }
     return;
 }
-@escapes
 fn exports_of(a: Allocator, ar: *Arena, file: str, visited: *Vec<str>, errs: *Vec<*const CompileError>) -> Vec<str> {
     let mut out: Vec<str> = Vec::with_capacity(a, 8 as u32);
     if str_in(visited, file) { return out; }
@@ -349,7 +342,6 @@ fn exports_of(a: Allocator, ar: *Arena, file: str, visited: *Vec<str>, errs: *Ve
 
 // ===== `use` expansion + module hoisting =====
 
-@escapes
 fn mk_use_alias(a: Allocator, _ar: *Arena, modname: str, name: str, pos: Pos) -> Item {
     let mut p: Vec<str> = Vec::with_capacity(a, 8 as u32);
     p.push(modname);
@@ -358,7 +350,6 @@ fn mk_use_alias(a: Allocator, _ar: *Arena, modname: str, name: str, pos: Pos) ->
 }
 
 // Hoist `dep` as a root-level `mod modname { <expanded items> }`, once.
-@escapes
 fn hoist(a: Allocator, ar: *Arena, stack: *const Vec<str>, dep: str, modname: str, pos: Pos,
          hoisted: *Vec<str>, hoisted_mods: *Vec<Item>, errs: *Vec<*const CompileError>) {
     if str_in(hoisted, dep) { return; }
@@ -376,7 +367,6 @@ fn hoist(a: Allocator, ar: *Arena, stack: *const Vec<str>, dep: str, modname: st
     return;
 }
 
-@escapes
 fn copy_path(a: Allocator, src: *const Vec<str>) -> Vec<str> {
     let mut out: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let n = src.length();
@@ -387,7 +377,6 @@ fn copy_path(a: Allocator, src: *const Vec<str>) -> Vec<str> {
 }
 
 // `pub use foo::*;` — inline foo's externally-visible items into `out`.
-@escapes
 fn inline_pub_use(a: Allocator, ar: *Arena, from_file: str, path: *const Vec<str>, pos: Pos, stack: *const Vec<str>,
                   hoisted: *Vec<str>, hoisted_mods: *Vec<Item>, out: *Vec<Item>, errs: *Vec<*const CompileError>) {
     let dep = resolve_use(a, ar, from_file, path);
@@ -405,7 +394,6 @@ fn inline_pub_use(a: Allocator, ar: *Arena, from_file: str, path: *const Vec<str
 
 // `use foo;` / `use foo::*;` — hoist `mod foo` once, then (wildcard) alias
 // foo's exported names into the using scope as `pub use foo::name;`.
-@escapes
 fn hoist_use(a: Allocator, ar: *Arena, from_file: str, path: *const Vec<str>, is_wildcard: bool, pos: Pos, stack: *const Vec<str>,
              hoisted: *Vec<str>, hoisted_mods: *Vec<Item>, out: *Vec<Item>, errs: *Vec<*const CompileError>) {
     let dep = resolve_use(a, ar, from_file, path);
@@ -429,7 +417,6 @@ fn hoist_use(a: Allocator, ar: *Arena, from_file: str, path: *const Vec<str>, is
 // Dispatch one `use` item (flat `if`/`return` so no branch sits in value
 // position): private `use` hoists; `pub use foo::*` inlines; `pub use
 // foo::bar` passes through for typecheck's alias table.
-@escapes
 fn expand_use(a: Allocator, ar: *Arena, from_file: str, path: Vec<str>, is_wildcard: bool, is_pub: bool, from_glob: bool, pos: Pos,
               stack: *const Vec<str>, hoisted: *Vec<str>, hoisted_mods: *Vec<Item>, out: *Vec<Item>, errs: *Vec<*const CompileError>) {
     if !is_pub {
@@ -444,7 +431,6 @@ fn expand_use(a: Allocator, ar: *Arena, from_file: str, path: Vec<str>, is_wildc
     return;
 }
 // Expand the `use` items in one item, appending the result to `out`.
-@escapes
 fn expand_item(a: Allocator, ar: *Arena, from_file: str, stack: *const Vec<str>, it: Item,
                hoisted: *Vec<str>, hoisted_mods: *Vec<Item>, out: *Vec<Item>, errs: *Vec<*const CompileError>) {
     match it {
@@ -460,7 +446,6 @@ fn expand_item(a: Allocator, ar: *Arena, from_file: str, stack: *const Vec<str>,
     return;
 }
 
-@escapes
 fn expand_items(a: Allocator, ar: *Arena, from_file: str, stack: *const Vec<str>, items: Vec<Item>,
                 hoisted: *Vec<str>, hoisted_mods: *Vec<Item>, errs: *Vec<*const CompileError>) -> Vec<Item> {
     let mut out: Vec<Item> = Vec::with_capacity(a, 16 as u32);
@@ -473,7 +458,6 @@ fn expand_items(a: Allocator, ar: *Arena, from_file: str, stack: *const Vec<str>
 // Load `entry_path` and all its transitive `use` dependencies into one flat
 // program: the hoisted modules (load order) followed by the entry file's own
 // (use-expanded) items.
-@escapes
 pub fn load(a: Allocator, ar: *Arena, entry_path: str) -> Result<Vec<Item>, *const CompileError> {
     let mut hoisted: Vec<str> = Vec::with_capacity(a, 16 as u32);
     let mut hoisted_mods: Vec<Item> = Vec::with_capacity(a, 16 as u32);

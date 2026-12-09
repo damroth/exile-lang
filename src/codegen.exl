@@ -1544,7 +1544,6 @@ fn enum_key(a: Allocator, ar: *Arena, path: *const Vec<str>) -> str {
 // as its key would be - with nothing built per enum: every `match` on an enum
 // asks, and a key for each enum of the program made the arena grow with the
 // program's enums at each one.
-@escapes
 fn enum_sig_of(enums: *const Vec<EnumSig>, path: *const Vec<str>) -> Option<*const EnumSig> {
     let sl = enums.as_slice();
     for i in 0 as u32..enums.length() {
@@ -1553,7 +1552,6 @@ fn enum_sig_of(enums: *const Vec<EnumSig>, path: *const Vec<str>) -> Option<*con
     let n: Option<*const EnumSig> = Option::None;
     return n;
 }
-@escapes
 fn variant_field_ty(ar: *Arena, es: *const EnumSig, variant: str, fname: str) -> *const Typ {
     let vs = es.evariants.as_slice();
     let mut i = 0 as u32;

@@ -13057,6 +13057,9 @@ impl AddrTaken {
             | Stmt::For { iter_var, range, body, pos } => { self.expr(range); self.stmts(&body); }
             | Stmt::Defer { body, pos } => self.stmts(&body)
             | Stmt::With { target, name, body, pos } => { self.lend(target, false); self.expr(target); self.stmts(&body); }
+            // A rune's or a ward's address is a number or `&` of a global - a local and
+            // a call are refused there - so walking it finds nothing; it is walked as
+            // any expression is.
             | Stmt::RuneDecl { name, elem, addr, dir, pos } => self.expr(addr)
             | Stmt::WardInst { name, ward_ty, addr, pos } => self.expr(addr)
             | Stmt::Seal { body, pos } => self.stmts(&body)
@@ -13143,7 +13146,7 @@ impl PlaceCx {
                 | Option::None => none_ty()
             }
             | Expr::Index { base, index, pos } => match self.ty(a, ar, base) {
-                Option::Some(bt) => if is_ptr_ty(bt) { deref_pointee(bt) } else { index_elem_ty(a, ar, self.px_sc, bt) }
+                Option::Some(bt) => index_elem_ty(a, ar, self.px_sc, bt)
                 | Option::None => none_ty()
             }
             | Expr::Deref(t, _p) => match self.ty(a, ar, t) {
@@ -19957,13 +19960,11 @@ fn push_with_eq_default(a: Allocator, ar: *Arena, ib: ImplBlock, builtin_eq: boo
     out.push(Item::Impl(nb));
     return;
 }
-@escapes
 fn eq_defaults_in(a: Allocator, ar: *Arena, items: Vec<Item>, builtin_eq: bool) -> Vec<Item> {
     let mut out: Vec<Item> = Vec::with_capacity(a, items.length() + 8 as u32);
     for it in items { eq_default_item(a, ar, it, builtin_eq, &out); }
     return out;
 }
-@escapes
 fn eq_default_item(a: Allocator, ar: *Arena, it: Item, builtin_eq: bool, out: *Vec<Item>) {
     match it {
         Item::Impl(ib) => { push_with_eq_default(a, ar, ib, builtin_eq, out); }
@@ -20081,7 +20082,6 @@ fn derive_enum_impls(a: Allocator, ar: *Arena, ed: *const EnumDecl, builtin_eq: 
 // carrying its default, then one impl per derive in declaration order.  The
 // first unsupported derive is the program's first diagnostic, as it is in the
 // reference, which expands before it checks anything.
-@escapes
 fn expand_derives(a: Allocator, ar: *Arena, given: Vec<Item>, err: *Option<*const CompileError>) -> Vec<Item> {
     let builtin_eq = trait_name_count(&given, "Eq") == 0 as u32;
     let mut derived: Vec<Item> = Vec::with_capacity(a, 8);
