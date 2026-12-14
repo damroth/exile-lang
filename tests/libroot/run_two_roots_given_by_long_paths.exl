@@ -1,0 +1,6 @@
+// Two roots whose paths are 3021 and 1221 bytes long (roots/a and 1500 `/.`,
+// roots/b and 600) are read like any: the flags they come in fit.
+// args: --c-out $T/o.c --target host --lib std=$R/a$(printf "/.%.0s" $(seq 1500)) --lib aux=$R/b$(printf "/.%.0s" $(seq 600)) -o $T/p $F
+use std::bytes;
+use aux::extra;
+fn main() { println(bytes::two() + extra::three()); }

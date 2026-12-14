@@ -1,0 +1,3 @@
+// A program that lies in root `a`, given as the input file: its own C file
+// (entry.c beside it) is not linked - only a module a `use` loads brings one.
+fn main() { println(8); }

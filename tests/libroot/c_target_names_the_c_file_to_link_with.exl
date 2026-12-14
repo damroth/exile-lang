@@ -1,0 +1,5 @@
+// Under `--target c` the C alone does not build: a line names the C file of the
+// root's module after `wrote`.
+// args: --target c --lib std=$R/a --c-out $T/o.c $F
+use std::seam;
+fn main() { println(seam::seven()); }

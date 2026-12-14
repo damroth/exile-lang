@@ -35,17 +35,17 @@ use error::*;
 
 // ===== Character classes (over byte values) =====
 
-fn is_digit(b: u8) -> bool {
+pub fn is_digit(b: u8) -> bool {
     return b >= '0' as u8 && b <= '9' as u8;
 }
 
-fn is_alpha(b: u8) -> bool {
+pub fn is_alpha(b: u8) -> bool {
     return (b >= 'a' as u8 && b <= 'z' as u8)
         || (b >= 'A' as u8 && b <= 'Z' as u8)
         || b == '_' as u8;
 }
 
-fn is_alnum(b: u8) -> bool {
+pub fn is_alnum(b: u8) -> bool {
     return is_alpha(b) || is_digit(b);
 }
 

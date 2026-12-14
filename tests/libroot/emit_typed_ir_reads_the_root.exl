@@ -1,0 +1,4 @@
+// `--emit-typed-ir` loads the root's module as the build does.
+// args: --emit-typed-ir --user-only --lib std=$R/a $F
+use std::nest::deep;
+fn main() { println(deep::five()); }

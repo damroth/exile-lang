@@ -1,0 +1,2 @@
+exit 1
+err library root not found: roots/a (--lib std=roots/a)

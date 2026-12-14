@@ -1,0 +1,6 @@
+// A module is named by its last segment: the program's `file` and the root's
+// `file` are one name.
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+use mine::file;
+use std::file;
+fn main() { println(file::one()); }

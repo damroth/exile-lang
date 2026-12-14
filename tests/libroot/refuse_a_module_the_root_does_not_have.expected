@@ -1,0 +1,2 @@
+exit 1
+err tests/libroot/refuse_a_module_the_root_does_not_have.exl:3:1: error: cannot find module 'nope' (looked for tests/libroot/roots/a/nope.exl)

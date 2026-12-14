@@ -1,0 +1,4 @@
+// `--emit-ast` loads the root's module as the build does.
+// args: --emit-ast --lib std=$R/a $F
+use std::nest::deep;
+fn main() { println(deep::five()); }

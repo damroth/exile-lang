@@ -1,0 +1,4 @@
+// No `--lib`: sub/user.exl's `std::file` is looked for under sub/ only.
+// args: --c-out $T/o.c --target host -o $T/p $F
+use sub::user;
+fn main() { println(user::six()); }

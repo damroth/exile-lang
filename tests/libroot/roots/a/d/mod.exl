@@ -1,0 +1,3 @@
+// A module of root `a` in the `d/mod.exl` form; its C file is d/mod.c.
+mod raw { extern fn lib_nine() -> c_int; }
+pub fn nine() -> i32 { return raw::lib_nine() as i32; }

@@ -1,0 +1,2 @@
+// A module of root `a`, plain Exile.
+pub fn two() -> i32 { return 2; }

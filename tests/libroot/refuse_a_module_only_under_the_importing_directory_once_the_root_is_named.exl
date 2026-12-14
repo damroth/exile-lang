@@ -1,0 +1,5 @@
+// Once --lib names `std`, the name is the root's: std/only.exl beside this
+// fixture is not a fallback, and the line names where it looked.
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+use std::only;
+fn main() { println(only::one()); }

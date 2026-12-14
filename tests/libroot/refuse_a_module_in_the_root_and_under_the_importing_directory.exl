@@ -1,0 +1,5 @@
+// both/m.exl uses `std::file`, and both/std/file.exl lies under its directory
+// while the root has file.exl too: neither hides the other.
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+use both::m;
+fn main() { println(m::eleven()); }

@@ -1,0 +1,2 @@
+// Root `b`'s module of the same last name as root `a`'s `file`.
+pub fn ten() -> i32 { return 10; }

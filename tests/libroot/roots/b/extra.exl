@@ -1,0 +1,2 @@
+// A module of root `b`.
+pub fn three() -> i32 { return 3; }

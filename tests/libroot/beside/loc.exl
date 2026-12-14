@@ -1,0 +1,2 @@
+// A module of the program with a C file beside it, which is not linked.
+pub fn twelve() -> i32 { return 12; }

@@ -1,0 +1,5 @@
+// A module of the root whose externs the C file beside it defines: that C file
+// is linked with the program by itself.
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+use std::seam;
+fn main() { println(seam::seven()); }

@@ -1,0 +1,4 @@
+// A module the root does not have: the line names where it looked.
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+use std::nope;
+fn main() { println(1); }

@@ -1,0 +1,4 @@
+// The C file of a module of the second root named is linked as the first's is.
+// args: --c-out $T/o.c --target host --lib aux=$R/b --lib std=$R/a -o $T/p $F
+use std::seam;
+fn main() { println(seam::seven()); }

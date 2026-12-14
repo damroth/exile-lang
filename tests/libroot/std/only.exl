@@ -1,0 +1,2 @@
+// A module under the fixtures' own std/, which root `a` does not have.
+pub fn one() -> i32 { return 1; }

@@ -1,0 +1,3 @@
+// A root is a directory: a file that opens is not one.
+// args: --c-out $T/o.c --target host --lib std=$R/a/file.exl -o $T/p $F
+fn main() { println(1); }

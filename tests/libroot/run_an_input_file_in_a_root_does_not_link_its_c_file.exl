@@ -1,0 +1,4 @@
+// The input file's own C file is not linked, even when the file lies in a
+// root (roots/a/entry.c is an #error): only a module a `use` loads brings one.
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $R/a/entry.exl
+fn main() { println(1); }

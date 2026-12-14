@@ -1,0 +1,2 @@
+exit 1
+err tests/libroot/refuse_two_roots_with_a_module_of_the_same_name.exl:4:1: error: name 'file' already used in this scope

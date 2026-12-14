@@ -1,0 +1,5 @@
+// `std::file` and `aux::file` are both the module `file`.
+// args: --c-out $T/o.c --target host --lib std=$R/a --lib aux=$R/b -o $T/p $F
+use std::file;
+use aux::file;
+fn main() { println(file::ten()); }

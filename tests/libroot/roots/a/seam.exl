@@ -1,0 +1,3 @@
+// A module of root `a` whose externs its own C file defines (seam.c beside it).
+mod raw { extern fn lib_seven() -> c_int; }
+pub fn seven() -> i32 { return raw::lib_seven() as i32; }

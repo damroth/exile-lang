@@ -1,0 +1,4 @@
+// A module of the program that uses `std::file` while a `std/file.exl` lies
+// under its own directory too.
+use std::file;
+pub fn eleven() -> i32 { return file::eleven(); }

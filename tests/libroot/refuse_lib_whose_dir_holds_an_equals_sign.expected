@@ -1,0 +1,2 @@
+exit 1
+err library root not found: b=c (--lib a=b=c)

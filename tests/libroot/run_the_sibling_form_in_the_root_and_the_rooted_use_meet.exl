@@ -1,0 +1,6 @@
+// `file` reaches `bytes` by the sibling form, the program by `std::bytes`: one
+// file, loaded once.
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+use std::file;
+use std::bytes;
+fn main() { println(file::four() + bytes::two()); }

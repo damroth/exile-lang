@@ -1,0 +1,4 @@
+// `use std::d` reads <root>/d/mod.exl; its C file is <root>/d/mod.c, linked.
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+use std::d;
+fn main() { println(d::nine()); }

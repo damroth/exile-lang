@@ -1,0 +1,2 @@
+// A module two levels down in root `a`: `use std::nest::deep`.
+pub fn five() -> i32 { return 5; }

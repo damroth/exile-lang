@@ -1,0 +1,3 @@
+// A module of the program in a subdirectory that uses the root.
+use std::file;
+pub fn six() -> i32 { return file::four() + 2; }

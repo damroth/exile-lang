@@ -1,0 +1,6 @@
+// `trio` is loaded by `use std::trio` and again through mods/again.exl's
+// `pub use std::trio::*`: trio.c is linked once (twice would not link).
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+use std::trio;
+use mods::again;
+fn main() { println(trio::three() + again::again()); }

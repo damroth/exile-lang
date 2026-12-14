@@ -1,0 +1,2 @@
+exit 1
+err tests/libroot/refuse_a_program_module_with_the_name_of_a_root_module.exl:5:1: error: name 'file' already used in this scope

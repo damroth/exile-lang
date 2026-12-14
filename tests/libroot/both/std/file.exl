@@ -1,0 +1,2 @@
+// The program's own `std::file`, under both/.
+pub fn eleven() -> i32 { return 11; }

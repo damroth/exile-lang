@@ -1,0 +1,2 @@
+exit 1
+err --lib wants <name>=<dir>, got 'std='

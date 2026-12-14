@@ -1,0 +1,2 @@
+// The program's own module named `file`.
+pub fn one() -> i32 { return 1; }

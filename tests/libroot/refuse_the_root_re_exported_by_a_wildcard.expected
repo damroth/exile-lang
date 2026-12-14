@@ -1,0 +1,2 @@
+exit 1
+err tests/libroot/refuse_the_root_re_exported_by_a_wildcard.exl:3:5: error: 'std' is a library root, not a module: use std::<module>

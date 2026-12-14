@@ -1,0 +1,5 @@
+// roots/ax/loc.exl is a module of the program: its path begins as root
+// roots/a's does, but it is not under it, so loc.c (an #error) is not linked.
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+use roots::ax::loc;
+fn main() { println(loc::twelve()); }

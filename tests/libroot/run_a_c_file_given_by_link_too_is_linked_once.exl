@@ -1,0 +1,4 @@
+// The root's C file named by `--link` as well: linked once.
+// args: --c-out $T/o.c --target host --lib std=$R/a --link $R/a/seam.c -o $T/p $F
+use std::seam;
+fn main() { println(seam::seven()); }

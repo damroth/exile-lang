@@ -1,0 +1,5 @@
+// `pub use std::trio::*` in the input file loads the module through the
+// re-export arm, and its C file comes with it.
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+pub use std::trio::*;
+fn main() { println(three()); }

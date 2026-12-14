@@ -1,0 +1,4 @@
+// The root's directory is the working directory's path, not the input
+// file's: roots/a beside this file is not found from the repository's root.
+// args: --c-out $T/o.c $F --lib std=roots/a
+fn main() { println(1); }

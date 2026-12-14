@@ -1,0 +1,4 @@
+exit 0
+out built host binary: T/p [profile=full, target=host]
+run exit 0
+run 12

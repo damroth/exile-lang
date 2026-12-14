@@ -1,0 +1,6 @@
+// beside/loc.c beside beside/loc.exl is not the library's: not linked (it would not
+// compile).
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+use beside::loc;
+use std::bytes;
+fn main() { println(loc::twelve() + bytes::two()); }

@@ -1,0 +1,2 @@
+exit 1
+err tests/libroot/both/m.exl:3:1: error: module 'std::file' is both in the library root (tests/libroot/roots/a/file.exl) and under the importing file's directory (tests/libroot/both/std/file.exl)

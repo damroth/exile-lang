@@ -99,9 +99,10 @@ fn main() {
     // Size the arena to the WHOLE `use` closure the loader will build, not just
     // the entry file — a small entry pulling a large module would otherwise
     // exhaust a source-sized arena mid-load.
-    let mut ar = Arena::with_capacity(a, arena_cap_for(total_source_bytes(a, path)));
+    let mut libs = Libs::none(a);
+    let mut ar = Arena::with_capacity(a, arena_cap_for(total_source_bytes(a, &libs, path)));
 
-    match load(a, &ar, path) {
+    match load(a, &ar, &libs, path) {
         Result::Ok(prog) => {
             match check_program(a, &ar, prog) {
                 Result::Ok(tp) => {

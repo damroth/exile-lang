@@ -1,0 +1,3 @@
+// A module of the program beside root `a` whose path begins as the root's
+// (roots/ax, not roots/a/...): not under the root, so its C file is not linked.
+pub fn twelve() -> i32 { return 12; }

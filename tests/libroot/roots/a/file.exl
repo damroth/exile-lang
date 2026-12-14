@@ -1,0 +1,3 @@
+// A module of root `a` that reaches its sibling by the sibling form.
+use bytes;
+pub fn four() -> i32 { return bytes::two() + bytes::two(); }

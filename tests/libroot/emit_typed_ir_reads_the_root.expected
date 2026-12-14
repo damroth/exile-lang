@@ -1,0 +1,20 @@
+exit 0
+out ;; exile-typed-ir-dump v1 tests/libroot/emit_typed_ir_reads_the_root.exl
+out (tfn deep__five pub (params ) (int i32) (body (return (int 5) :ty (int i32))))
+out (tfn main (params ) void (body (expr-stmt (builtin-call println (call deep__five) :ty (int i32)) :ty (int i32))))
+out (mono-instances
+out   (struct Enumerate)
+out   (struct Filter)
+out   (struct HashMap)
+out   (struct HashMapIter)
+out   (struct Map)
+out   (struct Range)
+out   (struct RangeInclusive)
+out   (struct Slice)
+out   (struct Slot)
+out   (struct Take)
+out   (struct Vec)
+out   (struct VecIter)
+out   (enum Option)
+out   (enum Result)
+out )

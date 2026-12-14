@@ -1,0 +1,2 @@
+exit 1
+err tests/libroot/refuse_a_module_only_under_the_importing_directory_once_the_root_is_named.exl:4:1: error: cannot find module 'only' (looked for tests/libroot/roots/a/only.exl)

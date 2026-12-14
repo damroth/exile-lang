@@ -1,0 +1,4 @@
+// A module of root `a` whose C file (trio.c beside it) is reached through a
+// `pub use`: its `raw` is `pub`, so a wildcard re-export carries it.
+pub mod raw { extern fn lib_three() -> c_int; }
+pub fn three() -> i32 { return raw::lib_three() as i32; }

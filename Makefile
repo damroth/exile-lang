@@ -429,8 +429,19 @@ selfhost-amiga: $(EXILC_BIN) selfhost-runtime-amiga
 	if [ -f $$tcd/called ]; then \
 	  echo "selfhost-amiga: the stub was invoked with NO override set — the fallback is not the fallback"; fail=1; fi; \
 	rm -rf $$tcd; \
+	: > $(AMIGA_OUT)/libroot_am; \
 	if [ $$fail -eq 0 ]; then \
-	  echo "selfhost-amiga: clean ($$n examples: the port's status, C, message and stderr the reference's, captured, and its m68k binary runs to .expected under vamos; \$$EXILE_TOOLCHAIN honoured (a stub prefix RECORDS the call) and ignored when unset; rune-over-RAM runs 11/22/0/305419896 and ward-over-RAM runs 43981/4660/255 on m68k under vamos; seal call-path runs nested on m68k through exec Disable/Enable — the SEAM, not the masking: vamos has nothing to race, interleaving stays registered for FS-UAE; pay-for-use measured on the OBJECT, 2 vs 0; the sealed blitter sequence RUNS on m68k 3/2544/64/32832 over RAM — the chipset itself is above vamos, so this proves the SEQUENCE and the seam, not the registers)"; \
+	  $(EXILC_BIN) --target amiga --lib std=tests/libroot/roots/a --c-out $(C_OUT)/libroot_am.c --link $(SYS_AMIGA) \
+	     -o $(AMIGA_OUT)/libroot_am tests/libroot/run_a_module_with_its_c_file_beside_it.exl >/dev/null 2>&1 \
+	    || { echo "selfhost-amiga: PORT did not build a program whose library-root module brings its C file (tests/libroot/roots/a/seam.c)"; fail=1; }; \
+	  test -s $(AMIGA_OUT)/libroot_am || { echo "selfhost-amiga: EMPTY library-root binary (floor)"; fail=1; }; \
+	fi; \
+	if [ $$fail -eq 0 ]; then \
+	  lout=$$(vamos $(AMIGA_OUT)/libroot_am 2>/dev/null); \
+	  if [ "$$lout" != "7" ]; then echo "selfhost-amiga: library-root VAMOS run WRONG - the root module's C file is not the one linked: $$lout"; fail=1; fi; \
+	fi; \
+	if [ $$fail -eq 0 ]; then \
+	  echo "selfhost-amiga: clean ($$n examples: the port's status, C, message and stderr the reference's, captured, and its m68k binary runs to .expected under vamos; \$$EXILE_TOOLCHAIN honoured (a stub prefix RECORDS the call) and ignored when unset; rune-over-RAM runs 11/22/0/305419896 and ward-over-RAM runs 43981/4660/255 on m68k under vamos; seal call-path runs nested on m68k through exec Disable/Enable — the SEAM, not the masking: vamos has nothing to race, interleaving stays registered for FS-UAE; pay-for-use measured on the OBJECT, 2 vs 0; the sealed blitter sequence RUNS on m68k 3/2544/64/32832 over RAM — the chipset itself is above vamos, so this proves the SEQUENCE and the seam, not the registers; a library root's module with its C file beside it builds under --lib and runs 7 on m68k)"; \
 	else exit 1; fi
 
 # ===== Freestanding codegen mode (--freestanding) =====
@@ -1040,7 +1051,7 @@ selfhost-outdir: $(EXILC_BIN)
 #
 # A non-empty diff means the port's output depends on which compiler built it —
 # i.e. the port is not a fixpoint of itself.  Hard failure.
-.PHONY: bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
+.PHONY: bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
 
 bootstrap-fixpoint: $(SEEDC_CG)
 	@mkdir -p $(C_OUT)/fixpoint
@@ -1208,7 +1219,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-compoundassign selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-compoundassign selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -2801,6 +2812,64 @@ selfhost-cli: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$n -lt 1 ]; then echo "selfhost-cli: no fixture - the command line would go unheld"; exit 1; fi; \
 	echo "selfhost-cli: clean ($$n fixtures, $$dv of them the port's own answer beside the reference's; $$why)"
+
+# A library root (`--lib <name>=<dir>`): each fixture of tests/libroot names its
+# command line on its `// args:` line - `$F` the fixture, `$R` the roots under
+# tests/libroot/roots, `$T` the answer's directory - and its answer, written by
+# hand, stands in its `.expected`: the status, stdout and stderr, and the run of
+# the binary it built (tools/libroot_answer.sh). A `guard_` fixture gives no
+# `--lib` and holds what a program without one keeps. An `emit_` fixture's
+# answer is a dump: what the compiler emitted, read by the review.
+LIBROOT_FIXTURES := c_target_names_the_c_file_to_link_with c_target_with_no_c_file_in_the_root_names_none \
+                    emit_ast_reads_the_root emit_typed_ir_reads_the_root guard_a_local_std_without_the_flag \
+                    guard_a_subdirectory_std_without_the_flag \
+                    refuse_a_module_in_the_root_and_under_the_importing_directory \
+                    refuse_a_module_only_under_the_importing_directory_once_the_root_is_named \
+                    refuse_a_module_the_root_does_not_have refuse_a_program_module_with_the_name_of_a_root_module \
+                    refuse_lib_dir_taken_from_the_input_file refuse_lib_naming_a_root_sys refuse_lib_naming_a_root_twice \
+                    refuse_lib_whose_dir_does_not_open refuse_lib_whose_dir_holds_an_equals_sign \
+                    refuse_lib_whose_dir_is_a_file refuse_lib_whose_name_is_not_an_identifier \
+                    refuse_lib_with_an_empty_dir refuse_lib_without_an_equals_sign refuse_lib_without_its_value \
+                    refuse_the_root_as_a_module refuse_the_root_as_a_wildcard_module \
+                    refuse_the_root_re_exported_by_a_wildcard refuse_two_roots_with_a_module_of_the_same_name \
+                    run_a_c_file_beside_a_module_of_the_program_is_not_linked \
+                    run_a_c_file_given_by_link_too_is_linked_once run_a_c_file_of_a_module_of_the_second_root \
+                    run_a_c_module_reached_by_use_and_by_a_re_export_is_linked_once \
+                    run_a_mod_exl_module_with_the_c_file_beside_it \
+                    run_a_module_beside_the_root_whose_path_begins_as_the_roots_does_not_link_its_c_file \
+                    run_a_module_in_a_subdirectory_reaches_the_root run_a_module_of_the_root \
+                    run_a_module_that_re_exports_a_root_module_by_a_wildcard run_a_module_with_its_c_file_beside_it \
+                    run_a_nested_module_of_the_root \
+                    run_a_root_module_re_exported_by_a_wildcard_in_the_entry_links_its_c_file \
+                    run_an_input_file_in_a_root_does_not_link_its_c_file \
+                    run_the_sibling_form_in_the_root_and_the_rooted_use_meet run_two_roots \
+                    run_two_roots_given_by_long_paths
+.PHONY: selfhost-libroot
+selfhost-libroot: $(EXILC_BIN)
+	@n=0; fail=0; mkdir -p $(C_OUT); \
+	test -s tools/libroot_answer.sh || { echo "selfhost-libroot: MISSING tools/libroot_answer.sh"; exit 1; }; \
+	for b in $(LIBROOT_FIXTURES); do \
+	  test -f tests/libroot/$$b.exl || { echo "selfhost-libroot: MISSING tests/libroot/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/libroot/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(LIBROOT_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-libroot: $$b is not in LIBROOT_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(LIBROOT_FIXTURES); do \
+	  want=tests/libroot/$$b.expected; \
+	  test -s $$want || { echo "selfhost-libroot: MISSING/EMPTY $$want - the fixture's answer would go unheld"; fail=1; continue; }; \
+	  : > $(C_OUT)/libroot_ans; \
+	  sh tools/libroot_answer.sh $(EXILC_BIN) tests/libroot/$$b.exl > $(C_OUT)/libroot_ans; \
+	  if ! cmp -s $(C_OUT)/libroot_ans $$want; then \
+	    echo "selfhost-libroot: $$b - the port's answer is not the one written:"; diff $$want $(C_OUT)/libroot_ans | head -8 | sed 's/^/  /'; fail=1; continue; \
+	  fi; \
+	  n=$$((n+1)); \
+	done; \
+	if ls tests/libroot/*.c >/dev/null 2>&1; then \
+	  echo "selfhost-libroot: a fixture's C was written beside it (`ls tests/libroot/*.c | head -1`) - each fixture gives --c-out \$$T/o.c"; fail=1; fi; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-libroot: no fixture - the library root would go unheld"; exit 1; fi; \
+	echo "selfhost-libroot: clean ($$n fixtures)"
 
 # The OCaml reference's own test suite moved here before the reference left the
 # tree: each of its cases is a fixture of tests/suite in the shape its helper

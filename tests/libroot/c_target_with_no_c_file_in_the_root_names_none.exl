@@ -1,0 +1,4 @@
+// A root's modules loaded with no C file beside any of them: `wrote` alone.
+// args: --target c --lib std=$R/a --c-out $T/o.c $F
+use std::bytes;
+fn main() { println(bytes::two()); }

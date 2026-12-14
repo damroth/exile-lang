@@ -1,0 +1,4 @@
+// A module of the root, by `use std::bytes`.
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+use std::bytes;
+fn main() { println(bytes::two()); }

@@ -1,0 +1,2 @@
+exit 1
+err --lib cannot name a root 'sys': it is the compiler's own module

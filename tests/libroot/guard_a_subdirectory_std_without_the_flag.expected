@@ -1,0 +1,2 @@
+exit 1
+err tests/libroot/sub/user.exl:2:1: error: cannot find module 'file' (looked for tests/libroot/sub/std/file.exl)

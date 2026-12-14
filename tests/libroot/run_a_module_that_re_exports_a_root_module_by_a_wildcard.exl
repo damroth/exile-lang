@@ -1,0 +1,5 @@
+// mods/wild.exl re-exports `std::nest::deep`: its names are read through the
+// root, from the re-exporting module's `pub use`.
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+use mods::wild::*;
+fn main() { println(five()); }

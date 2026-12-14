@@ -1,0 +1,3 @@
+// `--lib` last, with no value.
+// args: $F --lib
+fn main() { println(1); }

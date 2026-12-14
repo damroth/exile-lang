@@ -87,9 +87,10 @@ fn main() {
     if fd < 0 as c_int { return; }
     sys::sys_close(fd);
 
-    let mut ar = Arena::with_capacity(a, arena_cap_for(total_source_bytes(a, path)));
+    let mut libs = Libs::none(a);
+    let mut ar = Arena::with_capacity(a, arena_cap_for(total_source_bytes(a, &libs, path)));
 
-    match load(a, &ar, path) {
+    match load(a, &ar, &libs, path) {
         Result::Ok(prog) => {
             match check_program(a, &ar, prog) {
                 Result::Ok(tp) => { run_escape(a, &ar, &tp); }

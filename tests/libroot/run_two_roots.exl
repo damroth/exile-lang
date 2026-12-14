@@ -1,0 +1,5 @@
+// Two roots, each by its name.
+// args: --c-out $T/o.c --target host --lib std=$R/a --lib aux=$R/b -o $T/p $F
+use std::bytes;
+use aux::extra;
+fn main() { println(bytes::two() + extra::three()); }

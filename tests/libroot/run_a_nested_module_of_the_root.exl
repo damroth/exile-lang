@@ -1,0 +1,4 @@
+// `use std::nest::deep` reads <root>/nest/deep.exl.
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+use std::nest::deep;
+fn main() { println(deep::five()); }

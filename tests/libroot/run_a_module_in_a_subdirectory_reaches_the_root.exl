@@ -1,0 +1,4 @@
+// sub/user.exl uses `std::file`: the root is found wherever the using file is.
+// args: --c-out $T/o.c --target host --lib std=$R/a -o $T/p $F
+use sub::user;
+fn main() { println(user::six()); }

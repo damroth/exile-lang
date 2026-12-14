@@ -172,6 +172,7 @@ int main(void) {
 | `-o <path>` | where the binary goes |
 | `--c-out <path>` | where the C goes; with `host` or `amiga` the C is kept there beside the binary |
 | `--link <file.c>` | a C file to link the binary with ([section 17](#17-calling-c)); may be given more than once |
+| `--lib <name>=<dir>` | a library root: `use <name>::m` reads `<dir>/m.exl`, `<dir>` from the working directory, and links `<dir>/m.c` when there is one; may be given more than once |
 | `--no-runtime` | links no runtime file: the `--link` files define the `sys_*` functions the program calls ([section 18](#18-allocators)) |
 | `--profile core\|standard\|full` | the tier the program is held to ([section 20](#20-profiles-and-tiers)) |
 | `--annotate` | a `/* file:line:col */` comment above each function and statement of the C |

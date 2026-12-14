@@ -1,0 +1,4 @@
+// No `--lib`: `std::file` under both/ resolves as it always did.
+// args: --c-out $T/o.c --target host -o $T/p $F
+use both::m;
+fn main() { println(m::eleven()); }
