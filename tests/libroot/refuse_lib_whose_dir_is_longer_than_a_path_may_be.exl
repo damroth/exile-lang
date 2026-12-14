@@ -1,0 +1,6 @@
+// A root whose path is past what a path may be (roots/a and 2500 `/.`, 5021
+// bytes; PATH_MAX is 4096) does not open, and its refusal is the whole line: it
+// holds the value twice, room the flags' arena keeps for it.
+// args: --c-out $T/o.c --target host --lib std=$R/a$(printf "/.%.0s" $(seq 2500)) -o $T/p $F
+use std::bytes;
+fn main() { println(bytes::two()); }

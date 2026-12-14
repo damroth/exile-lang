@@ -2828,10 +2828,11 @@ LIBROOT_FIXTURES := c_target_names_the_c_file_to_link_with c_target_with_no_c_fi
                     refuse_a_module_the_root_does_not_have refuse_a_program_module_with_the_name_of_a_root_module \
                     refuse_lib_dir_taken_from_the_input_file refuse_lib_naming_a_root_sys refuse_lib_naming_a_root_twice \
                     refuse_lib_whose_dir_does_not_open refuse_lib_whose_dir_holds_an_equals_sign \
-                    refuse_lib_whose_dir_is_a_file refuse_lib_whose_name_is_not_an_identifier \
-                    refuse_lib_with_an_empty_dir refuse_lib_without_an_equals_sign refuse_lib_without_its_value \
-                    refuse_the_root_as_a_module refuse_the_root_as_a_wildcard_module \
-                    refuse_the_root_re_exported_by_a_wildcard refuse_two_roots_with_a_module_of_the_same_name \
+                    refuse_lib_whose_dir_is_a_file refuse_lib_whose_dir_is_longer_than_a_path_may_be \
+                    refuse_lib_whose_name_is_not_an_identifier refuse_lib_with_an_empty_dir \
+                    refuse_lib_without_an_equals_sign refuse_lib_without_its_value refuse_the_root_as_a_module \
+                    refuse_the_root_as_a_wildcard_module refuse_the_root_re_exported_by_a_wildcard \
+                    refuse_two_roots_with_a_module_of_the_same_name \
                     run_a_c_file_beside_a_module_of_the_program_is_not_linked \
                     run_a_c_file_given_by_link_too_is_linked_once run_a_c_file_of_a_module_of_the_second_root \
                     run_a_c_module_reached_by_use_and_by_a_re_export_is_linked_once \
