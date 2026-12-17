@@ -1,0 +1,16 @@
+// With no descriptor left to open the command line with (four in all, those
+// a caller passed down closed first, the fourth taken by the program),
+// `proc::args` gives the failure back, on the path it could not read; the
+// code no kind names is kept.
+// run: exec 3>&- 4>&- && ulimit -n 4 && $P
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 4096);
+    let held = sys::sys_open("/dev/null" as *const c_char, 0 as c_int);
+    if held < 0 as c_int { println("no descriptor for /dev/null"); return; }
+    match proc::args(a, &ar) {
+        Result::Ok(v) => { println(v.length()); }
+        | Result::Err(e) => { println(e); }
+    }
+}

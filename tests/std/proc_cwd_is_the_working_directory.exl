@@ -1,0 +1,11 @@
+// `proc::cwd` gives the working directory, absolute.
+// run: mkdir $T/d && cd $T/d && $P
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 4096);
+    match proc::cwd(a, &ar) {
+        Result::Ok(c) => { println(c); }
+        | Result::Err(e) => { println(e); }
+    }
+}

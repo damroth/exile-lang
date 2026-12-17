@@ -1,0 +1,49 @@
+// The library's one error: what kind of failure (`kind`), what was tried
+// (`op`), and on which path. The path is the caller's own `str`: the error
+// borrows it, so it lives where the path lives - a path the library builds is
+// written into the caller's arena, never into storage of the library's own.
+// Which codes of the system mean which kind is the C side's knowledge
+// (error.c); a code no kind names is kept whole in `Other`.
+mod raw {
+    extern fn std_error_missing(code: c_int) -> c_int;
+    extern fn std_error_closed(code: c_int) -> c_int;
+}
+
+pub enum Kind { Missing | Closed | Other(int) }
+
+pub enum Op { Write | Read | Cwd }
+
+pub struct Error { kind: Kind, op: Op, path: str }
+
+impl Error {
+    // The error for the code a seam gave back when `op` failed on `path`.
+    pub fn of(code: c_int, op: Op, path: str) -> Error {
+        let kind = match code {
+            c if raw::std_error_missing(c) != 0 as c_int => Kind::Missing
+            | c if raw::std_error_closed(c) != 0 as c_int => Kind::Closed
+            | c => Kind::Other(c as int)
+        };
+        return Error { kind: kind, op: op, path: path };
+    }
+}
+
+// One line, in the library's own words - a C library's text differs between
+// hosts and an Amiga has none: `<path>: cannot <op>: <kind>`, the path left
+// out when there is none.
+impl Display for Error {
+    fn fmt(*const self, out: *StringBuilder) {
+        if str::length(self.path) > 0 { out.push_str(self.path); out.push_str(": "); }
+        out.push_str("cannot ");
+        match self.op {
+            Op::Write => out.push_str("write")
+            | Op::Read => out.push_str("read")
+            | Op::Cwd => out.push_str("read the working directory")
+        }
+        out.push_str(": ");
+        match self.kind {
+            Kind::Missing => out.push_str("no such file or directory")
+            | Kind::Closed => out.push_str("closed")
+            | Kind::Other(n) => { out.push_str("errno "); out.push_int(n); }
+        }
+    }
+}

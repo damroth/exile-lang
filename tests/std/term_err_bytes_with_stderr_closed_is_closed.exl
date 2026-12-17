@@ -1,0 +1,10 @@
+// With stderr closed, `term::err_bytes` gives the failure back, and the
+// program says so on stdout.
+// run: $P 2>&-
+use std::term;
+fn main() {
+    match term::err_bytes(str::as_bytes("lost\n")) {
+        Result::Ok(_) => { println("written"); }
+        | Result::Err(e) => { println(e); }
+    }
+}

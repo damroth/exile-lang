@@ -1,0 +1,5 @@
+build exit 0
+exit 0
+out STD_SET [value]
+out STD_EMPTY []
+out STD_UNSET not set

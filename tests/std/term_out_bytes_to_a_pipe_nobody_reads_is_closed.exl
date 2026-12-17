@@ -1,0 +1,15 @@
+// A pipe whose reader is gone, with SIGPIPE ignored: the write fails with the
+// pipe's own code, and that is kind Closed too.
+// run: mkfifo $T/f; { trap '' PIPE; read x < $T/f; $P; } | { exec <&-; echo go > $T/f; }
+use std::term;
+fn main() {
+    match term::out_bytes(str::as_bytes("lost\n")) {
+        Result::Ok(_) => { term::err("written\n"); }
+        | Result::Err(e) => {
+            let mut sb = StringBuilder::with_capacity(default_allocator(), 64);
+            e.fmt(&sb);
+            sb.push_byte('\n' as u8);
+            let _ = term::err_bytes(sb.as_slice());
+        }
+    }
+}

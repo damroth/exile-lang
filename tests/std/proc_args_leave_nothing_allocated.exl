@@ -1,0 +1,12 @@
+// The arguments' list and the line they are read from are released: the
+// witness counts no block left.
+// run: EXILE_ALLOC_WITNESS=1 $P a b c
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 4096);
+    match proc::args(a, &ar) {
+        Result::Ok(v) => { println(v.length()); }
+        | Result::Err(e) => { println(e); }
+    }
+}

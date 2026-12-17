@@ -1,0 +1,11 @@
+// The writes allocate nothing: a line built in a StringBuilder and written
+// through each form, the witness counts no block left.
+// run: EXILE_ALLOC_WITNESS=1 $P
+use std::term;
+fn main() {
+    let mut sb = StringBuilder::with_capacity(default_allocator(), 16);
+    sb.push_str("one\n");
+    let _one = term::out_bytes(sb.as_slice());
+    let _two = term::err_bytes(sb.as_slice());
+    term::err("three\n");
+}

@@ -1,0 +1,14 @@
+// `term::out_bytes` writes its bytes to stdout whole and gives their count;
+// an empty slice writes nothing and gives 0.
+// run: $P
+use std::term;
+fn main() {
+    match term::out_bytes(str::as_bytes("four\n")) {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(e) => { println(e); }
+    }
+    match term::out_bytes(str::as_bytes("")) {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(e) => { println(e); }
+    }
+}

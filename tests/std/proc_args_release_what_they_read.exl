@@ -1,0 +1,16 @@
+// `proc::args` closes the command line it read: with five descriptors in
+// all - those a caller passed down closed first - twenty readings in a row
+// each find one free.
+// run: exec 3>&- 4>&- && ulimit -n 5 && $P x
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 4096);
+    for _k in 0..20 {
+        match proc::args(a, &ar) {
+            Result::Ok(_) => {}
+            | Result::Err(e) => { println(e); return; }
+        }
+    }
+    println("20 readings");
+}

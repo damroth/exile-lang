@@ -1,0 +1,7 @@
+build exit 0
+exit 0
+out 4
+out [one]
+out [two words]
+out []
+out [four]

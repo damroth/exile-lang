@@ -1,0 +1,16 @@
+// `proc::env` gives a variable's value, `Some("")` for one set empty and
+// `None` for one not set.
+// run: env -u STD_UNSET STD_SET=value STD_EMPTY= $P
+use std::proc;
+fn show(name: str) {
+    print(name);
+    match proc::env(name) {
+        Option::Some(v) => { print(" ["); print(v); println("]"); }
+        | Option::None => { println(" not set"); }
+    }
+}
+fn main() {
+    show("STD_SET");
+    show("STD_EMPTY");
+    show("STD_UNSET");
+}

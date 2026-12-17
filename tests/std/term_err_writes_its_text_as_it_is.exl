@@ -1,0 +1,11 @@
+// `term::err` writes its text to stderr as it is: no newline added, an empty
+// text writes nothing.
+// run: $P
+use std::term;
+fn main() {
+    term::err("one\n");
+    term::err("");
+    term::err("two, ");
+    term::err("still two\n");
+    term::err("three");
+}

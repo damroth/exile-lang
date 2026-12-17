@@ -1,0 +1,8 @@
+build exit 0
+exit 0
+out 1 println
+out 2 out_bytes
+out 3 print, then err_bytes
+out 4 println
+out 5 err
+out 6 println

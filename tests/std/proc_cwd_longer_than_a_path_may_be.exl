@@ -1,0 +1,14 @@
+// `proc::cwd` gives a working directory of any length: 50 levels of 100
+// bytes each below `BASE`, over 4096 bytes in all - its buffer grows until
+// the path fits. Its length past `BASE` is 50 times 101.
+// run: mkdir $T/d && cd $T/d && export BASE=`pwd` && for i in $(seq 50); do n=$(printf 'd%.0s' $(seq 100)); mkdir $n && cd -P $n || exit 9; done && EXILE_ALLOC_WITNESS=1 $P
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 16384);
+    let Option::Some(base) = proc::env("BASE") else { println("BASE not set"); return; };
+    match proc::cwd(a, &ar) {
+        Result::Ok(c) => { println(str::length(c) - str::length(base)); }
+        | Result::Err(e) => { println(e); }
+    }
+}

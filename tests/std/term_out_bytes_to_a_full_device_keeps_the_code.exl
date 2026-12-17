@@ -1,0 +1,16 @@
+// A failure no kind names keeps the system's code: a write to a full device.
+// run: $P > /dev/full
+use std::term;
+use std::error;
+fn main() {
+    match term::out_bytes(str::as_bytes("lost\n")) {
+        Result::Ok(_) => { term::err("written\n"); }
+        | Result::Err(e) => {
+            match e.kind { error::Kind::Other(_) => { term::err("other\n"); } | _ => { term::err("a named kind\n"); } }
+            let mut sb = StringBuilder::with_capacity(default_allocator(), 64);
+            e.fmt(&sb);
+            sb.push_byte('\n' as u8);
+            let _ = term::err_bytes(sb.as_slice());
+        }
+    }
+}

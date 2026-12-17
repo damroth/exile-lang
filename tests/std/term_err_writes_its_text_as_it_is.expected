@@ -1,0 +1,6 @@
+build exit 0
+exit 0
+err one
+err two, still two
+err three
+err (no newline at the end)

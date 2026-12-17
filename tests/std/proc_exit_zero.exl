@@ -1,0 +1,8 @@
+// `proc::exit(0)` ends the program as a success.
+// run: $P
+use std::proc;
+fn main() {
+    println("done");
+    proc::exit(0);
+    println("after");
+}

@@ -1,0 +1,15 @@
+// `proc::args` gives the arguments as they were passed, an empty one and one
+// with a space among them, and leaves the program's own name out.
+// run: $P one "two words" "" four
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 4096);
+    match proc::args(a, &ar) {
+        Result::Ok(v) => {
+            println(v.length());
+            for s in v.iter() { print("["); print(s); println("]"); }
+        }
+        | Result::Err(e) => { println(e); }
+    }
+}

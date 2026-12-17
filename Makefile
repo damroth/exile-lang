@@ -1051,7 +1051,7 @@ selfhost-outdir: $(EXILC_BIN)
 #
 # A non-empty diff means the port's output depends on which compiler built it —
 # i.e. the port is not a fixpoint of itself.  Hard failure.
-.PHONY: bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
+.PHONY: bootstrap-fixpoint selfhost-refemit selfhost-loopdrop selfhost-verify selfhost-seed-gates selfhost-rune selfhost-ward selfhost-sigil selfhost-defer selfhost-seal selfhost-atomic selfhost-warning-free selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary
 
 bootstrap-fixpoint: $(SEEDC_CG)
 	@mkdir -p $(C_OUT)/fixpoint
@@ -1219,7 +1219,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-compoundassign selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-compoundassign selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -2871,6 +2871,57 @@ selfhost-libroot: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$n -lt 1 ]; then echo "selfhost-libroot: no fixture - the library root would go unheld"; exit 1; fi; \
 	echo "selfhost-libroot: clean ($$n fixtures)"
+
+# The standard library (lib/std): each fixture of tests/std is a program built
+# against the library (`--lib std=lib/std`) and run by the command on its
+# `// run:` line - `$P` the binary, `$T` the answer's directory - and its
+# answer, written by hand, stands in its `.expected`: the build's status and
+# its stderr, then the run's status, stdout and stderr (tools/std_answer.sh).
+# A row for each service of the library and for each failure of it that a
+# command line can bring about; a module of the library no fixture uses is
+# refused.
+STD_FIXTURES := proc_args_leave_nothing_allocated proc_args_leave_the_program_name_out \
+                proc_args_past_what_the_compiler_s_seam_keeps proc_args_release_what_they_read \
+                proc_args_with_no_descriptor_left_is_an_error proc_args_with_none_is_empty \
+                proc_cwd_is_the_working_directory proc_cwd_longer_than_a_path_may_be \
+                proc_cwd_removed_is_missing proc_env_tells_unset_from_empty proc_exit_ends_with_its_code \
+                proc_exit_writes_out_what_print_holds proc_exit_zero term_err_bytes_gives_the_count_written \
+                term_err_bytes_with_stderr_closed_is_closed \
+                term_err_with_stderr_closed_is_lost_and_the_program_goes_on term_err_writes_its_text_as_it_is \
+                term_out_bytes_gives_the_count_written term_out_bytes_leaves_nothing_allocated \
+                term_out_bytes_to_a_full_device_keeps_the_code \
+                term_out_bytes_to_a_pipe_nobody_reads_is_closed term_out_bytes_with_stdout_closed_is_closed \
+                term_writes_come_out_in_the_order_written
+.PHONY: selfhost-std
+selfhost-std: $(EXILC_BIN)
+	@n=0; fail=0; mkdir -p $(C_OUT); \
+	test -s tools/std_answer.sh || { echo "selfhost-std: MISSING tools/std_answer.sh"; exit 1; }; \
+	for b in $(STD_FIXTURES); do \
+	  test -f tests/std/$$b.exl || { echo "selfhost-std: MISSING tests/std/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/std/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(STD_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-std: $$b is not in STD_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for f in lib/std/*.exl; do \
+	  m=`basename $$f .exl`; \
+	  grep -q "^use std::$$m;" tests/std/*.exl || { echo "selfhost-std: no fixture uses lib/std/$$m.exl - the module would go unheld"; fail=1; }; \
+	done; \
+	for b in $(STD_FIXTURES); do \
+	  want=tests/std/$$b.expected; \
+	  test -s $$want || { echo "selfhost-std: MISSING/EMPTY $$want - the fixture's answer would go unheld"; fail=1; continue; }; \
+	  : > $(C_OUT)/std_ans; \
+	  sh tools/std_answer.sh $(EXILC_BIN) tests/std/$$b.exl > $(C_OUT)/std_ans; \
+	  if ! cmp -s $(C_OUT)/std_ans $$want; then \
+	    echo "selfhost-std: $$b - the port's answer is not the one written:"; diff $$want $(C_OUT)/std_ans | head -8 | sed 's/^/  /'; fail=1; continue; \
+	  fi; \
+	  n=$$((n+1)); \
+	done; \
+	if ls tests/std/*.c >/dev/null 2>&1; then \
+	  echo "selfhost-std: a fixture's C was written beside it (`ls tests/std/*.c | head -1`) - each build gives --c-out \$$T/o.c"; fail=1; fi; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-std: no fixture - the library would go unheld"; exit 1; fi; \
+	echo "selfhost-std: clean ($$n fixtures)"
 
 # The OCaml reference's own test suite moved here before the reference left the
 # tree: each of its cases is a fixture of tests/suite in the shape its helper

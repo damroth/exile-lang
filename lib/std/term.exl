@@ -1,0 +1,43 @@
+// The program's two output streams.
+//
+// Text for stdout is `print` / `println`, as in any program. Text for stderr
+// is `err`. Both are plain statements: a write that fails is lost, as it is
+// in `println`. Where a failed write matters, the checked forms `out_bytes`
+// and `err_bytes` take bytes and give the failure back as a value.
+//
+// Each write here first empties what `print` / `println` left in C's buffer,
+// so the program's lines come out in the order it wrote them, also through a
+// pipe.
+use std::error;
+
+mod raw {
+    extern fn std_term_write(fd: c_int, buf: *const c_uchar, n: c_ulong, code: *c_int) -> c_long;
+}
+
+// `s` to stderr as it is - no newline is added.
+pub fn err(s: str) {
+    let _ = write_all(2 as c_int, str::as_bytes(s), "stderr");
+}
+
+// `b` to stdout, whole; the count written, or why not.
+pub fn out_bytes(b: Slice<u8>) -> Result<u32, error::Error> {
+    return write_all(1 as c_int, b, "stdout");
+}
+
+// `b` to stderr, whole; the count written, or why not.
+pub fn err_bytes(b: Slice<u8>) -> Result<u32, error::Error> {
+    return write_all(2 as c_int, b, "stderr");
+}
+
+// A write may take less than it is given (a pipe, a signal); the rest goes in
+// the next one.
+fn write_all(fd: c_int, b: Slice<u8>, name: str) -> Result<u32, error::Error> {
+    let mut done: u32 = 0;
+    while done < b.length() {
+        let mut code: c_int = 0 as c_int;
+        let n = raw::std_term_write(fd, &b[done] as *const c_uchar, (b.length() - done) as c_ulong, &code);
+        if n < 0 as c_long { return Result::Err(error::Error::of(code, error::Op::Write, name)); }
+        done = done + n as u32;
+    }
+    return Result::Ok(done);
+}

@@ -1,0 +1,87 @@
+// The program's own process: its arguments, its environment, its working
+// directory, its end.
+use std::error;
+
+mod raw {
+    extern fn std_proc_open(path: *const c_char, code: *c_int) -> c_int;
+    extern fn std_proc_read(fd: c_int, buf: *c_uchar, n: c_ulong, code: *c_int) -> c_long;
+    extern fn std_proc_close(fd: c_int);
+    extern fn std_proc_cwd(buf: *c_uchar, n: c_ulong, code: *c_int) -> c_long;
+    extern fn std_proc_cwd_short(code: c_int) -> c_int;
+}
+
+// Where the system keeps the program's command line: each argument followed by
+// a NUL, the program's own name first.
+fn cmdline() -> str { return "/proc/self/cmdline"; }
+
+// The program's arguments, its own name left out, each in `ar`. Read whole,
+// however many and however long.
+pub fn args(a: Allocator, ar: *Arena) -> Result<Vec<str>, error::Error> {
+    let mut line = StringBuilder::with_capacity(a, 256);
+    let _n = try read_whole(cmdline(), &line);
+    let bytes = line.as_slice();
+    let mut out: Vec<str> = Vec::with_capacity(a, 8);
+    let mut name = true;
+    let mut start: u32 = 0;
+    for i in 0 as u32..bytes.length() {
+        if bytes[i] == 0 as u8 {
+            if !name { out.push(str::from_slice(ar, bytes[start..i])); }
+            name = false;
+            start = i + 1;
+        }
+    }
+    return Result::Ok(out);
+}
+
+// Every byte of the file at `p` into `sb`; the count read, or why not.
+fn read_whole(p: str, sb: *StringBuilder) -> Result<u32, error::Error> {
+    let mut code: c_int = 0 as c_int;
+    let fd = raw::std_proc_open(p as *const c_char, &code);
+    if fd < 0 as c_int { return Result::Err(error::Error::of(code, error::Op::Read, p)); }
+    defer raw::std_proc_close(fd);
+    let mut buf: [u8; 4096] = [0 as u8; 4096];
+    let mut total: u32 = 0;
+    loop {
+        let n = raw::std_proc_read(fd, &buf as *u8 as *c_uchar, 4096 as c_ulong, &code);
+        if n < 0 as c_long { return Result::Err(error::Error::of(code, error::Op::Read, p)); }
+        if n == 0 as c_long { break; }
+        for k in 0 as u32..n as u32 { sb.push_byte(buf[k]); }
+        total = total + n as u32;
+    }
+    return Result::Ok(total);
+}
+
+// The variable `name` of the environment: `None` when it is not set,
+// `Some("")` when it is set empty. The value is the environment's own.
+pub fn env(name: str) -> Option<str> {
+    let v: *const c_char = sys::sys_getenv(name as *const c_char);
+    if v == null { return Option::None; }
+    return Option::Some(v as str);
+}
+
+// The working directory, absolute, in `ar`, however long it is.
+pub fn cwd(a: Allocator, ar: *Arena) -> Result<str, error::Error> {
+    let mut cap: u32 = 256;
+    loop {
+        // The block is released by the size it was taken with, not by `cap`,
+        // which the pass may have grown by the time the defer runs.
+        let size = cap;
+        let buf: *u8 = a.alloc_fn(a.state, size) as *u8;
+        defer a.free_fn(a.state, buf as *c_void, size);
+        let mut code: c_int = 0 as c_int;
+        let n = raw::std_proc_cwd(buf as *c_uchar, size as c_ulong, &code);
+        if n >= 0 as c_long {
+            return Result::Ok(str::from_slice(ar, Slice { ptr: buf as *const u8, len: n as u32 }));
+        }
+        if raw::std_proc_cwd_short(code) == 0 as c_int {
+            return Result::Err(error::Error::of(code, error::Op::Cwd, ""));
+        }
+        cap = size * 2;
+    }
+}
+
+// The program ends with `code` as its status, after what `print` and
+// `println` hold is written out.
+pub fn exit(code: u8) {
+    sys::sys_exit(code as c_int);
+}

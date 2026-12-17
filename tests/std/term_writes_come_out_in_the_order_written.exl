@@ -1,0 +1,14 @@
+// Through a pipe, `println` keeps its lines in C's buffer; each write of the
+// library empties that buffer first, so every line comes out in the order the
+// program wrote it, whichever stream it went to.
+// run: $P 2>&1 | cat
+use std::term;
+fn main() {
+    println("1 println");
+    let _two = term::out_bytes(str::as_bytes("2 out_bytes\n"));
+    print("3 print, ");
+    let _three = term::err_bytes(str::as_bytes("then err_bytes\n"));
+    println("4 println");
+    term::err("5 err\n");
+    println("6 println");
+}

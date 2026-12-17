@@ -1,0 +1,8 @@
+// A plain write that fails is lost: with stderr closed, `term::err` returns
+// and the program goes on to its end.
+// run: $P 2>&-
+use std::term;
+fn main() {
+    term::err("lost\n");
+    println("after");
+}

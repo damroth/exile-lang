@@ -1,0 +1,20 @@
+// `proc::args` reads the whole command line: 300 arguments and one of 9000
+// bytes, past the 256 arguments and 8191 bytes the seam `sys_argv` keeps.
+// run: $P $(seq 300) $(printf 'x%.0s' $(seq 9000))
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 65536);
+    match proc::args(a, &ar) {
+        Result::Ok(v) => {
+            println(v.length());
+            let Option::Some(first) = v.get(0) else { return; };
+            println(first);
+            let Option::Some(last_number) = v.get(299) else { return; };
+            println(last_number);
+            let Option::Some(widest) = v.get(300) else { return; };
+            println(str::length(widest));
+        }
+        | Result::Err(e) => { println(e); }
+    }
+}

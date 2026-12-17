@@ -1,0 +1,18 @@
+// With stdout closed, `term::out_bytes` gives the failure back: kind Closed,
+// its line naming the stream.
+// run: $P >&-
+use std::term;
+use std::error;
+fn main() {
+    let a = default_allocator();
+    match term::out_bytes(str::as_bytes("lost\n")) {
+        Result::Ok(_) => { term::err("written\n"); }
+        | Result::Err(e) => {
+            match e.kind { error::Kind::Closed => { term::err("closed\n"); } | _ => { term::err("another kind\n"); } }
+            let mut sb = StringBuilder::with_capacity(a, 64);
+            e.fmt(&sb);
+            sb.push_byte('\n' as u8);
+            let _ = term::err_bytes(sb.as_slice());
+        }
+    }
+}

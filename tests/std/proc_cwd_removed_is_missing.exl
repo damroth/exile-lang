@@ -1,0 +1,16 @@
+// With its working directory removed, `proc::cwd` gives the failure back:
+// kind Missing, its line with no path.
+// run: mkdir $T/d && cd $T/d && rmdir ../d && $P
+use std::proc;
+use std::error;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 4096);
+    match proc::cwd(a, &ar) {
+        Result::Ok(c) => { println(c); }
+        | Result::Err(e) => {
+            match e.kind { error::Kind::Missing => { println("missing"); } | _ => { println("another kind"); } }
+            println(e);
+        }
+    }
+}

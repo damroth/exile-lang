@@ -1,0 +1,8 @@
+// What `print` holds in C's buffer, with no newline to flush it, is written
+// out when `proc::exit` ends the program.
+// run: $P > $T/x; s=$?; cat $T/x; exit $s
+use std::proc;
+fn main() {
+    print("held");
+    proc::exit(1);
+}

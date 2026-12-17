@@ -1,0 +1,9 @@
+// `term::err_bytes` writes its bytes to stderr whole and gives their count.
+// run: $P
+use std::term;
+fn main() {
+    match term::err_bytes(str::as_bytes("seven\n")) {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(e) => { println(e); }
+    }
+}
