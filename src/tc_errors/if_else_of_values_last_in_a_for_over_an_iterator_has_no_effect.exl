@@ -1,0 +1,9 @@
+// The last `if` of a `for` over an iterator is a statement (#503); its branches
+// are values nobody takes, refused as anywhere a statement stands - a function
+// body, a `while` body.
+fn main() {
+    let mut v: Vec<int> = Vec::with_capacity(default_allocator(), 8);
+    v.push(1); v.push(2);
+    for x in v.iter() { if x > 1 { 1 } else { 2 } }
+}
+// answer: src/tc_errors/if_else_of_values_last_in_a_for_over_an_iterator_has_no_effect.exl:7:36: error: expression statement has no effect — its result is discarded; remove it, or bind it with `let _x = ...`

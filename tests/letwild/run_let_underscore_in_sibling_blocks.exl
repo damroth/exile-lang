@@ -1,0 +1,7 @@
+// A guard: `let _` in each of two sibling blocks, taken as before #500.
+fn main() {
+    let c = false;
+    if c { let _ = 1; println(_); } else { let _ = 2; println(_); }
+}
+// answer: runs
+// answer: 2

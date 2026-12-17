@@ -1,0 +1,8 @@
+// Two `let _` in one block are two bindings, and `_` reads the last (#500).
+fn main() {
+    let _ = 2;
+    let _ = 3;
+    println(_);
+}
+// answer: runs
+// answer: 3

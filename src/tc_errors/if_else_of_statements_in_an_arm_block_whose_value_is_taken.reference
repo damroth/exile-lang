@@ -1,0 +1,1 @@
+src/tc_errors/if_else_of_statements_in_an_arm_block_whose_value_is_taken.exl:6:30: error: `if` then branch must be a single expression to yield a value (block expressions in branches are not yet supported)

@@ -1,0 +1,14 @@
+// A guard: `type Item = B;` at the top level, taken as before #502.
+pub struct B { n: int }
+pub struct It { k: int }
+impl Iterator for It {
+    type Item = B;
+    fn next(*self) -> Option<B> { if self.k > 1 { return Option::None; } self.k = self.k + 1; return Option::Some(B { n: self.k }); }
+}
+fn main() {
+    let it = It { k: 0 };
+    for b in it { println(b.n); }
+}
+// answer: runs
+// answer: 1
+// answer: 2

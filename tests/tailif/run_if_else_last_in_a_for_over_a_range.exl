@@ -1,0 +1,11 @@
+// A guard: a `for` over a range, whose body was never read as a block with a
+// value, takes the same `if` / `else` of statements as before #503.
+fn main() {
+    for i in 0..3 {
+        if i > 1 { println("big"); } else { println("small"); }
+    }
+}
+// answer: runs
+// answer: small
+// answer: small
+// answer: big

@@ -1,0 +1,15 @@
+// `let _` before a `match` whose arm is the pattern `_`, two `let _` in that
+// arm's block and one after the `match` (#500).
+fn main() {
+    let _ = 4;
+    let k = 2;
+    match k {
+        1 => { println("one"); }
+        | _ => { let _ = 8; let _ = 9; println(_); }
+    }
+    let _ = 6;
+    println(_);
+}
+// answer: runs
+// answer: 9
+// answer: 6

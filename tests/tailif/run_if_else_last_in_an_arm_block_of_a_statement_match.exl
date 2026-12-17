@@ -1,0 +1,20 @@
+// A `match` that is a statement: the block of an arm ends in an `if` / `else`
+// of statements, and nobody takes the arm's value (#503).
+fn say(r: Result<int, int>) {
+    match r {
+        Result::Ok(n) => { if n > 1 { println("big"); } else { println("small"); } }
+        | Result::Err(_) => { println("err"); }
+    }
+}
+fn main() {
+    let a: Result<int, int> = Result::Ok(1);
+    say(a);
+    let b: Result<int, int> = Result::Ok(2);
+    say(b);
+    let c: Result<int, int> = Result::Err(0);
+    say(c);
+}
+// answer: runs
+// answer: small
+// answer: big
+// answer: err

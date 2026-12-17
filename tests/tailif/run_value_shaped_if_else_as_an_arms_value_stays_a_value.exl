@@ -1,0 +1,9 @@
+// A guard: an `if` / `else` whose branches are one value each, ending the
+// block of an arm whose value is taken, is that value as it was before #503.
+fn main() {
+    let k = 2;
+    let n = match k { 1 => { if k > 0 { 10 } else { 20 } } | _ => { if k > 5 { 30 } else { 40 } } };
+    println(n);
+}
+// answer: runs
+// answer: 40

@@ -1,0 +1,19 @@
+// An iterator of the program's own: the last statement of its `for` is an
+// `if` / `else` of statements (#503).
+struct Count { k: int, end: int }
+impl Iterator for Count {
+    type Item = int;
+    fn next(*self) -> Option<int> { if self.k >= self.end { return Option::None; } self.k = self.k + 1; return Option::Some(self.k); }
+}
+fn main() {
+    let c = Count { k: 0, end: 4 };
+    for n in c {
+        print(n);
+        if n > 2 { println(" big"); } else { println(" small"); }
+    }
+}
+// answer: runs
+// answer: 1 small
+// answer: 2 small
+// answer: 3 big
+// answer: 4 big

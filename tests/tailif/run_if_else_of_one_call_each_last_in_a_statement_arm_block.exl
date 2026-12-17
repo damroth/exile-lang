@@ -1,0 +1,11 @@
+// The block of an arm of a `match` that is a statement ends in an `if` with one
+// call in each branch: a statement, the arm's call runs (#503).
+fn main() {
+    let k = 2;
+    match k {
+        1 => { if k > 1 { println("a") } else { println("b") } }
+        | _ => { if k > 1 { println("c") } else { println("d") } }
+    }
+}
+// answer: runs
+// answer: c

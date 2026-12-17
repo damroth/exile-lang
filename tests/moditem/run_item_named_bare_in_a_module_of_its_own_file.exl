@@ -1,0 +1,10 @@
+// `type Item = B;` in a module of its own file (items/m.exl) reads `B` there
+// (#502).
+use items::m;
+fn main() {
+    let it = m::It { k: 0 };
+    for b in it { println(b.n); }
+}
+// answer: runs
+// answer: 1
+// answer: 2

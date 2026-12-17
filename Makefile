@@ -1219,7 +1219,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-compoundassign selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-compoundassign selfhost-tailif selfhost-letwild selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1240,7 +1240,7 @@ EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port
   selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
   selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control \
-  selfhost-suite selfhost-shortcircuit selfhost-compoundassign selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
+  selfhost-suite selfhost-shortcircuit selfhost-compoundassign selfhost-tailif selfhost-letwild selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -6030,6 +6030,188 @@ selfhost-compoundassign: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$n -lt 1 ]; then echo "selfhost-compoundassign: no fixture - the operators would go unheld"; exit 1; fi; \
 	echo "selfhost-compoundassign: clean ($$n fixtures: the ten operators on a variable, a field, an element and a pointee, the place run once and before the value - an index, a field through a call, a call's pointee, a base and its index - a lambda in the value, sibling scopes, with and defer bodies, the target's type, >>= after two generic levels, and = running its place first where both sides call)"
+
+# ===== an `if` ending a block nobody takes the value of is a statement (#503) =====
+#
+# The last statement of a block whose value is thrown away - the body of a `for`
+# over an iterator, the block of an arm of a `match` that is a statement - is an
+# `if` / `else`, its branches blocks of statements or one expression each, with
+# its `else if` chain and the `if`s of its branches. It is a statement there, as
+# it is ending a function with no result: a value one of its branches leaves is
+# refused as anywhere a statement stands, and where the block's value is taken
+# the refusal for a branch that is not one expression stays (src/tc_errors). Each fixture's answer is
+# written by hand (tests/README.md): the port's C is the answer's byte for byte,
+# builds as clean C89 at -O2 and runs to the answer's output; a row that
+# allocates links the ledger of tests/letview, which exits 3 on a block released
+# twice or one it never handed out, and ends in `ledger-live 0`.
+TAILIF_FIXTURES := run_else_if_chain_last_in_a_for_over_an_iterator \
+                   run_else_if_with_no_final_else_last_in_a_for_over_an_iterator \
+                   run_if_else_inside_a_branch_that_is_one_expression \
+                   run_if_else_last_in_a_for_over_a_programs_own_iterator \
+                   run_if_else_last_in_a_for_over_a_range \
+                   run_if_else_last_in_a_for_over_a_vec_iter \
+                   run_if_else_last_in_a_function_with_no_result \
+                   run_if_else_last_in_an_arm_block_inside_a_for_over_an_iterator \
+                   run_if_else_last_in_an_arm_block_of_a_statement_match \
+                   run_if_else_of_one_call_each_last_in_a_for_over_an_iterator \
+                   run_if_else_of_one_call_each_last_in_a_statement_arm_block \
+                   run_if_else_whose_branches_own_strings_last_in_a_for_over_an_iterator \
+                   run_if_else_whose_then_branch_is_one_call_last_in_a_for_over_an_iterator \
+                   run_if_else_with_jumps_last_in_a_for_over_an_iterator \
+                   run_value_shaped_if_else_as_an_arms_value_stays_a_value
+.PHONY: selfhost-tailif
+selfhost-tailif: $(EXILC_BIN)
+	@$(CAPTURE) check tailif || exit 1; \
+	n=0; fail=0; mkdir -p $(C_OUT) $(HOST_OUT); \
+	for s in tests/letview/ledger_stub.c tests/letview/ledger_control.c; do test -s $$s || { echo "selfhost-tailif: MISSING/EMPTY $$s"; exit 1; }; done; \
+	: > $(HOST_OUT)/ti_ctl; : > $(C_OUT)/ti_ctl.out; \
+	cc -ansi -pedantic -Wall -Werror -o $(HOST_OUT)/ti_ctl tests/letview/ledger_control.c tests/letview/ledger_stub.c \
+	  || { echo "selfhost-tailif: the ledger control does not build"; exit 1; }; \
+	$(HOST_OUT)/ti_ctl > $(C_OUT)/ti_ctl.out 2>&1; rc=$$?; \
+	{ [ $$rc -eq 3 ] && grep -q '^second free of a block$$' $(C_OUT)/ti_ctl.out; } \
+	  || { echo "selfhost-tailif: the ledger does not see a block released twice (rc $$rc) - every row would read clean"; exit 1; }; \
+	for b in $(TAILIF_FIXTURES); do \
+	  test -f tests/tailif/$$b.exl || { echo "selfhost-tailif: MISSING tests/tailif/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/tailif/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(TAILIF_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-tailif: $$b is not in TAILIF_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(TAILIF_FIXTURES); do \
+	  f=tests/tailif/$$b.exl; exp=tests/tailif/$$b.expected; ans=tests/tailif/$$b.reference; \
+	  : > $(C_OUT)/ti_p.c; : > $(C_OUT)/ti_p.err; : > $(C_OUT)/ti_p_run.txt; : > $(HOST_OUT)/ti_p; \
+	  case "$$b" in run_*) ;; *) echo "selfhost-tailif: $$b has no class prefix (run_)"; fail=1; continue;; esac; \
+	  test -s $$exp || { echo "selfhost-tailif: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-tailif: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  test "`head -1 $$ans`" = runs || { echo "selfhost-tailif: $$b - an answer that does not run"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	  $(EXILC_BIN) --target c --c-out $(C_OUT)/ti_p.c $$f >/dev/null 2>$(C_OUT)/ti_p.err \
+	    || { echo "selfhost-tailif: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/ti_p.err`"; fail=1; continue; }; \
+	  test -s $(C_OUT)/ti_p.c || { echo "selfhost-tailif: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	  test "c `md5sum < $(C_OUT)/ti_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-tailif: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	  cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/ti_p $(C_OUT)/ti_p.c tests/letview/ledger_stub.c $(SYS_HOST) \
+	    || { echo "selfhost-tailif: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	  $(HOST_OUT)/ti_p > $(C_OUT)/ti_p_run.txt 2>&1; \
+	  cmp -s $(C_OUT)/ti_p_run.txt $$exp || { echo "selfhost-tailif: $$b - OUTPUT"; diff $$exp $(C_OUT)/ti_p_run.txt | head -4; fail=1; continue; }; \
+	  tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-tailif: $$b - .expected is not the answer's output"; fail=1; }; \
+	done; \
+	: > $(C_OUT)/ti_p.c; : > $(C_OUT)/ti_p.err; : > $(C_OUT)/ti_p_run.txt; : > $(HOST_OUT)/ti_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-tailif: no fixture - the rule would go unheld"; exit 1; fi; \
+	echo "selfhost-tailif: clean ($$n fixtures: an if ending a for over an iterator or a statement arm block is a statement - blocks of statements, one call a branch, else-if chains, nested branches, jumps and owners; an if whose value is taken, a for over a range and a function with no result as before)"
+
+# ===== `let _` as many times as a scope wants (#500) =====
+#
+# `let _ = e;` may come again in one scope, inside the scope of another and where
+# a parameter is named `_`: each is a binding of its own, living to its scope's
+# end, and `_` reads the last one before the read. Every other name keeps the
+# rules of the scope pass (src/tc_errors). Each fixture's answer is written by
+# hand (tests/README.md): the port's C is the answer's byte for byte, builds as
+# clean C89 at -O2 and runs to the answer's output; a row that allocates links
+# the ledger of tests/letview, which exits 3 on a block released twice or one it
+# never handed out, and ends in `ledger-live 0`.
+LETWILD_FIXTURES := run_let_underscore_beside_a_match_arms_wildcard \
+                    run_let_underscore_in_a_block_inside_a_second_one \
+                    run_let_underscore_in_a_block_inside_another \
+                    run_let_underscore_in_sibling_blocks \
+                    run_let_underscore_read_by_a_lambda \
+                    run_let_underscore_three_owners_in_one_scope \
+                    run_let_underscore_twice_in_a_loop_body \
+                    run_let_underscore_twice_in_one_block \
+                    run_let_underscore_where_a_parameter_is_named_underscore \
+                    run_let_underscore_with_a_type
+.PHONY: selfhost-letwild
+selfhost-letwild: $(EXILC_BIN)
+	@$(CAPTURE) check letwild || exit 1; \
+	n=0; fail=0; mkdir -p $(C_OUT) $(HOST_OUT); \
+	for s in tests/letview/ledger_stub.c tests/letview/ledger_control.c; do test -s $$s || { echo "selfhost-letwild: MISSING/EMPTY $$s"; exit 1; }; done; \
+	: > $(HOST_OUT)/lw_ctl; : > $(C_OUT)/lw_ctl.out; \
+	cc -ansi -pedantic -Wall -Werror -o $(HOST_OUT)/lw_ctl tests/letview/ledger_control.c tests/letview/ledger_stub.c \
+	  || { echo "selfhost-letwild: the ledger control does not build"; exit 1; }; \
+	$(HOST_OUT)/lw_ctl > $(C_OUT)/lw_ctl.out 2>&1; rc=$$?; \
+	{ [ $$rc -eq 3 ] && grep -q '^second free of a block$$' $(C_OUT)/lw_ctl.out; } \
+	  || { echo "selfhost-letwild: the ledger does not see a block released twice (rc $$rc) - every row would read clean"; exit 1; }; \
+	for b in $(LETWILD_FIXTURES); do \
+	  test -f tests/letwild/$$b.exl || { echo "selfhost-letwild: MISSING tests/letwild/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/letwild/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(LETWILD_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-letwild: $$b is not in LETWILD_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(LETWILD_FIXTURES); do \
+	  f=tests/letwild/$$b.exl; exp=tests/letwild/$$b.expected; ans=tests/letwild/$$b.reference; \
+	  : > $(C_OUT)/lw_p.c; : > $(C_OUT)/lw_p.err; : > $(C_OUT)/lw_p_run.txt; : > $(HOST_OUT)/lw_p; \
+	  case "$$b" in run_*) ;; *) echo "selfhost-letwild: $$b has no class prefix (run_)"; fail=1; continue;; esac; \
+	  test -s $$exp || { echo "selfhost-letwild: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-letwild: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  test "`head -1 $$ans`" = runs || { echo "selfhost-letwild: $$b - an answer that does not run"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	  $(EXILC_BIN) --target c --c-out $(C_OUT)/lw_p.c $$f >/dev/null 2>$(C_OUT)/lw_p.err \
+	    || { echo "selfhost-letwild: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/lw_p.err`"; fail=1; continue; }; \
+	  test -s $(C_OUT)/lw_p.c || { echo "selfhost-letwild: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	  test "c `md5sum < $(C_OUT)/lw_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-letwild: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	  cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/lw_p $(C_OUT)/lw_p.c tests/letview/ledger_stub.c $(SYS_HOST) \
+	    || { echo "selfhost-letwild: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	  $(HOST_OUT)/lw_p > $(C_OUT)/lw_p_run.txt 2>&1; \
+	  cmp -s $(C_OUT)/lw_p_run.txt $$exp || { echo "selfhost-letwild: $$b - OUTPUT"; diff $$exp $(C_OUT)/lw_p_run.txt | head -4; fail=1; continue; }; \
+	  tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-letwild: $$b - .expected is not the answer's output"; fail=1; }; \
+	done; \
+	: > $(C_OUT)/lw_p.c; : > $(C_OUT)/lw_p.err; : > $(C_OUT)/lw_p_run.txt; : > $(HOST_OUT)/lw_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-letwild: no fixture - the rule would go unheld"; exit 1; fi; \
+	echo "selfhost-letwild: clean ($$n fixtures: let _ twice and three times in one block, in a block inside another, in a loop body, beside a wildcard arm, over a parameter named _, typed, read by a lambda, each owner released once)"
+
+# ===== `type Item = B;` reads `B` in the impl's module (#502) =====
+#
+# An associated type an impl inside a module binds by a bare name is that
+# module's type - in an inline module, in a module of its own file, in a nested
+# one, in two modules each with a type of the name, and through a generic
+# function's `I::Item`; by its path and at the
+# top level it reads as before, and a bare name of another module's type is
+# refused (src/tc_errors). Each fixture's answer is written by hand
+# (tests/README.md): the port's C is the answer's byte for byte, builds as clean
+# C89 at -O2 and runs to the answer's output.
+MODITEM_FIXTURES := run_item_at_the_top_level \
+                    run_item_named_bare_in_a_module_of_its_own_file \
+                    run_item_named_bare_in_a_nested_module \
+                    run_item_named_bare_in_an_inline_module \
+                    run_item_named_bare_in_two_modules_each_with_its_own_type \
+                    run_item_named_bare_is_the_modules_type \
+                    run_item_named_bare_read_through_a_generic_function \
+                    run_item_named_by_its_path_in_a_module
+.PHONY: selfhost-moditem
+selfhost-moditem: $(EXILC_BIN)
+	@$(CAPTURE) check moditem || exit 1; \
+	n=0; fail=0; mkdir -p $(C_OUT) $(HOST_OUT); \
+	for b in $(MODITEM_FIXTURES); do \
+	  test -f tests/moditem/$$b.exl || { echo "selfhost-moditem: MISSING tests/moditem/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/moditem/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(MODITEM_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-moditem: $$b is not in MODITEM_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(MODITEM_FIXTURES); do \
+	  f=tests/moditem/$$b.exl; exp=tests/moditem/$$b.expected; ans=tests/moditem/$$b.reference; \
+	  : > $(C_OUT)/mi_p.c; : > $(C_OUT)/mi_p.err; : > $(C_OUT)/mi_p_run.txt; : > $(HOST_OUT)/mi_p; \
+	  case "$$b" in run_*) ;; *) echo "selfhost-moditem: $$b has no class prefix (run_)"; fail=1; continue;; esac; \
+	  test -s $$exp || { echo "selfhost-moditem: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-moditem: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  test "`head -1 $$ans`" = runs || { echo "selfhost-moditem: $$b - an answer that does not run"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	  $(EXILC_BIN) --target c --c-out $(C_OUT)/mi_p.c $$f >/dev/null 2>$(C_OUT)/mi_p.err \
+	    || { echo "selfhost-moditem: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/mi_p.err`"; fail=1; continue; }; \
+	  test -s $(C_OUT)/mi_p.c || { echo "selfhost-moditem: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	  test "c `md5sum < $(C_OUT)/mi_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-moditem: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	  cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/mi_p $(C_OUT)/mi_p.c $(SYS_HOST) \
+	    || { echo "selfhost-moditem: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	  $(HOST_OUT)/mi_p > $(C_OUT)/mi_p_run.txt 2>&1; \
+	  cmp -s $(C_OUT)/mi_p_run.txt $$exp || { echo "selfhost-moditem: $$b - OUTPUT"; diff $$exp $(C_OUT)/mi_p_run.txt | head -4; fail=1; continue; }; \
+	  tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-moditem: $$b - .expected is not the answer's output"; fail=1; }; \
+	done; \
+	: > $(C_OUT)/mi_p.c; : > $(C_OUT)/mi_p.err; : > $(C_OUT)/mi_p_run.txt; : > $(HOST_OUT)/mi_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-moditem: no fixture - the rule would go unheld"; exit 1; fi; \
+	echo "selfhost-moditem: clean ($$n fixtures: a bare Item in an inline module, a file module, a nested module and two modules with one name, the element being the module's own type, read through a generic function; by its path and at the top level as before)"
 
 # ===== a block that stands where a value does is a scope (#74, #341, #431) =====
 #

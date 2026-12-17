@@ -1,0 +1,10 @@
+// A lambda reads `_` after three `let _`: it reads the last (#500).
+fn main() {
+    let _ = 1;
+    let _ = 2;
+    let _ = 3;
+    let f = |x: int| -> int x + _;
+    println(f(10));
+}
+// answer: runs
+// answer: 13

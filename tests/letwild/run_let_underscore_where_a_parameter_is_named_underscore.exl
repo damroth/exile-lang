@@ -1,0 +1,6 @@
+// A function whose parameter is named `_`: a `let _` in its body is one more
+// binding of `_`, and `_` reads it (#500).
+fn f(_: int) -> int { let _ = 3; return _; }
+fn main() { println(f(2)); }
+// answer: runs
+// answer: 3

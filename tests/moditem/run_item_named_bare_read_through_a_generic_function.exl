@@ -1,0 +1,17 @@
+// A generic function returning `Option<I::Item>` for a module's iterator whose
+// `Item` is named bare: the projection reads `B` in the impl's module (#502).
+mod m {
+pub struct B { n: int }
+pub struct It { k: int }
+impl Iterator for It {
+    type Item = B;
+    fn next(*self) -> Option<B> { if self.k > 1 { return Option::None; } self.k = self.k + 1; return Option::Some(B { n: self.k }); }
+}
+}
+fn first<I: Iterator>(it: I) -> Option<I::Item> { let mut i = it; return i.next(); }
+fn main() {
+    let it = m::It { k: 0 };
+    match first(it) { Option::Some(b) => { println(b.n); } | Option::None => { println(0); } }
+}
+// answer: runs
+// answer: 1

@@ -1,0 +1,7 @@
+// A guard: an `if` / `else` of statements ending a function with no result,
+// taken as before #503.
+fn say(n: int) { if n > 1 { println("big"); } else { println("small"); } }
+fn main() { say(1); say(2); }
+// answer: runs
+// answer: small
+// answer: big

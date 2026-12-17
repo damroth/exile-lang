@@ -1,0 +1,9 @@
+// The value of a `match` is taken, and an arm's block ends in an `if` / `else`
+// whose branches are statements: the `if` stands where a value is wanted and
+// is refused for its branch's shape, as before #503.
+fn main() {
+    let k = 1;
+    let n = match k { 1 => { if k > 0 { println("a"); } else { println("b"); } } | _ => { 3 } };
+    println(n);
+}
+// answer: src/tc_errors/if_else_of_statements_in_an_arm_block_whose_value_is_taken.exl:6:30: error: `if` then branch must be a single expression to yield a value (block expressions in branches are not yet supported)

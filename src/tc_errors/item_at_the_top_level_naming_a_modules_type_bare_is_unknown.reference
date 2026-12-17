@@ -1,0 +1,1 @@
+src/tc_errors/item_at_the_top_level_naming_a_modules_type_bare_is_unknown.exl:6:1: error: unknown type 'B'

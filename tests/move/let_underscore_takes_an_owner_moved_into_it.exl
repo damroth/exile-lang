@@ -1,0 +1,10 @@
+// `let _` may come again in one scope (#500), and each takes what it is given:
+// an owner moved into the second is used up under its old name.
+fn main() {
+    let s = String::with_str(default_allocator(), "x");
+    let _ = 1;
+    let _ = s;
+    println(s.length());
+}
+// answer: exit 1
+// answer: tests/move/let_underscore_takes_an_owner_moved_into_it.exl:7:13: error: use of 's' after it was consumed at tests/move/let_underscore_takes_an_owner_moved_into_it.exl:6:13 (move-marked types are use-at-most-once — borrow with '&s' / take '*const String' or clone to keep the source live)

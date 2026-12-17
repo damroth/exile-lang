@@ -1,0 +1,20 @@
+// Two `let _` in a loop's body, an owner and a number: each turn has its own,
+// and the owner is released at the end of its turn (#500).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut i = 0;
+    while i < 3 {
+        let _ = String::with_str(a, "x");
+        let _ = i;
+        println(_);
+        i = i + 1;
+    }
+    println("done");
+}
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 2
+// answer: done
+// answer: ledger-live 0

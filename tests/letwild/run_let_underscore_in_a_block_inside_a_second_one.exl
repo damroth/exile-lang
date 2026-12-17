@@ -1,0 +1,15 @@
+// A `let _` in a block inside the scope of a second `let _`: inside the block
+// `_` is the inner one, after it the second outer one (#500).
+fn main() {
+    let _ = 1;
+    let _ = 2;
+    let c = true;
+    if c {
+        let _ = 3;
+        println(_);
+    }
+    println(_);
+}
+// answer: runs
+// answer: 3
+// answer: 2

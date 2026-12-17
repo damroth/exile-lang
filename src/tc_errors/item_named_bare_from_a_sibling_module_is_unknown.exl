@@ -1,0 +1,9 @@
+// `type Item = C;` in an impl of module `m` reads `C` in `m` (#502): a type of
+// a sibling module is not there by its bare name.
+mod q { pub struct C { n: int } }
+mod m {
+pub struct It { k: int }
+impl Iterator for It { type Item = C; fn next(*self) -> Option<q::C> { return Option::None; } }
+}
+fn main() { println(1); }
+// answer: src/tc_errors/item_named_bare_from_a_sibling_module_is_unknown.exl:6:1: error: unknown type 'C'

@@ -1,0 +1,7 @@
+// The module of run_item_named_bare_in_a_module_of_its_own_file.
+pub struct B { n: int }
+pub struct It { k: int }
+impl Iterator for It {
+    type Item = B;
+    fn next(*self) -> Option<B> { if self.k > 1 { return Option::None; } self.k = self.k + 1; return Option::Some(B { n: self.k }); }
+}

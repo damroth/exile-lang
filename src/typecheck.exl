@@ -1813,9 +1813,9 @@ fn project_assoc(a: Allocator, ar: *Arena, sc: *const TyScope, bound_ty: *const 
                 if sl[i].ab_tparams.length() > 0 {
                     bind_recv_tparams(a, ar, sc, &sl[i].ab_target, &inst_path, &decl_tparams(a, sc, mu_joined(a, ar, &sl[i].ab_target)), &binds);
                 }
-                // The binding is its impl's text, read with its author's aliases.
-                let cscope0 = scope_with_tbinds(sc, &sl[i].ab_tparams, &binds);
-                let cscope = scope_with_prelude(&cscope0, sl[i].ab_prelude);
+                // The binding is its impl's text, read in its impl's module with its
+                // author's aliases.
+                let cscope = scope_with_tbinds(&decl_scope(sc, &sl[i].ab_modpath, sl[i].ab_prelude), &sl[i].ab_tparams, &binds);
                 return resolve_sig_ty(a, ar, &cscope, sl[i].ab_ty, p);
             }
         }
@@ -4450,7 +4450,7 @@ fn register_iter_footprints(a: Allocator, ar: *Arena, sc: *const TyScope, items:
     let mut i = 0 as u32;
     while i < n {
         if str::eq(sl[i].ab_trait, "Iterator") && sl[i].ab_tparams.length() == 0 as u32 {
-            register_iter_footprint(a, ar, sc, &sl[i].ab_target, resolve_sig_ty(a, ar, sc, sl[i].ab_ty, sl[i].ab_pos), fields_only);
+            register_iter_footprint(a, ar, sc, &sl[i].ab_target, resolve_sig_ty(a, ar, &decl_scope(sc, &sl[i].ab_modpath, sl[i].ab_prelude), sl[i].ab_ty, sl[i].ab_pos), fields_only);
         }
         i = i + 1 as u32;
     }
@@ -9284,15 +9284,16 @@ fn assign_coerced_value(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *
     };
 }
 
-// A trailing block statement.  Where the block's value is discarded, a bare `if`
-// (no else) is a control-flow statement and lowers to `TIf`; the reference
-// refuses it there, asking for an `else`.  Where a value is wanted it is
-// elaborated as one, and refused for the missing `else` exactly as the reference
-// does.  Anything else is the block's trailing value.
+// A trailing block statement.  Where the block's value is discarded, an `if` -
+// with an else or without, its branches blocks of statements or one expression
+// each - is a control-flow statement and lowers to `TIf`, as it does ending a
+// function with no result.  Where a value is wanted it is elaborated as one, and
+// refused for a missing `else` or a branch that is not one expression.  Anything
+// else is the block's trailing value.
 fn elab_tail_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope,
                   expected: Option<*const Typ>, e: *const Expr, benv: *Vec<FieldTy>,
                   allow_void: bool, tstmts: *Vec<Tstmt>, trailing: *Option<*const Texpr>) {
-    if allow_void && is_bare_if(e) { elab_stmt_pos(a, ar, g, sc, sc.sc_gensym, benv, sc.sc_ret, e, tstmts); return; }
+    if allow_void && is_if(e) { elab_stmt_pos(a, ar, g, sc, sc.sc_gensym, benv, sc.sc_ret, e, tstmts); return; }
     *trailing = Option::Some(elab_expr_av(a, ar, g, sc, benv, expected, e, allow_void));
     return;
 }
@@ -9302,6 +9303,9 @@ fn is_bare_if(e: *const Expr) -> bool {
         Expr::If { cond, then_blk, else_blk } => match else_blk { Option::None => true | Option::Some(b) => false }
         | _other => false
     };
+}
+fn is_if(e: *const Expr) -> bool {
+    return match *e { Expr::If { cond, then_blk, else_blk } => true | _other => false };
 }
 // The pointee (register-width) type of a rune, else the type itself.
 fn rune_elem_ty(t: *const Typ) -> *const Typ {
@@ -15064,6 +15068,11 @@ fn scope_bind(a: Allocator, ar: *Arena, st: *const ScopeSt, here: *const Vec<str
     // Minting still happens, so everything downstream sees a well-formed body
     // instead of the shadowed one that produced the diagnostic.
     scope_check(a, ar, st, here, visible, name, pos);
+    return scope_mint(a, ar, st, name);
+}
+// The name a binding gets: its own when no binding of the function took it yet,
+// else a fresh one.
+fn scope_mint(a: Allocator, ar: *Arena, st: *const ScopeSt, name: str) -> str {
     if names_has(st.ss_taken, name) || names_has(st.ss_armtaken, name) { return mint_next(a, ar, st, name); }
     st.ss_taken.push(name);
     st.ss_mint.push(StrPair { a: name, b: "0" });
@@ -15131,6 +15140,13 @@ fn note_scope_rename(pairs: *Vec<StrPair>, n: str, c: str) {
     for p in pairs.iter() { if str::eq(p.a, n) { return; } }
     pairs.push(StrPair { a: n, b: c });
 }
+// A `let`'s rename.  `_` is bound again by each `let _`, and the last one is
+// what `_` reads: its rename is noted every time, where any other name's is
+// noted once.
+fn note_let_rename(pairs: *Vec<StrPair>, n: str, c: str) {
+    if str::eq(n, "_") && !str::eq(n, c) { pairs.push(StrPair { a: n, b: c }); return; }
+    note_scope_rename(pairs, n, c);
+}
 fn push_pairs(env: *Vec<StrPair>, pairs: *const Vec<StrPair>) {
     for p in pairs.iter() { env.push(p); }
 }
@@ -15144,10 +15160,13 @@ fn scope_one(a: Allocator, ar: *Arena, st: *const ScopeSt, here: *Vec<str>,
     match *head {
         Stmt::Let { name, value, ty_ann, is_mut, pos } => {
             let nv = scope_expr_sc(a, ar, st, &vis, &rn, value);
-            let c = scope_bind(a, ar, st, here, &vis, name, pos);
+            // `let _` may come again in one scope and inside another's: each is
+            // its own binding, living to its scope's end, and `_` reads the
+            // last one.
+            let c = if str::eq(name, "_") { scope_mint(a, ar, st, name) } else { scope_bind(a, ar, st, here, &vis, name, pos) };
             here.push(name);
             out.push(Stmt::Let { name: c, value: nv, ty_ann: ty_ann, is_mut: is_mut, pos: pos });
-            note_scope_rename(env, name, c);
+            note_let_rename(env, name, c);
         }
         | Stmt::LetTuple { names, value, is_mut, pos } => {
             let nv = scope_expr_sc(a, ar, st, &vis, &rn, value);
@@ -17036,24 +17055,6 @@ fn scope_with_ret(base: *const TyScope, ret: Option<*const Typ>) -> TyScope {
         sc_gsigs: base.sc_gsigs,
         sc_xstructs: base.sc_xstructs, sc_xaliases: base.sc_xaliases, sc_taliases: base.sc_taliases, sc_tydefs: base.sc_tydefs, sc_tyvisited: base.sc_tyvisited, sc_tydepth: base.sc_tydepth, sc_field_pos: base.sc_field_pos,
         sc_owner: base.sc_owner, sc_privmod: base.sc_privmod, sc_vis: base.sc_vis, sc_is_main: base.sc_is_main, sc_err: base.sc_err, sc_tuples: base.sc_tuples, sc_srcnames: base.sc_srcnames, sc_srcbase: base.sc_srcbase, sc_binds: base.sc_binds, sc_bindbase: base.sc_bindbase, sc_prelude: base.sc_prelude,
-    };
-}
-// The scope a declaration's types are read in: for the prelude's, one that asks
-// no user alias (see `sc_prelude`).
-fn scope_with_prelude(base: *const TyScope, prelude: bool) -> TyScope {
-    return TyScope {
-        sc_runes: base.sc_runes, sc_wards: base.sc_wards, sc_wardinsts: base.sc_wardinsts, sc_warduses: base.sc_warduses, sc_wardsites: base.sc_wardsites, sc_sigils: base.sc_sigils, sc_claims: base.sc_claims, sc_structs: base.sc_structs, sc_fstructs: base.sc_fstructs, sc_fenums: base.sc_fenums, sc_dbg: base.sc_dbg, sc_consts: base.sc_consts, sc_xfields: base.sc_xfields, sc_loops: base.sc_loops, sc_enums: base.sc_enums, sc_tparams: base.sc_tparams, sc_hidden: base.sc_hidden,
-        sc_iconsts: base.sc_iconsts, sc_sinfo: base.sc_sinfo, sc_etags: base.sc_etags,
-        sc_efields: base.sc_efields, sc_methods: base.sc_methods, sc_impls: base.sc_impls,
-        sc_mono_structs: base.sc_mono_structs, sc_mono_sargs: base.sc_mono_sargs, sc_mono_enums: base.sc_mono_enums, sc_mono_eargs: base.sc_mono_eargs,
-        sc_mono_fields: base.sc_mono_fields, sc_mono_efields: base.sc_mono_efields,
-        sc_tbinds: base.sc_tbinds, sc_genfns: base.sc_genfns,
-        sc_genjobs: base.sc_genjobs, sc_geninsts: base.sc_geninsts, sc_etps: base.sc_etps, sc_stps: base.sc_stps, sc_assoc: base.sc_assoc, sc_lifted: base.sc_lifted, sc_gensym: base.sc_gensym, sc_modpath: base.sc_modpath, sc_sizemod: base.sc_sizemod,
-        sc_ret: base.sc_ret,
-        sc_self: base.sc_self,
-        sc_gsigs: base.sc_gsigs,
-        sc_xstructs: base.sc_xstructs, sc_xaliases: base.sc_xaliases, sc_taliases: base.sc_taliases, sc_tydefs: base.sc_tydefs, sc_tyvisited: base.sc_tyvisited, sc_tydepth: base.sc_tydepth, sc_field_pos: base.sc_field_pos,
-        sc_owner: base.sc_owner, sc_privmod: base.sc_privmod, sc_vis: base.sc_vis, sc_is_main: base.sc_is_main, sc_err: base.sc_err, sc_tuples: base.sc_tuples, sc_srcnames: base.sc_srcnames, sc_srcbase: base.sc_srcbase, sc_binds: base.sc_binds, sc_bindbase: base.sc_bindbase, sc_prelude: prelude,
     };
 }
 // A method's signature, read where its declaration lives.
@@ -21082,7 +21083,8 @@ fn method_sig_order_one(a: Allocator, ar: *Arena, sc: *const TyScope, base: *con
         | _e => { }
     }
 }
-// What register_iter_footprints does for this impl, at this impl's place.
+// What register_iter_footprints does for this impl, at this impl's place: its
+// `Item` read in the impl's module.
 fn impl_footprint(a: Allocator, ar: *Arena, base: *const TyScope, ib: *const ImplBlock, modpath: *const Vec<str>,
                   own_iter: bool, fp_ranges: *Vec<u32>) {
     if own_iter || !str::eq(impl_trait_name(ib), "Iterator") || ib.itparams.length() > 0 as u32 { return; }
@@ -21090,7 +21092,7 @@ fn impl_footprint(a: Allocator, ar: *Arena, base: *const TyScope, ib: *const Imp
     let sl = ib.iassoc.as_slice();
     for i in 0 as u32..ib.iassoc.length() {
         let s0 = base.sc_mono_structs.length();
-        register_iter_footprint(a, ar, base, &target, resolve_sig_ty(a, ar, base, sl[i].ty, ib.ipos), false);
+        register_iter_footprint(a, ar, base, &target, resolve_sig_ty(a, ar, &scope_with_modpath(base, modpath), sl[i].ty, ib.ipos), false);
         fp_ranges.push(s0); fp_ranges.push(base.sc_mono_structs.length());
     }
 }

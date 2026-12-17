@@ -1,0 +1,29 @@
+// Two modules each declare a `B` and an iterator over it: each impl reads its
+// own module's `B`, whose fields differ (#502).
+mod m {
+pub struct B { n: int }
+pub struct It { k: int }
+impl Iterator for It {
+    type Item = B;
+    fn next(*self) -> Option<B> { if self.k > 1 { return Option::None; } self.k = self.k + 1; return Option::Some(B { n: self.k }); }
+}
+}
+mod q {
+pub struct B { w: int, n: int }
+pub struct It { k: int }
+impl Iterator for It {
+    type Item = B;
+    fn next(*self) -> Option<B> { if self.k > 1 { return Option::None; } self.k = self.k + 1; return Option::Some(B { w: 0, n: self.k * 10 }); }
+}
+}
+fn main() {
+    let i = m::It { k: 0 };
+    for b in i { println(b.n); }
+    let j = q::It { k: 0 };
+    for c in j { println(c.n); }
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: 10
+// answer: 20
