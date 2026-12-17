@@ -9,7 +9,9 @@ mod raw {
     extern fn std_error_closed(code: c_int) -> c_int;
 }
 
-pub enum Kind { Missing | Closed | Other(int) }
+// `NoRoom` is the library's own: the arena a caller passed had no room left
+// for what was to be written into it.
+pub enum Kind { Missing | Closed | NoRoom | Other(int) }
 
 pub enum Op { Write | Read | Cwd }
 
@@ -43,6 +45,7 @@ impl Display for Error {
         match self.kind {
             Kind::Missing => out.push_str("no such file or directory")
             | Kind::Closed => out.push_str("closed")
+            | Kind::NoRoom => out.push_str("no room in the arena")
             | Kind::Other(n) => { out.push_str("errno "); out.push_int(n); }
         }
     }

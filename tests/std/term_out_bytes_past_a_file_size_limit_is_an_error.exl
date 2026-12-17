@@ -1,0 +1,19 @@
+// A file that may hold 512 bytes (`ulimit -f 1`), SIGXFSZ ignored: of 3000
+// bytes the first write takes 512 and the next fails with the limit's code
+// (EFBIG) - the failure comes back, not a count; the file holds the 512.
+// run: (trap '' XFSZ; ulimit -f 1; $P > $T/x); s=$?; wc -c < $T/x; exit $s
+use std::term;
+fn main() {
+    let a = default_allocator();
+    let mut sb = StringBuilder::with_capacity(a, 4096);
+    for _k in 0..3000 { sb.push_byte('x' as u8); }
+    match term::out_bytes(sb.as_slice()) {
+        Result::Ok(n) => { term::err("written: "); println(n); }
+        | Result::Err(e) => {
+            let mut line = StringBuilder::with_capacity(a, 64);
+            e.fmt(&line);
+            line.push_byte('\n' as u8);
+            let _ = term::err_bytes(line.as_slice());
+        }
+    }
+}

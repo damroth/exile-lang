@@ -1,0 +1,5 @@
+build exit 0
+exit 0
+out no room
+out /proc/self/cmdline: cannot read: no room in the arena
+out alloc-balance 0

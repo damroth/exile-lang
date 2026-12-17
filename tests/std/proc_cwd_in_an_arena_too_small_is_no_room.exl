@@ -1,0 +1,16 @@
+// An arena of 16 bytes for a working directory longer than that: `proc::cwd`
+// gives NoRoom, its line with no path; what it held is released.
+// run: mkdir $T/d && cd $T/d && EXILE_ALLOC_WITNESS=1 $P
+use std::proc;
+use std::error;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 16);
+    match proc::cwd(a, &ar) {
+        Result::Ok(c) => { println(c); }
+        | Result::Err(e) => {
+            match e.kind { error::Kind::NoRoom => { println("no room"); } | _ => { println("another kind"); } }
+            println(e);
+        }
+    }
+}

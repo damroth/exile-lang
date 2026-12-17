@@ -1,0 +1,15 @@
+// The command line read 5 bytes at a time, every other read interrupted
+// (tools/std_shim.c): every argument is whole.
+// run: cc -shared -fPIC -o $T/x tools/std_shim.c && LD_PRELOAD=$T/x $P alpha "" "beta gamma" d
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 4096);
+    match proc::args(a, &ar) {
+        Result::Ok(v) => {
+            println(v.length());
+            for s in v.iter() { print("["); print(s); println("]"); }
+        }
+        | Result::Err(e) => { println(e); }
+    }
+}

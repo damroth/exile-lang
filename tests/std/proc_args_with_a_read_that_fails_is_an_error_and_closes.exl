@@ -1,0 +1,14 @@
+// A read of the command line that fails after its first bytes
+// (tools/std_shim.c, EIO): the failure comes back on its path, and the
+// descriptor is closed - the next one opened is 3 again.
+// run: cc -shared -fPIC -o $T/x tools/std_shim.c && exec 3>&- 4>&- && STD_SHIM_READ_EIO=1 LD_PRELOAD=$T/x $P one two
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 4096);
+    match proc::args(a, &ar) {
+        Result::Ok(v) => { println(v.length()); }
+        | Result::Err(e) => { println(e); }
+    }
+    println(sys::sys_open("/dev/null" as *const c_char, 0 as c_int) as int);
+}

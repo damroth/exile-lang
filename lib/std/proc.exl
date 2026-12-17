@@ -15,7 +15,8 @@ mod raw {
 fn cmdline() -> str { return "/proc/self/cmdline"; }
 
 // The program's arguments, its own name left out, each in `ar`. Read whole,
-// however many and however long.
+// however many and however long; an arena with no room for all of them is
+// an error, not a shorter list.
 pub fn args(a: Allocator, ar: *Arena) -> Result<Vec<str>, error::Error> {
     let mut line = StringBuilder::with_capacity(a, 256);
     let _n = try read_whole(cmdline(), &line);
@@ -25,7 +26,16 @@ pub fn args(a: Allocator, ar: *Arena) -> Result<Vec<str>, error::Error> {
     let mut start: u32 = 0;
     for i in 0 as u32..bytes.length() {
         if bytes[i] == 0 as u8 {
-            if !name { out.push(str::from_slice(ar, bytes[start..i])); }
+            if !name {
+                let piece = bytes[start..i];
+                let s = str::from_slice(ar, piece);
+                // `from_slice` gives "" when the arena has no room left: a
+                // piece that was not empty and came back empty did not fit.
+                if piece.length() > 0 && str::length(s) == 0 {
+                    return Result::Err(error::Error { kind: error::Kind::NoRoom, op: error::Op::Read, path: cmdline() });
+                }
+                out.push(s);
+            }
             name = false;
             start = i + 1;
         }
@@ -59,7 +69,8 @@ pub fn env(name: str) -> Option<str> {
     return Option::Some(v as str);
 }
 
-// The working directory, absolute, in `ar`, however long it is.
+// The working directory, absolute, in `ar`, however long it is; an arena with
+// no room for it is an error.
 pub fn cwd(a: Allocator, ar: *Arena) -> Result<str, error::Error> {
     let mut cap: u32 = 256;
     loop {
@@ -71,7 +82,11 @@ pub fn cwd(a: Allocator, ar: *Arena) -> Result<str, error::Error> {
         let mut code: c_int = 0 as c_int;
         let n = raw::std_proc_cwd(buf as *c_uchar, size as c_ulong, &code);
         if n >= 0 as c_long {
-            return Result::Ok(str::from_slice(ar, Slice { ptr: buf as *const u8, len: n as u32 }));
+            let path = str::from_slice(ar, Slice { ptr: buf as *const u8, len: n as u32 });
+            if n > 0 as c_long && str::length(path) == 0 {
+                return Result::Err(error::Error { kind: error::Kind::NoRoom, op: error::Op::Cwd, path: "" });
+            }
+            return Result::Ok(path);
         }
         if raw::std_proc_cwd_short(code) == 0 as c_int {
             return Result::Err(error::Error::of(code, error::Op::Cwd, ""));

@@ -1,0 +1,18 @@
+// Each write of the library interrupted every other call and cut to 3 bytes
+// (tools/std_shim.c): every form still writes its text whole and in order,
+// and the checked forms give the whole count.
+// run: cc -shared -fPIC -o $T/x tools/std_shim.c && LD_PRELOAD=$T/x $P 2>&1 | cat
+use std::term;
+fn main() {
+    println("1 println");
+    match term::out_bytes(str::as_bytes("2 out_bytes, cut short\n")) {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(e) => { println(e); }
+    }
+    term::err("3 err, cut short\n");
+    match term::err_bytes(str::as_bytes("4 err_bytes\n")) {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(e) => { println(e); }
+    }
+    println("5 println");
+}

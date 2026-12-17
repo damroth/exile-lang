@@ -2878,24 +2878,32 @@ selfhost-libroot: $(EXILC_BIN)
 # answer, written by hand, stands in its `.expected`: the build's status and
 # its stderr, then the run's status, stdout and stderr (tools/std_answer.sh).
 # A row for each service of the library and for each failure of it that a
-# command line can bring about; a module of the library no fixture uses is
-# refused.
-STD_FIXTURES := proc_args_leave_nothing_allocated proc_args_leave_the_program_name_out \
-                proc_args_past_what_the_compiler_s_seam_keeps proc_args_release_what_they_read \
+# command line can bring about - with tools/std_shim.c preloaded for the
+# interrupted and short writes and reads; a module of the library no fixture
+# uses is refused.
+STD_FIXTURES := proc_args_in_an_arena_too_small_is_no_room proc_args_leave_nothing_allocated \
+                proc_args_leave_the_program_name_out proc_args_past_what_the_compiler_s_seam_keeps \
+                proc_args_read_interrupted_and_cut_short_are_whole proc_args_release_what_they_read \
+                proc_args_with_a_read_that_fails_is_an_error_and_closes \
                 proc_args_with_no_descriptor_left_is_an_error proc_args_with_none_is_empty \
-                proc_cwd_is_the_working_directory proc_cwd_longer_than_a_path_may_be \
-                proc_cwd_removed_is_missing proc_env_tells_unset_from_empty proc_exit_ends_with_its_code \
+                proc_cwd_in_an_arena_too_small_is_no_room proc_cwd_is_the_working_directory \
+                proc_cwd_longer_than_a_path_may_be proc_cwd_removed_is_missing \
+                proc_env_tells_unset_from_empty proc_exit_ends_with_its_code \
                 proc_exit_writes_out_what_print_holds proc_exit_zero term_err_bytes_gives_the_count_written \
                 term_err_bytes_with_stderr_closed_is_closed \
-                term_err_with_stderr_closed_is_lost_and_the_program_goes_on term_err_writes_its_text_as_it_is \
+                term_err_with_stderr_closed_is_lost_and_the_program_goes_on \
+                term_err_with_stdout_closed_and_text_held_still_writes term_err_writes_its_text_as_it_is \
                 term_out_bytes_gives_the_count_written term_out_bytes_leaves_nothing_allocated \
+                term_out_bytes_past_a_file_size_limit_is_an_error \
                 term_out_bytes_to_a_full_device_keeps_the_code \
                 term_out_bytes_to_a_pipe_nobody_reads_is_closed term_out_bytes_with_stdout_closed_is_closed \
-                term_writes_come_out_in_the_order_written
+                term_writes_come_out_in_the_order_written \
+                term_writes_interrupted_and_cut_short_come_out_whole
 .PHONY: selfhost-std
 selfhost-std: $(EXILC_BIN)
 	@n=0; fail=0; mkdir -p $(C_OUT); \
 	test -s tools/std_answer.sh || { echo "selfhost-std: MISSING tools/std_answer.sh"; exit 1; }; \
+	test -s tools/std_shim.c || { echo "selfhost-std: MISSING tools/std_shim.c - the rows of interrupted and short writes and reads would not build"; exit 1; }; \
 	for b in $(STD_FIXTURES); do \
 	  test -f tests/std/$$b.exl || { echo "selfhost-std: MISSING tests/std/$$b.exl"; exit 1; }; \
 	done; \

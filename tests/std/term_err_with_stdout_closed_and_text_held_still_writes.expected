@@ -1,0 +1,5 @@
+build exit 0
+exit 0
+err 1 err
+err 2 err_bytes
+err written

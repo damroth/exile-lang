@@ -1,0 +1,13 @@
+// With stdout closed and text held by `print`, the buffer a write cannot empty
+// is not that write's failure: `term::err` and `term::err_bytes` still write
+// to stderr, and the program goes on.
+// run: $P >&-
+use std::term;
+fn main() {
+    print("held");
+    term::err("1 err\n");
+    match term::err_bytes(str::as_bytes("2 err_bytes\n")) {
+        Result::Ok(_) => { term::err("written\n"); }
+        | Result::Err(_) => { term::err("failed\n"); }
+    }
+}
