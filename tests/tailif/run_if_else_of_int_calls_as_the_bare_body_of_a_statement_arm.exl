@@ -1,0 +1,14 @@
+// The bare `if` / `else` body of a statement arm, each branch a call whose `int`
+// nobody takes (#505): the calls run, their values are dropped.
+fn show(x: int) -> int { println(x); return x; }
+fn pick(k: int) {
+    match k {
+        0 => println("zero")
+        | n => if n > 1 { show(n * 10) } else { show(n) }
+    }
+}
+fn main() { pick(0); pick(1); pick(3); }
+// answer: runs
+// answer: zero
+// answer: 1
+// answer: 30

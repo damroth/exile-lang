@@ -1,0 +1,13 @@
+// A `match` ends a function giving a `str`, each arm a block that returns, one
+// after a statement (#509).
+fn name(k: int) -> str {
+    match k {
+        0 => { return "zero"; }
+        | _ => { println(k); return "many"; }
+    }
+}
+fn main() { println(name(0)); println(name(3)); }
+// answer: runs
+// answer: zero
+// answer: 3
+// answer: many

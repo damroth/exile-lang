@@ -1,0 +1,18 @@
+// The `else` of a value `if` owns a `Vec` and returns; the `Vec` is released
+// before the return.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mk(a: Allocator, n: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(n);
+    return v;
+}
+fn k(a: Allocator, c: bool) -> int {
+    let n = if c { 7 } else { let w = mk(a, 1); println(w.length()); return 9; };
+    return n;
+}
+fn main() { let a = raw::make_c_allocator(); println(k(a, true)); println(k(a, false)); }
+// answer: runs
+// answer: 7
+// answer: 1
+// answer: 9
+// answer: ledger-live 0

@@ -1,0 +1,17 @@
+// A `match` ends a function giving a `Result`, each arm a block that returns:
+// no arm's block is left at its end, so none owes the match a value (#509).
+fn stub(k: int) -> Result<bool, int> {
+    match k {
+        0 => { return Result::Ok(false); }
+        | 1 => { return Result::Ok(true); }
+        | _ => { return Result::Err(k); }
+    }
+}
+fn say(r: Result<bool, int>) {
+    match r { Result::Ok(b) => { println(b); } | Result::Err(e) => { println(e); } }
+}
+fn main() { say(stub(0)); say(stub(1)); say(stub(7)); }
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 7

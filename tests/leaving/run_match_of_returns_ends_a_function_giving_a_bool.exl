@@ -1,0 +1,9 @@
+// A `match` ends a function giving a `bool`, each arm a block that returns
+// (#509).
+fn even(k: int) -> bool {
+    match k % 2 { 0 => { return true; } | _ => { return false; } }
+}
+fn main() { println(even(4)); println(even(5)); }
+// answer: runs
+// answer: 1
+// answer: 0

@@ -1,0 +1,15 @@
+// Bare `else if` chains as the bodies of statement arms, one with a final `else`
+// and one without (#505).
+fn pick(k: int) {
+    match k {
+        0 => println("zero")
+        | 1 => if k > 5 { println("never") } else if k > 0 { println("one") }
+        | n => if n > 2 { println("many") } else if n > 1 { println("two") } else { println("never") }
+    }
+}
+fn main() { pick(0); pick(1); pick(2); pick(3); }
+// answer: runs
+// answer: zero
+// answer: one
+// answer: two
+// answer: many

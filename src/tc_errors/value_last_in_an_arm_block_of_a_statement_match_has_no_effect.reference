@@ -1,0 +1,1 @@
+src/tc_errors/value_last_in_an_arm_block_of_a_statement_match_has_no_effect.exl:5:36: error: expression statement has no effect — its result is discarded; remove it, or bind it with `let _x = ...`

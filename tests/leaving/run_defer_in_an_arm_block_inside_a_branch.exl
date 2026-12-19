@@ -1,0 +1,12 @@
+// A `defer` in the block of an arm of a `match` inside a branch that returns.
+fn f(c: bool, k: int) -> int {
+    let n: int = if c { 7 } else { let m: int = match k { 3 => { defer println("d"); println("b"); return 1; } | _ => 2 }; return m; };
+    return n;
+}
+fn main() { println(f(true, 3)); println(f(false, 3)); println(f(false, 5)); }
+// answer: runs
+// answer: 7
+// answer: b
+// answer: d
+// answer: 1
+// answer: 2

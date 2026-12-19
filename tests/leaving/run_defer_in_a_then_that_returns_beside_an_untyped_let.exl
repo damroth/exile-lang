@@ -1,0 +1,14 @@
+// A `defer` in the `then` that returns; the `else` gives the untyped `let` its
+// `str`.
+fn f(c: bool, k: int) -> int {
+    let s = if c { defer println("d"); println("a"); return k; } else { "e" };
+    println(s);
+    return 0;
+}
+fn main() { println(f(true, 4)); println(f(false, 4)); }
+// answer: runs
+// answer: a
+// answer: d
+// answer: 4
+// answer: e
+// answer: 0

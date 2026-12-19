@@ -1,0 +1,16 @@
+// A `defer` in a branch that leaves its `while` by `break` runs before the
+// loop is left.
+fn main() {
+    let mut i = 0;
+    while i < 3 {
+        let x: int = if i == 1 { defer println("d"); println("b"); break; } else { i };
+        println(x);
+        i = i + 1;
+    }
+    println("end");
+}
+// answer: runs
+// answer: 0
+// answer: b
+// answer: d
+// answer: end

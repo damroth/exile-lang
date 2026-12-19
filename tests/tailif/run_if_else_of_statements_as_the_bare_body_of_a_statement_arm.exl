@@ -1,0 +1,14 @@
+// The bare `if` / `else` body of a statement arm, its branches blocks of
+// statements (#505).
+fn pick(k: int) {
+    match k {
+        0 => println("zero")
+        | n => if n > 1 { println("big"); println(n); } else { println("small"); }
+    }
+}
+fn main() { pick(0); pick(1); pick(2); }
+// answer: runs
+// answer: zero
+// answer: small
+// answer: big
+// answer: 2

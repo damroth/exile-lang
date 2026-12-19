@@ -1,0 +1,11 @@
+// `let (_, _)`: the two `_` are two bindings, not one name twice (#506).
+fn pair(x: int) -> (int, int) { println(x); return (x, x + 1); }
+fn main() {
+    let (_, _) = pair(1);
+    let (a, _) = pair(5);
+    println(a);
+}
+// answer: runs
+// answer: 1
+// answer: 5
+// answer: 5

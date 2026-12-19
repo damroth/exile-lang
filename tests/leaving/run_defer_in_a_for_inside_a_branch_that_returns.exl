@@ -1,0 +1,14 @@
+// A `defer` in the body of a `for` inside a branch that returns runs at the end
+// of each turn.
+fn f(c: bool, k: int) -> int {
+    let n: int = if c { 7 } else { for i in 0..2 { defer println("x"); println(i); } return k; };
+    return n;
+}
+fn main() { println(f(true, 3)); println(f(false, 3)); }
+// answer: runs
+// answer: 7
+// answer: 0
+// answer: x
+// answer: 1
+// answer: x
+// answer: 3

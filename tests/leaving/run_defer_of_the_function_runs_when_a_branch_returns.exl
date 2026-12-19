@@ -1,0 +1,16 @@
+// The function's `defer` runs when a branch of a value `if` returns, as on the
+// function's own `return`.
+fn h(c: bool) -> int {
+    defer println("bye");
+    let n: int = if c { 5 } else { println("leaving"); return 9; };
+    println(n);
+    return 0;
+}
+fn main() { println(h(true)); println(h(false)); }
+// answer: runs
+// answer: 5
+// answer: bye
+// answer: 0
+// answer: leaving
+// answer: bye
+// answer: 9

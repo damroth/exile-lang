@@ -1,0 +1,9 @@
+// A branch of a value `if` that is left at its end and is not one expression is
+// refused as before (refused before the round too).
+fn h(c: bool) -> int {
+    let s = if c { println(1); "a" } else { "b" };
+    println(s);
+    return 0;
+}
+fn main() { println(h(true)); }
+// answer: src/tc_errors/if_branch_of_statements_giving_a_value_is_still_refused.exl:4:13: error: `if` then branch must be a single expression to yield a value (block expressions in branches are not yet supported)

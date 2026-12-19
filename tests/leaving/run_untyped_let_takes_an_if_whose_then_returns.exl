@@ -1,0 +1,11 @@
+// The same with the branches the other way round: the `then` returns.
+fn f(x: int) -> int {
+    let s = if x > 0 { return 1; } else { "neg" };
+    println(s);
+    return 0;
+}
+fn main() { println(f(1)); println(f(0)); }
+// answer: runs
+// answer: 1
+// answer: neg
+// answer: 0

@@ -1,0 +1,16 @@
+// A `match` ends a function giving a `Result`; the block of one arm ends in an
+// `if` / `else` whose every branch returns (#507).
+fn sign(k: int) -> Result<str, int> {
+    match k {
+        0 => { return Result::Err(0); }
+        | _ => { if k > 0 { return Result::Ok("pos"); } else { return Result::Ok("neg"); } }
+    }
+}
+fn say(r: Result<str, int>) {
+    match r { Result::Ok(s) => { println(s); } | Result::Err(e) => { println(e); } }
+}
+fn main() { say(sign(0)); say(sign(2)); say(sign(-2)); }
+// answer: runs
+// answer: 0
+// answer: pos
+// answer: neg

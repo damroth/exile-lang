@@ -1,0 +1,16 @@
+// An `if` gives a `Vec` or returns; the `let` owns what it gives.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mk(a: Allocator, n: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(n);
+    return v;
+}
+fn h(a: Allocator, c: bool) -> int {
+    let v = if c { mk(a, 3) } else { return 0; };
+    return v.length() as int;
+}
+fn main() { let a = raw::make_c_allocator(); println(h(a, true)); println(h(a, false)); }
+// answer: runs
+// answer: 1
+// answer: 0
+// answer: ledger-live 0

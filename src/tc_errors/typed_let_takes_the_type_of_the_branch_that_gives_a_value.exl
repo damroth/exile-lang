@@ -1,0 +1,9 @@
+// The branch that gives a value gives the `if` its type, and the `let`'s type is
+// held to it.
+fn h(c: bool) -> int {
+    let s: str = if c { 5 } else { return 1; };
+    println(s);
+    return 0;
+}
+fn main() { println(h(true)); }
+// answer: src/tc_errors/typed_let_takes_the_type_of_the_branch_that_gives_a_value.exl:4:9: error: variable 's' declared as str but initializer has type i32

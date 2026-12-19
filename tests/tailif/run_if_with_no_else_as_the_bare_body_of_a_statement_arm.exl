@@ -1,0 +1,12 @@
+// The bare body of a statement arm is an `if` with no `else`: nothing is asked
+// of the path that does not take it (#505).
+fn pick(k: int) {
+    match k {
+        0 => println("zero")
+        | n => if n > 1 { println(n); }
+    }
+}
+fn main() { pick(0); pick(1); pick(5); }
+// answer: runs
+// answer: zero
+// answer: 5

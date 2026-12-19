@@ -1,0 +1,10 @@
+// The block of an arm ends in a `while` with a condition: it is left at its
+// end, so it owes the `match` a value (refused before the round too).
+fn h(x: int) -> bool {
+    match x {
+        1 => { return true; }
+        | _ => { let mut k = 0; while k < x { k = k + 1; if k > 5 { return false; } } }
+    }
+}
+fn main() { println(h(1)); }
+// answer: src/tc_errors/arm_block_ending_in_a_while_gives_no_value.exl:6:16: error: block expression `{ ... }` must end with a trailing value expression (no `;` after the last expression) when used in a value position

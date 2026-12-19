@@ -1,0 +1,14 @@
+// A `let` with no type takes a `match` whose arms leave by `return` or
+// `continue` (from an `if` a statement no path passes follows) and by `break`.
+fn g(k: int) -> int {
+    let mut i = 0;
+    let mut s = 0;
+    while i < k {
+        i = i + 1;
+        let t = match i { 1 => { if k > 5 { return 1; } else { continue; } s = s + 1; } | _ => { break; } };
+        s = s + t;
+    }
+    return s;
+}
+fn main() { println(g(3)); }
+// answer: src/tc_errors/untyped_let_whose_arms_leave_every_way_takes_no_value.exl:8:13: error: `let t` takes a value no branch gives - every one leaves by `return`, `break` or `continue`

@@ -1,0 +1,9 @@
+// A branch that returns is elaborated as any block: a fault inside it is the
+// one named.
+fn h(c: bool) -> int {
+    let s = if c { "a" } else { let q: int = "x"; return 1; };
+    println(s);
+    return 0;
+}
+fn main() { println(h(true)); }
+// answer: src/tc_errors/fault_inside_a_branch_that_returns_is_named.exl:4:37: error: variable 'q' declared as i32 but initializer has type str

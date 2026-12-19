@@ -1,0 +1,9 @@
+// A `loop` no `break` leaves ends a function giving a `bool`; it returns from
+// inside (builds before the round too).
+fn h(x: int) -> bool {
+    let mut k = 0;
+    loop { k = k + 1; if k > x { return true; } }
+}
+fn main() { println(h(3)); }
+// answer: runs
+// answer: 1

@@ -1,0 +1,14 @@
+// An `if` / `else` ends a function giving a `str`, one branch a value, the other
+// a block that returns - each way round.
+fn h(x: int) -> str {
+    if x > 0 { return "pos"; } else { "neg" }
+}
+fn i(x: int) -> str {
+    if x > 0 { "pos" } else { return "neg"; }
+}
+fn main() { println(h(1)); println(h(0)); println(i(1)); println(i(0)); }
+// answer: runs
+// answer: pos
+// answer: neg
+// answer: pos
+// answer: neg

@@ -1,0 +1,17 @@
+// The arm that returns stands first, the value arm second (builds before the
+// round too).
+fn f(r: Result<str, int>) -> int {
+    let s = match r { Result::Err(e) => { return e; } | Result::Ok(v) => v };
+    println(s);
+    return 0;
+}
+fn main() {
+    let ok: Result<str, int> = Result::Ok("a");
+    let no: Result<str, int> = Result::Err(7);
+    println(f(ok));
+    println(f(no));
+}
+// answer: runs
+// answer: a
+// answer: 0
+// answer: 7

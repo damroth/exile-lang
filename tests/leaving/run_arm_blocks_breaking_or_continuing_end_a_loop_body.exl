@@ -1,0 +1,12 @@
+// A `match` whose every arm block leaves by `break` or `continue` ends a loop's
+// body (builds before the round too).
+fn main() {
+    let mut k = 0;
+    loop {
+        k = k + 1;
+        match k { 3 => { break; } | _ => { continue; } }
+    }
+    println(k);
+}
+// answer: runs
+// answer: 3

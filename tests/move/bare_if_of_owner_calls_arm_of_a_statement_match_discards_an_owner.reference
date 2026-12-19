@@ -1,0 +1,2 @@
+exit 1
+tests/move/bare_if_of_owner_calls_arm_of_a_statement_match_discards_an_owner.exl:7:50: error: this expression produces an owning value that is silently discarded (and leaked) — bind it with `let` so it can be dropped or consumed

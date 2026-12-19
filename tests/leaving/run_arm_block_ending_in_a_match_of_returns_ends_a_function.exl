@@ -1,0 +1,13 @@
+// The block of an arm ends in a `match` whose every arm returns; the outer
+// `match` ends a function giving a `str` (#509).
+fn both(x: int, y: int) -> str {
+    match x {
+        0 => { return "x0"; }
+        | _ => { match y { 0 => { return "y0"; } | _ => { return "both"; } } }
+    }
+}
+fn main() { println(both(0, 1)); println(both(1, 0)); println(both(1, 1)); }
+// answer: runs
+// answer: x0
+// answer: y0
+// answer: both

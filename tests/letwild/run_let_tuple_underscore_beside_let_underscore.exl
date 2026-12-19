@@ -1,0 +1,12 @@
+// `let _` and `let (_, b)` in one scope: each `_` a binding of its own, and `_`
+// reads the last one before the read (#500, #506).
+fn pair(x: int) -> (int, int) { return (x, x + 1); }
+fn main() {
+    let _ = 3;
+    let (_, b) = pair(7);
+    println(_);
+    println(b);
+}
+// answer: runs
+// answer: 7
+// answer: 8

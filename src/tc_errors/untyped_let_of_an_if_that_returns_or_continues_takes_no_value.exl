@@ -1,0 +1,12 @@
+// A `let` with no type takes an `if` whose `then` continues and whose `else`
+// returns.
+fn g(k: int) -> int {
+    let mut i = 0;
+    while i < k {
+        i = i + 1;
+        let t = if i == 2 { continue; } else { return 4; };
+    }
+    return 0;
+}
+fn main() { println(g(3)); }
+// answer: src/tc_errors/untyped_let_of_an_if_that_returns_or_continues_takes_no_value.exl:7:13: error: `let t` takes a value no branch gives - every one leaves by `return` or `continue`

@@ -1,0 +1,18 @@
+// An arm's block owns a `Vec` and returns; the `match` ends a function giving a
+// `Result`. The `Vec` is released before the return.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn f(a: Allocator, x: int) -> Result<u32, int> {
+    match x {
+        1 => { let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(1); v.push(2); return Result::Ok(v.length()); }
+        | _ => { return Result::Err(x); }
+    }
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    match f(a, 1) { Result::Ok(n) => { println(n); } | Result::Err(e) => { println(e); } }
+    match f(a, 3) { Result::Ok(n) => { println(n); } | Result::Err(e) => { println(e); } }
+}
+// answer: runs
+// answer: 2
+// answer: 3
+// answer: ledger-live 0

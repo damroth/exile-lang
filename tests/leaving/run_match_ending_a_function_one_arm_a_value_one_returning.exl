@@ -1,0 +1,9 @@
+// A `match` ends a function giving a `bool`: one arm a value, one a block that
+// returns (builds before the round too).
+fn f(x: int) -> bool {
+    match x { 1 => true | _ => { return false; } }
+}
+fn main() { println(f(1)); println(f(2)); }
+// answer: runs
+// answer: 1
+// answer: 0

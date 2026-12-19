@@ -1,0 +1,20 @@
+// The block of an arm ends, after a statement, in an `else if` chain whose
+// every branch returns; the `match` ends a function giving a `str` (#507).
+fn size(k: int) -> str {
+    match k {
+        0 => { return "none"; }
+        | _ => {
+            println(k);
+            if k > 9 { return "big"; } else if k > 1 { return "some"; } else { return "one"; }
+        }
+    }
+}
+fn main() { println(size(0)); println(size(1)); println(size(5)); println(size(20)); }
+// answer: runs
+// answer: none
+// answer: 1
+// answer: one
+// answer: 5
+// answer: some
+// answer: 20
+// answer: big

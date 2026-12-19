@@ -1,0 +1,9 @@
+// The same with a `then` that returns: the `else` that is not one expression is
+// named before the condition is elaborated.
+fn h(c: bool) -> int {
+    let s = if nope { return 1; } else { println(1); "b" };
+    println(s);
+    return 0;
+}
+fn main() { println(h(true)); }
+// answer: src/tc_errors/shape_of_the_else_is_named_before_a_fault_in_the_condition_beside_a_return.exl:4:13: error: `if` else branch must be a single expression to yield a value (block expressions in branches are not yet supported)

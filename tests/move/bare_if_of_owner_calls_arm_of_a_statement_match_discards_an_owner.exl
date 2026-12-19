@@ -1,0 +1,10 @@
+// The bare `if` / `else` body of a statement arm, each branch a call giving a
+// `String` nobody binds: an owner thrown away is refused (#505).
+fn mk(a: Allocator, n: int) -> String { println(n); return String::with_str(a, "s"); }
+fn main() {
+    let a = default_allocator();
+    let k = 1;
+    match k { 0 => println(0) | _o => if k > 1 { mk(a, k) } else { mk(a, 0) } }
+}
+// answer: exit 1
+// answer: tests/move/bare_if_of_owner_calls_arm_of_a_statement_match_discards_an_owner.exl:7:50: error: this expression produces an owning value that is silently discarded (and leaked) — bind it with `let` so it can be dropped or consumed

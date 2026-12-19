@@ -1,0 +1,19 @@
+// A `defer` beside a `Vec` the branch owns: the `defer` runs and the `Vec` is
+// released once, on the way out by `return`.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mk(a: Allocator, n: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(n);
+    return v;
+}
+fn f(a: Allocator, c: bool, k: int) -> int {
+    let n: int = if c { 7 } else { let w = mk(a, k); defer println("d"); println(w.length()); return k; };
+    return n;
+}
+fn main() { let a = raw::make_c_allocator(); println(f(a, true, 3)); println(f(a, false, 3)); }
+// answer: runs
+// answer: 7
+// answer: 1
+// answer: d
+// answer: 3
+// answer: ledger-live 0

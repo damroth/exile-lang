@@ -1,0 +1,15 @@
+// The `else` of a `let ... else` ends in a `loop` no `break` leaves: it does not
+// fall through, as a `return` does not.
+fn f(o: Option<int>) -> int {
+    let mut k = 0;
+    let Option::Some(x) = o else { loop { k = k + 1; if k > 2 { return k; } } };
+    return x;
+}
+fn main() {
+    println(f(Option::Some(5)));
+    let n: Option<int> = Option::None;
+    println(f(n));
+}
+// answer: runs
+// answer: 5
+// answer: 3

@@ -1,0 +1,1 @@
+src/tc_errors/untyped_let_names_a_match_that_leaves_last_in_an_arm_block.exl:7:13: error: `let t` takes a value no branch gives - every one leaves by `break` or `continue`

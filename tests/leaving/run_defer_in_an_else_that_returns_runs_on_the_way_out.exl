@@ -1,0 +1,12 @@
+// A `defer` in the `else` of a value `if` that returns runs on the way out of
+// the branch, after the statements before the `return`.
+fn f(c: bool, k: int) -> int {
+    let n: int = if c { 7 } else { defer println("d"); println("b"); return k; };
+    return n;
+}
+fn main() { println(f(true, 3)); println(f(false, 3)); }
+// answer: runs
+// answer: 7
+// answer: b
+// answer: d
+// answer: 3

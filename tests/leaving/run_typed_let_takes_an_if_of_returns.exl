@@ -1,0 +1,10 @@
+// A `let` with a type takes an `if` / `else` whose every branch returns.
+fn h(x: int) -> int {
+    let s: str = if x > 0 { return 1; } else { return 2; };
+    println(s);
+    return 0;
+}
+fn main() { println(h(1)); println(h(0)); }
+// answer: runs
+// answer: 1
+// answer: 2

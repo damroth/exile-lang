@@ -1,0 +1,7 @@
+// The bare `if` / `else` body of a statement arm is a statement, so its branch's
+// value is one nobody takes (#505).
+fn main() {
+    let k = 1;
+    match k { 0 => println(0) | _o => if k > 1 { 1 } else { 2 } }
+}
+// answer: src/tc_errors/bare_if_of_values_arm_of_a_statement_match_has_no_effect.exl:5:50: error: expression statement has no effect — its result is discarded; remove it, or bind it with `let _x = ...`

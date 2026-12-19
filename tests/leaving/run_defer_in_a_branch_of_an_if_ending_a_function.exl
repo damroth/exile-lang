@@ -1,0 +1,10 @@
+// A `defer` in the branch that returns of an `if` ending a function.
+fn f(c: bool, k: int) -> int {
+    if c { 7 } else { defer println("d"); println("b"); return k; }
+}
+fn main() { println(f(true, 3)); println(f(false, 3)); }
+// answer: runs
+// answer: 7
+// answer: b
+// answer: d
+// answer: 3

@@ -1,0 +1,14 @@
+// In a loop one arm gives the value, the others leave by `continue` or `break`
+// (builds before the round too).
+fn main() {
+    let mut k = 0;
+    let mut sum: u32 = 0;
+    loop {
+        k = k + 1;
+        let step: u32 = match k { 1 => { continue; } | 5 => { break; } | _ => 2 as u32 };
+        sum = sum + step;
+    }
+    println(sum);
+}
+// answer: runs
+// answer: 6

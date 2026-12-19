@@ -1,0 +1,11 @@
+// A `let` with a type takes a `match` whose every arm returns: the type is the
+// `let`'s.
+fn h(x: int) -> int {
+    let n: u32 = match x { 1 => { return 10; } | _ => { return 20; } };
+    println(n);
+    return 0;
+}
+fn main() { println(h(1)); println(h(2)); }
+// answer: runs
+// answer: 10
+// answer: 20

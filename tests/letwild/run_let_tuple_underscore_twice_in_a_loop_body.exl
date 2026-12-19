@@ -1,0 +1,14 @@
+// Two `let (_, ...)` in a `while` body, met again on each turn (#506).
+fn pair(x: int) -> (int, int) { return (x, x + 1); }
+fn main() {
+    let mut i = 0;
+    while i < 2 {
+        let (_, b) = pair(i);
+        let (_, c) = pair(b);
+        println(c);
+        i = i + 1;
+    }
+}
+// answer: runs
+// answer: 2
+// answer: 3

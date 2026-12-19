@@ -6548,8 +6548,25 @@ fn elab_one_arm(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const Ty
     let bl = binds.as_slice();
     for i in 0..binds.length() as int { bind_local(&arm_env, bl[i as u32], !is_view); }
     let tguard = elab_guard(a, ar, g, sc, &arm_env, arm.guard);
-    let tbody = elab_expr_av(a, ar, g, sc, &arm_env, expected, arm.body, allow_void);
+    let tbody = if allow_void { elab_void_arm(a, ar, g, sc, &arm_env, arm.body) } else { elab_expr_av(a, ar, g, sc, &arm_env, expected, arm.body, allow_void) };
     out.push(TmatchArm { tpat: tpat, tguard: tguard, tbody: tbody, tdiverges: false, tarm_pos: arm.arm_pos });
+}
+// The bare body of an arm whose value nobody takes is read as its block would
+// be: an `if` is a statement, and a value is held to what a statement is held to.
+// Nothing is expected of it, as nothing is of a statement.
+fn elab_void_arm(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *Vec<FieldTy>,
+                 body: *const Expr) -> *const Texpr {
+    let p = expr_pos(body);
+    if is_if(body) {
+        let mut tstmts: Vec<Tstmt> = Vec::with_capacity(a, 8);
+        elab_stmt_pos(a, ar, g, sc, sc.sc_gensym, env, sc.sc_ret, body, &tstmts);
+        let no_tr: Option<*const Texpr> = Option::None;
+        let bty = void_block_ty(ar, sc, &tstmts, p, true);
+        return te_node(ar, TexprNode::TBlock { stmts: tstmts, trailing: no_tr }, bty, p);
+    }
+    let te = elab_expr_av(a, ar, g, sc, env, none_ty(), body, true);
+    check_stmt_effect(ar, sc, te);
+    return te;
 }
 
 // `allow_void` rides through the POSITION-TRANSPARENT forms, because each of
@@ -7100,9 +7117,15 @@ fn arm_ty_agree(a: Allocator, ar: *Arena, sc: *const TyScope, w: *const Typ, t: 
     tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
     return;
 }
+// The type of a value no path gives - a match no arm of which finishes, an `if`
+// neither branch of which does: the one asked of it, and where none is asked, a
+// placeholder nobody reads.
+fn leaving_ty(ar: *Arena, expected: Option<*const Typ>) -> *const Typ {
+    return expected orelse t_i32(ar);
+}
 // The first arm that finishes gives the match its type; when none does, the
-// placeholder the reference uses.
-fn match_result_ty(ar: *Arena, tarms: *const Vec<TmatchArm>, allow_void: bool) -> *const Typ {
+// type asked of it.
+fn match_result_ty(ar: *Arena, tarms: *const Vec<TmatchArm>, expected: Option<*const Typ>, allow_void: bool) -> *const Typ {
     if tarms.length() == 0 as u32 { return ty_node(ar, Typ::TCVoid); }
     let sl = tarms.as_slice();
     let mut i = 0 as u32;
@@ -7110,7 +7133,7 @@ fn match_result_ty(ar: *Arena, tarms: *const Vec<TmatchArm>, allow_void: bool) -
         if !arm_diverges(&sl[i], allow_void) { return sl[i].tbody.ty; }
         i = i + 1 as u32;
     }
-    return t_i32(ar);
+    return leaving_ty(ar, expected);
 }
 
 fn is_enum_ty(t: *const Typ) -> bool {
@@ -7135,7 +7158,7 @@ fn emit_match(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySc
     elab_arms(a, ar, g, sc, env, expected, tscrut.ty, !hands_over_owner(a, env, &no_local, tscrut), arms, allow_void, &tarms);
     check_exhaustive(a, ar, sc, tscrut.ty, &tarms, p);
     check_arm_types(a, ar, sc, &tarms, p, allow_void);
-    let mty = match_result_ty(ar, &tarms, allow_void);
+    let mty = match_result_ty(ar, &tarms, expected, allow_void);
     return te_node(ar, TexprNode::TMatch { scrutinee: tscrut, ename_path: epath, arms: tarms }, mty, p);
 }
 
@@ -9294,7 +9317,10 @@ fn elab_tail_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const 
                   expected: Option<*const Typ>, e: *const Expr, benv: *Vec<FieldTy>,
                   allow_void: bool, tstmts: *Vec<Tstmt>, trailing: *Option<*const Texpr>) {
     if allow_void && is_if(e) { elab_stmt_pos(a, ar, g, sc, sc.sc_gensym, benv, sc.sc_ret, e, tstmts); return; }
-    *trailing = Option::Some(elab_expr_av(a, ar, g, sc, benv, expected, e, allow_void));
+    let te = elab_expr_av(a, ar, g, sc, benv, expected, e, allow_void);
+    // A value nobody takes is held to what a statement is held to.
+    if allow_void { check_stmt_effect(ar, sc, te); }
+    *trailing = Option::Some(te);
     return;
 }
 // An `if` with no else branch - a value can't exist on every path.
@@ -11248,16 +11274,74 @@ fn let_env_ty(a: Allocator, ar: *Arena, sc: *const TyScope,
     };
 }
 fn check_let_ty(a: Allocator, ar: *Arena, sc: *const TyScope, name: str,
-                value: *const Expr, ann: Option<*const TypeAnn>, vty: *const Typ, pos: Pos) {
+                value: *const Expr, ann: Option<*const TypeAnn>, vl: *const Texpr, pos: Pos) {
     match ann {
-        Option::Some(t) => { check_let_ann(a, ar, sc, name, value, resolve_sig_ty(a, ar, sc, t, pos), vty, pos); }
+        Option::Some(t) => { check_let_ann(a, ar, sc, name, value, resolve_sig_ty(a, ar, sc, t, pos), vl.ty, pos); }
         // `null` carries no pointee, so an unannotated `let n = null;` has nothing to
         // infer from — and the type would reach codegen, which has no C spelling for
         // it.  The reference asserts that far down (`TNullPtr should never reach
         // c_type_prefix`); it is a user error, so it belongs here.
-        | Option::None => { check_infer_null(a, ar, sc, name, vty, pos); }
+        | Option::None => { check_infer_null(a, ar, sc, name, vl.ty, pos); check_let_leaves(a, ar, sc, name, vl, pos); }
     }
     return;
+}
+// A `let` with no type takes the type of its value, and a value no branch gives
+// has none to give it: the type is asked, as where the value is taken a known
+// type asks it.
+fn check_let_leaves(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, vl: *const Texpr, pos: Pos) {
+    if !expr_diverges(vl) { return; }
+    let mut by = Leaves { by_return: false, by_break: false, by_continue: false };
+    by.expr(vl);
+    tc_fail(ar, sc, pos, msg3(a, ar, "`let ", sc_src_name(sc, name), "` takes a value no branch gives - every one leaves by ", by.words(a, ar), ""));
+    return;
+}
+// How a value no path gives is left: the jumps that end its paths, each named once.
+struct Leaves { by_return: bool, by_break: bool, by_continue: bool, }
+impl Leaves {
+    pub fn expr(*self, te: *const Texpr) {
+        match te.e {
+            TexprNode::TMatch { scrutinee, ename_path, arms } => { for arm in arms.iter() { self.expr(arm.tbody); } }
+            | TexprNode::TIfExpr { cond, then_val, else_val } => { self.expr(then_val); self.expr(else_val); }
+            | TexprNode::TBlock { stmts, trailing } => {
+                if stmts_diverge(&stmts) { self.stmts(&stmts); return; }
+                match trailing { Option::Some(t) => self.expr(t) | Option::None => { } }
+            }
+            | _o => { }
+        }
+    }
+    // The first statement no path leaves at its end is the one that leaves.
+    fn stmts(*self, stmts: *const Vec<Tstmt>) {
+        for s in stmts.iter() {
+            if stmt_diverges(&s) { self.stmt(&s); return; }
+        }
+    }
+    fn stmt(*self, s: *const Tstmt) {
+        match *s {
+            Tstmt::TReturn { value, pos } => { self.by_return = true; }
+            | Tstmt::TBreak(_p) => { self.by_break = true; }
+            | Tstmt::TContinue(_p) => { self.by_continue = true; }
+            | Tstmt::TIf { cond, then_body, else_body } => { self.stmts(&then_body); self.stmts(&else_body); }
+            | Tstmt::TExprStmt(e) => self.expr(e)
+            // A `loop` no `break` leaves is left by a `return`.
+            | Tstmt::TWhile { cond, body, post } => { self.by_return = true; }
+            | _o => { }
+        }
+    }
+    pub fn words(*const self, a: Allocator, ar: *Arena) -> str {
+        let mut ws: Vec<str> = Vec::with_capacity(a, 8);
+        if self.by_return { ws.push("`return`"); }
+        if self.by_break { ws.push("`break`"); }
+        if self.by_continue { ws.push("`continue`"); }
+        let mut sb = StringBuilder::with_capacity(a, 40);
+        let mut left = ws.length();
+        for w in ws.iter() {
+            sb.push_str(w);
+            left = left - 1;
+            if left > 1 { sb.push_str(", "); }
+            if left == 1 { sb.push_str(" or "); }
+        }
+        return str::from_slice(ar, sb.as_slice());
+    }
 }
 fn check_infer_null(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, vty: *const Typ, pos: Pos) {
     if !is_nullish(vty) { return; }
@@ -11589,11 +11673,13 @@ fn check_if_branches(a: Allocator, ar: *Arena, sc: *const TyScope, tthen: *const
     return;
 }
 // The reference's order, and it is observable: every SHAPE question is asked
-// before any expression is elaborated - the else's presence, the then branch's
+// before the condition is elaborated - the else's presence, the then branch's
 // shape, the else branch's shape - and only then the condition, the then value
 // and the else value, in that order.  A program with two faults is told about the
 // first of them in that sequence, so elaborating the condition first, or a branch
-// before the other branch's shape was checked, names the wrong one.
+// before the other branch's shape was checked, names the wrong one.  Whether a
+// branch that is not one expression leaves at its end is a question of its shape,
+// answered by elaborating it there.
 fn mk_if_expr(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
               expected: Option<*const Typ>, cond: *const Expr, then_blk: *const Vec<Stmt>,
               else_blk: *const Option<Vec<Stmt>>, p: Pos) -> *const Texpr {
@@ -11605,13 +11691,45 @@ fn mk_if_expr(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySc
 fn mk_if_expr_else(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
                    expected: Option<*const Typ>, cond: *const Expr, then_blk: *const Vec<Stmt>,
                    eblk: *const Vec<Stmt>, p: Pos) -> *const Texpr {
-    if !branch_is_value(then_blk) { return not_single_expr(a, ar, sc, "then", p); }
-    if !branch_is_value(eblk) { return not_single_expr(a, ar, sc, "else", p); }
+    let then_v = branch_is_value(then_blk);
+    let lthen = if then_v { none_texpr() } else { leaving_branch(a, ar, g, sc, env, then_blk, p) };
+    if !then_v && !is_some_texpr(lthen) { return not_single_expr(a, ar, sc, "then", p); }
+    let else_v = branch_is_value(eblk);
+    let lelse = if else_v { none_texpr() } else { leaving_branch(a, ar, g, sc, env, eblk, p) };
+    if !else_v && !is_some_texpr(lelse) { return not_single_expr(a, ar, sc, "else", p); }
     let tcond = elab_expr(a, ar, g, sc, env, none_ty(), cond);
-    let tthen = block_value(a, ar, g, sc, env, expected, then_blk, "then", p);
-    let telse = block_value(a, ar, g, sc, env, expected, eblk, "else", p);
+    let tthen = lthen orelse block_value(a, ar, g, sc, env, expected, then_blk, "then", p);
+    let telse = lelse orelse block_value(a, ar, g, sc, env, expected, eblk, "else", p);
+    let ty = if_value_ty(a, ar, sc, expected, tthen, telse, p);
+    return te_node(ar, TexprNode::TIfExpr { cond: tcond, then_val: tthen, else_val: telse, short_circuit: false }, ty, p);
+}
+// A branch of a value `if` that is not one expression stands when no path leaves
+// it at its end: it gives no value and is asked none. It is asked for with the
+// shape of the branches, before the condition; any other block is refused as it
+// was, and what its elaboration found goes with it. Nothing is asked of a block
+// that leaves, so nothing is expected of it.
+fn leaving_branch(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
+                  blk: *const Vec<Stmt>, p: Pos) -> Option<*const Texpr> {
+    let before = *sc.sc_err;
+    let tb = elab_block(a, ar, g, sc, env, none_ty(), blk, p, false);
+    if expr_diverges(tb) { return Option::Some(tb); }
+    *sc.sc_err = before;
+    return none_texpr();
+}
+fn is_some_texpr(o: Option<*const Texpr>) -> bool {
+    return match o { Option::Some(_t) => true | Option::None => false };
+}
+// The branch that gives a value gives the `if` its type; one no path leaves at
+// its end owes it none. When neither gives one, the `if` takes the type asked.
+fn if_value_ty(a: Allocator, ar: *Arena, sc: *const TyScope, expected: Option<*const Typ>,
+               tthen: *const Texpr, telse: *const Texpr, p: Pos) -> *const Typ {
+    let tl = expr_diverges(tthen);
+    let el = expr_diverges(telse);
+    if tl && el { return leaving_ty(ar, expected); }
+    if tl { return telse.ty; }
+    if el { return tthen.ty; }
     check_if_branches(a, ar, sc, tthen, telse, p);
-    return te_node(ar, TexprNode::TIfExpr { cond: tcond, then_val: tthen, else_val: telse, short_circuit: false }, tthen.ty, p);
+    return tthen.ty;
 }
 // The reference's `branch_value_expr`: a branch yields a value only when it is
 // exactly one trailing expression.
@@ -13417,7 +13535,7 @@ fn elab_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
             let ety = let_env_ty(a, ar, sc, ty_ann, vl.ty, pos);
             // The diagnostic points at the `let`, not at the value: that is where
             // the annotation the user wrote lives.
-            check_let_ty(a, ar, sc, name, value, ty_ann, vl.ty, pos);
+            check_let_ty(a, ar, sc, name, value, ty_ann, vl, pos);
             check_own_starts_null(a, ar, sc, name, ety, vl, pos);
             check_c_ident(a, ar, sc.sc_err, "variable", name, pos);
             let lent = coerce_own_to(a, ar, sc, vl, ety);
@@ -15173,12 +15291,13 @@ fn scope_one(a: Allocator, ar: *Arena, st: *const ScopeSt, here: *Vec<str>,
             // The names of ONE destructure bind simultaneously in the same scope —
             // a repeat is a duplicate, not a disjoint sibling.  Checked over the
             // whole list before any of them binds, so this message survives.
+            // `_` is no name: each `_` is a binding of its own, as in `let _`.
             let nsl0 = names.as_slice();
             let mut d = 0 as u32;
             while d < names.length() {
                 let mut e = 0 as u32;
                 while e < d {
-                    if str::eq(nsl0[e], nsl0[d]) {
+                    if str::eq(nsl0[e], nsl0[d]) && !str::eq(nsl0[d], "_") {
                         tc_fail(ar, st.ss_sc, pos,
                                 msg2(a, ar, "duplicate name '", nsl0[d], "' in 'let (...)'"));
                     }
@@ -15196,8 +15315,8 @@ fn scope_one(a: Allocator, ar: *Arena, st: *const ScopeSt, here: *Vec<str>,
             let mut cs: Vec<str> = Vec::with_capacity(a, 8);
             let mut pairs: Vec<StrPair> = Vec::with_capacity(a, 8);
             for n in names.iter() {
-                let c = scope_bind(a, ar, st, &here0, &vis, n, pos);
-                note_scope_rename(&pairs, n, c);
+                let c = if str::eq(n, "_") { scope_mint(a, ar, st, n) } else { scope_bind(a, ar, st, &here0, &vis, n, pos) };
+                note_let_rename(&pairs, n, c);
                 here.push(n);
                 cs.push(c);
             }
@@ -26121,19 +26240,23 @@ pub fn expr_diverges(te: *const Texpr) -> bool {
 
 pub fn stmts_diverge(stmts: *const Vec<Tstmt>) -> bool {
     let sl = stmts.as_slice();
-    let mut i = 0 as u32;
-    while i < stmts.length() {
-        let d = match sl[i] {
-            Tstmt::TReturn { value, pos } => true
-            | Tstmt::TBreak(_p) => true
-            | Tstmt::TContinue(_p) => true
-            | Tstmt::TIf { cond, then_body, else_body } =>
-                stmts_diverge(&then_body) && stmts_diverge(&else_body)
-            | Tstmt::TExprStmt(e) => expr_diverges(e)
-            | _other => false
-        };
-        if d { return true; }
-        i = i + 1 as u32;
+    for i in 0 as u32..stmts.length() {
+        if stmt_diverges(&sl[i]) { return true; }
     }
     return false;
+}
+// A `loop` no `break` leaves - `while true`, which is what `loop` is - is left
+// only by a `return` from inside, as the always-returns check of a function's
+// end reads it.
+fn stmt_diverges(s: *const Tstmt) -> bool {
+    return match *s {
+        Tstmt::TReturn { value, pos } => true
+        | Tstmt::TBreak(_p) => true
+        | Tstmt::TContinue(_p) => true
+        | Tstmt::TIf { cond, then_body, else_body } =>
+            stmts_diverge(&then_body) && stmts_diverge(&else_body)
+        | Tstmt::TExprStmt(e) => expr_diverges(e)
+        | Tstmt::TWhile { cond, body, post } => cond_is_true(cond) && !stmts_jump_to_loop(body.as_slice(), false)
+        | _other => false
+    };
 }

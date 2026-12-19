@@ -1,0 +1,9 @@
+// The shape of a branch is asked before the condition is elaborated: a `then`
+// that is not one expression is named, not the unknown name in the condition.
+fn h(c: bool) -> int {
+    let s = if nope { println(1); "a" } else { "b" };
+    println(s);
+    return 0;
+}
+fn main() { println(h(true)); }
+// answer: src/tc_errors/shape_of_the_then_is_named_before_a_fault_in_the_condition.exl:4:13: error: `if` then branch must be a single expression to yield a value (block expressions in branches are not yet supported)

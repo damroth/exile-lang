@@ -1,0 +1,20 @@
+// The block of an arm ends in a `loop` with a `break` only in a `while` inside
+// it: that `break` leaves the `while`, and the `loop` is left only by `return`.
+fn find(x: int) -> int {
+    match x {
+        0 => { return -1; }
+        | _ => {
+            let mut k = 0;
+            loop {
+                let mut j = 0;
+                while j < 10 { j = j + 1; if j == 3 { break; } }
+                k = k + j;
+                if k > x { return k; }
+            }
+        }
+    }
+}
+fn main() { println(find(0)); println(find(4)); }
+// answer: runs
+// answer: -1
+// answer: 6

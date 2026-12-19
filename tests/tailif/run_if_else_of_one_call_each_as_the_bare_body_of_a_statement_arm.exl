@@ -1,0 +1,21 @@
+// A `match` that is a statement: the body of an arm is an `if` / `else` with no
+// braces round it, one call a branch - read as the arm's block would be, a
+// statement (#505).
+fn say(r: Result<int, int>) {
+    match r {
+        Result::Ok(n) => if n > 1 { println("big") } else { println("small") }
+        | Result::Err(_) => println("err")
+    }
+}
+fn main() {
+    let a: Result<int, int> = Result::Ok(1);
+    say(a);
+    let b: Result<int, int> = Result::Ok(2);
+    say(b);
+    let c: Result<int, int> = Result::Err(0);
+    say(c);
+}
+// answer: runs
+// answer: small
+// answer: big
+// answer: err

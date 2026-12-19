@@ -1,0 +1,1 @@
+src/tc_errors/literal_after_a_statement_last_in_a_for_over_an_iterator_has_no_effect.exl:6:37: error: expression statement has no effect — its result is discarded; remove it, or bind it with `let _x = ...`

@@ -1218,9 +1218,9 @@ pub fn emit_value_into_temp(a: Allocator, ar: *Arena, out: *StringBuilder, inden
             out.push_str(indent); out.push_str("if (");
             gen_expr(a, ar, out, cg, cond);
             out.push_str(") {\n");
-            emit_value_into_temp(a, ar, out, inner, cg, temp, then_val);
+            emit_branch_value(a, ar, out, inner, cg, temp, then_val);
             out.push_str(indent); out.push_str("} else {\n");
-            emit_value_into_temp(a, ar, out, inner, cg, temp, else_val);
+            emit_branch_value(a, ar, out, inner, cg, temp, else_val);
             out.push_str(indent); out.push_str("}\n");
         }
         | TexprNode::TArrayLit(es) => {
@@ -1739,6 +1739,13 @@ fn stmt_reaches_defer(st: *const Tstmt) -> bool {
         if enters && stmts_reach_defer(nb.body) { return true; }
     }
     return false;
+}
+// A branch of a value `if` that leaves is a block, as an arm is, and is emitted
+// as one: a `defer` in it - or in an `if` or a loop inside it - runs on the way
+// out. A branch with no `defer` keeps the walker, and its C is unchanged.
+fn emit_branch_value(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, temp: str, v: *const Texpr) {
+    if arm_reaches_defer(v) { emit_arm_scoped(a, ar, out, indent, cg, Option::Some(temp), v); return; }
+    emit_value_into_temp(a, ar, out, indent, cg, temp, v);
 }
 fn emit_arm_scoped(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, assign_to: Option<str>, tbody: *const Texpr) {
     match tbody.e {

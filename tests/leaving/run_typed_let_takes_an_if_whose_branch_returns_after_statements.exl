@@ -1,0 +1,13 @@
+// A `let` with a type takes an `if` whose `else` returns after two statements.
+fn f(x: int) -> int {
+    let s: str = if x > 0 { "some" } else { println(x); println("none"); return 5; };
+    println(s);
+    return 0;
+}
+fn main() { println(f(1)); println(f(0)); }
+// answer: runs
+// answer: some
+// answer: 0
+// answer: 0
+// answer: none
+// answer: 5

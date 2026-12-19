@@ -1,0 +1,16 @@
+// A branch owns a `Vec` and ends in a `loop` no `break` leaves, returning from
+// inside; the `Vec` is released before the return (builds before the round too).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn count(a: Allocator, n: int) -> int {
+    if n > 0 {
+        let mut v: Vec<int> = Vec::with_capacity(a, 8);
+        loop { v.push(n); if v.length() > 2 as u32 { return v.length() as int; } }
+    } else {
+        return 0;
+    }
+}
+fn main() { let a = raw::make_c_allocator(); println(count(a, 1)); println(count(a, 0)); }
+// answer: runs
+// answer: 3
+// answer: 0
+// answer: ledger-live 0

@@ -104,6 +104,7 @@ SETS = {
     'tailif':            tests('tailif', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
     'letwild':           tests('letwild', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
     'moditem':           tests('moditem', 'pcv', cc='fixed'),
+    'leaving':           tests('leaving', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
     'blockscope':        tests('blockscope', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
     'arrayrepeat':       tests('arrayrepeat', 'pcv', cc='fixed'),
     'viewmatrix':        tests('viewmatrix', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),

@@ -1,0 +1,12 @@
+// An arm's block ends in a `match` whose arms leave by `break`; the other arm
+// leaves by `continue`: both are named.
+fn g(k: int) -> int {
+    let mut i = 0;
+    while i < k {
+        i = i + 1;
+        let t = match i { 1 => { match k { 0 => { break; } | _ => { break; } } } | _ => { continue; } };
+    }
+    return 0;
+}
+fn main() { println(g(3)); }
+// answer: src/tc_errors/untyped_let_names_a_match_that_leaves_last_in_an_arm_block.exl:7:13: error: `let t` takes a value no branch gives - every one leaves by `break` or `continue`

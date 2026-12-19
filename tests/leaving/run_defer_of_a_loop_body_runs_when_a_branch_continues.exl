@@ -1,0 +1,14 @@
+// A loop body's `defer` runs when a branch leaves the turn by `continue`.
+fn main() {
+    for i in 0..3 {
+        defer println("it");
+        let x: int = if i == 1 { continue; } else { i };
+        println(x);
+    }
+}
+// answer: runs
+// answer: 0
+// answer: it
+// answer: it
+// answer: 2
+// answer: it

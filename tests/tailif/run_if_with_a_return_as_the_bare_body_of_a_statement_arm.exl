@@ -1,0 +1,25 @@
+// A statement `match` last in a `for` over an iterator, the bare `if` body of an
+// arm leaving the function by `return` (#505).
+fn first_big(v: *const Vec<int>) {
+    for x in v.iter() {
+        match x {
+            0 => println("zero")
+            | n => if n > 5 { println("found"); return; } else { println(n) }
+        }
+    }
+    println("none");
+}
+fn main() {
+    let mut v: Vec<int> = Vec::with_capacity(default_allocator(), 8);
+    v.push(0); v.push(3); v.push(7); v.push(9);
+    first_big(&v);
+    let mut w: Vec<int> = Vec::with_capacity(default_allocator(), 8);
+    w.push(1);
+    first_big(&w);
+}
+// answer: runs
+// answer: zero
+// answer: 3
+// answer: found
+// answer: 1
+// answer: none

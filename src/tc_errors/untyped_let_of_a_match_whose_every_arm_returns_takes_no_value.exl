@@ -1,0 +1,8 @@
+// A `let` with no type takes a `match` whose every arm returns (built before the
+// round, the value typed by a placeholder).
+fn h(x: int) -> int {
+    let n = match x { 1 => { return 10; } | _ => { return 20; } };
+    return n;
+}
+fn main() { println(h(1)); }
+// answer: src/tc_errors/untyped_let_of_a_match_whose_every_arm_returns_takes_no_value.exl:4:9: error: `let n` takes a value no branch gives - every one leaves by `return`

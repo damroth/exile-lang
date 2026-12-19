@@ -1,0 +1,8 @@
+// The bare bodies of a statement match's arms are calls whose `int` nobody
+// takes: a call has an effect, so each stands as a statement (#504).
+fn show(x: int) -> int { println(x); return x; }
+fn pick(k: int) { match k { 1 => show(10) | _o => show(k) } }
+fn main() { pick(1); pick(7); }
+// answer: runs
+// answer: 10
+// answer: 7

@@ -1,0 +1,7 @@
+// An `if` / `else` of returns ends a function giving a `bool` (builds before the
+// round too).
+fn h(x: int) -> bool { if x == 1 { return true; } else { return false; } }
+fn main() { println(h(1)); println(h(2)); }
+// answer: runs
+// answer: 1
+// answer: 0

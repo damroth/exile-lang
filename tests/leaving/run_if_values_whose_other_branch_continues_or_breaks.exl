@@ -1,0 +1,15 @@
+// In a `loop`: one `if` gives a value or leaves by `continue`, another gives it
+// on or leaves by `break`.
+fn main() {
+    let mut k = 0;
+    let mut sum = 0;
+    loop {
+        k = k + 1;
+        let odd = if k % 2 == 1 { k } else { continue; };
+        let small = if odd < 6 { odd } else { break; };
+        sum = sum + small;
+    }
+    println(sum);
+}
+// answer: runs
+// answer: 9

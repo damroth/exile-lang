@@ -1,0 +1,12 @@
+// An `if` whose `then` gives a `str` and whose `else` returns: the branch that
+// gives a value gives the `let` its type.
+fn f(x: int) -> int {
+    let s = if x > 0 { "pos" } else { return 1; };
+    println(s);
+    return 0;
+}
+fn main() { println(f(1)); println(f(0)); }
+// answer: runs
+// answer: pos
+// answer: 0
+// answer: 1

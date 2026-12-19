@@ -1,0 +1,1 @@
+src/tc_errors/arm_block_ending_in_a_while_gives_no_value.exl:6:16: error: block expression `{ ... }` must end with a trailing value expression (no `;` after the last expression) when used in a value position

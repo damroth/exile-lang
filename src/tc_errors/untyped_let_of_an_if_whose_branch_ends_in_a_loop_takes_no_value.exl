@@ -1,0 +1,12 @@
+// A `let` with no type takes an `if` whose `then` ends in a `loop` no `break`
+// leaves - left by `return` - and whose `else` leaves by `break`.
+fn g(k: int) -> int {
+    let mut i = 0;
+    while i < k {
+        i = i + 1;
+        let t = if i == 2 { loop { return i; } } else { break; };
+    }
+    return 0;
+}
+fn main() { println(g(3)); }
+// answer: src/tc_errors/untyped_let_of_an_if_whose_branch_ends_in_a_loop_takes_no_value.exl:7:13: error: `let t` takes a value no branch gives - every one leaves by `return` or `break`

@@ -1,0 +1,1 @@
+src/tc_errors/typed_let_takes_the_type_of_the_branch_that_gives_a_value.exl:4:9: error: variable 's' declared as str but initializer has type i32

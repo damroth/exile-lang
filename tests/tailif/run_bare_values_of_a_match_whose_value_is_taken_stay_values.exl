@@ -1,0 +1,13 @@
+// Where the value of a `match` is taken, the bare values of its arms are its
+// value - only a value nobody takes is held to what a statement is (#504).
+fn pick(k: int) -> int { let r = match k { 1 => 5 | _o => k + 1 }; return r; }
+fn main() {
+    println(pick(1));
+    println(pick(7));
+    for x in 0..2 { let y = match x { 0 => 10 | _o => 20 }; println(y); }
+}
+// answer: runs
+// answer: 5
+// answer: 8
+// answer: 10
+// answer: 20

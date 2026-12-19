@@ -1,0 +1,17 @@
+// One arm gives a `Vec`, the other returns; the `let` has a type and owns it
+// (builds before the round too).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn mk(a: Allocator, n: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(n);
+    return v;
+}
+fn h(a: Allocator, k: int) -> int {
+    let v: Vec<int> = match k { 0 => { return 0; } | _ => mk(a, k) };
+    return v.length() as int;
+}
+fn main() { let a = raw::make_c_allocator(); println(h(a, 0)); println(h(a, 4)); }
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: ledger-live 0

@@ -1,0 +1,12 @@
+// `_` in a tuple pattern names nothing, so two `let (_, ...)` stand in one scope,
+// each `_` a binding of its own (#506).
+fn pair(x: int) -> (int, int) { return (x, x + 1); }
+fn main() {
+    let (_, b) = pair(1);
+    let (_, c) = pair(5);
+    println(b);
+    println(c);
+}
+// answer: runs
+// answer: 2
+// answer: 6

@@ -1,0 +1,17 @@
+// A statement `match` ending a `while` body, the bare `if` bodies of its arms
+// leaving the loop's turn by `continue` and the loop by `break` (#505).
+fn main() {
+    let mut i = 0;
+    while i < 9 {
+        i = i + 1;
+        match i {
+            2 => if i > 1 { continue; } else { println("never") }
+            | n => if n > 3 { break; } else { println(n) }
+        }
+    }
+    println("end");
+}
+// answer: runs
+// answer: 1
+// answer: 3
+// answer: end

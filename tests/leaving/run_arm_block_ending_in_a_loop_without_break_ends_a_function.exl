@@ -1,0 +1,13 @@
+// The block of an arm ends in a `loop` no `break` leaves - it returns from
+// inside; the `match` ends a function giving a `bool`.
+fn over(x: int, lim: int) -> bool {
+    match x {
+        0 => { return false; }
+        | _ => { let mut k = x; loop { k = k * 2; if k > lim { println(k); return true; } } }
+    }
+}
+fn main() { println(over(0, 5)); println(over(1, 5)); }
+// answer: runs
+// answer: 0
+// answer: 8
+// answer: 1

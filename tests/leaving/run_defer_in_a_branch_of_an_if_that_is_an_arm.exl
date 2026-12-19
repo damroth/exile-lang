@@ -1,0 +1,13 @@
+// A `defer` in the branch that returns of an `if` that is the bare body of an
+// arm whose value is taken.
+fn f(c: bool, k: int) -> int {
+    let n: int = match k { 3 => if c { 7 } else { defer println("d"); println("b"); return k; } | _ => 0 };
+    return n;
+}
+fn main() { println(f(true, 3)); println(f(false, 3)); println(f(false, 4)); }
+// answer: runs
+// answer: 7
+// answer: b
+// answer: d
+// answer: 3
+// answer: 0
