@@ -1,0 +1,19 @@
+// An escape the library does not know, and a `\` with nothing after it, are
+// `BadEscape`.
+// run: $P
+use std::bytes;
+fn un(ar: *Arena, s: str) {
+    let b = bytes::Bytes { s: str::as_bytes(s) };
+    match b.unescape(ar) {
+        Result::Ok(v) => { print("["); print(v); println("]"); }
+        | Result::Err(e) => { println(e); }
+    }
+}
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 64);
+    un(&ar, "a\\qb");
+    un(&ar, "ab\\");
+    un(&ar, "\\");
+    un(&ar, "\\0");
+}

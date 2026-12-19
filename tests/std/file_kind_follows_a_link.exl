@@ -1,0 +1,23 @@
+// A link is what it leads to: a file, a directory.
+// run: mkdir $T/d && : > $T/d/f && ln -s f $T/d/l && ln -s . $T/d/s && $P $T/d/l $T/d/s
+use std::file;
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 4096);
+    let Result::Ok(ps) = proc::args(a, &ar) else { println("no args"); return; };
+    for p in ps.iter() {
+        match file::kind(p) {
+            Result::Ok(k) => {
+                print(p);
+                match k {
+                    file::Kind::Missing => { println(": missing"); }
+                    | file::Kind::File => { println(": file"); }
+                    | file::Kind::Dir => { println(": dir"); }
+                    | file::Kind::Other => { println(": other"); }
+                }
+            }
+            | Result::Err(e) => { println(e); }
+        }
+    }
+}

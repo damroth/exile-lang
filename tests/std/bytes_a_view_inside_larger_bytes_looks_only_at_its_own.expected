@@ -1,0 +1,14 @@
+build exit 0
+exit 0
+out abc
+out 0
+out 1
+out 0
+out 1
+out none
+out 1
+out none
+out none
+out [c]
+out [ab]
+out [c]

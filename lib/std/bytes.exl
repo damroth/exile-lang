@@ -1,0 +1,215 @@
+// A view of bytes - a file's, a line's - and what is asked of them: lines,
+// what they start or end with, where a needle stands, the bytes without
+// blanks around them, their escapes read, the number they spell. The view
+// owns nothing: its bytes live where they live. Needles are `str`.
+use std::error;
+
+pub struct Bytes { s: Slice<u8> }
+
+// The lines of a `Bytes`, each without its newline: the last one is a line
+// with a newline after it or without, and a newline at the very end starts no
+// line of its own.
+pub struct Lines { rest: Slice<u8> }
+
+impl Iterator for Lines {
+    type Item = Bytes;
+    fn next(*self) -> Option<Bytes> {
+        let n = self.rest.length();
+        if n == 0 { return Option::None; }
+        let all = Bytes { s: self.rest };
+        let Option::Some(i) = all.find("\n") else {
+            self.rest = self.rest[n..n];
+            return Option::Some(all);
+        };
+        self.rest = self.rest[i + 1..n];
+        return Option::Some(Bytes { s: all.s[0 as u32..i] });
+    }
+}
+
+impl Bytes {
+    pub fn length(*const self) -> u32 { return self.s.length(); }
+
+    pub fn lines(*const self) -> Lines { return Lines { rest: self.s }; }
+
+    pub fn starts(*const self, p: str) -> bool { return self.holds_at(0, str::as_bytes(p)); }
+
+    pub fn ends(*const self, p: str) -> bool {
+        let q = str::as_bytes(p);
+        if q.length() > self.s.length() { return false; }
+        return self.holds_at(self.s.length() - q.length(), q);
+    }
+
+    // What follows `p`, when the bytes start with it.
+    pub fn after(*const self, p: str) -> Option<Bytes> {
+        if !self.starts(p) { return Option::None; }
+        return Option::Some(Bytes { s: self.s[str::length(p)..self.s.length()] });
+    }
+
+    // Where `n` first stands; an empty needle stands at 0.
+    pub fn find(*const self, n: str) -> Option<u32> {
+        let q = str::as_bytes(n);
+        for k in 0 as u32..self.s.length() + 1 {
+            if self.holds_at(k, q) { return Option::Some(k); }
+        }
+        return Option::None;
+    }
+
+    // The bytes without spaces, tabs, carriage returns and newlines at either
+    // end.
+    pub fn trim(*const self) -> Bytes {
+        let mut b: u32 = 0;
+        let mut e = self.s.length();
+        while b < e && is_blank(self.s[b]) { b = b + 1; }
+        while e > b && is_blank(self.s[e - 1]) { e = e - 1; }
+        return Bytes { s: self.s[b..e] };
+    }
+
+    // The bytes as a `str` in `ar`; a NUL among them ends the `str` there.
+    pub fn to_str(*const self, ar: *Arena) -> Result<str, error::Error> {
+        let mut t = Tail::of(ar);
+        for k in 0 as u32..self.s.length() { t.push(self.s[k]); }
+        let Option::Some(s) = t.end() else { return Result::Err(no_room()); };
+        return Result::Ok(s);
+    }
+
+    // The bytes with their escapes read, in `ar`: `\n` a newline, `\t` a tab,
+    // `\s` a space, `\\` a backslash. Any other escape, or a `\` at the end,
+    // is `BadEscape`.
+    pub fn unescape(*const self, ar: *Arena) -> Result<str, error::Error> {
+        let mut t = Tail::of(ar);
+        let mut esc = false;
+        for k in 0 as u32..self.s.length() {
+            let b = self.s[k];
+            if esc {
+                let Option::Some(c) = escaped(b) else { return Result::Err(bad_escape()); };
+                t.push(c);
+                esc = false;
+            } else if b == '\\' as u8 {
+                esc = true;
+            } else {
+                t.push(b);
+            }
+        }
+        if esc { return Result::Err(bad_escape()); }
+        let Option::Some(s) = t.end() else { return Result::Err(no_room()); };
+        return Result::Ok(s);
+    }
+
+    // The number the bytes spell: decimal, with `-` before it when negative,
+    // or hexadecimal after `0x`. `None` when they are empty, hold any other
+    // byte, or spell a number an `int` cannot hold.
+    pub fn to_int(*const self) -> Option<int> {
+        if self.starts("0x") { return Bytes { s: self.s[2 as u32..self.s.length()] }.hex(); }
+        if self.starts("-") { return Bytes { s: self.s[1 as u32..self.s.length()] }.decimal(true); }
+        return self.decimal(false);
+    }
+
+    // Whether the bytes from `k` on begin with `q`.
+    fn holds_at(*const self, k: u32, q: Slice<u8>) -> bool {
+        if k + q.length() > self.s.length() { return false; }
+        for j in 0 as u32..q.length() {
+            if self.s[k + j] != q[j] { return false; }
+        }
+        return true;
+    }
+
+    // The digits as a decimal number, counted below zero so that the least
+    // `int` is reached too, then turned when it is not negative.
+    fn decimal(*const self, negative: bool) -> Option<int> {
+        if self.s.length() == 0 { return Option::None; }
+        let least = -int_max() - 1;
+        let mut v = 0;
+        for k in 0 as u32..self.s.length() {
+            let Option::Some(d) = digit(self.s[k]) else { return Option::None; };
+            if v < (least + d) / 10 { return Option::None; }
+            v = v * 10 - d;
+        }
+        if negative { return Option::Some(v); }
+        if v < -int_max() { return Option::None; }
+        return Option::Some(-v);
+    }
+
+    fn hex(*const self) -> Option<int> {
+        if self.s.length() == 0 { return Option::None; }
+        let mut v = 0;
+        for k in 0 as u32..self.s.length() {
+            let Option::Some(d) = hex_digit(self.s[k]) else { return Option::None; };
+            if v > (int_max() - d) / 16 { return Option::None; }
+            v = v * 16 + d;
+        }
+        return Option::Some(v);
+    }
+}
+
+// The bytes as they are, none left out. `print` and `println` write what
+// `fmt` gives only up to its first NUL; every byte reaches stdout through
+// `term::out_bytes`.
+impl Display for Bytes {
+    fn fmt(*const self, out: *StringBuilder) {
+        for k in 0 as u32..self.s.length() { out.push_byte(self.s[k]); }
+    }
+}
+
+fn int_max() -> int { return 2147483647; }
+
+fn is_blank(b: u8) -> bool {
+    return match b { ' ' | '\t' | '\r' | '\n' => true | _ => false };
+}
+
+fn escaped(b: u8) -> Option<u8> {
+    return match b {
+        'n' => Option::Some('\n' as u8)
+        | 't' => Option::Some('\t' as u8)
+        | 's' => Option::Some(' ' as u8)
+        | '\\' => Option::Some('\\' as u8)
+        | _ => Option::None
+    };
+}
+
+fn digit(b: u8) -> Option<int> {
+    return match b {
+        c if c >= '0' as u8 && c <= '9' as u8 => Option::Some(c as int - '0')
+        | _ => Option::None
+    };
+}
+
+fn hex_digit(b: u8) -> Option<int> {
+    return match b {
+        c if c >= 'a' as u8 && c <= 'f' as u8 => Option::Some(c as int - 'a' + 10)
+        | c if c >= 'A' as u8 && c <= 'F' as u8 => Option::Some(c as int - 'A' + 10)
+        | c => digit(c)
+    };
+}
+
+fn no_room() -> error::Error {
+    return error::Error { kind: error::Kind::NoRoom, op: error::Op::Decode, path: "" };
+}
+
+fn bad_escape() -> error::Error {
+    return error::Error { kind: error::Kind::BadEscape, op: error::Op::Decode, path: "" };
+}
+
+// Bytes written one at a time at the end of the caller's arena, past what it
+// holds, and taken only by `end`, which closes them with a NUL - what
+// `str::from_slice` does for a slice. An arena without room for them and
+// their NUL takes nothing: `end` gives `None`. An empty `str` takes no room.
+struct Tail { ar: *Arena, n: u32, full: bool }
+
+impl Tail {
+    pub fn of(ar: *Arena) -> Tail { return Tail { ar: ar, n: 0, full: false }; }
+
+    pub fn push(*self, b: u8) {
+        if self.ar.off + self.n + 2 > self.ar.cap { self.full = true; return; }
+        self.ar.buf[self.ar.off + self.n] = b;
+        self.n = self.n + 1;
+    }
+
+    pub fn end(*self) -> Option<str> {
+        if self.full { return Option::None; }
+        if self.n == 0 { return Option::Some(""); }
+        let at = self.ar.off;
+        self.ar.buf[at + self.n] = 0 as u8;
+        self.ar.off = at + self.n + 1;
+        return Option::Some(ptr_offset(self.ar.buf as *u8, at) as *const c_char as str);
+    }
+}

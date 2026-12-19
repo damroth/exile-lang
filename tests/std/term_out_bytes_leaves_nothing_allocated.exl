@@ -5,7 +5,7 @@ use std::term;
 fn main() {
     let mut sb = StringBuilder::with_capacity(default_allocator(), 16);
     sb.push_str("one\n");
-    let _one = term::out_bytes(sb.as_slice());
-    let _two = term::err_bytes(sb.as_slice());
+    let _ = term::out_bytes(sb.as_slice());
+    let _ = term::err_bytes(sb.as_slice());
     term::err("three\n");
 }

@@ -1,0 +1,33 @@
+// A view cut from the middle of larger bytes looks neither before its start
+// nor past its end: what stands next to it is not part of it.
+// run: $P
+use std::bytes;
+fn find(b: bytes::Bytes, n: str) {
+    match b.find(n) {
+        Option::Some(k) => { println(k); }
+        | Option::None => { println("none"); }
+    }
+}
+fn after(b: bytes::Bytes, p: str) {
+    match b.after(p) {
+        Option::Some(v) => { print("["); print(v); println("]"); }
+        | Option::None => { println("none"); }
+    }
+}
+fn main() {
+    let whole = str::as_bytes("xabcd");
+    let mid = bytes::Bytes { s: whole[1 as u32..4 as u32] };
+    println(mid);
+    println(mid.ends("xabc"));
+    println(mid.ends("abc"));
+    println(mid.starts("abcd"));
+    println(mid.starts("abc"));
+    find(mid, "bcd");
+    find(mid, "bc");
+    find(mid, "d");
+    after(mid, "abcd");
+    after(mid, "ab");
+    let text = str::as_bytes("x\nab\ncd");
+    let part = bytes::Bytes { s: text[2 as u32..6 as u32] };
+    for line in part.lines() { print("["); print(line); println("]"); }
+}

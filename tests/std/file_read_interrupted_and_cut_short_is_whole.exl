@@ -1,0 +1,17 @@
+// The file read 5 bytes at a time, every other read interrupted
+// (tools/std_shim.c): it comes back whole.
+// run: cc -shared -fPIC -o $T/x tools/std_shim.c && printf 'alpha\nbeta\ngamma\n' > $T/f && F=$T/f LD_PRELOAD=$T/x $P
+use std::bytes;
+use std::file;
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let Option::Some(p) = proc::env("F") else { println("no F"); return; };
+    match file::read(a, p) {
+        Result::Ok(v) => {
+            let all = bytes::Bytes { s: v.as_slice() };
+            for line in all.lines() { print("["); print(line); println("]"); }
+        }
+        | Result::Err(e) => { println(e); }
+    }
+}

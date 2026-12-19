@@ -1,0 +1,18 @@
+// `\n`, `\t`, `\s` and `\\` are read; every other byte is itself.
+// run: $P
+use std::bytes;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 64);
+    let raw = bytes::Bytes { s: str::as_bytes("a\\nb\\tc\\sd\\\\e f") };
+    println(raw);
+    match raw.unescape(&ar) {
+        Result::Ok(s) => { print("["); print(s); println("]"); }
+        | Result::Err(e) => { println(e); }
+    }
+    let empty = bytes::Bytes { s: str::as_bytes("") };
+    match empty.unescape(&ar) {
+        Result::Ok(s) => { print("["); print(s); println("]"); }
+        | Result::Err(e) => { println(e); }
+    }
+}

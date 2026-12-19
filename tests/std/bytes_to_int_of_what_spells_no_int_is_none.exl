@@ -1,0 +1,26 @@
+// Empty bytes, a sign or `0x` alone, any other byte, a blank, a `+`, a
+// negative hexadecimal and a number an `int` cannot hold are `None`.
+// run: $P
+use std::bytes;
+fn number(s: str) {
+    let b = bytes::Bytes { s: str::as_bytes(s) };
+    match b.to_int() {
+        Option::Some(n) => { println(n); }
+        | Option::None => { print("none ["); print(s); println("]"); }
+    }
+}
+fn main() {
+    number("");
+    number("-");
+    number("0x");
+    number("12a");
+    number(" 1");
+    number("+1");
+    number("1.5");
+    number("0x1g");
+    number("-0x1");
+    number("2147483648");
+    number("-2147483649");
+    number("99999999999");
+    number("0x80000000");
+}

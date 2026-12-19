@@ -1,0 +1,9 @@
+build exit 0
+exit 0
+out [tests/std/x.exl]
+out [tests/std]
+out [x]
+out [tests/std/x.exl]
+out [../tests/std/x.exl]
+out x.exl exl
+out alloc-balance 0

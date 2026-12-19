@@ -1,0 +1,24 @@
+// A link that leads to itself cannot be examined: the code no kind names is
+// kept.
+// run: mkdir $T/d && ln -s l $T/d/l && $P $T/d/l
+use std::file;
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 4096);
+    let Result::Ok(ps) = proc::args(a, &ar) else { println("no args"); return; };
+    for p in ps.iter() {
+        match file::kind(p) {
+            Result::Ok(k) => {
+                print(p);
+                match k {
+                    file::Kind::Missing => { println(": missing"); }
+                    | file::Kind::File => { println(": file"); }
+                    | file::Kind::Dir => { println(": dir"); }
+                    | file::Kind::Other => { println(": other"); }
+                }
+            }
+            | Result::Err(e) => { println(e); }
+        }
+    }
+}

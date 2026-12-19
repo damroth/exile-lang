@@ -1,0 +1,27 @@
+// `.` parts go, `..` takes the part before it - never the root, and a `..`
+// that has nothing before it stays - `/` is written once, none at the end,
+// and an empty path is `.`.
+// run: $P
+use std::path;
+use std::error;
+fn show(r: Result<str, error::Error>) {
+    match r {
+        Result::Ok(s) => { print("["); print(s); println("]"); }
+        | Result::Err(e) => { println(e); }
+    }
+}
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 256);
+    show(path::clean(&ar, "a/./b/../c"));
+    show(path::clean(&ar, "a/../.."));
+    show(path::clean(&ar, "/.."));
+    show(path::clean(&ar, "/a/../../b"));
+    show(path::clean(&ar, ""));
+    show(path::clean(&ar, "./"));
+    show(path::clean(&ar, "//a//b/"));
+    show(path::clean(&ar, "../a/../../b"));
+    show(path::clean(&ar, "a/b/.."));
+    show(path::clean(&ar, "a/b/../.."));
+    show(path::clean(&ar, "/"));
+}

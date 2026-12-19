@@ -1,0 +1,28 @@
+// Decimal, negative with `-`, and hexadecimal after `0x` in either case, up
+// to the least and the greatest `int`.
+// run: $P
+use std::bytes;
+fn number(s: str) {
+    let b = bytes::Bytes { s: str::as_bytes(s) };
+    match b.to_int() {
+        Option::Some(n) => { println(n); }
+        | Option::None => { print("none ["); print(s); println("]"); }
+    }
+}
+fn main() {
+    number("0");
+    number("42");
+    number("-17");
+    number("007");
+    number("-0");
+    number("2147483647");
+    number("-2147483648");
+    number("0x1F");
+    number("0xff");
+    number("0x0");
+    number("0x7fffffff");
+    number("9");
+    number("1999999999");
+    number("0xa");
+    number("0xA");
+}

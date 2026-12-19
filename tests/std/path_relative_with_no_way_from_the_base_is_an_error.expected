@@ -1,0 +1,10 @@
+build exit 0
+exit 0
+out a: cannot build a path: no way from the base
+out x/./y: cannot build a path: no way from the base
+out a/b: cannot build a path: no way from the base
+out a: cannot build a path: no way from the base
+out a: cannot build a path: no room in the arena
+out [abcdefg]
+out [/x]
+out [../w/a]

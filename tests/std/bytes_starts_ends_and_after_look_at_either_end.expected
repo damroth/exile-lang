@@ -1,0 +1,14 @@
+build exit 0
+exit 0
+out 1
+out 1
+out 0
+out 0
+out 1
+out 1
+out 0
+out 0
+out [ -x]
+out none
+out []
+out 1

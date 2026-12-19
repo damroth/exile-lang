@@ -1,0 +1,12 @@
+// A file that is not there is `Missing`, on its path.
+// run: F=$T/f $P
+use std::file;
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let Option::Some(p) = proc::env("F") else { println("no F"); return; };
+    match file::read(a, p) {
+        Result::Ok(v) => { println(v.length()); }
+        | Result::Err(e) => { println(e); }
+    }
+}

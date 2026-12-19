@@ -1,11 +1,9 @@
 // The program's own process: its arguments, its environment, its working
 // directory, its end.
 use std::error;
+use std::file;
 
 mod raw {
-    extern fn std_proc_open(path: *const c_char, code: *c_int) -> c_int;
-    extern fn std_proc_read(fd: c_int, buf: *c_uchar, n: c_ulong, code: *c_int) -> c_long;
-    extern fn std_proc_close(fd: c_int);
     extern fn std_proc_cwd(buf: *c_uchar, n: c_ulong, code: *c_int) -> c_long;
     extern fn std_proc_cwd_short(code: c_int) -> c_int;
 }
@@ -18,8 +16,7 @@ fn cmdline() -> str { return "/proc/self/cmdline"; }
 // however many and however long; an arena with no room for all of them is
 // an error, not a shorter list.
 pub fn args(a: Allocator, ar: *Arena) -> Result<Vec<str>, error::Error> {
-    let mut line = StringBuilder::with_capacity(a, 256);
-    let _n = try read_whole(cmdline(), &line);
+    let line = try file::read(a, cmdline());
     let bytes = line.as_slice();
     let mut out: Vec<str> = Vec::with_capacity(a, 8);
     let mut name = true;
@@ -41,24 +38,6 @@ pub fn args(a: Allocator, ar: *Arena) -> Result<Vec<str>, error::Error> {
         }
     }
     return Result::Ok(out);
-}
-
-// Every byte of the file at `p` into `sb`; the count read, or why not.
-fn read_whole(p: str, sb: *StringBuilder) -> Result<u32, error::Error> {
-    let mut code: c_int = 0 as c_int;
-    let fd = raw::std_proc_open(p as *const c_char, &code);
-    if fd < 0 as c_int { return Result::Err(error::Error::of(code, error::Op::Read, p)); }
-    defer raw::std_proc_close(fd);
-    let mut buf: [u8; 4096] = [0 as u8; 4096];
-    let mut total: u32 = 0;
-    loop {
-        let n = raw::std_proc_read(fd, &buf as *u8 as *c_uchar, 4096 as c_ulong, &code);
-        if n < 0 as c_long { return Result::Err(error::Error::of(code, error::Op::Read, p)); }
-        if n == 0 as c_long { break; }
-        for k in 0 as u32..n as u32 { sb.push_byte(buf[k]); }
-        total = total + n as u32;
-    }
-    return Result::Ok(total);
 }
 
 // The variable `name` of the environment: `None` when it is not set,

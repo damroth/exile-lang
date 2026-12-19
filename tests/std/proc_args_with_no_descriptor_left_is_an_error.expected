@@ -1,3 +1,4 @@
 build exit 0
 exit 0
 out /proc/self/cmdline: cannot read: errno 24
+out alloc-balance 0

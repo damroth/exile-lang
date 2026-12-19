@@ -1,0 +1,6 @@
+build exit 0
+exit 0
+out T/d/f: file
+out T/d: dir
+out /dev/null: other
+out T/d/q: other

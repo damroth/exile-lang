@@ -1,0 +1,11 @@
+build exit 0
+exit 0
+out [a/b]
+out [a/b]
+out [a//b]
+out [a/b/c/d]
+out [b]
+out [a]
+out []
+out [/b]
+out [/a]

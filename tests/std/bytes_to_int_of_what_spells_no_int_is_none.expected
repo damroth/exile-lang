@@ -1,0 +1,15 @@
+build exit 0
+exit 0
+out none []
+out none [-]
+out none [0x]
+out none [12a]
+out none [ 1]
+out none [+1]
+out none [1.5]
+out none [0x1g]
+out none [-0x1]
+out none [2147483648]
+out none [-2147483649]
+out none [99999999999]
+out none [0x80000000]

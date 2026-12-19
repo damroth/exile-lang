@@ -5,9 +5,9 @@
 use std::term;
 fn main() {
     println("1 println");
-    let _two = term::out_bytes(str::as_bytes("2 out_bytes\n"));
+    let _ = term::out_bytes(str::as_bytes("2 out_bytes\n"));
     print("3 print, ");
-    let _three = term::err_bytes(str::as_bytes("then err_bytes\n"));
+    let _ = term::err_bytes(str::as_bytes("then err_bytes\n"));
     println("4 println");
     term::err("5 err\n");
     println("6 println");

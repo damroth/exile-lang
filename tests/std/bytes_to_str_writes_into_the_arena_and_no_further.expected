@@ -1,0 +1,8 @@
+build exit 0
+exit 0
+out [abc]
+out cannot decode: no room in the arena
+out [d]
+out []
+out [f]
+out cannot decode: no room in the arena

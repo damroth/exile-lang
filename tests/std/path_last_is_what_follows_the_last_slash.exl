@@ -1,0 +1,13 @@
+// The part after the last `/`, all of a path without one, empty after a
+// path's last `/`.
+// run: $P
+use std::path;
+fn last(p: str) { print("["); print(path::last(p)); println("]"); }
+fn main() {
+    last("a/b");
+    last("a/b/");
+    last("c");
+    last("/c.exl");
+    last("/");
+    last("");
+}

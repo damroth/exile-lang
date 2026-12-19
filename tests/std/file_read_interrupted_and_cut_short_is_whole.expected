@@ -1,0 +1,5 @@
+build exit 0
+exit 0
+out [alpha]
+out [beta]
+out [gamma]

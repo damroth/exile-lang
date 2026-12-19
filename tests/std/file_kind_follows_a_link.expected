@@ -1,0 +1,4 @@
+build exit 0
+exit 0
+out T/d/l: file
+out T/d/s: dir

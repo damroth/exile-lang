@@ -1,0 +1,13 @@
+// A file the program may not open (tools/std_shim.c refuses it, as the
+// system does for a user without the right) is `Denied`.
+// run: cc -shared -fPIC -o $T/x tools/std_shim.c && printf 'a' > $T/f && STD_SHIM_DENY=$T/f F=$T/f LD_PRELOAD=$T/x $P
+use std::file;
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let Option::Some(p) = proc::env("F") else { println("no F"); return; };
+    match file::read(a, p) {
+        Result::Ok(v) => { println(v.length()); }
+        | Result::Err(e) => { println(e); }
+    }
+}

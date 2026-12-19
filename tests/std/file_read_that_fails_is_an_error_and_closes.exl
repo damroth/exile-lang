@@ -1,0 +1,15 @@
+// A read that fails after the file's first bytes (tools/std_shim.c, EIO):
+// the failure comes back on the file's path, the descriptor is closed - the
+// next one opened is 3 again - and the bytes read so far are released.
+// run: cc -shared -fPIC -o $T/x tools/std_shim.c && printf 'alpha\nbeta\n' > $T/f && exec 3>&- 4>&- && EXILE_ALLOC_WITNESS=1 STD_SHIM_READ_EIO=1 F=$T/f LD_PRELOAD=$T/x $P
+use std::file;
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let Option::Some(p) = proc::env("F") else { println("no F"); return; };
+    match file::read(a, p) {
+        Result::Ok(v) => { println(v.length()); }
+        | Result::Err(e) => { println(e); }
+    }
+    println(sys::sys_open("/dev/null" as *const c_char, 0 as c_int) as int);
+}

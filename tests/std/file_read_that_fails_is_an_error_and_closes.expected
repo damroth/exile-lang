@@ -1,0 +1,5 @@
+build exit 0
+exit 0
+out T/f: cannot read: errno 5
+out 3
+out alloc-balance 0

@@ -1,0 +1,5 @@
+build exit 0
+exit 0
+out T/d/none: missing
+out T/d/f/g: missing
+out T/d/l: missing

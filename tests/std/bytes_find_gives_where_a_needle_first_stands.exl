@@ -1,0 +1,21 @@
+// The first place a needle stands, `None` where it does not; an empty needle
+// stands at 0, in empty bytes too.
+// run: $P
+use std::bytes;
+fn find(h: str, n: str) {
+    let b = bytes::Bytes { s: str::as_bytes(h) };
+    match b.find(n) {
+        Option::Some(k) => { println(k); }
+        | Option::None => { println("none"); }
+    }
+}
+fn main() {
+    find("abcabc", "c");
+    find("abcabc", "abc");
+    find("abcabc", "ca");
+    find("abcabc", "bcx");
+    find("abcabc", "");
+    find("abcabc", "abcabcd");
+    find("", "");
+    find("", "a");
+}

@@ -1,0 +1,23 @@
+// Paths are built in the caller's arena and take no block of their own: the
+// witness counts none left.
+// run: EXILE_ALLOC_WITNESS=1 $P
+use std::path;
+use std::error;
+fn show(r: Result<str, error::Error>) {
+    match r {
+        Result::Ok(s) => { print("["); print(s); println("]"); }
+        | Result::Err(e) => { println(e); }
+    }
+}
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 256);
+    show(path::join(&ar, "tests/std", "x.exl"));
+    show(path::parent(&ar, "tests/std/x.exl"));
+    show(path::stem(&ar, "tests/std/x.exl"));
+    show(path::clean(&ar, "tests/./std/../std/x.exl"));
+    show(path::relative(&ar, "/r/tests/std/x.exl", "/r/src"));
+    print(path::last("tests/std/x.exl"));
+    print(" ");
+    println(path::ext("tests/std/x.exl"));
+}

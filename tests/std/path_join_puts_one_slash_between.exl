@@ -1,0 +1,24 @@
+// One `/` between the two, none added after a `/`; an empty side gives the
+// other, and a second path from the root is itself.
+// run: $P
+use std::path;
+use std::error;
+fn show(r: Result<str, error::Error>) {
+    match r {
+        Result::Ok(s) => { print("["); print(s); println("]"); }
+        | Result::Err(e) => { println(e); }
+    }
+}
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 256);
+    show(path::join(&ar, "a", "b"));
+    show(path::join(&ar, "a/", "b"));
+    show(path::join(&ar, "a//", "b"));
+    show(path::join(&ar, "a/b", "c/d"));
+    show(path::join(&ar, "", "b"));
+    show(path::join(&ar, "a", ""));
+    show(path::join(&ar, "", ""));
+    show(path::join(&ar, "a", "/b"));
+    show(path::join(&ar, "/", "a"));
+}

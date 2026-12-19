@@ -1,0 +1,6 @@
+build exit 0
+exit 0
+out 10001
+out 5001
+out 0
+out alloc-balance 0

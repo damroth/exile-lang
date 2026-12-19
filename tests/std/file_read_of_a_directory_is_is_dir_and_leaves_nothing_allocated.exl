@@ -1,0 +1,13 @@
+// A directory opens, and its first read fails: `IsDir`, on its path, with the
+// descriptor closed and no block left.
+// run: mkdir $T/d && EXILE_ALLOC_WITNESS=1 F=$T/d $P
+use std::file;
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let Option::Some(p) = proc::env("F") else { println("no F"); return; };
+    match file::read(a, p) {
+        Result::Ok(v) => { println(v.length()); }
+        | Result::Err(e) => { println(e); }
+    }
+}

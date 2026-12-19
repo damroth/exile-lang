@@ -1,0 +1,24 @@
+// Nothing by the name, a name under a file, and a link to nothing are each
+// `Missing` - an answer, not an error.
+// run: mkdir $T/d && : > $T/d/f && ln -s none $T/d/l && $P $T/d/none $T/d/f/g $T/d/l
+use std::file;
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 4096);
+    let Result::Ok(ps) = proc::args(a, &ar) else { println("no args"); return; };
+    for p in ps.iter() {
+        match file::kind(p) {
+            Result::Ok(k) => {
+                print(p);
+                match k {
+                    file::Kind::Missing => { println(": missing"); }
+                    | file::Kind::File => { println(": file"); }
+                    | file::Kind::Dir => { println(": dir"); }
+                    | file::Kind::Other => { println(": other"); }
+                }
+            }
+            | Result::Err(e) => { println(e); }
+        }
+    }
+}

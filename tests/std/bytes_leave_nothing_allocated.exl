@@ -1,0 +1,24 @@
+// A view's lines, searches, numbers and escapes take no block: the witness
+// counts none left.
+// run: EXILE_ALLOC_WITNESS=1 $P
+use std::bytes;
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 64);
+    let b = bytes::Bytes { s: str::as_bytes("// n: 0x10\n  x\\sy  \n") };
+    let mut n = 0;
+    for line in b.lines() {
+        n = n + 1;
+        match line.after("// n: ") {
+            Option::Some(v) => { println(v.to_int() orelse 0); }
+            | Option::None => {
+                match line.trim().unescape(&ar) {
+                    Result::Ok(s) => { println(s); }
+                    | Result::Err(e) => { println(e); }
+                }
+            }
+        }
+    }
+    println(n);
+    println(b.find("x") orelse 0 as u32);
+}

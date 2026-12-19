@@ -2879,9 +2879,36 @@ selfhost-libroot: $(EXILC_BIN)
 # its stderr, then the run's status, stdout and stderr (tools/std_answer.sh).
 # A row for each service of the library and for each failure of it that a
 # command line can bring about - with tools/std_shim.c preloaded for the
-# interrupted and short writes and reads; a module of the library no fixture
-# uses is refused.
-STD_FIXTURES := proc_args_in_an_arena_too_small_is_no_room proc_args_leave_nothing_allocated \
+# interrupted and short writes and reads and for a path the program may not
+# open or examine; a module of the library no fixture uses is refused.
+STD_FIXTURES := bytes_a_view_inside_larger_bytes_looks_only_at_its_own \
+                bytes_find_gives_where_a_needle_first_stands bytes_leave_nothing_allocated \
+                bytes_lines_leave_their_newlines_out bytes_starts_ends_and_after_look_at_either_end \
+                bytes_to_int_of_what_spells_no_int_is_none \
+                bytes_to_int_reads_decimal_and_hexadecimal \
+                bytes_to_str_writes_into_the_arena_and_no_further \
+                bytes_trim_drops_blanks_at_both_ends \
+                bytes_unescape_in_an_arena_too_small_is_no_room \
+                bytes_unescape_of_an_unknown_escape_is_bad_escape bytes_unescape_reads_its_escapes \
+                file_kind_follows_a_link file_kind_of_a_link_to_itself_is_an_error \
+                file_kind_of_what_is_not_there_is_missing file_kind_refused_is_denied \
+                file_kind_tells_a_file_a_directory_and_what_is_neither \
+                file_read_gives_every_byte_a_nul_among_them \
+                file_read_interrupted_and_cut_short_is_whole \
+                file_read_of_a_directory_is_is_dir_and_leaves_nothing_allocated \
+                file_read_of_an_empty_file_is_empty_and_leaves_nothing_allocated \
+                file_read_of_what_is_not_there_is_missing \
+                file_read_past_one_read_s_room_is_whole_and_leaves_nothing_allocated \
+                file_read_refused_is_denied file_read_that_fails_is_an_error_and_closes \
+                file_read_through_a_file_is_not_dir file_read_with_no_descriptor_left_is_an_error \
+                path_clean_drops_dots_and_doubled_slashes \
+                path_fills_an_arena_to_its_last_byte_and_no_further \
+                path_join_puts_one_slash_between path_last_is_what_follows_the_last_slash \
+                path_leaves_nothing_allocated path_parent_is_all_before_the_last_part \
+                path_relative_is_the_way_from_base \
+                path_relative_with_no_way_from_the_base_is_an_error \
+                path_stem_and_ext_split_the_last_part_at_its_dot \
+                proc_args_in_an_arena_too_small_is_no_room proc_args_leave_nothing_allocated \
                 proc_args_leave_the_program_name_out proc_args_past_what_the_compiler_s_seam_keeps \
                 proc_args_read_interrupted_and_cut_short_are_whole proc_args_release_what_they_read \
                 proc_args_with_a_read_that_fails_is_an_error_and_closes \
@@ -2889,14 +2916,16 @@ STD_FIXTURES := proc_args_in_an_arena_too_small_is_no_room proc_args_leave_nothi
                 proc_cwd_in_an_arena_too_small_is_no_room proc_cwd_is_the_working_directory \
                 proc_cwd_longer_than_a_path_may_be proc_cwd_removed_is_missing \
                 proc_env_tells_unset_from_empty proc_exit_ends_with_its_code \
-                proc_exit_writes_out_what_print_holds proc_exit_zero term_err_bytes_gives_the_count_written \
-                term_err_bytes_with_stderr_closed_is_closed \
+                proc_exit_writes_out_what_print_holds proc_exit_zero \
+                term_err_bytes_gives_the_count_written term_err_bytes_with_stderr_closed_is_closed \
                 term_err_with_stderr_closed_is_lost_and_the_program_goes_on \
-                term_err_with_stdout_closed_and_text_held_still_writes term_err_writes_its_text_as_it_is \
-                term_out_bytes_gives_the_count_written term_out_bytes_leaves_nothing_allocated \
+                term_err_with_stdout_closed_and_text_held_still_writes \
+                term_err_writes_its_text_as_it_is term_out_bytes_gives_the_count_written \
+                term_out_bytes_leaves_nothing_allocated \
                 term_out_bytes_past_a_file_size_limit_is_an_error \
                 term_out_bytes_to_a_full_device_keeps_the_code \
-                term_out_bytes_to_a_pipe_nobody_reads_is_closed term_out_bytes_with_stdout_closed_is_closed \
+                term_out_bytes_to_a_pipe_nobody_reads_is_closed \
+                term_out_bytes_with_stdout_closed_is_closed \
                 term_writes_come_out_in_the_order_written \
                 term_writes_interrupted_and_cut_short_come_out_whole
 .PHONY: selfhost-std

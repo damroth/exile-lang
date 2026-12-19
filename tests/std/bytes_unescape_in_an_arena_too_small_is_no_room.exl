@@ -1,0 +1,18 @@
+// What is read fills the arena to its last byte; what does not fit is
+// `NoRoom`.
+// run: $P
+use std::bytes;
+fn un(ar: *Arena, s: str) {
+    let b = bytes::Bytes { s: str::as_bytes(s) };
+    match b.unescape(ar) {
+        Result::Ok(v) => { print("["); print(v); println("]"); }
+        | Result::Err(e) => { println(e); }
+    }
+}
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 8);
+    un(&ar, "abc");
+    un(&ar, "ab\\s");
+    un(&ar, "c");
+}

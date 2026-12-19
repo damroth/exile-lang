@@ -1,0 +1,12 @@
+build exit 0
+exit 0
+out [../b/c]
+out [../..]
+out [.]
+out [a/b]
+out [../../a]
+out [/x]
+out x/./y: cannot build a path: no way from the base
+out a: cannot build a path: no way from the base
+out [.]
+out [../ab]

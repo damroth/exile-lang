@@ -1,0 +1,19 @@
+// Each line comes without its newline; the last line is one with a newline
+// after it or without, and a newline at the very end starts no line.
+// run: $P
+use std::bytes;
+fn show(s: str) {
+    let b = bytes::Bytes { s: str::as_bytes(s) };
+    print(b.length());
+    print(":");
+    for line in b.lines() { print(" ["); print(line); print("]"); }
+    println("");
+}
+fn main() {
+    show("a\n\nb\n");
+    show("a\nb");
+    show("");
+    show("\n");
+    show("\n\n");
+    show(" x ");
+}

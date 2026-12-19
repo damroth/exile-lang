@@ -1,8 +1,8 @@
 // With no descriptor left to open the command line with (four in all, those
 // a caller passed down closed first, the fourth taken by the program),
 // `proc::args` gives the failure back, on the path it could not read; the
-// code no kind names is kept.
-// run: exec 3>&- 4>&- && ulimit -n 4 && $P
+// code no kind names is kept, and no block is left.
+// run: exec 3>&- 4>&- && ulimit -n 4 && EXILE_ALLOC_WITNESS=1 $P
 use std::proc;
 fn main() {
     let a = default_allocator();

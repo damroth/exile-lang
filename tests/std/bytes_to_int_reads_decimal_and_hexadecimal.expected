@@ -1,0 +1,17 @@
+build exit 0
+exit 0
+out 0
+out 42
+out -17
+out 7
+out 0
+out 2147483647
+out -2147483648
+out 31
+out 255
+out 0
+out 2147483647
+out 9
+out 1999999999
+out 10
+out 10

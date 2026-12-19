@@ -1,0 +1,22 @@
+// `to_str` writes into the arena up to its last byte: what does not fit is
+// `NoRoom` and takes nothing, and an empty `str` takes no room - the last two
+// bytes still hold `f`.
+// run: $P
+use std::bytes;
+use std::error;
+fn show(r: Result<str, error::Error>) {
+    match r {
+        Result::Ok(s) => { print("["); print(s); println("]"); }
+        | Result::Err(e) => { println(e); }
+    }
+}
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 8);
+    show(bytes::Bytes { s: str::as_bytes("abc") }.to_str(&ar));
+    show(bytes::Bytes { s: str::as_bytes("defg") }.to_str(&ar));
+    show(bytes::Bytes { s: str::as_bytes("d") }.to_str(&ar));
+    show(bytes::Bytes { s: str::as_bytes("") }.to_str(&ar));
+    show(bytes::Bytes { s: str::as_bytes("f") }.to_str(&ar));
+    show(bytes::Bytes { s: str::as_bytes("g") }.to_str(&ar));
+}

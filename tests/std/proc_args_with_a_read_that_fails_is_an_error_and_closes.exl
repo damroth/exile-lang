@@ -1,7 +1,8 @@
 // A read of the command line that fails after its first bytes
-// (tools/std_shim.c, EIO): the failure comes back on its path, and the
-// descriptor is closed - the next one opened is 3 again.
-// run: cc -shared -fPIC -o $T/x tools/std_shim.c && exec 3>&- 4>&- && STD_SHIM_READ_EIO=1 LD_PRELOAD=$T/x $P one two
+// (tools/std_shim.c, EIO): the failure comes back on its path, the
+// descriptor is closed - the next one opened is 3 again - and no block is
+// left.
+// run: cc -shared -fPIC -o $T/x tools/std_shim.c && exec 3>&- 4>&- && EXILE_ALLOC_WITNESS=1 STD_SHIM_READ_EIO=1 LD_PRELOAD=$T/x $P one two
 use std::proc;
 fn main() {
     let a = default_allocator();

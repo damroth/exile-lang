@@ -1,0 +1,29 @@
+// The last part's last dot splits it, unless that dot is its first byte;
+// `.` and `..` have no extension.
+// run: $P
+use std::path;
+use std::error;
+fn show(r: Result<str, error::Error>) {
+    match r {
+        Result::Ok(s) => { print("["); print(s); println("]"); }
+        | Result::Err(e) => { println(e); }
+    }
+}
+fn split(ar: *Arena, p: str) {
+    show(path::stem(ar, p));
+    print("[");
+    print(path::ext(p));
+    println("]");
+}
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 256);
+    split(&ar, "d/x.tar.gz");
+    split(&ar, ".hidden");
+    split(&ar, "d/.x.y");
+    split(&ar, "a.");
+    split(&ar, "..");
+    split(&ar, "a.d/b");
+    split(&ar, "noext");
+    split(&ar, "a/");
+}

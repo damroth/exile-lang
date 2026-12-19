@@ -1,0 +1,12 @@
+// An empty file is no bytes, and the witness counts no block left.
+// run: : > $T/f && EXILE_ALLOC_WITNESS=1 F=$T/f $P
+use std::file;
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let Option::Some(p) = proc::env("F") else { println("no F"); return; };
+    match file::read(a, p) {
+        Result::Ok(v) => { println(v.length()); }
+        | Result::Err(e) => { println(e); }
+    }
+}

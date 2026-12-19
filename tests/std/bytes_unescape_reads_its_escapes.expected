@@ -1,0 +1,6 @@
+build exit 0
+exit 0
+out a\nb\tc\sd\\e f
+out [a
+out b	c d\e f]
+out []

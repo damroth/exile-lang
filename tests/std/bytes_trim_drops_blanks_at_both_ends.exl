@@ -1,0 +1,16 @@
+// Spaces, tabs, carriage returns and newlines go from both ends, and only
+// from the ends.
+// run: $P
+use std::bytes;
+fn trim(s: str) {
+    print("[");
+    print(bytes::Bytes { s: str::as_bytes(s) }.trim());
+    println("]");
+}
+fn main() {
+    trim("  \t a  b \r\n");
+    trim(" \t\r\n ");
+    trim("");
+    trim("x");
+    trim("\nx\n");
+}

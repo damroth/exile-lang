@@ -7,13 +7,18 @@
 mod raw {
     extern fn std_error_missing(code: c_int) -> c_int;
     extern fn std_error_closed(code: c_int) -> c_int;
+    extern fn std_error_denied(code: c_int) -> c_int;
+    extern fn std_error_is_dir(code: c_int) -> c_int;
+    extern fn std_error_not_dir(code: c_int) -> c_int;
 }
 
-// `NoRoom` is the library's own: the arena a caller passed had no room left
-// for what was to be written into it.
-pub enum Kind { Missing | Closed | NoRoom | Other(int) }
+// `NoRoom`, `BadEscape` and `NoWay` are the library's own: the arena a caller
+// passed had no room left for what was to be written into it; bytes to decode
+// held an escape the library does not know; a path cannot be reached from a
+// base by the text of the two alone.
+pub enum Kind { Missing | Closed | NoRoom | Denied | IsDir | NotDir | BadEscape | NoWay | Other(int) }
 
-pub enum Op { Write | Read | Cwd }
+pub enum Op { Write | Read | Cwd | Examine | Path | Decode }
 
 pub struct Error { kind: Kind, op: Op, path: str }
 
@@ -23,6 +28,9 @@ impl Error {
         let kind = match code {
             c if raw::std_error_missing(c) != 0 as c_int => Kind::Missing
             | c if raw::std_error_closed(c) != 0 as c_int => Kind::Closed
+            | c if raw::std_error_denied(c) != 0 as c_int => Kind::Denied
+            | c if raw::std_error_is_dir(c) != 0 as c_int => Kind::IsDir
+            | c if raw::std_error_not_dir(c) != 0 as c_int => Kind::NotDir
             | c => Kind::Other(c as int)
         };
         return Error { kind: kind, op: op, path: path };
@@ -40,12 +48,20 @@ impl Display for Error {
             Op::Write => out.push_str("write")
             | Op::Read => out.push_str("read")
             | Op::Cwd => out.push_str("read the working directory")
+            | Op::Examine => out.push_str("examine")
+            | Op::Path => out.push_str("build a path")
+            | Op::Decode => out.push_str("decode")
         }
         out.push_str(": ");
         match self.kind {
             Kind::Missing => out.push_str("no such file or directory")
             | Kind::Closed => out.push_str("closed")
             | Kind::NoRoom => out.push_str("no room in the arena")
+            | Kind::Denied => out.push_str("permission denied")
+            | Kind::IsDir => out.push_str("is a directory")
+            | Kind::NotDir => out.push_str("not a directory")
+            | Kind::BadEscape => out.push_str("unknown escape")
+            | Kind::NoWay => out.push_str("no way from the base")
             | Kind::Other(n) => { out.push_str("errno "); out.push_int(n); }
         }
     }

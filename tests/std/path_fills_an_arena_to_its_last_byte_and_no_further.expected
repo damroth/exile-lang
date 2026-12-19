@@ -1,0 +1,16 @@
+build exit 0
+exit 0
+out [abc/d]
+out []
+out []
+out []
+out [/]
+out ab: cannot build a path: no room in the arena
+out ab/c: cannot build a path: no room in the arena
+out ab.c: cannot build a path: no room in the arena
+out ab: cannot build a path: no room in the arena
+out ab: cannot build a path: no room in the arena
+out [ab]
+out a/b: cannot build a path: no room in the arena
+out [a]
+out [b]

@@ -1,0 +1,26 @@
+// `starts` and `ends` with a needle that fits, an empty one, one that differs
+// and one longer than the bytes; `after` gives what follows a start, empty
+// when the needle is all of them.
+// run: $P
+use std::bytes;
+fn after(b: bytes::Bytes, p: str) {
+    match b.after(p) {
+        Option::Some(v) => { print("["); print(v); println("]"); }
+        | Option::None => { println("none"); }
+    }
+}
+fn main() {
+    let b = bytes::Bytes { s: str::as_bytes("// flags: -x") };
+    println(b.starts("// "));
+    println(b.starts(""));
+    println(b.starts("//x"));
+    println(b.starts("// flags: -x and more"));
+    println(b.ends("-x"));
+    println(b.ends(""));
+    println(b.ends("y"));
+    println(b.ends("more // flags: -x"));
+    after(b, "// flags:");
+    after(b, "exit ");
+    after(b, "// flags: -x");
+    println(bytes::Bytes { s: str::as_bytes("a\nb\n") }.ends("\n"));
+}

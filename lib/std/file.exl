@@ -1,0 +1,51 @@
+// Files: a whole file's bytes, and what a path names.
+use std::error;
+
+mod raw {
+    extern fn std_file_open(path: *const c_char, code: *c_int) -> c_int;
+    extern fn std_file_read(fd: c_int, buf: *c_uchar, n: c_ulong, code: *c_int) -> c_long;
+    extern fn std_file_close(fd: c_int);
+    extern fn std_file_mode(path: *const c_char, code: *c_int) -> c_int;
+    extern fn std_file_absent(code: c_int) -> c_int;
+    extern fn std_file_is_file(mode: c_int) -> c_int;
+    extern fn std_file_is_dir(mode: c_int) -> c_int;
+}
+
+// What a path names. A path that names nothing is an answer, not an error.
+pub enum Kind { Missing | File | Dir | Other }
+
+// Every byte of the file at `p`, or why not. The bytes are the file's own: no
+// NUL is added and none is refused.
+pub fn read(a: Allocator, p: str) -> Result<Vec<u8>, error::Error> {
+    let mut code: c_int = 0 as c_int;
+    let fd = raw::std_file_open(p as *const c_char, &code);
+    if fd < 0 as c_int { return Result::Err(error::Error::of(code, error::Op::Read, p)); }
+    defer raw::std_file_close(fd);
+    let mut out: Vec<u8> = Vec::with_capacity(a, 4096);
+    let mut buf: [u8; 4096] = [0 as u8; 4096];
+    loop {
+        let n = raw::std_file_read(fd, &buf as *u8 as *c_uchar, 4096 as c_ulong, &code);
+        if n < 0 as c_long { return Result::Err(error::Error::of(code, error::Op::Read, p)); }
+        if n == 0 as c_long { break; }
+        for k in 0 as u32..n as u32 { out.push(buf[k]); }
+    }
+    return Result::Ok(out);
+}
+
+// What `p` names, following a link to what it points at: a path that names
+// nothing, or whose directory is not one, is `Missing`; a link that leads
+// nowhere is `Missing` too.
+pub fn kind(p: str) -> Result<Kind, error::Error> {
+    let mut code: c_int = 0 as c_int;
+    let mode = raw::std_file_mode(p as *const c_char, &code);
+    if mode < 0 as c_int {
+        if raw::std_file_absent(code) != 0 as c_int { return Result::Ok(Kind::Missing); }
+        return Result::Err(error::Error::of(code, error::Op::Examine, p));
+    }
+    let k = match mode {
+        m if raw::std_file_is_file(m) != 0 as c_int => Kind::File
+        | m if raw::std_file_is_dir(m) != 0 as c_int => Kind::Dir
+        | _ => Kind::Other
+    };
+    return Result::Ok(k);
+}

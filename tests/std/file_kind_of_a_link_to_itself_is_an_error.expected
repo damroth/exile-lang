@@ -1,0 +1,3 @@
+build exit 0
+exit 0
+out T/d/l: cannot examine: errno 40

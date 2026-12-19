@@ -1,0 +1,265 @@
+// Paths as text, their parts between `/`. Nothing here looks at the disk: a
+// path is cleaned, joined or taken apart by its bytes alone. A path built here
+// is written into the caller's arena; one that only views a part of what it
+// was given (`last`, `ext`) takes no room.
+use std::error;
+
+// `b` after `a`, with one `/` between them: `a` empty gives `b`, `b` empty
+// gives `a`, and a `b` that starts at the root is `b` alone.
+pub fn join(ar: *Arena, a: str, b: str) -> Result<str, error::Error> {
+    let x = str::as_bytes(a);
+    let y = str::as_bytes(b);
+    let mut t = Tail::of(ar);
+    if x.length() > 0 && !rooted(y) {
+        t.push_all(x);
+        if y.length() > 0 && x[x.length() - 1] != '/' as u8 { t.push('/' as u8); }
+    }
+    t.push_all(y);
+    return t.end(a);
+}
+
+// All of `p` before its last part: `a/b/c` gives `a/b`, `c` gives "", `/c`
+// gives `/`. A path that ends in `/` has an empty last part, so `a/b/` gives
+// `a/b`.
+pub fn parent(ar: *Arena, p: str) -> Result<str, error::Error> {
+    let b = str::as_bytes(p);
+    let k = last_at(b);
+    if k == 0 { return Result::Ok(""); }
+    let mut e = k - 1;
+    while e > 0 && b[e - 1] == '/' as u8 { e = e - 1; }
+    if e == 0 { return Result::Ok("/"); }
+    let mut t = Tail::of(ar);
+    t.push_all(b[0 as u32..e]);
+    return t.end(p);
+}
+
+// What follows the last `/` of `p`, all of `p` when it has none: "" when `p`
+// ends in `/`. A view of `p`.
+pub fn last(p: str) -> str {
+    let b = str::as_bytes(p);
+    return tail_of(b, last_at(b));
+}
+
+// The last part of `p` without its extension: `x.tar.gz` gives `x.tar`, and a
+// part whose only dot is its first byte, `.hidden`, has none to drop.
+pub fn stem(ar: *Arena, p: str) -> Result<str, error::Error> {
+    let b = str::as_bytes(p);
+    let k = last_at(b);
+    let l = b[k..b.length()];
+    let mut t = Tail::of(ar);
+    t.push_all(l[0 as u32..dot_at(l)]);
+    return t.end(p);
+}
+
+// What follows the dot of the last part of `p`, "" when it has none: `gz` of
+// `x.tar.gz`, "" of `.hidden`. A view of `p`.
+pub fn ext(p: str) -> str {
+    let b = str::as_bytes(p);
+    let k = last_at(b);
+    let d = dot_at(b[k..b.length()]);
+    if k + d == b.length() { return ""; }
+    return tail_of(b, k + d + 1);
+}
+
+// `p` with its `.` parts dropped, each `..` taking the part before it away,
+// `/` written once between parts and none at the end: `a/./b/../c` gives
+// `a/c`, `a/../..` gives `..`, `/..` gives `/`, "" gives `.`. The arena needs
+// room for what is written on the way, before a `..` takes it back, so a
+// result that would fit may be `NoRoom`.
+pub fn clean(ar: *Arena, p: str) -> Result<str, error::Error> {
+    let mut t = Tail::of(ar);
+    t.clean(str::as_bytes(p));
+    return t.end(p);
+}
+
+// The way from `base` to `p`, both cleaned first: past the parts they begin
+// with in common, a `..` for each part of `base` left, then what is left of
+// `p`; `.` when they are the same. A `p` from the root is a way from any
+// base, so with a `base` not from the root it is given back cleaned. Where
+// the text of the two shows no way - `p` not from the root and `base` from
+// it, or `base` climbing above where `p` starts - it is `NoWay`, and nothing
+// of the arena is taken. Two paths from the root always have a way: a caller
+// who needs one joins both to the working directory first. The arena needs
+// room for both paths cleaned besides the result, so a result that would fit
+// may be `NoRoom` - and so may a `base` that climbs, which only its cleaned
+// text shows; a `base` from the root is `NoWay` before anything is written.
+pub fn relative(ar: *Arena, p: str, base: str) -> Result<str, error::Error> {
+    if rooted(str::as_bytes(base)) && !rooted(str::as_bytes(p)) { return Result::Err(no_way(p)); }
+    let mut t = Tail::of(ar);
+    t.clean(str::as_bytes(p));
+    let to = t.n;
+    t.clean(str::as_bytes(base));
+    let from = t.n;
+    if t.full { return t.end(p); }
+    let cp = t.written(0, to);
+    let cb = t.written(to, from);
+    if rooted(cp) && !rooted(cb) { t.cut(to); return t.end(p); }
+    let mut pp = Parts { rest: cp };
+    let mut pb = Parts { rest: cb };
+    let mut x = pp.next();
+    let mut y = pb.next();
+    while same(x, y) {
+        x = pp.next();
+        y = pb.next();
+    }
+    // A `..` left in `base` climbs above where `p` starts.
+    if same(y, Option::Some(str::as_bytes(".."))) { return Result::Err(no_way(p)); }
+    let mut ups: u32 = match y { Option::Some(_) => 1 as u32 | Option::None => 0 as u32 };
+    for _q in pb { ups = ups + 1; }
+    for k in 0 as u32..ups {
+        if k > 0 { t.push('/' as u8); }
+        t.push_all(str::as_bytes(".."));
+    }
+    let Option::Some(c) = x else {
+        if ups == 0 { t.push('.' as u8); }
+        t.shift(from);
+        return t.end(p);
+    };
+    if ups > 0 { t.push('/' as u8); }
+    t.push_all(c);
+    for q in pp {
+        t.push('/' as u8);
+        t.push_all(q);
+    }
+    t.shift(from);
+    return t.end(p);
+}
+
+fn no_way(p: str) -> error::Error {
+    return error::Error { kind: error::Kind::NoWay, op: error::Op::Path, path: p };
+}
+
+// Where the last part of `b` starts: just past its last `/`, 0 when it has
+// none.
+fn last_at(b: Slice<u8>) -> u32 {
+    let mut k: u32 = 0;
+    for i in 0 as u32..b.length() {
+        if b[i] == '/' as u8 { k = i + 1; }
+    }
+    return k;
+}
+
+// Where the dot that starts the extension of the part `l` stands, its length
+// when it has none: the last dot, not the first byte, and none in `.` or `..`.
+fn dot_at(l: Slice<u8>) -> u32 {
+    if is(l, "..") { return l.length(); }
+    let mut d = l.length();
+    for i in 1 as u32..l.length() {
+        if l[i] == '.' as u8 { d = i; }
+    }
+    return d;
+}
+
+// The `str` that starts at byte `k` of `b`, "" past its end: a view, nothing
+// copied.
+fn tail_of(b: Slice<u8>, k: u32) -> str {
+    if k == b.length() { return ""; }
+    return &b[k] as *const c_char as str;
+}
+
+fn rooted(b: Slice<u8>) -> bool { return b.length() > 0 && b[0] == '/' as u8; }
+
+fn is(b: Slice<u8>, s: str) -> bool { return same(Option::Some(b), Option::Some(str::as_bytes(s))); }
+
+// Whether two parts are both there and the same bytes.
+fn same(x: Option<Slice<u8>>, y: Option<Slice<u8>>) -> bool {
+    let Option::Some(a) = x else { return false; };
+    let Option::Some(b) = y else { return false; };
+    if a.length() != b.length() { return false; }
+    for i in 0 as u32..a.length() {
+        if a[i] != b[i] { return false; }
+    }
+    return true;
+}
+
+// The parts of a path between its `/`, an empty one and `.` left out.
+struct Parts { rest: Slice<u8> }
+
+impl Iterator for Parts {
+    type Item = Slice<u8>;
+    fn next(*self) -> Option<Slice<u8>> {
+        loop {
+            let n = self.rest.length();
+            if n == 0 { return Option::None; }
+            let mut e = n;
+            for i in 0 as u32..n {
+                if self.rest[i] == '/' as u8 { e = i; break; }
+            }
+            let part = self.rest[0 as u32..e];
+            self.rest = if e < n { self.rest[e + 1..n] } else { self.rest[n..n] };
+            if part.length() > 0 && !is(part, ".") { return Option::Some(part); }
+        }
+    }
+}
+
+// Bytes written one at a time at the end of the caller's arena, past what it
+// holds, and taken only by `end`, which closes them with a NUL - what
+// `str::from_slice` does for a slice. Written bytes may be read back, cut, and
+// moved down. An arena without room for them and their NUL takes nothing:
+// `end` gives `NoRoom`. An empty `str` takes no room.
+struct Tail { ar: *Arena, n: u32, full: bool }
+
+impl Tail {
+    pub fn of(ar: *Arena) -> Tail { return Tail { ar: ar, n: 0, full: false }; }
+
+    pub fn push(*self, b: u8) {
+        if self.ar.off + self.n + 2 > self.ar.cap { self.full = true; return; }
+        self.ar.buf[self.ar.off + self.n] = b;
+        self.n = self.n + 1;
+    }
+
+    pub fn push_all(*self, s: Slice<u8>) {
+        for k in 0 as u32..s.length() { self.push(s[k]); }
+    }
+
+    // The bytes written from `i` up to `j`.
+    pub fn written(*const self, i: u32, j: u32) -> Slice<u8> {
+        return Slice { ptr: ptr_offset(self.ar.buf as *u8, self.ar.off + i) as *const u8, len: j - i };
+    }
+
+    // Keep only the first `n` bytes written.
+    pub fn cut(*self, n: u32) { self.n = n; }
+
+    // Move what was written from `k` on down to the start, the rest dropped.
+    pub fn shift(*self, k: u32) {
+        let at = self.ar.off;
+        let w = self.written(0, self.n);
+        for i in 0 as u32..self.n - k { self.ar.buf[at + i] = w[k + i]; }
+        self.n = self.n - k;
+    }
+
+    // `p` cleaned (`clean`), written after what is written already.
+    pub fn clean(*self, p: Slice<u8>) {
+        let start = self.n;
+        if rooted(p) { self.push('/' as u8); }
+        // `..` takes away a part written after `floor`, never the root or a
+        // `..` before it.
+        let mut floor = self.n;
+        let mut parts = Parts { rest: p };
+        for c in parts {
+            if is(c, "..") {
+                if self.n > floor {
+                    self.n = self.n - 1;
+                    while self.n > floor && self.written(self.n, self.n + 1)[0] != '/' as u8 { self.n = self.n - 1; }
+                } else if !rooted(p) {
+                    if self.n > start { self.push('/' as u8); }
+                    self.push_all(str::as_bytes(".."));
+                    floor = self.n;
+                }
+            } else {
+                if self.n > start && !(rooted(p) && self.n == start + 1) { self.push('/' as u8); }
+                self.push_all(c);
+            }
+        }
+        if self.n == start { self.push('.' as u8); }
+    }
+
+    pub fn end(*self, p: str) -> Result<str, error::Error> {
+        if self.full { return Result::Err(error::Error { kind: error::Kind::NoRoom, op: error::Op::Path, path: p }); }
+        if self.n == 0 { return Result::Ok(""); }
+        let at = self.ar.off;
+        self.ar.buf[at + self.n] = 0 as u8;
+        self.ar.off = at + self.n + 1;
+        return Result::Ok(ptr_offset(self.ar.buf as *u8, at) as *const c_char as str);
+    }
+}

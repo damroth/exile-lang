@@ -1,0 +1,15 @@
+// Every byte of the file comes back, a NUL among them, and nothing is added.
+// run: printf 'ab\n\000c' > $T/f && F=$T/f $P
+use std::file;
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let Option::Some(p) = proc::env("F") else { println("no F"); return; };
+    match file::read(a, p) {
+        Result::Ok(v) => {
+            println(v.length());
+            for b in v.iter() { println(b as int); }
+        }
+        | Result::Err(e) => { println(e); }
+    }
+}

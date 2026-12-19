@@ -1,0 +1,8 @@
+build exit 0
+exit 0
+out [b]
+out []
+out [c]
+out [c.exl]
+out []
+out []

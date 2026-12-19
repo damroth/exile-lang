@@ -1,0 +1,28 @@
+// The way from a base to a path, both cleaned: `..` for each part of the base
+// past what they share, then the rest of the path; `.` for the same path. A
+// path from the root is a way from a base that is not; a path not from the
+// root has none from a base that is, nor from a base that climbs above where
+// the path starts.
+// run: $P
+use std::path;
+use std::error;
+fn show(r: Result<str, error::Error>) {
+    match r {
+        Result::Ok(s) => { print("["); print(s); println("]"); }
+        | Result::Err(e) => { println(e); }
+    }
+}
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 256);
+    show(path::relative(&ar, "/a/b/c", "/a/d"));
+    show(path::relative(&ar, "/a", "/a/b/c"));
+    show(path::relative(&ar, "a/b", "a/b"));
+    show(path::relative(&ar, "a/./b/", "."));
+    show(path::relative(&ar, "../a", "b"));
+    show(path::relative(&ar, "/x", "y"));
+    show(path::relative(&ar, "x/./y", "/y"));
+    show(path::relative(&ar, "a", "../b"));
+    show(path::relative(&ar, "/", "/"));
+    show(path::relative(&ar, "ab", "a"));
+}

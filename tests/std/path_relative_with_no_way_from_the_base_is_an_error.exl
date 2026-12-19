@@ -1,0 +1,30 @@
+// Where the text of the two paths shows no way - a path not from the root and
+// a base from it, a base that climbs above where the path starts - it is
+// `NoWay` on the path, and nothing of the arena is taken: seven bytes and
+// their NUL still fill it. A base from the root is `NoWay` before anything is
+// written, in an arena too small for the paths cleaned too; a base that
+// climbs is seen only in its cleaned text, so there it is `NoRoom`. A path
+// from the root is a way from a base that is not, and two paths from the
+// root always have one.
+// run: $P
+use std::path;
+use std::error;
+fn show(r: Result<str, error::Error>) {
+    match r {
+        Result::Ok(s) => { print("["); print(s); println("]"); }
+        | Result::Err(e) => { println(e); }
+    }
+}
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 8);
+    show(path::relative(&ar, "a", "/b"));
+    show(path::relative(&ar, "x/./y", "../z"));
+    show(path::relative(&ar, "a/b", "a/../../c"));
+    show(path::relative(&ar, "a", "/bcdefghijk"));
+    show(path::relative(&ar, "a", "../bcdefgh"));
+    show(path::join(&ar, "abcdefg", ""));
+    let mut more = Arena::with_capacity(a, 256);
+    show(path::relative(&more, "/x", "y"));
+    show(path::relative(&more, "/w/a", "/w/../b"));
+}

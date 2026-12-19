@@ -1,0 +1,24 @@
+// All before the last part, the `/` before it dropped: a bare name has an
+// empty parent, the root is its own.
+// run: $P
+use std::path;
+use std::error;
+fn show(r: Result<str, error::Error>) {
+    match r {
+        Result::Ok(s) => { print("["); print(s); println("]"); }
+        | Result::Err(e) => { println(e); }
+    }
+}
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 256);
+    show(path::parent(&ar, "a/b/c"));
+    show(path::parent(&ar, "c"));
+    show(path::parent(&ar, "a.exl"));
+    show(path::parent(&ar, "/c"));
+    show(path::parent(&ar, "//c"));
+    show(path::parent(&ar, "a/b/"));
+    show(path::parent(&ar, "a//b"));
+    show(path::parent(&ar, "/"));
+    show(path::parent(&ar, ""));
+}

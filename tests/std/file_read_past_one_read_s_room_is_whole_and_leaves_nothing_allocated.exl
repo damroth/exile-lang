@@ -1,0 +1,21 @@
+// A file longer than the 4096 bytes one read takes comes back whole - its
+// last line without a newline - and the witness counts no block left.
+// run: yes | head -c 10001 > $T/f && EXILE_ALLOC_WITNESS=1 F=$T/f $P
+use std::bytes;
+use std::file;
+use std::proc;
+fn main() {
+    let a = default_allocator();
+    let Option::Some(p) = proc::env("F") else { println("no F"); return; };
+    match file::read(a, p) {
+        Result::Ok(v) => {
+            println(v.length());
+            let all = bytes::Bytes { s: v.as_slice() };
+            let mut n = 0;
+            for _line in all.lines() { n = n + 1; }
+            println(n);
+            println(all.ends("\n"));
+        }
+        | Result::Err(e) => { println(e); }
+    }
+}
