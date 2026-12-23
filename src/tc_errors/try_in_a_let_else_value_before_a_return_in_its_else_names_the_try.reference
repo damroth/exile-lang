@@ -1,0 +1,1 @@
+src/tc_errors/try_in_a_let_else_value_before_a_return_in_its_else_names_the_try.exl:7:39: error: 'try' inside a defer body is not supported

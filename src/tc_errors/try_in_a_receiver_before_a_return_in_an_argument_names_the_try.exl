@@ -1,0 +1,13 @@
+// A method called in a defer: a `try` in its receiver, a `return` in its
+// argument - the receiver comes first (Y4).
+fn h(c: bool) -> Result<int, int> { if c { return Result::Ok(1); } return Result::Err(2); }
+fn show(r: Result<int, int>) { match r { Result::Ok(v) => println(v) | Result::Err(e) => println(e + 100) } }
+struct P { x: int }
+impl P { pub fn add(*const self, k: int) -> int { return self.x + k; } }
+fn mk(k: int) -> P { return P { x: k }; }
+fn f(c: bool) -> Result<int, int> {
+    defer println(mk(try h(c)).add(match c { true => 1 | false => { return Result::Err(5); } }));
+    return Result::Ok(0);
+}
+fn main() { show(f(true)); }
+// answer: src/tc_errors/try_in_a_receiver_before_a_return_in_an_argument_names_the_try.exl:9:22: error: 'try' inside a defer body is not supported

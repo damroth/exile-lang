@@ -1,0 +1,10 @@
+// An `if` in a defer block: a `try` in its condition, a `return` in its branch -
+// the condition comes first (Y2).
+fn h(c: bool) -> Result<int, int> { if c { return Result::Ok(1); } return Result::Err(2); }
+fn show(r: Result<int, int>) { match r { Result::Ok(v) => println(v) | Result::Err(e) => println(e + 100) } }
+fn f(c: bool) -> Result<int, int> {
+    defer { if (try h(c)) == 1 { return Result::Err(5); } }
+    return Result::Ok(0);
+}
+fn main() { show(f(true)); }
+// answer: src/tc_errors/try_in_a_condition_before_a_return_in_the_branch_names_the_try.exl:6:17: error: 'try' inside a defer body is not supported

@@ -1,0 +1,1 @@
+src/tc_errors/try_in_a_scrutinee_before_a_return_in_an_arm_names_the_try.exl:6:26: error: 'try' inside a defer body is not supported

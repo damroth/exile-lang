@@ -1,0 +1,11 @@
+// A `let .. else` in a defer block: a `try` in its value, a `return` in its
+// `else` - the value comes first (Y18).
+fn h(c: bool) -> Result<int, int> { if c { return Result::Ok(1); } return Result::Err(2); }
+fn show(r: Result<int, int>) { match r { Result::Ok(v) => println(v) | Result::Err(e) => println(e + 100) } }
+fn opt(k: int) -> Option<int> { if k > 0 { return Option::Some(k); } return Option::None; }
+fn f(c: bool) -> Result<int, int> {
+    defer { let Option::Some(q) = opt(try h(c)) else { return Result::Err(5); }; println(q); }
+    return Result::Ok(0);
+}
+fn main() { show(f(true)); }
+// answer: src/tc_errors/try_in_a_let_else_value_before_a_return_in_its_else_names_the_try.exl:7:39: error: 'try' inside a defer body is not supported

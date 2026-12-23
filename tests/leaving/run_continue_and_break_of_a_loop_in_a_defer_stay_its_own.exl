@@ -1,0 +1,16 @@
+// A loop standing in a defer block keeps its own `continue` and `break`, written
+// as statements of the loop: the defer runs the loop at the function's end (Y11).
+fn f() -> int {
+    defer {
+        let mut i = 0;
+        while i < 4 { i = i + 1; if i == 2 { continue; } if i == 4 { break; } println(i); }
+        println(9);
+    }
+    return 7;
+}
+fn main() { println(f()); }
+// answer: runs
+// answer: 1
+// answer: 3
+// answer: 9
+// answer: 7

@@ -1,0 +1,10 @@
+// The left operand returns, the right holds a `try`: the `return` is named (Y1).
+fn h(c: bool) -> Result<int, int> { if c { return Result::Ok(1); } return Result::Err(2); }
+fn show(r: Result<int, int>) { match r { Result::Ok(v) => println(v) | Result::Err(e) => println(e + 100) } }
+fn id(k: int) -> int { return k; }
+fn f(c: bool) -> Result<int, int> {
+    defer println((match c { true => 1 | false => { return Result::Err(5); } }) + id(try h(c)));
+    return Result::Ok(0);
+}
+fn main() { show(f(true)); }
+// answer: src/tc_errors/return_before_a_try_in_the_operands_of_a_defer_names_the_return.exl:6:53: error: 'return' inside a defer body is not supported

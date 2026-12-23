@@ -1,0 +1,1 @@
+src/tc_errors/try_in_a_condition_before_a_return_in_the_branch_names_the_try.exl:6:17: error: 'try' inside a defer body is not supported

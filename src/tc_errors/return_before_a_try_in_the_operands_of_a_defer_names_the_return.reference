@@ -1,0 +1,1 @@
+src/tc_errors/return_before_a_try_in_the_operands_of_a_defer_names_the_return.exl:6:53: error: 'return' inside a defer body is not supported

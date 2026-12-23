@@ -1,0 +1,11 @@
+// A call in a defer: a `try` in its first argument, a `return` in its second -
+// the arguments are read from the first (Y17).
+fn h(c: bool) -> Result<int, int> { if c { return Result::Ok(1); } return Result::Err(2); }
+fn show(r: Result<int, int>) { match r { Result::Ok(v) => println(v) | Result::Err(e) => println(e + 100) } }
+fn two(a: int, b: int) -> int { return a + b; }
+fn f(c: bool) -> Result<int, int> {
+    defer println(two(try h(c), match c { true => 1 | false => { return Result::Err(5); } }));
+    return Result::Ok(0);
+}
+fn main() { show(f(true)); }
+// answer: src/tc_errors/try_in_the_first_argument_before_a_return_in_the_second_names_the_try.exl:7:23: error: 'try' inside a defer body is not supported

@@ -6235,6 +6235,7 @@ LEAVING_FIXTURES := run_arm_block_ending_in_a_loop_whose_inner_loop_breaks \
                     run_arm_blocks_breaking_or_continuing_end_a_loop_body \
                     run_arm_owning_a_vec_returns_from_a_match_ending_a_function \
                     run_branch_owning_a_vec_ends_in_a_loop_without_break \
+                    run_continue_and_break_of_a_loop_in_a_defer_stay_its_own \
                     run_defer_in_a_branch_ending_in_an_if_whose_branches_all_return \
                     run_defer_in_a_branch_holding_an_owner \
                     run_defer_in_a_branch_of_an_if_ending_a_function \
@@ -6313,7 +6314,7 @@ selfhost-leaving: $(EXILC_BIN)
 	: > $(C_OUT)/lv_p.c; : > $(C_OUT)/lv_p.err; : > $(C_OUT)/lv_p_run.txt; : > $(HOST_OUT)/lv_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$n -lt 1 ]; then echo "selfhost-leaving: no fixture - the rule would go unheld"; exit 1; fi; \
-	echo "selfhost-leaving: clean ($$n fixtures: a match ending a function with a result, each arm returning, its arm block ending in an if / else, an else-if chain, a match of returns or a loop with no break; a typed let of a match or an if of returns; an untyped let of an if one branch of which returns, each way round, after statements, by continue or break; an if ending a function one branch returning; a let-else ending in a loop; owners in an arm or a branch that returns released once; a defer in a branch that leaves, in a for, an if, a loop or an arm inside it, and the function's or a loop body's defer, run on the way out; a loop with its own break in a value in a defer, a return or a try beside a defer running it, a lambda's return in a defer leaving the lambda; and the shapes that built before as they were)"
+	echo "selfhost-leaving: clean ($$n fixtures: a match ending a function with a result, each arm returning, its arm block ending in an if / else, an else-if chain, a match of returns or a loop with no break; a typed let of a match or an if of returns; an untyped let of an if one branch of which returns, each way round, after statements, by continue or break; an if ending a function one branch returning; a let-else ending in a loop; owners in an arm or a branch that returns released once; a defer in a branch that leaves, in a for, an if, a loop or an arm inside it, and the function's or a loop body's defer, run on the way out; a loop with its own break in a value in a defer, a loop's own continue and break as statements of a defer, a return or a try beside a defer running it, a lambda's return in a defer leaving the lambda; and the shapes that built before as they were)"
 
 # ===== `type Item = B;` reads `B` in the impl's module (#502) =====
 #

@@ -1,0 +1,1 @@
+src/tc_errors/try_in_a_receiver_before_a_return_in_an_argument_names_the_try.exl:9:22: error: 'try' inside a defer body is not supported
