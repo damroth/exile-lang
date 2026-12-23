@@ -1,0 +1,8 @@
+// The `if` that returns is the upper bound of a `for` in a `defer` block
+// (#512).
+fn f(c: bool) -> int {
+    defer { for i in 0..(if c { 2 } else { return 5; }) { println(i); } }
+    return 0;
+}
+fn main() { println(f(true)); }
+// answer: src/tc_errors/return_in_a_for_bound_in_a_defer_block.exl:4:44: error: 'return' inside a defer body is not supported

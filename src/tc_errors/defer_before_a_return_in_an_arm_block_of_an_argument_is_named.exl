@@ -1,0 +1,8 @@
+// An arm block of the argument of a `defer` holds a `defer` and then a
+// `return`: the first met is named, the `defer` (#512).
+fn f(c: bool) -> int {
+    defer println(match c { true => 1 | false => { defer println("d"); return 5; } });
+    return 0;
+}
+fn main() { println(f(true)); println(f(false)); }
+// answer: src/tc_errors/defer_before_a_return_in_an_arm_block_of_an_argument_is_named.exl:4:52: error: 'defer' inside a defer body is not supported

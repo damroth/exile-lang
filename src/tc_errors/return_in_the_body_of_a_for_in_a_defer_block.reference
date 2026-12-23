@@ -1,0 +1,1 @@
+src/tc_errors/return_in_the_body_of_a_for_in_a_defer_block.exl:8:70: error: 'return' inside a defer body is not supported

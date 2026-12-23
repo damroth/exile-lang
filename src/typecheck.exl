@@ -11851,66 +11851,108 @@ fn mk_for_post(a: Allocator, ar: *Arena, fv: str, cty: *const Typ, p: Pos) -> Ve
     return post;
 }
 
-// A defer body runs at scope exit; a `return` inside it has no frame to leave.
-fn check_defer_body(a: Allocator, ar: *Arena, sc: *const TyScope, body: *const Vec<Stmt>) {
-    let n = body.length();
-    let sl = body.as_slice();
-    let mut i = 0 as u32;
-    while i < n { check_defer_stmt(a, ar, sc, &sl[i]); i = i + 1 as u32; }
-    return;
-}
-// The walk carries the "inside a defer body" property through EVERY statement
-// position, at every depth, rather than enumerating the parents that happen to
-// nest one. Written EXHAUSTIVELY on purpose — no `_o` arm — because the previous
-// version had one, and a catch-all is how `if` and `match` (which are
-// EXPRESSIONS here, not statements) escaped the walk entirely: `defer` under them
-// reached codegen and ICEd, and `return` under them was accepted in silence,
-// which is worse. The exhaustiveness checker now forces every future statement
-// kind to be considered here.
-fn check_defer_stmt(a: Allocator, ar: *Arena, sc: *const TyScope, st: *const Stmt) {
-    match *st {
-        Stmt::Return(v, q) => { tc_fail(ar, sc, q, "'return' inside a defer body is not supported"); }
-        | Stmt::Defer { body, pos } => { tc_fail(ar, sc, pos, "'defer' inside a defer body is not supported"); }
-        | Stmt::While { cond, body } => { check_defer_body(a, ar, sc, &body); }
-        | Stmt::For { iter_var, range, body, pos } => { check_defer_body(a, ar, sc, &body); }
-        | Stmt::Seal { body, pos } => { check_defer_body(a, ar, sc, &body); }
-        | Stmt::With { target, name, body, pos } => { check_defer_body(a, ar, sc, &body); }
-        // `if` and `match` are expressions, so the statement walk alone cannot
-        // see the bodies they carry.
-        | Stmt::ExprStmt(e) => { check_defer_expr(a, ar, sc, e); }
-        | Stmt::Tail(e) => { check_defer_expr(a, ar, sc, e); }
-        | Stmt::Let { name, value, ty_ann, is_mut, pos } => { check_defer_expr(a, ar, sc, value); }
-        | Stmt::LetTuple { names, value, is_mut, pos } => { check_defer_expr(a, ar, sc, value); }
-        | Stmt::LetElse { pat, value, else_body, pos } => {
-            check_defer_expr(a, ar, sc, value); check_defer_body(a, ar, sc, &else_body);
-        }
-        | Stmt::Assign { path, value, pos } => { check_defer_expr(a, ar, sc, value); }
-        | Stmt::AssignField { target, field, value, pos } => { check_defer_expr(a, ar, sc, value); }
-        | Stmt::AssignIndex { base, index, value, pos } => { check_defer_expr(a, ar, sc, value); }
-        | Stmt::AssignDeref { target, value, pos } => { check_defer_expr(a, ar, sc, value); }
-        | Stmt::CompoundAssign { target, op, value, pos } => { check_defer_expr(a, ar, sc, value); }
-        | Stmt::Break(bp) => { }
-        | Stmt::Continue(cp) => { }
-        | Stmt::RuneDecl { name, elem, addr, dir, pos } => { }
-        | Stmt::WardInst { name, ward_ty, addr, pos } => { }
+// A defer body runs at scope exit: a `return` or a `try` inside it has no frame
+// to leave, and a `defer` inside it no scope of its own to wait for. Each is
+// refused wherever it stands in the body - in a statement, and in any value at
+// any depth: an argument, an operand, a condition, a field, a bound, the block of
+// an arm, the branch of an `if` (#512). A `break` or a `continue` leaves through
+// the loop around the defer, and `leaving_jumps` of exilc refuses it there, with
+// a loop's own jumps left to it. A lambda's body is a body of its own.
+//
+// Both walks are written EXHAUSTIVELY on purpose - no `_` arm - because an
+// earlier one had one, and a catch-all is how `if` and `match` (which are
+// EXPRESSIONS here, not statements) escaped it: `defer` under them reached
+// codegen and ICEd, and `return` under them was accepted in silence. What sets
+// this walk apart from the others over the AST: it reports, through `tc_fail`,
+// the first jump or `defer` it meets in source order, and enters no lambda.
+struct DeferBody { db_ar: *Arena, db_sc: *const TyScope, }
+impl DeferBody {
+    pub fn check(ar: *Arena, sc: *const TyScope, body: *const Vec<Stmt>) {
+        let db = DeferBody { db_ar: ar, db_sc: sc };
+        db.stmts(body);
     }
-    return;
-}
-fn check_defer_expr(a: Allocator, ar: *Arena, sc: *const TyScope, e: *const Expr) {
-    match *e {
-        Expr::Block(stmts, p) => { check_defer_body(a, ar, sc, &stmts); }
-        | Expr::If { cond, then_blk, else_blk, pos } => {
-            check_defer_body(a, ar, sc, &then_blk);
-            match else_blk { Option::Some(b) => check_defer_body(a, ar, sc, &b) | Option::None => { } }
-        }
-        | Expr::Match { scrutinee, arms, pos } => {
-            let sl = arms.as_slice();
-            let mut i = 0 as u32;
-            while i < arms.length() { check_defer_expr(a, ar, sc, sl[i].body); i = i + 1 as u32; }
-        }
-        | _leaf => { }
+    fn fail(*const self, p: Pos, msg: str) { tc_fail(self.db_ar, self.db_sc, p, msg); }
+    fn stmts(*const self, body: *const Vec<Stmt>) {
+        for s in body.iter() { self.stmt(&s); }
     }
-    return;
+    fn stmt(*const self, st: *const Stmt) {
+        match *st {
+            Stmt::Return(v, q) => self.fail(q, "'return' inside a defer body is not supported")
+            | Stmt::Defer { body, pos } => self.fail(pos, "'defer' inside a defer body is not supported")
+            | Stmt::While { cond, body } => { self.expr(cond); self.stmts(&body); }
+            | Stmt::For { iter_var, range, body, pos } => { self.expr(range); self.stmts(&body); }
+            | Stmt::Seal { body, pos } => self.stmts(&body)
+            | Stmt::With { target, name, body, pos } => { self.expr(target); self.stmts(&body); }
+            | Stmt::ExprStmt(e) => self.expr(e)
+            | Stmt::Tail(e) => self.expr(e)
+            | Stmt::Let { name, value, ty_ann, is_mut, pos } => self.expr(value)
+            | Stmt::LetTuple { names, value, is_mut, pos } => self.expr(value)
+            | Stmt::LetElse { pat, value, else_body, pos } => { self.expr(value); self.stmts(&else_body); }
+            | Stmt::Assign { path, value, pos } => self.expr(value)
+            | Stmt::AssignField { target, field, value, pos } => { self.expr(target); self.expr(value); }
+            | Stmt::AssignIndex { base, index, value, pos } => { self.expr(base); self.expr(index); self.expr(value); }
+            | Stmt::AssignDeref { target, value, pos } => { self.expr(target); self.expr(value); }
+            | Stmt::CompoundAssign { target, op, value, pos } => { self.expr(target); self.expr(value); }
+            | Stmt::RuneDecl { name, elem, addr, dir, pos } => self.expr(addr)
+            | Stmt::WardInst { name, ward_ty, addr, pos } => self.expr(addr)
+            | Stmt::Break(bp) => { }
+            | Stmt::Continue(cp) => { }
+        }
+    }
+    fn opt(*const self, e: Option<*const Expr>) {
+        match e { Option::Some(x) => self.expr(x) | Option::None => { } }
+    }
+    fn exprs(*const self, es: *const Vec<*const Expr>) {
+        for e in es.iter() { self.expr(e); }
+    }
+    fn fields(*const self, fs: *const Vec<Field>) {
+        for f in fs.iter() { self.expr(f.value); }
+    }
+    fn expr(*const self, e: *const Expr) {
+        match *e {
+            Expr::Try(x, q) => self.fail(q, "'try' inside a defer body is not supported")
+            | Expr::Block(stmts, _q) => self.stmts(&stmts)
+            | Expr::If { cond, then_blk, else_blk, pos } => {
+                self.expr(cond);
+                self.stmts(&then_blk);
+                match else_blk { Option::Some(b) => self.stmts(&b) | Option::None => { } }
+            }
+            | Expr::Match { scrutinee, arms, pos } => {
+                self.expr(scrutinee);
+                for arm in arms.iter() { self.opt(arm.guard); self.expr(arm.body); }
+            }
+            | Expr::Neg(x, _q) => self.expr(x)
+            | Expr::BitNot(x, _q) => self.expr(x)
+            | Expr::Not(x, _q) => self.expr(x)
+            | Expr::Cast(x, _t, _q) => self.expr(x)
+            | Expr::FieldAccess(x, _f, _q) => self.expr(x)
+            | Expr::Ref(x, _q) => self.expr(x)
+            | Expr::Deref(x, _q) => self.expr(x)
+            | Expr::BinOp(_op, l, r, _q) => { self.expr(l); self.expr(r); }
+            | Expr::Orelse(l, r, _q) => { self.expr(l); self.expr(r); }
+            | Expr::Index { base, index, pos } => { self.expr(base); self.expr(index); }
+            | Expr::ArrayRepeat { value, count, pos } => { self.expr(value); self.expr(count); }
+            | Expr::Range { lo, hi, inclusive, pos } => { self.expr(lo); self.expr(hi); }
+            | Expr::Call { callee, args, pos } => self.exprs(&args)
+            | Expr::TupleLit(xs, _q) => self.exprs(&xs)
+            | Expr::ArrayLit(xs, _q) => self.exprs(&xs)
+            | Expr::MethodCall { receiver, name, args, pos } => { self.expr(receiver); self.exprs(&args); }
+            | Expr::NewEnum { tname, args, alloc, pos } => { self.exprs(&args); self.opt(alloc); }
+            | Expr::StructLit { tname, fields, base, pos } => { self.fields(&fields); self.opt(base); }
+            | Expr::New { tname, fields, base, alloc, pos } => { self.fields(&fields); self.opt(base); self.opt(alloc); }
+            // What the source spells `E::V(..)` is a call and `E::V { .. }` a struct
+            // literal; an enum literal from the source is a unit variant, holding no value.
+            | Expr::EnumLit { tname, variant, args, pos } => { }
+            | Expr::Lambda { params, ret_ty, body, captures, pos } => { }
+            | Expr::IntLit(_n, _q) => { }
+            | Expr::FloatLit(_f, _w, _q) => { }
+            | Expr::BoolLit(_b, _q) => { }
+            | Expr::StringLit(_s, _q) => { }
+            | Expr::Var(_n, _q) => { }
+            | Expr::NullLit(_q) => { }
+            | Expr::SizeOf(_t, _q) => { }
+        }
+    }
 }
 fn check_loop_cond(a: Allocator, ar: *Arena, sc: *const TyScope, cond: *const Texpr, p: Pos) {
     if is_bool_ty(cond.ty) { return; }
@@ -13619,7 +13661,7 @@ fn elab_stmt(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
         | Stmt::Break(pos) => { check_in_loop(ar, sc, "break", pos); out.push(Tstmt::TBreak(pos)); }
         | Stmt::Continue(pos) => { check_in_loop(ar, sc, "continue", pos); out.push(Tstmt::TContinue(pos)); }
         | Stmt::Defer { body, pos } => {
-            check_defer_body(a, ar, sc, &body);
+            DeferBody::check(ar, sc, &body);
             gensym.nc_defer = gensym.nc_defer + 1;
             let dbody = elab_stmt_body(a, ar, g, sc, gensym, env, ret, &body);
             gensym.nc_defer = gensym.nc_defer - 1;

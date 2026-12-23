@@ -1,0 +1,11 @@
+// A `break` in an `if` that is an operand in the argument of a `defer` in a
+// loop: refused before the round as after it.
+fn main() {
+    let mut i = 0;
+    while i < 3 {
+        defer println(1 + if i > 1 { 1 } else { break; });
+        i = i + 1;
+    }
+}
+// answer: exit 1
+// answer: tests/move/break_in_an_operand_in_a_defer_in_a_loop.exl:6:49: error: 'break' inside a defer body is not supported

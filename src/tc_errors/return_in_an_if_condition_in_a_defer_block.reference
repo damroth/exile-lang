@@ -1,0 +1,1 @@
+src/tc_errors/return_in_an_if_condition_in_a_defer_block.exl:4:52: error: 'return' inside a defer body is not supported

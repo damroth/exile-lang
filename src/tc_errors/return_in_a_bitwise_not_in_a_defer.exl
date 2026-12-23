@@ -1,0 +1,12 @@
+// A `return` in a value that is the operand of `~`, in a defer body, is refused (#512).
+struct P { x: int }
+impl P { pub fn show(*const self, k: int) { println(self.x + k); } }
+struct Q { arr: [int; 2] }
+enum E { V(int) | W { k: int } }
+fn g(k: int) -> Option<int> { if k > 0 { return Option::Some(k); } return Option::None; }
+fn f(c: bool) -> int {
+    defer println(~(match c { true => 1 | false => { return 5; } }));
+    return 0;
+}
+fn main() { println(f(true)); }
+// answer: src/tc_errors/return_in_a_bitwise_not_in_a_defer.exl:8:54: error: 'return' inside a defer body is not supported

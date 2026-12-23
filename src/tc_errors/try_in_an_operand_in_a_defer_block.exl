@@ -1,0 +1,9 @@
+// A `try` as the operand of a `+` in a statement of a `defer` block (#512).
+fn h(c: bool) -> Result<int, int> { if c { return Result::Ok(1); } return Result::Err(2); }
+fn f(c: bool) -> Result<int, int> {
+    defer { println(1 + try h(c)); }
+    return Result::Ok(0);
+}
+fn say(r: Result<int, int>) { match r { Result::Ok(v) => println(v) | Result::Err(e) => println(e) } }
+fn main() { say(f(true)); }
+// answer: src/tc_errors/try_in_an_operand_in_a_defer_block.exl:4:25: error: 'try' inside a defer body is not supported

@@ -1,0 +1,1 @@
+src/tc_errors/return_in_a_match_scrutinee_in_a_defer.exl:8:58: error: 'return' inside a defer body is not supported

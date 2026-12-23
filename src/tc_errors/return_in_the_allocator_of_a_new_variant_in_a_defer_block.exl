@@ -1,0 +1,13 @@
+// A `return` in a value that is the allocator of `new(..) E::V(1)`, in a defer body, is refused (#512).
+struct P { x: int }
+impl P { pub fn show(*const self, k: int) { println(self.x + k); } }
+struct Q { arr: [int; 2] }
+enum E { V(int) | W { k: int } }
+fn g(k: int) -> Option<int> { if k > 0 { return Option::Some(k); } return Option::None; }
+fn f(c: bool) -> int {
+    let al = default_allocator();
+    defer { let e = new(if c { al } else { return 5; }) E::V(1); }
+    return 0;
+}
+fn main() { println(f(true)); }
+// answer: src/tc_errors/return_in_the_allocator_of_a_new_variant_in_a_defer_block.exl:9:44: error: 'return' inside a defer body is not supported

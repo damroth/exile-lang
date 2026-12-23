@@ -1,0 +1,8 @@
+// A `return` in the block of an arm of a `match` that is the argument of the
+// call a `defer` holds is refused as it is among the defer's statements (#512).
+fn f(c: bool) -> int {
+    defer println(match c { true => 1 | false => { return 5; } });
+    return 0;
+}
+fn main() { println(f(true)); }
+// answer: src/tc_errors/return_in_an_arm_block_of_an_argument_of_a_defer.exl:4:52: error: 'return' inside a defer body is not supported

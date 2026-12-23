@@ -1,0 +1,1 @@
+src/tc_errors/return_in_a_tuple_let_in_a_defer_block.exl:8:60: error: 'return' inside a defer body is not supported

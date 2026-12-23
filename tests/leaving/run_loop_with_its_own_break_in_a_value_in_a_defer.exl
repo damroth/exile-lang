@@ -1,0 +1,12 @@
+// A loop that stands whole in an arm block of the argument of a `defer` keeps
+// its own `break`: the defer runs the loop at the function's end.
+fn g(c: bool) -> int {
+    defer println(match c { true => 1 | false => { let mut k = 0; while true { k = k + 1; if k > 2 { break; } } k } });
+    return 0;
+}
+fn main() { println(g(true)); println(g(false)); }
+// answer: runs
+// answer: 1
+// answer: 0
+// answer: 3
+// answer: 0

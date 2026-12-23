@@ -1,0 +1,8 @@
+// The value of a `let` in a `defer` block is a `match` whose arm returns:
+// refused before the round as after it.
+fn f(c: bool) -> int {
+    defer { let x: int = match c { true => 1 | false => { return 5; } }; println(x); }
+    return 0;
+}
+fn main() { println(f(true)); }
+// answer: src/tc_errors/return_in_a_match_value_of_a_let_in_a_defer_block.exl:4:59: error: 'return' inside a defer body is not supported

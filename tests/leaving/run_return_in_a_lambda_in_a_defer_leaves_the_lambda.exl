@@ -1,0 +1,22 @@
+// A lambda's body is a body of its own: a `return` in it leaves the lambda,
+// whether the lambda is made outside the `defer` and called in it, or made in
+// the `defer` block itself.
+fn f(c: bool) -> int {
+    let g = |q: bool| -> int match q { true => 1 | false => { return 5; } };
+    defer println(g(c) + 100);
+    return 0;
+}
+fn h(c: bool) -> int {
+    defer { let g = |q: bool| -> int match q { true => 1 | false => { return 5; } }; println(g(c) + 200); }
+    return 0;
+}
+fn main() { println(f(true)); println(f(false)); println(h(true)); println(h(false)); }
+// answer: runs
+// answer: 101
+// answer: 0
+// answer: 105
+// answer: 0
+// answer: 201
+// answer: 0
+// answer: 205
+// answer: 0

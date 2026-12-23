@@ -1,0 +1,8 @@
+// The `match` that returns is the condition of a `while` in a `defer` block
+// (#512).
+fn f(c: bool) -> int {
+    defer { while match c { true => false | false => { return 5; } } { println(1); } }
+    return 0;
+}
+fn main() { println(f(true)); }
+// answer: src/tc_errors/return_in_a_while_condition_in_a_defer_block.exl:4:56: error: 'return' inside a defer body is not supported

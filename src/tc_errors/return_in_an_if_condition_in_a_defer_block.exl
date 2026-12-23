@@ -1,0 +1,8 @@
+// The `match` that returns is the condition of an `if` among the statements of
+// a `defer` block (#512).
+fn f(c: bool) -> int {
+    defer { if match c { true => true | false => { return 5; } } { println(1); } }
+    return 0;
+}
+fn main() { println(f(true)); }
+// answer: src/tc_errors/return_in_an_if_condition_in_a_defer_block.exl:4:52: error: 'return' inside a defer body is not supported

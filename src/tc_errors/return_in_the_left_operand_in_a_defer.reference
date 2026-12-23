@@ -1,0 +1,1 @@
+src/tc_errors/return_in_the_left_operand_in_a_defer.exl:8:53: error: 'return' inside a defer body is not supported

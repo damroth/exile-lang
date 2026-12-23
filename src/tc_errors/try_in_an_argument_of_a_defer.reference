@@ -1,0 +1,1 @@
+src/tc_errors/try_in_an_argument_of_a_defer.exl:6:19: error: 'try' inside a defer body is not supported

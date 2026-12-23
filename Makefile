@@ -6235,6 +6235,7 @@ LEAVING_FIXTURES := run_arm_block_ending_in_a_loop_whose_inner_loop_breaks \
                     run_arm_blocks_breaking_or_continuing_end_a_loop_body \
                     run_arm_owning_a_vec_returns_from_a_match_ending_a_function \
                     run_branch_owning_a_vec_ends_in_a_loop_without_break \
+                    run_defer_in_a_branch_ending_in_an_if_whose_branches_all_return \
                     run_defer_in_a_branch_holding_an_owner \
                     run_defer_in_a_branch_of_an_if_ending_a_function \
                     run_defer_in_a_branch_of_an_if_that_is_an_arm \
@@ -6253,11 +6254,15 @@ LEAVING_FIXTURES := run_arm_block_ending_in_a_loop_whose_inner_loop_breaks \
                     run_if_ending_a_function_one_branch_returning \
                     run_if_values_whose_other_branch_continues_or_breaks \
                     run_let_else_whose_else_ends_in_a_loop_without_break \
+                    run_loop_with_its_own_break_in_a_value_in_a_defer \
                     run_loop_without_break_ends_a_function \
                     run_match_ending_a_function_one_arm_a_value_one_returning \
                     run_match_of_returns_ends_a_function_giving_a_bool \
                     run_match_of_returns_ends_a_function_giving_a_result \
                     run_match_of_returns_ends_a_function_giving_a_str \
+                    run_return_in_a_lambda_in_a_defer_leaves_the_lambda \
+                    run_return_in_a_value_beside_a_defer_runs_the_defer \
+                    run_try_beside_a_defer_runs_the_defer \
                     run_typed_let_takes_a_match_of_returns \
                     run_typed_let_takes_a_match_whose_arms_continue_or_break \
                     run_typed_let_takes_a_match_whose_other_arm_returns \
@@ -6308,7 +6313,7 @@ selfhost-leaving: $(EXILC_BIN)
 	: > $(C_OUT)/lv_p.c; : > $(C_OUT)/lv_p.err; : > $(C_OUT)/lv_p_run.txt; : > $(HOST_OUT)/lv_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$n -lt 1 ]; then echo "selfhost-leaving: no fixture - the rule would go unheld"; exit 1; fi; \
-	echo "selfhost-leaving: clean ($$n fixtures: a match ending a function with a result, each arm returning, its arm block ending in an if / else, an else-if chain, a match of returns or a loop with no break; a typed let of a match or an if of returns; an untyped let of an if one branch of which returns, each way round, after statements, by continue or break; an if ending a function one branch returning; a let-else ending in a loop; owners in an arm or a branch that returns released once; a defer in a branch that leaves, in a for, an if, a loop or an arm inside it, and the function's or a loop body's defer, run on the way out; and the shapes that built before as they were)"
+	echo "selfhost-leaving: clean ($$n fixtures: a match ending a function with a result, each arm returning, its arm block ending in an if / else, an else-if chain, a match of returns or a loop with no break; a typed let of a match or an if of returns; an untyped let of an if one branch of which returns, each way round, after statements, by continue or break; an if ending a function one branch returning; a let-else ending in a loop; owners in an arm or a branch that returns released once; a defer in a branch that leaves, in a for, an if, a loop or an arm inside it, and the function's or a loop body's defer, run on the way out; a loop with its own break in a value in a defer, a return or a try beside a defer running it, a lambda's return in a defer leaving the lambda; and the shapes that built before as they were)"
 
 # ===== `type Item = B;` reads `B` in the impl's module (#502) =====
 #

@@ -1,0 +1,9 @@
+// The `match` that returns is the default after `orelse` in the argument of a
+// `defer` (#512).
+fn h(c: bool) -> Option<int> { if c { return Option::Some(1); } return Option::None; }
+fn f(c: bool) -> int {
+    defer println(h(c) orelse match c { true => 1 | false => { return 5; } });
+    return 0;
+}
+fn main() { println(f(true)); }
+// answer: src/tc_errors/return_in_an_orelse_default_in_a_defer.exl:5:64: error: 'return' inside a defer body is not supported

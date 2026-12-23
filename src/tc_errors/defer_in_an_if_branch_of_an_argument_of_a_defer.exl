@@ -1,0 +1,8 @@
+// A `defer` in the `else` of an `if` that is the argument of the call a
+// `defer` holds (#512).
+fn f(c: bool) -> int {
+    defer println(if c { 1 } else { defer println("d"); 2 });
+    return 0;
+}
+fn main() { println(f(true)); println(f(false)); }
+// answer: src/tc_errors/defer_in_an_if_branch_of_an_argument_of_a_defer.exl:4:37: error: 'defer' inside a defer body is not supported

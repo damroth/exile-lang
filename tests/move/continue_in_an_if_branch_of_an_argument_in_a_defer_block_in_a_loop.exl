@@ -1,0 +1,11 @@
+// A `continue` in the `else` of an `if` that is an argument in a `defer` block
+// in a loop: refused before the round as after it.
+fn main() {
+    let mut i = 0;
+    while i < 3 {
+        i = i + 1;
+        defer { println(if i > 1 { 1 } else { continue; }); }
+    }
+}
+// answer: exit 1
+// answer: tests/move/continue_in_an_if_branch_of_an_argument_in_a_defer_block_in_a_loop.exl:7:47: error: 'continue' inside a defer body is not supported

@@ -1,0 +1,2 @@
+exit 1
+tests/move/continue_in_an_argument_of_an_argument_of_a_defer_in_a_loop.exl:8:63: error: 'continue' inside a defer body is not supported

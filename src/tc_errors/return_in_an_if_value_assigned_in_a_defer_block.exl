@@ -1,0 +1,9 @@
+// The value assigned in a `defer` block is an `if` whose `else` returns:
+// refused before the round as after it.
+fn f(c: bool) -> int {
+    let mut y = 0;
+    defer { y = if c { 1 } else { return 5; }; println(y); }
+    return 0;
+}
+fn main() { println(f(true)); }
+// answer: src/tc_errors/return_in_an_if_value_assigned_in_a_defer_block.exl:5:35: error: 'return' inside a defer body is not supported

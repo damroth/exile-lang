@@ -1,0 +1,8 @@
+// The `match` that returns is the right operand of a `+` in the argument of a
+// `defer` (#512).
+fn f(c: bool) -> int {
+    defer println(1 + match c { true => 1 | false => { return 5; } });
+    return 0;
+}
+fn main() { println(f(true)); }
+// answer: src/tc_errors/return_in_an_operand_in_a_defer.exl:4:56: error: 'return' inside a defer body is not supported

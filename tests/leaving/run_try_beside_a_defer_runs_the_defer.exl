@@ -1,0 +1,15 @@
+// A `try` outside the `defer`, in the function the `defer` is in, leaves by
+// the `Err` and runs the defer on its way.
+fn h(c: bool) -> Result<int, int> { if c { return Result::Ok(1); } return Result::Err(2); }
+fn f(c: bool) -> Result<int, int> {
+    defer println("d");
+    let x = try h(c);
+    return Result::Ok(x);
+}
+fn say(r: Result<int, int>) { match r { Result::Ok(v) => println(v) | Result::Err(e) => println(e) } }
+fn main() { say(f(true)); say(f(false)); }
+// answer: runs
+// answer: d
+// answer: 1
+// answer: d
+// answer: 2

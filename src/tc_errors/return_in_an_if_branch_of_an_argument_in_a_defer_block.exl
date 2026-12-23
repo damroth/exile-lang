@@ -1,0 +1,8 @@
+// A `return` in the `else` of an `if` that is an argument of a call among the
+// statements of a `defer` block (#512).
+fn f(c: bool) -> int {
+    defer { println(if c { 1 } else { return 5; }); }
+    return 0;
+}
+fn main() { println(f(true)); }
+// answer: src/tc_errors/return_in_an_if_branch_of_an_argument_in_a_defer_block.exl:4:39: error: 'return' inside a defer body is not supported

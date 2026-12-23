@@ -1,0 +1,1 @@
+src/tc_errors/return_in_an_argument_of_a_new_variant_in_a_defer_block.exl:9:67: error: 'return' inside a defer body is not supported

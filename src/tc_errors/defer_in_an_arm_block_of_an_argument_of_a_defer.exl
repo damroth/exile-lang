@@ -1,0 +1,9 @@
+// A `defer` in the block of an arm of a `match` that is the argument of the
+// call a `defer` holds is refused as it is among the defer's statements. Before
+// the round this one built; the rule now reaches as far as the jumps' (#512).
+fn f(c: bool) -> int {
+    defer println(match c { true => 1 | false => { defer println("d"); 2 } });
+    return 0;
+}
+fn main() { println(f(true)); println(f(false)); }
+// answer: src/tc_errors/defer_in_an_arm_block_of_an_argument_of_a_defer.exl:5:52: error: 'defer' inside a defer body is not supported

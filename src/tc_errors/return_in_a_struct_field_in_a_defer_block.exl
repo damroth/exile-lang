@@ -1,0 +1,9 @@
+// The `if` that returns is the value of a field of a struct literal in a
+// `defer` block (#512).
+struct P { x: int }
+fn f(c: bool) -> int {
+    defer { let p = P { x: if c { 1 } else { return 5; } }; println(p.x); }
+    return 0;
+}
+fn main() { println(f(true)); }
+// answer: src/tc_errors/return_in_a_struct_field_in_a_defer_block.exl:5:46: error: 'return' inside a defer body is not supported

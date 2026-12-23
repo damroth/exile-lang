@@ -1,0 +1,14 @@
+// A `return` in a value outside the `defer`, in the function the `defer` is in,
+// leaves the function and runs the defer on its way.
+fn f(c: bool) -> int {
+    defer println("d");
+    println(match c { true => 1 | false => { return 5; } });
+    return 0;
+}
+fn main() { println(f(true)); println(f(false)); }
+// answer: runs
+// answer: 1
+// answer: d
+// answer: 0
+// answer: d
+// answer: 5

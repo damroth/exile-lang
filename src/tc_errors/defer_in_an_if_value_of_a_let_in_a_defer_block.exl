@@ -1,0 +1,8 @@
+// The value of a `let` in a `defer` block is an `if` whose `else` holds a
+// `defer`: refused before the round as after it.
+fn f(c: bool) -> int {
+    defer { let x: int = if c { 1 } else { defer println("d"); 2 }; println(x); }
+    return 0;
+}
+fn main() { println(f(true)); println(f(false)); }
+// answer: src/tc_errors/defer_in_an_if_value_of_a_let_in_a_defer_block.exl:4:44: error: 'defer' inside a defer body is not supported

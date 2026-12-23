@@ -1,0 +1,1 @@
+src/tc_errors/return_in_the_base_of_a_new_struct_in_a_defer_block.exl:10:71: error: 'return' inside a defer body is not supported
