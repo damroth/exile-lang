@@ -1,0 +1,1 @@
+src/tc_errors/literal_of_another_enum_assigned_to_a_variable.exl:5:39: error: cannot assign Other to 'x' (declared as Asked)

@@ -1,0 +1,1 @@
+src/tc_errors/literal_of_a_generic_enum_where_a_declared_one_named_like_an_instance_is_asked_for.exl:6:17: error: variable 'x' declared as G_q but initializer has type G_i32

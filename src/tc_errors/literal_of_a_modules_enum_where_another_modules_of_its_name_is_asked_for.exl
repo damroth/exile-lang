@@ -1,0 +1,8 @@
+// Two modules, an enum of one name in each: two types (#214).
+mod east {
+    pub enum Mark { Empty | Full(str) }
+    pub fn show(a: Mark) -> str { return match a { Mark::Full(s) => s | Mark::Empty => "none" }; }
+}
+mod west { pub enum Mark { Empty | Full(int) } }
+fn main() { let x: east::Mark = west::Mark::Full(7); println(east::show(x)); }
+// answer: src/tc_errors/literal_of_a_modules_enum_where_another_modules_of_its_name_is_asked_for.exl:7:17: error: variable 'x' declared as east::Mark but initializer has type west::Mark

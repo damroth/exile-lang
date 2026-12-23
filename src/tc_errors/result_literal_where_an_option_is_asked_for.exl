@@ -1,0 +1,4 @@
+// A `Result` takes nothing from the `Option` asked for, and `Ok` alone does not say
+// what its error is; the C named a variant `Option` has not (#214).
+fn main() { let x: Option<int> = Result::Ok(1); println(x orelse 0); }
+// answer: src/tc_errors/result_literal_where_an_option_is_asked_for.exl:3:34: error: could not infer type parameter 'E' from arguments (add a type annotation on the surrounding let / return)

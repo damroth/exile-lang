@@ -1,0 +1,40 @@
+// A guard: the `if` that ends a method, a trait's method and its default one, a
+// generic function, a module's function or a lambda gives its result, as does the
+// one beside a branch that leaves - each held to its signature since #572.
+trait Measured {
+    fn count(*const self) -> int;
+    fn large(*const self) -> bool { if self.count() > 2 { true } else { false } }
+}
+struct Pile { n: int }
+impl Pile { pub fn half(*const self) -> int { if self.n > 1 { self.n / 2 } else { 0 } } }
+impl Measured for Pile { fn count(*const self) -> int { if self.n > 0 { self.n } else { 0 } } }
+fn pick<T>(first: bool, x: T, y: T) -> T { if first { x } else { y } }
+mod m { pub fn sign(n: int) -> str { if n < 0 { "minus" } else if n == 0 { "zero" } else { "plus" } } }
+fn least(n: int) -> int { if n > 3 { n } else { return 3; } }
+fn main() {
+    let p = Pile { n: 6 };
+    println(p.half());
+    println(p.count());
+    println(p.large());
+    println(pick(false, 1, 2));
+    println(pick(true, "x", "y"));
+    println(m::sign(0));
+    println(m::sign(-4));
+    let twice = |n: int| -> int if n > 10 { n } else { n * 2 };
+    println(twice(4));
+    println(twice(40));
+    println(least(8));
+    println(least(1));
+}
+// answer: runs
+// answer: 3
+// answer: 6
+// answer: 1
+// answer: 2
+// answer: x
+// answer: zero
+// answer: minus
+// answer: 8
+// answer: 40
+// answer: 8
+// answer: 3

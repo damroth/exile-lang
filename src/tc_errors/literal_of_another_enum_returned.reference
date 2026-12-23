@@ -1,0 +1,1 @@
+src/tc_errors/literal_of_another_enum_returned.exl:5:19: error: return: expected Asked, got Other

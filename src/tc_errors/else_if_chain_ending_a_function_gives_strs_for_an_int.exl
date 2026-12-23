@@ -1,0 +1,4 @@
+// An `else if` chain that ends a function is one value, the first `if`'s (#572).
+fn f(n: int) -> int { if n == 0 { "a" } else if n == 1 { "b" } else { "c" } }
+fn main() { println(f(1)); }
+// answer: src/tc_errors/else_if_chain_ending_a_function_gives_strs_for_an_int.exl:2:23: error: trailing expression: expected i32, got str

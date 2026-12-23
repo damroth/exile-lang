@@ -1,0 +1,32 @@
+// A guard: an `if` / `else` that ends a function gives its result - a `u8`, where
+// the literal of the other branch takes the type asked for, a `*const int` beside
+// a `null`, an `Option<int>` by either variant, a function - held to the
+// signature since #572.
+fn half(k: u8, small: bool) -> u8 { if small { k } else { 200 } }
+fn first(p: *const int, have: bool) -> *const int { if have { p } else { null } }
+fn above(n: int, least: int) -> Option<int> { if n > least { Option::Some(n) } else { Option::None } }
+fn up(n: int) -> int { return n + 1; }
+fn down(n: int) -> int { return n - 1; }
+fn step(rises: bool) -> fn(int) -> int { if rises { up } else { down } }
+fn main() {
+    println(half(7, true));
+    println(half(7, false));
+    let x = 5;
+    println(*first(&x, true));
+    println(first(&x, false) == null);
+    println(above(9, 3) orelse 0);
+    println(above(2, 3) orelse 0);
+    let f = step(true);
+    let g = step(false);
+    println(f(10));
+    println(g(10));
+}
+// answer: runs
+// answer: 7
+// answer: 200
+// answer: 5
+// answer: 1
+// answer: 9
+// answer: 0
+// answer: 11
+// answer: 9

@@ -1,0 +1,1 @@
+src/tc_errors/if_ending_a_function_gives_another_struct.exl:4:26: error: trailing expression: expected Metres, got Feet

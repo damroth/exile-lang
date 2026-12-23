@@ -168,7 +168,7 @@ def script(src, run, **kw):
     return dict(kind='script', script=run, src=src, **kw)
 SETS.update({
     'xprod':              script('tests/xprod', HOSTRUN, ext='.reference', links=['{D}/{b}_stub.c', SYS_HOST], hand=True),
-    'mono-modules':       script('tests/mono', HOSTRUN, ext='.reference', links=[SYS_HOST]),
+    'mono-modules':       script('tests/mono', HOSTRUN, ext='.reference', links=[SYS_HOST], hand=True),
     'port-lint':          script('tests/lint', LINT, ext='.lint', exclude='tier_*'),
     'port-lint-examples': script('examples', LINT, dir='tests/golden/lint', ext='.reference', exclude='error_*',
                                 skips_dropped=True, answers='.answer'),

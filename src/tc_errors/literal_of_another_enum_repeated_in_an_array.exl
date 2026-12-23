@@ -1,0 +1,6 @@
+// An array of one literal repeated is of that literal's type (#214).
+enum Asked { Empty | Full(int) }
+enum Other { Full(str) | Empty }
+fn show(a: Asked) -> int { return match a { Asked::Full(n) => n | Asked::Empty => 0 }; }
+fn main() { let xs: [Asked; 2] = [Other::Full("text"); 2]; println(show(xs[0])); }
+// answer: src/tc_errors/literal_of_another_enum_repeated_in_an_array.exl:5:17: error: variable 'xs' declared as [Asked; 2] but initializer has type [Other; 2]

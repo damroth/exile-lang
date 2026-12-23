@@ -1,0 +1,5 @@
+// An `if` that ends a function is its result, held to the signature as any other
+// value there: the address of the text came out as a number (#572).
+fn f(n: int) -> int { if n > 0 { "a" } else { "b" } }
+fn main() { println(f(1)); }
+// answer: src/tc_errors/if_ending_a_function_gives_strs_for_an_int.exl:3:23: error: trailing expression: expected i32, got str

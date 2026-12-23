@@ -1,0 +1,1 @@
+src/tc_errors/literal_of_a_generic_enum_where_anothers_instance_is_asked_for.exl:5:17: error: variable 'x' declared as One_i32 but initializer has type Two_i32

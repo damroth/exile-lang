@@ -1,0 +1,1 @@
+src/tc_errors/literals_of_another_enum_in_the_branches_of_an_if.exl:6:9: error: variable 'x' declared as Asked but initializer has type Other

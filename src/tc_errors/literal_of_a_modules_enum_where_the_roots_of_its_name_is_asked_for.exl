@@ -1,0 +1,6 @@
+// Two enums of one name are two types, whichever of them is asked for (#214).
+enum Mark { Empty | Full(int) }
+mod m { pub enum Mark { Full(int) | Empty } }
+fn show(a: Mark) -> int { return match a { Mark::Full(n) => n | Mark::Empty => 0 }; }
+fn main() { let x: Mark = m::Mark::Empty; println(show(x)); }
+// answer: src/tc_errors/literal_of_a_modules_enum_where_the_roots_of_its_name_is_asked_for.exl:5:17: error: variable 'x' declared as Mark but initializer has type m::Mark

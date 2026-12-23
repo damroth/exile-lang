@@ -1,0 +1,1 @@
+src/tc_errors/literal_of_another_enum_after_orelse.exl:6:33: error: orelse arms have inconsistent types: Asked vs Other

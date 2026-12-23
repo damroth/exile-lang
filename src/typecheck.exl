@@ -778,16 +778,18 @@ fn ends_with(s: str, suf: str) -> bool {
     return true;
 }
 // The arguments a registered instance was made with, or none: a declaration,
-// generic or not, is registered with none and is no instance of anything.  The
-// last segments are compared first, so only a likely hit pays for the join.
+// generic or not, is registered with none and is no instance of anything, so it is
+// passed over unread.  The last segments are compared first, so only a likely hit
+// pays for the join.
 fn mono_args_of(a: Allocator, paths: *const Vec<Vec<str>>, args: *const Vec<Vec<*const Typ>>, path: *const Vec<str>) -> Vec<*const Typ> {
     let ps = paths.as_slice();
     let xs = args.as_slice();
     let last = path_last(path);
     for i in 0 as u32..paths.length() {
+        if xs[i].length() == 0 as u32 { continue; }
         let el = path_last(&ps[i]);
         let near = ends_with(el, last) || ends_with(last, el);
-        if near && xs[i].length() > 0 as u32 && path_eq(&ps[i], path) { return copy_typs(a, &xs[i]); }
+        if near && path_eq(&ps[i], path) { return copy_typs(a, &xs[i]); }
     }
     return Vec::with_capacity(a, 8 as u32);
 }
@@ -8488,12 +8490,19 @@ fn enum_instance_path(a: Allocator, ar: *Arena, sc: *const TyScope, expected: Op
         | Option::None => infer_enum_instance(a, ar, sc, epath, variant, tfields, p)
     };
 }
+// The type asked for answers for a literal of its own enum: that enum, or an
+// instance made from the generic one the literal names.  Any other type says
+// nothing of the literal, which keeps the type of its own; the place that asked
+// compares the two.
 fn enum_inst_from_expected(a: Allocator, ar: *Arena, sc: *const TyScope, et: *const Typ,
                            epath: *const Vec<str>, variant: str, tfields: *const Vec<TexprField>, p: Pos) -> Vec<str> {
-    let ep = enum_path_or_empty(a, et);
-    if ep.length() == 0 as u32 { return infer_enum_instance(a, ar, sc, epath, variant, tfields, p); }
-    check_enum_payload_ann(a, ar, sc, &ep, epath, variant, tfields, p);
-    return ep;
+    return match *et {
+        Typ::TEnum(ep) if made_from(a, ar, sc, &ep, epath) => {
+            check_enum_payload_ann(a, ar, sc, &ep, epath, variant, tfields, p);
+            copy_strs(a, &ep)
+        }
+        | _other => infer_enum_instance(a, ar, sc, epath, variant, tfields, p)
+    };
 }
 
 // A struct literal names every field, once.  `..base` supplies the rest, so the
@@ -11743,26 +11752,19 @@ fn branch_is_value(blk: *const Vec<Stmt>) -> bool {
 }
 
 // A trailing block value in a return-typed fn is an implicit `return`.  A
-// value-`if` returns an `if-expr`; a control-flow `if` (diverging branches)
-// stays a `TIf` statement; anything else returns its value.
-fn elab_tail_if(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, gensym: *NameCounters, env: *Vec<FieldTy>, ret: Option<*const Typ>,
-                cond: *const Expr, then_blk: *const Vec<Stmt>, else_blk: *const Option<Vec<Stmt>>, p: Pos, out: *Vec<Tstmt>) {
-    if block_is_value(then_blk) {
-        let ifx = mk_if_expr(a, ar, g, sc, env, ret, cond, then_blk, else_blk, p);
-        out.push(Tstmt::TReturn { value: Option::Some(ifx), pos: p });
-    } else {
-        let tcond = elab_expr(a, ar, g, sc, env, none_ty(), cond);
-        let tthen = elab_body(a, ar, g, sc, gensym, env, ret, then_blk);
-        let telse = elab_else_body(a, ar, g, sc, gensym, env, ret, else_blk);
-        out.push(Tstmt::TIf { cond: tcond, then_body: tthen, else_body: telse });
-    }
-}
-
+// control-flow `if`, whose first branch gives no value, stays a `TIf` statement;
+// anything else returns its value, an `if` that gives one among them, and is
+// compared with the result.
 fn elab_tail_ret(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, gensym: *NameCounters, env: *Vec<FieldTy>, ret: Option<*const Typ>,
                  e: *const Expr, out: *Vec<Tstmt>) {
     let p = expr_pos(e);
     match *e {
-        Expr::If { cond, then_blk, else_blk } => { elab_tail_if(a, ar, g, sc, gensym, env, ret, cond, &then_blk, &else_blk, p, out); }
+        Expr::If { cond, then_blk, else_blk } if !block_is_value(&then_blk) => {
+            let tcond = elab_expr(a, ar, g, sc, env, none_ty(), cond);
+            let tthen = elab_body(a, ar, g, sc, gensym, env, ret, &then_blk);
+            let telse = elab_else_body(a, ar, g, sc, gensym, env, ret, &else_blk);
+            out.push(Tstmt::TIf { cond: tcond, then_body: tthen, else_body: telse });
+        }
         | _other => {
             let tv = elab_expr(a, ar, g, sc, env, ret, e);
             check_trailing_ty(a, ar, sc, ret, tv, p);

@@ -1,0 +1,6 @@
+// `replace` takes a new value of the place's type (#214).
+enum Asked { Empty | Full(int) }
+enum Other { Full(str) | Empty }
+fn show(a: Asked) -> int { return match a { Asked::Full(n) => n | Asked::Empty => 0 }; }
+fn main() { let mut x = Asked::Empty; let _old = replace(&x, Other::Full("text")); println(show(x)); }
+// answer: src/tc_errors/literal_of_another_enum_given_to_replace.exl:5:62: error: argument 2 of 'replace': expected Asked, got Other

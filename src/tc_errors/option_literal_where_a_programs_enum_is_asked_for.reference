@@ -1,0 +1,1 @@
+src/tc_errors/option_literal_where_a_programs_enum_is_asked_for.exl:5:17: error: variable 'x' declared as Mine but initializer has type Option_i32

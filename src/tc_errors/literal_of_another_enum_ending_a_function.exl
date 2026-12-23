@@ -1,0 +1,7 @@
+// The value that ends a function is held to the signature, a literal too (#214).
+enum Asked { Empty | Full(int) }
+enum Other { Full(str) | Empty }
+fn show(a: Asked) -> int { return match a { Asked::Full(n) => n | Asked::Empty => 0 }; }
+fn f() -> Asked { Other::Full("text") }
+fn main() { println(show(f())); }
+// answer: src/tc_errors/literal_of_another_enum_ending_a_function.exl:5:19: error: trailing expression: expected Asked, got Other

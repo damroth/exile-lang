@@ -1,0 +1,5 @@
+// Where the parameter is a `str`, so is the result: a number read as an address ended
+// the program by a signal (#572).
+fn f<T>(_x: T, n: int) -> T { if n > 0 { 1 } else { 2 } }
+fn main() { println(f("a", 1)); }
+// answer: src/tc_errors/if_ending_a_generic_function_gives_ints_for_its_parameter.exl:3:31: error: trailing expression: expected str, got i32

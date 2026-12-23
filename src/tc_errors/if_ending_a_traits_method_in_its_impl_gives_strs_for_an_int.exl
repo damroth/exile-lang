@@ -1,0 +1,6 @@
+// The last `if` of a trait's method, in the impl that writes it, is its result (#572).
+trait Sized { fn size(*const self) -> int; }
+struct S { v: int }
+impl Sized for S { fn size(*const self) -> int { if self.v > 0 { "some" } else { "none" } } }
+fn main() { let s = S { v: 1 }; println(s.size()); }
+// answer: src/tc_errors/if_ending_a_traits_method_in_its_impl_gives_strs_for_an_int.exl:4:50: error: trailing expression: expected i32, got str

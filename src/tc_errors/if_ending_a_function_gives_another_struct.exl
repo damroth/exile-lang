@@ -1,0 +1,6 @@
+// A struct of another name is another type, though its fields are the same (#572).
+struct Metres { n: int }
+struct Feet { n: int }
+fn f(k: int) -> Metres { if k > 0 { Feet { n: k } } else { Feet { n: 0 } } }
+fn main() { println(f(3).n); }
+// answer: src/tc_errors/if_ending_a_function_gives_another_struct.exl:4:26: error: trailing expression: expected Metres, got Feet

@@ -1,0 +1,4 @@
+// A program's own enum is no `Option`, though its variants have the same names (#214).
+enum Mine { None | Some(str) }
+fn main() { let x: Option<int> = Mine::Some("text"); println(x orelse 0); }
+// answer: src/tc_errors/literal_of_a_programs_enum_where_an_option_is_asked_for.exl:3:17: error: variable 'x' declared as Option_i32 but initializer has type Mine

@@ -1,0 +1,9 @@
+// Two enums of one name are two types: a number built as the module's `str` payload
+// ended the program by a signal (#214).
+enum Mark { Empty | Full(int) }
+mod m {
+    pub enum Mark { Empty | Full(str) }
+    pub fn show(a: Mark) -> str { return match a { Mark::Full(s) => s | Mark::Empty => "none" }; }
+}
+fn main() { let x: m::Mark = Mark::Full(7); println(m::show(x)); }
+// answer: src/tc_errors/literal_of_the_roots_enum_where_a_modules_of_its_name_is_asked_for.exl:8:17: error: variable 'x' declared as m::Mark but initializer has type Mark

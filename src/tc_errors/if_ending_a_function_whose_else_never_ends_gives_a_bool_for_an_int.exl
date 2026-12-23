@@ -1,0 +1,4 @@
+// The branch that never ends gives no value, and the other one's is the `if`'s (#572).
+fn f(n: int) -> int { if n > 0 { true } else { loop { } } }
+fn main() { println(f(1)); }
+// answer: src/tc_errors/if_ending_a_function_whose_else_never_ends_gives_a_bool_for_an_int.exl:2:23: error: trailing expression: expected i32, got bool

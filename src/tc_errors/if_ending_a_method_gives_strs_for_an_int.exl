@@ -1,0 +1,5 @@
+// A method's last `if` is its result (#572).
+struct S { v: int }
+impl S { pub fn size(*const self) -> int { if self.v > 0 { "some" } else { "none" } } }
+fn main() { let s = S { v: 1 }; println(s.size()); }
+// answer: src/tc_errors/if_ending_a_method_gives_strs_for_an_int.exl:3:44: error: trailing expression: expected i32, got str

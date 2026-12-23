@@ -1,0 +1,7 @@
+// A literal is of the enum it names, whatever the place asks for: built as an `Asked`,
+// the text's address came out as a number (#214).
+enum Asked { Empty | Full(int) }
+enum Other { Full(str) | Empty }
+fn show(a: Asked) -> int { return match a { Asked::Full(n) => n | Asked::Empty => 0 }; }
+fn main() { let x: Asked = Other::Full("text"); println(show(x)); }
+// answer: src/tc_errors/literal_of_another_enum_in_a_typed_let.exl:6:17: error: variable 'x' declared as Asked but initializer has type Other

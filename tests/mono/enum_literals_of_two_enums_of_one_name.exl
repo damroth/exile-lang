@@ -1,0 +1,27 @@
+// A guard: a root enum and a module's of one name, their variants in two orders -
+// each literal is built as the enum it names, where that one is asked for.
+enum Mark { Empty | Full(int) }
+mod m {
+    pub enum Mark { Full(str) | Empty }
+    pub fn made() -> Mark { return Mark::Full("m"); }
+    pub fn show(a: Mark) -> str { return match a { Mark::Full(s) => s | Mark::Empty => "none" }; }
+}
+fn show(a: Mark) -> int { return match a { Mark::Full(n) => n | Mark::Empty => 0 }; }
+fn main() {
+    let a: Mark = Mark::Full(7);
+    println(show(a));
+    let b: m::Mark = m::Mark::Full("b");
+    println(m::show(b));
+    let c: Mark = Mark::Empty;
+    println(show(c));
+    let d: m::Mark = m::Mark::Empty;
+    println(m::show(d));
+    println(m::show(m::made()));
+}
+// answer: exit 0
+// answer: runs
+// answer: 7
+// answer: b
+// answer: 0
+// answer: none
+// answer: m

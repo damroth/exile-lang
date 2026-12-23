@@ -1,0 +1,11 @@
+// The arms of a `match` agree with each other, not each with the type asked for: two
+// enums were built as a third (#214).
+enum Asked { Empty | Full(int) }
+enum Other { Full(str) | Empty }
+fn show(a: Asked) -> int { return match a { Asked::Full(n) => n | Asked::Empty => 0 }; }
+enum Third { Full(int) | Empty }
+fn main() {
+    let x: Asked = match show(Asked::Empty) { 0 => Other::Full("text") | _n => Third::Empty };
+    println(show(x));
+}
+// answer: src/tc_errors/literals_of_two_other_enums_in_the_arms_of_a_match.exl:8:20: error: match arms have inconsistent types: Other vs Third

@@ -1,0 +1,1 @@
+src/tc_errors/literal_of_another_enum_ending_a_function.exl:5:19: error: trailing expression: expected Asked, got Other

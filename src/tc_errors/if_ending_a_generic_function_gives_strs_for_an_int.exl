@@ -1,0 +1,4 @@
+// A generic function's last `if` is its result (#572).
+fn f<T>(_x: T, n: int) -> int { if n > 0 { "a" } else { "b" } }
+fn main() { println(f(true, 1)); }
+// answer: src/tc_errors/if_ending_a_generic_function_gives_strs_for_an_int.exl:2:33: error: trailing expression: expected i32, got str

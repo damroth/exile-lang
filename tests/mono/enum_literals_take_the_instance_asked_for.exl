@@ -1,0 +1,28 @@
+// A guard: the type asked for gives a generic enum's literal its instance - one
+// with no payload has nothing else to take it from. An alias names an instance
+// too, and a generic function's result is the instance of its own parameter.
+enum Link<T> { End | To(T) }
+type Hop = Link<int>;
+fn end_of<T>(_like: T) -> Link<T> { return Link::End; }
+fn at<T>(l: Link<T>, other: T) -> T { return match l { Link::To(x) => x | Link::End => other }; }
+fn main() {
+    let a: Link<int> = Link::End;
+    println(at(a, 1));
+    let b: Hop = Link::To(2);
+    println(at(b, 0));
+    let mut c: Option<str> = Option::None;
+    println(c orelse "three");
+    c = Option::Some("four");
+    println(c orelse "none");
+    let d: Result<int, str> = Result::Err("five");
+    println(match d { Result::Ok(_n) => "ok" | Result::Err(e) => e });
+    println(at(end_of("x"), "six"));
+}
+// answer: exit 0
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: three
+// answer: four
+// answer: five
+// answer: six

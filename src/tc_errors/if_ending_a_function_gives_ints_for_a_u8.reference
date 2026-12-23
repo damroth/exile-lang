@@ -1,0 +1,1 @@
+src/tc_errors/if_ending_a_function_gives_ints_for_a_u8.exl:2:22: error: trailing expression: expected u8, got i32

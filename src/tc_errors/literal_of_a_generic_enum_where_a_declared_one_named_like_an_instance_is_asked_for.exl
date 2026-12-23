@@ -1,0 +1,7 @@
+// `G_q` is a declared enum of its own, no instance of `G`, whatever its name starts
+// with: the 5 was read as a text (#214).
+enum G<T> { Full(T) | Empty }
+enum G_q { Empty | Full(str) }
+fn show(g: G_q) -> int { return match g { G_q::Full(s) => str::length(s) as int | G_q::Empty => 0 }; }
+fn main() { let x: G_q = G::Full(5); println(show(x)); }
+// answer: src/tc_errors/literal_of_a_generic_enum_where_a_declared_one_named_like_an_instance_is_asked_for.exl:6:17: error: variable 'x' declared as G_q but initializer has type G_i32

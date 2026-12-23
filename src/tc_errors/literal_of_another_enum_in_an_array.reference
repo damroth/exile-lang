@@ -1,0 +1,1 @@
+src/tc_errors/literal_of_another_enum_in_an_array.exl:6:56: error: array elements must share one type: Other vs Asked

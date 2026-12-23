@@ -1,0 +1,1 @@
+src/tc_errors/if_as_a_lambdas_body_gives_strs_for_an_int.exl:2:37: error: trailing expression: expected i32, got str

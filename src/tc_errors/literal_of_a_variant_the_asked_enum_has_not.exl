@@ -1,0 +1,6 @@
+// The enum asked for has no such variant, and the C named one (#214).
+enum Asked { Empty | Full(int) }
+enum Other { Empty | Half(int) }
+fn show(a: Asked) -> int { return match a { Asked::Full(n) => n | Asked::Empty => 0 }; }
+fn main() { let x: Asked = Other::Half(7); println(show(x)); }
+// answer: src/tc_errors/literal_of_a_variant_the_asked_enum_has_not.exl:5:17: error: variable 'x' declared as Asked but initializer has type Other

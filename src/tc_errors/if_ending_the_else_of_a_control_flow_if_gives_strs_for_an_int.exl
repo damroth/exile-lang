@@ -1,0 +1,5 @@
+// The first `if` leaves in its first branch, so it is a statement; the one that ends
+// its `else` ends the function, and is its result (#572).
+fn f(n: int) -> int { if n > 5 { return 1; } else { if n > 1 { "a" } else { "b" } } }
+fn main() { println(f(2)); }
+// answer: src/tc_errors/if_ending_the_else_of_a_control_flow_if_gives_strs_for_an_int.exl:3:53: error: trailing expression: expected i32, got str

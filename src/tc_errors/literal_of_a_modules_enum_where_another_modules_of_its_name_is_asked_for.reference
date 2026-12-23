@@ -1,0 +1,1 @@
+src/tc_errors/literal_of_a_modules_enum_where_another_modules_of_its_name_is_asked_for.exl:7:17: error: variable 'x' declared as east::Mark but initializer has type west::Mark

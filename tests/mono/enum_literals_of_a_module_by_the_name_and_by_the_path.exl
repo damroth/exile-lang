@@ -1,0 +1,21 @@
+// A guard: inside its module an enum's literal is written by the enum's own name,
+// outside by its path, and either is of the type a signature there names.
+mod m {
+    pub enum Mark { Empty | Full(int) }
+    pub fn made(n: int) -> Mark { if n > 0 { Mark::Full(n) } else { Mark::Empty } }
+    pub fn show(a: Mark) -> int { return match a { Mark::Full(n) => n | Mark::Empty => 0 }; }
+}
+fn main() {
+    println(m::show(m::made(7)));
+    println(m::show(m::made(0)));
+    let mut a: m::Mark = m::Mark::Full(8);
+    println(m::show(a));
+    a = m::Mark::Empty;
+    println(m::show(a));
+}
+// answer: exit 0
+// answer: runs
+// answer: 7
+// answer: 0
+// answer: 8
+// answer: 0

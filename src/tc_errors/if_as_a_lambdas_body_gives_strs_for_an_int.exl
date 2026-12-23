@@ -1,0 +1,3 @@
+// A lambda's body is its result, an `if` too (#572).
+fn main() { let f = |n: int| -> int if n > 0 { "a" } else { "b" }; println(f(1)); }
+// answer: src/tc_errors/if_as_a_lambdas_body_gives_strs_for_an_int.exl:2:37: error: trailing expression: expected i32, got str

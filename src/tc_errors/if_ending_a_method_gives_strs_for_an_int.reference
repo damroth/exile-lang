@@ -1,0 +1,1 @@
+src/tc_errors/if_ending_a_method_gives_strs_for_an_int.exl:3:44: error: trailing expression: expected i32, got str

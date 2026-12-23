@@ -1,0 +1,4 @@
+// An `int` is no `u8`: 300 came out as 44 (#572).
+fn f(n: int) -> u8 { if n > 0 { n } else { n } }
+fn main() { println(f(300)); }
+// answer: src/tc_errors/if_ending_a_function_gives_ints_for_a_u8.exl:2:22: error: trailing expression: expected u8, got i32

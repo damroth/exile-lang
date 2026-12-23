@@ -1,0 +1,6 @@
+// An instance of one generic enum is no instance of another (#214).
+enum One<T> { Empty | Full(T) }
+enum Two<T> { Full(T) | Empty }
+fn show(a: One<int>) -> int { return match a { One::Full(n) => n | One::Empty => 0 }; }
+fn main() { let x: One<int> = Two::Full(7); println(show(x)); }
+// answer: src/tc_errors/literal_of_a_generic_enum_where_anothers_instance_is_asked_for.exl:5:17: error: variable 'x' declared as One_i32 but initializer has type Two_i32

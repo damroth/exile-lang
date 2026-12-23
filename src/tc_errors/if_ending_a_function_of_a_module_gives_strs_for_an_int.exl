@@ -1,0 +1,4 @@
+// The last `if` of a module's function is its result (#572).
+mod m { pub fn size(n: int) -> int { if n > 0 { "some" } else { "none" } } }
+fn main() { println(m::size(1)); }
+// answer: src/tc_errors/if_ending_a_function_of_a_module_gives_strs_for_an_int.exl:2:38: error: trailing expression: expected i32, got str

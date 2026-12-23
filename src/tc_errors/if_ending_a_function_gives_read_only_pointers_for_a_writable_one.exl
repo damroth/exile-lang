@@ -1,0 +1,5 @@
+// A `*const int` is not given out as an `*int`: `x`, no `mut`, was written through it
+// (#572).
+fn f(c: bool, p: *const int) -> *int { if c { p } else { p } }
+fn main() { let x = 5; let q = f(true, &x); *q = 6; println(x); }
+// answer: src/tc_errors/if_ending_a_function_gives_read_only_pointers_for_a_writable_one.exl:3:40: error: trailing expression: expected *i32, got *const i32

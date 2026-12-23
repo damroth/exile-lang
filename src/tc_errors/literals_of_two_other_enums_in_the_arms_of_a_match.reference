@@ -1,0 +1,1 @@
+src/tc_errors/literals_of_two_other_enums_in_the_arms_of_a_match.exl:8:20: error: match arms have inconsistent types: Other vs Third

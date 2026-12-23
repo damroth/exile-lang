@@ -1,0 +1,1 @@
+src/tc_errors/literal_of_another_enum_with_no_payload_in_a_typed_let.exl:5:17: error: variable 'x' declared as Asked but initializer has type Other

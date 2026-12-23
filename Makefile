@@ -6073,7 +6073,10 @@ selfhost-compoundassign: $(EXILC_BIN)
 # `if` there is a statement too (#505). Whatever else stands last in such a block,
 # or is such an arm's bare body, is held to what a statement is held to: a call
 # stands, a value nobody takes is refused (#504, src/tc_errors), an owner nobody
-# binds too (tests/move); where the value is taken it stays a value. Each fixture's answer is
+# binds too (tests/move); where the value is taken it stays a value. An `if` that
+# ends a function with a result is that result, held to the signature as any other
+# value there (#572): one of another type is refused, whatever body it ends
+# (src/tc_errors), and the rows here give theirs. Each fixture's answer is
 # written by hand (tests/README.md): the port's C is the answer's byte for byte,
 # builds as clean C89 at -O2 and runs to the answer's output; a row that
 # allocates links the ledger of tests/letview, which exits 3 on a block released
@@ -6082,6 +6085,8 @@ TAILIF_FIXTURES := run_bare_values_of_a_match_whose_value_is_taken_stay_values \
                    run_else_if_chain_as_the_bare_body_of_a_statement_arm \
                    run_else_if_chain_last_in_a_for_over_an_iterator \
                    run_else_if_with_no_final_else_last_in_a_for_over_an_iterator \
+                   run_if_else_ending_a_function_gives_its_result \
+                   run_if_else_ending_each_kind_of_body_gives_its_result \
                    run_if_else_inside_a_branch_that_is_one_expression \
                    run_if_else_last_in_a_for_over_a_programs_own_iterator \
                    run_if_else_last_in_a_for_over_a_range \
@@ -6142,7 +6147,7 @@ selfhost-tailif: $(EXILC_BIN)
 	: > $(C_OUT)/ti_p.c; : > $(C_OUT)/ti_p.err; : > $(C_OUT)/ti_p_run.txt; : > $(HOST_OUT)/ti_p; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$n -lt 1 ]; then echo "selfhost-tailif: no fixture - the rule would go unheld"; exit 1; fi; \
-	echo "selfhost-tailif: clean ($$n fixtures: an if ending a for over an iterator or a statement arm block, or the bare body of a statement arm, is a statement - blocks of statements, one call a branch, else-if chains, nested branches, jumps and owners; a call there nobody takes stands; an if or a match whose value is taken, a for over a range and a function with no result as before)"
+	echo "selfhost-tailif: clean ($$n fixtures: an if ending a for over an iterator or a statement arm block, or the bare body of a statement arm, is a statement - blocks of statements, one call a branch, else-if chains, nested branches, jumps and owners; a call there nobody takes stands; an if or a match whose value is taken, a for over a range and a function with no result as before; an if ending a function with a result, a method, a lambda is that result)"
 
 # ===== `let _` as many times as a scope wants (#500, #506) =====
 #
@@ -10470,7 +10475,14 @@ selfhost-xprod: $(EXILC_BIN)
 # exit status: the evidence is the struct layout, and both compilers succeed.
 # Run-output parity is checked too, so a divergence that survives the layout is
 # still caught.  Fixtures are named, not globbed — a deleted one is MISSING.
+#
+# An enum's literal is of the enum it names (#214): the type a place asks for gives
+# a generic one its instance and answers for no other enum, one of the same name in
+# another module among them. The wrong ones are refused (src/tc_errors); the
+# `enum_literals_` rows are the right ones, their answers written by hand.
 MONO_FIXTURES := enum_two_modules struct_two_modules enum_mixed_qualification \
+                 enum_literals_take_the_instance_asked_for enum_literals_of_a_module_by_the_name_and_by_the_path \
+                 enum_literals_of_two_enums_of_one_name \
                  enum_silent_layout struct_nested_module \
                  impl_in_module impl_two_modules impl_wrong_body \
                  genfn_in_module genfn_two_modules genfn_bare_in_module \

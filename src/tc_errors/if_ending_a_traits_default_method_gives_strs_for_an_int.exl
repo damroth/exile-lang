@@ -1,0 +1,10 @@
+// The last `if` of a trait's default method is its result in every impl that takes the
+// method as it is (#572).
+trait Sized {
+    fn count(*const self) -> int;
+    fn size(*const self) -> int { if self.count() > 0 { "some" } else { "none" } }
+}
+struct S { v: int }
+impl Sized for S { fn count(*const self) -> int { return self.v; } }
+fn main() { let s = S { v: 1 }; println(s.size()); }
+// answer: src/tc_errors/if_ending_a_traits_default_method_gives_strs_for_an_int.exl:5:35: error: trailing expression: expected i32, got str

@@ -1,0 +1,5 @@
+// A plain pointer owns nothing: given out as an owner, a variable's address was
+// freed (#572).
+fn f(c: bool, p: *int) -> own *int { if c { p } else { p } }
+fn main() { let mut x = 5; let q = f(true, &x); println(*q); free(default_allocator(), q); }
+// answer: src/tc_errors/if_ending_a_function_gives_plain_pointers_for_an_own_one.exl:3:38: error: trailing expression: expected own *i32, got *i32
