@@ -1752,12 +1752,13 @@ fn refresh_enum_instance(a: Allocator, ar: *Arena, sc: *const TyScope, i: u32) {
     if inst_has_efields(sc.sc_mono_efields, &ipath) { return; }
     register_enum_instance_fields(a, ar, sc, &skel, &args, &ipath);
 }
-// Payload field type of `Path::Variant`, preferring instance-substituted
-// fields over the generic skeleton.
+// Payload field type of `Path::Variant`: a declared enum's own, or the
+// substituted one of an instance.  No path is both, and most that ask are
+// declared, so those are read first.
 fn mono_enum_field_ty(sc: *const TyScope, epath: *const Vec<str>, variant: str, fname: str) -> Option<*const Typ> {
-    return match enum_field_ty(sc.sc_mono_efields, epath, variant, fname) {
+    return match enum_field_ty(sc.sc_efields, epath, variant, fname) {
         Option::Some(t) => Option::Some(t)
-        | Option::None => enum_field_ty(sc.sc_efields, epath, variant, fname)
+        | Option::None => enum_field_ty(sc.sc_mono_efields, epath, variant, fname)
     };
 }
 
@@ -1994,33 +1995,24 @@ fn resolve_named_ty(a: Allocator, ar: *Arena, sc: *const TyScope,
     let builtin_struct = !hit_struct && builtin_struct_seen(sc, whole);
     let hit_enum = !hit_struct && !builtin_struct && epath.length() > 0 as u32;
     let hit_prelude_enum = !hit_struct && !builtin_struct && !hit_enum && is_prelude_enum(whole);
-    if nargs == 0 as u32 {
-        if hit_struct { return ty_node(ar, Typ::TStruct(copy_strs(a, &spath))); }
-        if builtin_struct { return ty_node(ar, Typ::TStruct(copy_strs(a, path))); }
-        if hit_enum { return ty_node(ar, Typ::TEnum(copy_strs(a, &epath))); }
-        if hit_prelude_enum { return ty_node(ar, Typ::TEnum(copy_strs(a, path))); }
-    }
     let is_enum = hit_enum || hit_prelude_enum;
-    if nargs == 0 as u32 {
-        unknown_type(a, ar, sc, path, false, p);
-        return ty_node(ar, Typ::TStruct(copy_strs(a, path)));
-    }
-    // Generic application → monomorphic instance, registered for the footer.
     // The arguments first, then the head, then the count: the reference's
     // order, so an application wrong in two ways is refused for the same one.
+    // A name written without arguments gives none, and is asked for its count
+    // like any other: `v: Vec` names no type (#579).
     let resolved = resolve_sig_args(a, ar, sc, args, p);
-    if !hit_struct && !builtin_struct && !is_enum { unknown_type(a, ar, sc, path, true, p); }
-    let decl = if hit_struct { copy_strs(a, &spath) } else if hit_enum { copy_strs(a, &epath) } else { copy_strs(a, path) };
-    check_generic_arity(a, ar, sc, &decl, is_enum, nargs, p);
-    // Module-relative, exactly as for the non-generic case above — the mono
-    // instance inherits the DECLARATION's prefix, so `Box<i32>` written inside
-    // `mod inner` is `inner::Box_i32`.  The reference gets this for free by
-    // resolving through the declaration (lookup_struct / lookup_enum hand back
-    // sname_path / ename_path); qualifying only the arg-less branch left the
-    // generic one minting a bare `Box_i32` that every module's `Box` shares.
-    let mut gpath: Vec<str> = copy_strs(a, path);
-    if hit_struct { gpath = copy_strs(a, &spath); }
-    if hit_enum { gpath = copy_strs(a, &epath); }
+    if !hit_struct && !builtin_struct && !is_enum { unknown_type(a, ar, sc, path, nargs > 0, p); }
+    // The DECLARATION's path, for a mono instance too: `Box<i32>` written inside
+    // `mod inner` is `inner::Box_i32`, not a bare `Box_i32` that every module's
+    // `Box` shares.  The reference gets this for free by resolving through the
+    // declaration (lookup_struct / lookup_enum hand back sname_path / ename_path).
+    let gpath = if hit_struct { copy_strs(a, &spath) } else if hit_enum { copy_strs(a, &epath) } else { copy_strs(a, path) };
+    check_generic_arity(a, ar, sc, &gpath, is_enum, nargs, p);
+    if nargs == 0 {
+        if is_enum { return ty_node(ar, Typ::TEnum(gpath)); }
+        return ty_node(ar, Typ::TStruct(gpath));
+    }
+    // Generic application → monomorphic instance, registered for the footer.
     // A still-abstract application (a generic-struct method skeleton's
     // `Pair<A, B>`) keeps its `TStructApp` / `TEnumApp` form — mangling it
     // would invent a bogus `Pair_A_B` instance.
@@ -3757,28 +3749,34 @@ fn mk_enum_lit_node(a: Allocator, ar: *Arena, epath: *const Vec<str>, variant: s
 }
 
 // Tuple-variant payload: positional args get names `_0`, `_1`, … and are
-// elaborated with no expected type; the declared field's type is the loan's slot.
+// elaborated with no expected type.
 fn enum_tuple_args(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
-                   epath: *const Vec<str>, variant: str, args: *const Vec<*const Expr>) -> Vec<TexprField> {
+                   args: *const Vec<*const Expr>) -> Vec<TexprField> {
     let mut out: Vec<TexprField> = Vec::with_capacity(a, 8);
     let sl = args.as_slice();
     for i in 0 as u32..args.length() {
-        let fname = tuple_field_name(a, ar, i);
-        let exp = enum_field_ty(sc.sc_efields, epath, variant, fname);
-        // A variant payload is a borrow slot too.
-        out.push(TexprField { name: fname, value: loan_into(a, ar, sc, elab_expr(a, ar, g, sc, env, none_ty(), sl[i]), exp) });
+        out.push(TexprField { name: tuple_field_name(a, ar, i), value: elab_expr(a, ar, g, sc, env, none_ty(), sl[i]) });
     }
     return out;
 }
 
-// Struct-variant payload: declared field names, each elaborated with no
-// expected type; the declared field's type is the loan's slot.
+// Struct-variant payload: the names written, each value elaborated with no
+// expected type.
 fn enum_struct_args(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
-                    epath: *const Vec<str>, variant: str, fields: *const Vec<Field>) -> Vec<TexprField> {
+                    fields: *const Vec<Field>) -> Vec<TexprField> {
     let mut out: Vec<TexprField> = Vec::with_capacity(a, 8);
-    for f in fields.iter() {
-        let exp = enum_field_ty(sc.sc_efields, epath, variant, f.name);
-        out.push(TexprField { name: f.name, value: loan_into(a, ar, sc, elab_expr(a, ar, g, sc, env, none_ty(), f.value), exp) });
+    for f in fields.iter() { out.push(TexprField { name: f.name, value: elab_expr(a, ar, g, sc, env, none_ty(), f.value) }); }
+    return out;
+}
+
+// A variant's payload is a borrow slot too. What each value is lent into is the
+// payload of `inst`, so it is lent once the instance is known: a loan into a
+// generic enum's own `*const T` would give the inference `T` for the parameter.
+fn lend_payload(a: Allocator, ar: *Arena, sc: *const TyScope, inst: *const Vec<str>, variant: str,
+                given: *const Vec<TexprField>) -> Vec<TexprField> {
+    let mut out: Vec<TexprField> = Vec::with_capacity(a, 8);
+    for f in given.iter() {
+        out.push(TexprField { name: f.name, value: loan_into(a, ar, sc, f.value, mono_enum_field_ty(sc, inst, variant, f.name)) });
     }
     return out;
 }
@@ -4704,7 +4702,7 @@ fn elab_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
         let qinit = qualify_in_scope(a, ar, sc, sc.sc_fenums, &init);
         let tag = variant_tag(sc.sc_etags, &qinit, last);
         if tag >= 0 as int {
-            let tflds = enum_tuple_args(a, ar, g, sc, env, &qinit, last, args);
+            let tflds = enum_tuple_args(a, ar, g, sc, env, args);
             // The INSTANCE first, the count second: the reference checks arity
             // against a variant it has already resolved, so a generic enum with
             // nothing to infer from fails at the inference and never reaches the
@@ -4712,8 +4710,8 @@ fn elab_call(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TySco
             // inference REFUSES on a mismatched arity instead of binding from
             // whichever argument happens to line up.
             let inst = enum_instance_path(a, ar, sc, expected, &qinit, last, &tflds, p);
-            check_variant_tuple_args(a, ar, sc, &qinit, last, args, &tflds, p);
-            return mk_enum_lit_node(a, ar, &inst, last, tag, tflds, p);
+            check_variant_tuple_args(a, ar, sc, &qinit, &inst, last, args, &tflds, p);
+            return mk_enum_lit_node(a, ar, &inst, last, tag, lend_payload(a, ar, sc, &inst, last, &tflds), p);
         }
         if is_known_enum(a, ar, sc, &qinit) { return no_such_variant(a, ar, sc, &qinit, last, p); }
         let midx = static_method_in_scope(a, ar, g, sc, &init, last);
@@ -8439,29 +8437,17 @@ fn check_enum_payload_ann(a: Allocator, ar: *Arena, sc: *const TyScope, ipath: *
     let mut i = 0 as u32;
     while i < n {
         match enum_field_ty(sc.sc_efields, epath, variant, sl[i].name) {
-            Option::Some(fty) => { check_enum_payload_one(a, ar, sc, &binds, fty, sl[i].value.ty, p); }
+            Option::Some(fty) => { check_payload_binds(a, ar, sc, &binds, fty, sl[i].value.ty, p); }
             | Option::None => { }
         }
         i = i + 1 as u32;
     }
     return;
 }
-fn check_enum_payload_one(a: Allocator, ar: *Arena, sc: *const TyScope, binds: *const Vec<TVarBind>,
-                          fty: *const Typ, act: *const Typ, p: Pos) {
-    if ty_has_tvar(fty) { check_payload_binds(a, ar, sc, binds, fty, act, p); return; }
-    let want = subst_typ(a, ar, binds, fty);
-    if ty_has_tvar(want) || ty_has_tvar(act) { return; }
-    if typ_eq(want, act) { return; }
-    let mut sb = StringBuilder::with_capacity(a, 96 as u32);
-    sb.push_str("type parameter '"); sb.push_str(tvar_name_or_t(fty));
-    sb.push_str("' inferred as both '"); sb.push_str(typ_name(a, ar, want));
-    sb.push_str("' and '"); sb.push_str(typ_name(a, ar, act)); sb.push_str("'");
-    tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
-    return;
-}
 // A payload whose type holds a parameter is unified against its value, and each
 // binding found meets the one the annotation seeded: the reference's
-// `infer_tparams ~seed`, which names the parameter, not the whole field.
+// `infer_tparams ~seed`, which names the parameter, not the whole field.  What
+// binds none is held to the instance's own type, with every other value.
 fn check_payload_binds(a: Allocator, ar: *Arena, sc: *const TyScope, seed: *const Vec<TVarBind>,
                        fty: *const Typ, act: *const Typ, p: Pos) {
     let mut found: Vec<TVarBind> = Vec::with_capacity(a, 8);
@@ -8478,9 +8464,6 @@ fn check_payload_binds(a: Allocator, ar: *Arena, sc: *const TyScope, seed: *cons
             return;
         }
     }
-}
-fn tvar_name_or_t(fty: *const Typ) -> str {
-    return match *fty { Typ::TVar(n) => n | _o => "T" };
 }
 
 fn enum_instance_path(a: Allocator, ar: *Arena, sc: *const TyScope, expected: Option<*const Typ>,
@@ -8619,13 +8602,14 @@ fn variant_is_tuple(a: Allocator, sc: *const TyScope, epath: *const Vec<str>, va
 // The variant constructor is a CALL, and it was the one call path with no
 // argument check at all - not the types, not even the arity.  The register entry
 // that said the check "reaches every call path" had counted five; this is the
-// sixth, and it is the one that does not look like a call.
+// sixth, and it is the one that does not look like a call.  A bare `E::V` is that
+// call with nothing given.
 //
-// Both forms are validated here, mirroring the reference's two arms: a tuple
-// payload compares with `coercible_to`, a struct payload with `typ_eq`.  That
-// asymmetry is the reference's, not an oversight to tidy.
+// The values are held to the payload of `inst`, what the literal builds: the
+// instance of a generic enum, the enum itself otherwise.  A generic enum's own
+// declaration names parameters, and no value compares with one (#578).
 fn check_variant_tuple_args(a: Allocator, ar: *Arena, sc: *const TyScope, epath: *const Vec<str>,
-                            variant: str, raws: *const Vec<*const Expr>,
+                            inst: *const Vec<str>, variant: str, raws: *const Vec<*const Expr>,
                             targs: *const Vec<TexprField>, p: Pos) {
     let want = variant_field_names(a, sc, epath, variant);
     let dn = variant_display(a, ar, epath, variant);
@@ -8645,7 +8629,7 @@ fn check_variant_tuple_args(a: Allocator, ar: *Arena, sc: *const TyScope, epath:
     let mut i = 0 as u32;
     while i < want.length() {
         if i < targs.length() {
-            match enum_field_ty(sc.sc_efields, epath, variant, want.as_slice()[i]) {
+            match mono_enum_field_ty(sc, inst, variant, want.as_slice()[i]) {
                 Option::Some(fty) => { check_slot_arg(a, ar, sc, dn, i, fty, rs[i], ts[i].value.ty, p); }
                 | Option::None => { }
             }
@@ -8702,9 +8686,9 @@ fn variant_arity_fail(a: Allocator, ar: *Arena, sc: *const TyScope, dn: str, wan
     tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
     return;
 }
-// The struct payload's field types, compared the way the reference compares
-// them: exact equality, with an int literal allowed to fit its slot.
-fn check_variant_field_tys(a: Allocator, ar: *Arena, sc: *const TyScope, epath: *const Vec<str>,
+// A payload of named fields, each value held to its field in `inst` as a call's
+// argument is to its parameter.
+fn check_variant_field_tys(a: Allocator, ar: *Arena, sc: *const TyScope, epath: *const Vec<str>, inst: *const Vec<str>,
                            variant: str, fields: *const Vec<Field>, targs: *const Vec<TexprField>, p: Pos) {
     if variant_field_names(a, sc, epath, variant).length() == 0 as u32 { return; }
     let dn = variant_display(a, ar, epath, variant);
@@ -8713,7 +8697,7 @@ fn check_variant_field_tys(a: Allocator, ar: *Arena, sc: *const TyScope, epath: 
     let mut i = 0 as u32;
     while i < fields.length() {
         if i < targs.length() {
-            match enum_field_ty(sc.sc_efields, epath, variant, fsl[i].name) {
+            match mono_enum_field_ty(sc, inst, variant, fsl[i].name) {
                 Option::Some(fty) => { check_variant_field_one(a, ar, sc, dn, fsl[i].name, fty, fsl[i].value, tsl[i].value.ty, p); }
                 | Option::None => { }
             }
@@ -8725,7 +8709,7 @@ fn check_variant_field_tys(a: Allocator, ar: *Arena, sc: *const TyScope, epath: 
 fn check_variant_field_one(a: Allocator, ar: *Arena, sc: *const TyScope, dn: str, fname: str,
                            fty: *const Typ, raw: *const Expr, act: *const Typ, p: Pos) {
     if !slot_is_comparable(fty) { return; }
-    if typ_eq(act, fty) { return; }
+    if coercible_to(act, fty) { return; }
     if lit_fits_slot(raw, fty) { return; }
     let mut sb = StringBuilder::with_capacity(a, 96 as u32);
     sb.push_str("field '"); sb.push_str(fname); sb.push_str("' of '"); sb.push_str(dn);
@@ -8813,8 +8797,7 @@ fn elab_struct_lit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const
             // struct: the rest of an enum is the other variants.
             if is_some_expr(base) { tc_fail(ar, sc, p, "'..base' functional update is not supported on enum variants"); }
             check_variant_construction(a, ar, sc, &init, last, fields, p);
-            let sargs = enum_struct_args(a, ar, g, sc, env, &init, last, fields);
-            check_variant_field_tys(a, ar, sc, &init, last, fields, &sargs, p);
+            let sargs = enum_struct_args(a, ar, g, sc, env, fields);
             let oargs = order_variant_args(a, sc, &init, last, &sargs);
             // A struct-variant literal instantiates its enum the same way a tuple
             // one does.  It did not, so a generic enum built this way kept its
@@ -8822,7 +8805,8 @@ fn elab_struct_lit(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const
             // annotation did not match, printing it saw a type parameter, and an
             // argument slot saw the base where an instance was declared.
             let sinst = enum_instance_path(a, ar, sc, expected, &init, last, &oargs, p);
-            return mk_enum_lit_node(a, ar, &sinst, last, tag, oargs, p);
+            check_variant_field_tys(a, ar, sc, &init, &sinst, last, fields, &sargs, p);
+            return mk_enum_lit_node(a, ar, &sinst, last, tag, lend_payload(a, ar, sc, &sinst, last, &oargs), p);
         }
     }
     if struct_lit_unknown(a, ar, sc, tname) {
@@ -8925,12 +8909,13 @@ fn elab_new_enum(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const T
         if is_known_enum(a, ar, sc, &init) { return no_such_variant(a, ar, sc, &init, last, p); }
         return unknown_enum(a, ar, sc, &init, p);
     }
-    let tflds = enum_tuple_args(a, ar, g, sc, env, &init, last, args);
+    let tflds = enum_tuple_args(a, ar, g, sc, env, args);
     let inst = enum_instance_path(a, ar, sc, none_ty(), &init, last, &tflds, p);
-    check_variant_tuple_args(a, ar, sc, &init, last, args, &tflds, p);
+    check_variant_tuple_args(a, ar, sc, &init, &inst, last, args, &tflds, p);
+    let lent = lend_payload(a, ar, sc, &inst, last, &tflds);
     let ety = ty_node(ar, Typ::TEnum(copy_strs(a, &inst)));
     let oty = ty_node(ar, Typ::TOwnPtr(ety));
-    return te_node(ar, TexprNode::TNewEnum { ename_path: inst, variant: last, tag: tag, args: tflds, alloc: talloc }, oty, p);
+    return te_node(ar, TexprNode::TNewEnum { ename_path: inst, variant: last, tag: tag, args: lent, alloc: talloc }, oty, p);
 }
 
 // The memory a PLACE lives in, when the chip shares it: a chip variable, whose
@@ -11124,8 +11109,10 @@ fn enumlit_variant(a: Allocator, ar: *Arena, sc: *const TyScope, expected: Optio
     let qtname = qualify_in_scope(a, ar, sc, sc.sc_fenums, tname);
     let tag = variant_tag(sc.sc_etags, &qtname, variant);
     if tag >= 0 as int {
+        let nothing: Vec<*const Expr> = Vec::with_capacity(a, 8);
         let empty: Vec<TexprField> = Vec::with_capacity(a, 8 as u32);
         let inst = enum_instance_path(a, ar, sc, expected, &qtname, variant, &empty, p);
+        check_variant_tuple_args(a, ar, sc, &qtname, &inst, variant, &nothing, &empty, p);
         return mk_enum_lit_node(a, ar, &inst, variant, tag, empty, p);
     }
     if is_known_enum(a, ar, sc, &qtname) { return no_such_variant(a, ar, sc, &qtname, variant, p); }

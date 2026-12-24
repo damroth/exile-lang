@@ -1,0 +1,5 @@
+// Two values of one parameter are of one type, the one the first gives: the text
+// came out as its address (#578).
+enum L<T> { None | Two(T, T) }
+fn main() { let q = L::Two(1, "a"); match q { L::Two(_x, y) => { println(y); } | L::None => { } } }
+// answer: src/tc_errors/generic_enum_payload_of_two_values_an_int_and_a_str.exl:4:21: error: argument 2 of 'L::Two': expected i32, got str

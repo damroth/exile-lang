@@ -1,0 +1,1 @@
+src/tc_errors/variant_of_a_generic_enum_written_bare_where_its_instance_is_asked_for.exl:3:29: error: variant 'G::Of' takes 2 argument(s), got 0

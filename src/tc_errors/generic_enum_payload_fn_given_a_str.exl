@@ -1,0 +1,4 @@
+// A function the parameter's type stands in: a text was called (#578).
+enum L<T> { None | Of(T, fn(T) -> int) }
+fn main() { let q: L<int> = L::Of(1, "a"); match q { L::Of(x, _f) => { println(x); } | L::None => { } } }
+// answer: src/tc_errors/generic_enum_payload_fn_given_a_str.exl:3:29: error: argument 2 of 'L::Of': expected fn(i32) -> i32, got str

@@ -1,0 +1,4 @@
+// What is measured: there is no one size (#579).
+struct G<T> { v: T }
+fn main() { println(size_of(G) as int); }
+// answer: src/tc_errors/generic_type_without_arguments_in_a_size_of.exl:3:21: error: type 'G' expects 1 generic argument(s), got 0

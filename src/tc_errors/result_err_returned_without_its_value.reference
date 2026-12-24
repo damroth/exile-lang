@@ -1,0 +1,1 @@
+src/tc_errors/result_err_returned_without_its_value.exl:2:40: error: variant 'Result::Err' takes 1 argument(s), got 0

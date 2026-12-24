@@ -1,0 +1,5 @@
+// In a generic function the instance is known when the function is made (#578).
+enum L<T> { None | Of(T, *L<T>) }
+fn one<T>(x: T) -> L<T> { return L::Of(x, 7); }
+fn main() { match one("a") { L::Of(s, _n) => { println(s); } | L::None => { } } }
+// answer: src/tc_errors/generic_enum_payload_in_a_generic_fn_given_an_int_for_a_pointer.exl:3:34: error: argument 2 of 'L::Of': expected *L_str, got i32

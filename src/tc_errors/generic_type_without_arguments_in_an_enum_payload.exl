@@ -1,0 +1,5 @@
+// A payload (#579).
+struct G<T> { v: T }
+enum E { X | Y(*G) }
+fn main() { println(1); }
+// answer: src/tc_errors/generic_type_without_arguments_in_an_enum_payload.exl:3:6: error: type 'G' expects 1 generic argument(s), got 0

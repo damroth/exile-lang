@@ -1,0 +1,1 @@
+src/tc_errors/generic_type_of_the_program_without_arguments_as_a_parameter.exl:3:4: error: type 'G' expects 1 generic argument(s), got 0

@@ -1,0 +1,16 @@
+// #465: the binding is called in the guard and read nowhere else: a guard is read for it apart from the arm's body.
+enum E { F(fn(int) -> int) | N }
+fn up(n: int) -> int { return n + 1; }
+fn above(e: E, least: int) -> str { return match e { E::F(f) if f(4) > least => "above" | _other => "not" }; }
+fn main() {
+    println(above(E::F(up), 4));
+    println(above(E::F(up), 5));
+    println(above(E::N, 0));
+    let e = E::F(up);
+    match e { E::F(f) if f(1) == 2 => { println("two"); } | _other => { println("other"); } }
+}
+// answer: runs
+// answer: above
+// answer: not
+// answer: not
+// answer: two

@@ -1,0 +1,15 @@
+// #465: a callback a field may hold, called by a method with another field of its struct.
+struct Button { n: int, on: Option<fn(int) -> int> }
+impl Button { pub fn press(*const self) -> int { return match self.on { Option::Some(f) => f(self.n) | Option::None => 0 }; } }
+fn up(n: int) -> int { return n + 1; }
+fn main() {
+    let called: Option<fn(int) -> int> = Option::Some(up);
+    let nobody: Option<fn(int) -> int> = Option::None;
+    let one = Button { n: 4, on: called };
+    println(one.press());
+    let two = Button { n: 4, on: nobody };
+    println(two.press());
+}
+// answer: runs
+// answer: 5
+// answer: 0

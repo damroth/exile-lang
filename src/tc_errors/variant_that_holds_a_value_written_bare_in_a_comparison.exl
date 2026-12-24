@@ -1,0 +1,4 @@
+// `==` asks of a whole value; which variant a value is, a `match` says (#577).
+@derive(Eq) enum C { Red | Mix(int) }
+fn main() { let c = C::Mix(1); println(c == C::Mix); }
+// answer: src/tc_errors/variant_that_holds_a_value_written_bare_in_a_comparison.exl:3:45: error: variant 'C::Mix' takes 1 argument(s), got 0

@@ -1,0 +1,4 @@
+// An `int` is no `u8`, and nothing here is of the parameter's type (#578).
+enum L<T> { None | Of(T, u8) }
+fn main() { let n = 300; let q: L<str> = L::Of("a", n); match q { L::Of(_s, b) => { println(b); } | L::None => { } } }
+// answer: src/tc_errors/generic_enum_payload_int_for_a_u8_beside_its_parameter.exl:3:42: error: argument 2 of 'L::Of': expected u8, got i32

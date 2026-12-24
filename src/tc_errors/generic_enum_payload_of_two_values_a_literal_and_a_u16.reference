@@ -1,0 +1,1 @@
+src/tc_errors/generic_enum_payload_of_two_values_a_literal_and_a_u16.exl:4:37: error: argument 2 of 'L::Two': expected i32, got u16

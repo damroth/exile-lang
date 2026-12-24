@@ -1,0 +1,37 @@
+// A guard: the bare name of a generic type stays where nothing asks a type of it -
+// an `impl` of static functions, one of the prelude's type among them, a trait's
+// static, an alias and an associated type nobody reads - and an alias of an alias
+// and `Self` name the instance (#579).
+struct G<T> { v: T }
+struct K<T> { v: T }
+impl G { pub fn one() -> int { return 1; } pub fn held() -> int { let g = G { v: 2 }; return g.v; } }
+impl Vec { pub fn three() -> int { return 3; } }
+impl<T> K<T> { pub fn same(*const self, other: *const Self) -> bool { return self == other; } }
+type Bare = Vec;
+type Ints = Vec<int>;
+type Counts = Ints;
+trait Makes { type Item; fn four(*const self) -> int; }
+trait Named { fn five() -> int; }
+struct S { n: int }
+impl Makes for S { type Item = Vec; fn four(*const self) -> int { return self.n; } }
+impl Named for G { fn five() -> int { return 5; } }
+fn main() {
+    println(G::one());
+    println(G::held());
+    println(Vec::three());
+    let s = S { n: 4 };
+    println(s.four());
+    let k = K { v: "x" };
+    println(k.same(&k));
+    let mut c: Counts = Vec::with_capacity(default_allocator(), 8);
+    c.push(6);
+    println(c[0]);
+}
+// answer: exit 0
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: 3
+// answer: 4
+// answer: 1
+// answer: 6

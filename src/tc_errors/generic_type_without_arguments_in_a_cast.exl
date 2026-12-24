@@ -1,0 +1,4 @@
+// What a cast names (#579).
+struct G<T> { v: T }
+fn main() { let p: *u8 = null; let g = p as *G; println(g == null); }
+// answer: src/tc_errors/generic_type_without_arguments_in_a_cast.exl:3:42: error: type 'G' expects 1 generic argument(s), got 0

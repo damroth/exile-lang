@@ -1,0 +1,5 @@
+// A method's parameter (#579).
+struct S { a: int }
+impl S { pub fn size(*const self, v: *const Vec) -> int { return 1; } }
+fn main() { let s = S { a: 1 }; println(s.a); }
+// answer: src/tc_errors/generic_type_without_arguments_as_a_methods_parameter.exl:3:17: error: type 'Vec' expects 1 generic argument(s), got 0

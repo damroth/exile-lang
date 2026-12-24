@@ -1,0 +1,4 @@
+// An argument of another type: the compiler gave up on this one too (#579).
+fn has(v: Option<Vec>) -> int { return 1; }
+fn main() { println(1); }
+// answer: src/tc_errors/generic_type_without_arguments_as_anothers_argument.exl:2:4: error: type 'Vec' expects 1 generic argument(s), got 0

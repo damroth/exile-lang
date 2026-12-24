@@ -1,0 +1,48 @@
+// Each value of a generic enum's payload is asked by the type its
+// instance has there. The first gives the parameter; a literal after it takes
+// that type or the part's own, and an `Option`, a tuple and a function that name
+// the parameter stand beside it (#578).
+enum L<T> { None | Of(T, int) | Two(T, T) }
+enum Shaped<T> { None | Maybe(T, Option<T>) | Pair((T, int)) | Step(T, fn(T) -> T) | List(T, *const [T; 2]) }
+fn up(n: int) -> int { return n + 1; }
+fn total(l: L<u16>) -> int { return match l { L::Of(x, n) => x as int + n | L::Two(x, y) => x as int + y as int | L::None => 0 }; }
+fn shown(s: Shaped<int>) -> int {
+    return match s {
+        Shaped::Maybe(x, more) => x + (more orelse 10)
+        | Shaped::Pair(p) => { let (x, n) = p; x - n }
+        | Shaped::Step(x, f) => f(x)
+        | Shaped::List(x, xs) => x + (*xs)[1]
+        | Shaped::None => 0
+    };
+}
+fn main() {
+    let k: u16 = 60000;
+    let a = L::Of(k, 7);
+    println(total(a));
+    let b = L::Two(k, 8);
+    println(total(b));
+    let c: L<u16> = L::Of(k, 10);
+    println(total(c));
+    println(total(L::Of(k, -1)));
+    let none: L<u16> = L::None;
+    println(total(none));
+    println(shown(Shaped::Maybe(1, Option::Some(2))));
+    let nothing: Option<int> = Option::None;
+    println(shown(Shaped::Maybe(1, nothing)));
+    println(shown(Shaped::Pair((9, 5))));
+    println(shown(Shaped::Step(4, up)));
+    let xs = [6, 7];
+    println(shown(Shaped::List(1, &xs)));
+}
+// answer: exit 0
+// answer: runs
+// answer: 60007
+// answer: 60008
+// answer: 60010
+// answer: 59999
+// answer: 0
+// answer: 3
+// answer: 11
+// answer: 4
+// answer: 5
+// answer: 8

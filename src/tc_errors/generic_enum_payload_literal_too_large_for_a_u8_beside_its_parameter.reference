@@ -1,0 +1,1 @@
+src/tc_errors/generic_enum_payload_literal_too_large_for_a_u8_beside_its_parameter.exl:3:29: error: argument 2 of 'L::Of': expected u8, got i32

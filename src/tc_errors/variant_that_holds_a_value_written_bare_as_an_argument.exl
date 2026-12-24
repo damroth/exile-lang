@@ -1,0 +1,5 @@
+// An argument is a place like any other (#577).
+enum E { X | Y(str) }
+fn show(e: E) -> str { return match e { E::Y(s) => s | E::X => "x" }; }
+fn main() { println(show(E::Y)); }
+// answer: src/tc_errors/variant_that_holds_a_value_written_bare_as_an_argument.exl:4:26: error: variant 'E::Y' takes 1 argument(s), got 0

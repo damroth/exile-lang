@@ -1,0 +1,4 @@
+// A payload of named fields, asked by their names (#578).
+enum L<T> { None | Of { a: T, b: *T } }
+fn main() { let q = L::Of { a: 1, b: 7 }; match q { L::Of { a, b } => { println(a); println(b == null); } | L::None => { } } }
+// answer: src/tc_errors/generic_enum_payload_of_named_fields_given_an_int_for_a_pointer.exl:3:21: error: field 'b' of 'L::Of': expected *i32, got i32

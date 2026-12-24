@@ -1,0 +1,3 @@
+// A `let` (#579).
+fn main() { let v: Vec = Vec::with_capacity(default_allocator(), 8 as u32); println(1); }
+// answer: src/tc_errors/generic_type_without_arguments_in_a_let.exl:2:17: error: type 'Vec' expects 1 generic argument(s), got 0

@@ -1,0 +1,1 @@
+src/tc_errors/generic_type_without_arguments_in_a_traits_default_method.exl:3:18: error: type 'G' expects 1 generic argument(s), got 0

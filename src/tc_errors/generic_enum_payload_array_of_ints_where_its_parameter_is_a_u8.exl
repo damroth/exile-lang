@@ -1,0 +1,5 @@
+// An array literal of integers is of `int`s where no type says otherwise, in a
+// payload as in an argument: cc refused what was written for this one (#284, #578).
+enum G<T> { Of([T; 2]) | None }
+fn main() { let h: G<u8> = G::Of([5, 6]); match h { G::Of(xs) => { println(xs[1]); } | G::None => { } } }
+// answer: src/tc_errors/generic_enum_payload_array_of_ints_where_its_parameter_is_a_u8.exl:4:28: error: argument 1 of 'G::Of': expected [u8; 2], got [i32; 2]

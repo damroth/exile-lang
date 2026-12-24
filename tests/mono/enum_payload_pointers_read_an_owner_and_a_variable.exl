@@ -1,0 +1,42 @@
+// A pointer in a generic enum's payload is of the instance's type: an owner is lent
+// to a `*const T` whether a `let` names the instance or the owner gives it, a
+// variable's address goes into a `*const T` and a `*T`, by place or by name (#578).
+enum Look<T> { None | At(*const T) }
+enum Reach<T> { None | At(*T) }
+enum Named<T> { None | At { of: *const T, n: int } }
+struct P { v: int }
+fn seen(l: Look<P>) -> int { return match l { Look::At(p) => p.v | Look::None => 0 }; }
+fn told(l: Named<P>) -> int { return match l { Named::At { of, n } => of.v + n | Named::None => 0 }; }
+fn main() {
+    let a = default_allocator();
+    let b = new(a) P { v: 5 };
+    let given: Look<P> = Look::At(b);
+    println(seen(given));
+    let by_itself = Look::At(b);
+    println(seen(by_itself));
+    let boxed = new(a) Look::At(b);
+    println(seen(*boxed));
+    free(a, boxed);
+    let named: Named<P> = Named::At { of: b, n: 1 };
+    println(told(named));
+    let named_by_itself = Named::At { n: 2, of: b };
+    println(told(named_by_itself));
+    let mut x = P { v: 8 };
+    println(seen(Look::At(&x)));
+    let of_x = Named::At { of: &x, n: 1 };
+    println(told(of_x));
+    let reach = Reach::At(&x);
+    match reach { Reach::At(p) => { p.v = 10; } | Reach::None => { } }
+    println(x.v);
+    free(a, b);
+}
+// answer: exit 0
+// answer: runs
+// answer: 5
+// answer: 5
+// answer: 5
+// answer: 6
+// answer: 7
+// answer: 8
+// answer: 9
+// answer: 10

@@ -1,0 +1,1 @@
+src/tc_errors/generic_type_without_arguments_in_an_array_in_a_tuple.exl:3:4: error: type 'G' expects 1 generic argument(s), got 0

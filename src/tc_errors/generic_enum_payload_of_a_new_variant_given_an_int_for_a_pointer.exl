@@ -1,0 +1,4 @@
+// `new` builds the same value (#578).
+enum L<T> { None | Of(T, *L<T>) }
+fn main() { let a = default_allocator(); let q = new(a) L::Of(1, 7); free(a, q); println(1); }
+// answer: src/tc_errors/generic_enum_payload_of_a_new_variant_given_an_int_for_a_pointer.exl:3:50: error: argument 2 of 'L::Of': expected *L_i32, got i32

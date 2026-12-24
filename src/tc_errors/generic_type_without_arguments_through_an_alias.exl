@@ -1,0 +1,5 @@
+// An alias of it, where it is used (#579).
+type V = Vec;
+fn size(v: *const V) -> int { return 1; }
+fn main() { println(1); }
+// answer: src/tc_errors/generic_type_without_arguments_through_an_alias.exl:3:4: error: type 'Vec' expects 1 generic argument(s), got 0

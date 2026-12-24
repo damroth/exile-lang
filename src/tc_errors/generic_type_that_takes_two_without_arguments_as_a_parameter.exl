@@ -1,0 +1,4 @@
+// The count is the declaration's (#579).
+fn size(v: *HashMap) -> int { return 1; }
+fn main() { println(1); }
+// answer: src/tc_errors/generic_type_that_takes_two_without_arguments_as_a_parameter.exl:2:4: error: type 'HashMap' expects 2 generic argument(s), got 0

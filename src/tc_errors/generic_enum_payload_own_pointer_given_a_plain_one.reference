@@ -1,0 +1,1 @@
+src/tc_errors/generic_enum_payload_own_pointer_given_a_plain_one.exl:6:13: error: argument 2 of 'L::Of': expected own *P_i32, got *P_i32

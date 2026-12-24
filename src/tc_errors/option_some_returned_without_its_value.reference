@@ -1,0 +1,1 @@
+src/tc_errors/option_some_returned_without_its_value.exl:2:36: error: variant 'Option::Some' takes 1 argument(s), got 0

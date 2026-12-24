@@ -1,0 +1,9 @@
+// #465: named as a function of C's library, the binding is what is called: `abs` was, and gave 4.
+enum E { F(fn(int) -> int) | N }
+fn up(n: int) -> int { return n + 1; }
+fn main() {
+    let e = E::F(up);
+    match e { E::F(abs) => { println(abs(-4)); } | E::N => { } }
+}
+// answer: runs
+// answer: -3

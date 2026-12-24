@@ -1,0 +1,59 @@
+// A guard: a generic type stands with its arguments wherever a type is named - a
+// signature, a field, a payload, a `let`, another type's argument, an array in a
+// tuple, a function's type, a lambda, a cast, `size_of`, an `impl`, a trait's
+// default method, an associated type, an alias, a function of C's (#579).
+struct G<T> { v: T }
+impl<T> G<T> { pub fn other(*const self, g: *const G<T>) -> T { return g.v; } }
+struct S { held: G<int> }
+enum E { Nothing | At(*const G<int>) }
+type Ints = G<int>;
+trait Holds {
+    type Item;
+    fn item(*const self) -> Self::Item;
+    fn read(*const self, g: *const G<int>) -> int { return g.v + 1; }
+}
+impl Holds for S { type Item = G<int>; fn item(*const self) -> G<int> { return self.held; } }
+mod raw { extern fn put(g: *const G<int>) -> c_int; }
+fn made(n: int) -> G<int> { return G { v: n }; }
+fn read(g: *const G<int>) -> int { return g.v; }
+fn by(f: fn(*const G<int>) -> int, g: Ints) -> int { return f(&g); }
+fn second(t: (int, [G<int>; 2])) -> int { let (_n, gs) = t; return gs[1].v; }
+fn first<T>(g: *const G<T>) -> T { return g.v; }
+fn inner<T: Holds>(t: *const T) -> T::Item { return t.item(); }
+fn main() {
+    let g: G<int> = made(1);
+    println(read(&g));
+    println(by(read, made(2)));
+    println(second((0, [made(3), made(4)])));
+    println(first(&g));
+    let s = S { held: made(5) };
+    println(inner(&s).v);
+    println(s.read(&g));
+    let o = made(6);
+    println(g.other(&o));
+    let e = E::At(&o);
+    match e { E::At(p) => { println(p.v); } | E::Nothing => { } }
+    let some: Option<G<int>> = Option::Some(made(7));
+    let Option::Some(it) = some else { return; };
+    println(it.v);
+    let next = |p: *const G<int>| -> int p.v + 1;
+    println(next(&o));
+    let bytes = &o as *const u8;
+    let back = bytes as *const G<int>;
+    println(back.v);
+    println(size_of(G<int>) == size_of(int));
+}
+// answer: exit 0
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: 4
+// answer: 1
+// answer: 5
+// answer: 2
+// answer: 6
+// answer: 6
+// answer: 7
+// answer: 7
+// answer: 6
+// answer: 1

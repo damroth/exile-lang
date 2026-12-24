@@ -1,0 +1,4 @@
+// An `Option` of the parameter is no value of it (#578).
+enum L<T> { None | Of(T, Option<T>) }
+fn main() { let q = L::Of(1, 7); match q { L::Of(x, _o) => { println(x); } | L::None => { } } }
+// answer: src/tc_errors/generic_enum_payload_option_given_an_int.exl:3:21: error: argument 2 of 'L::Of': expected Option_i32, got i32

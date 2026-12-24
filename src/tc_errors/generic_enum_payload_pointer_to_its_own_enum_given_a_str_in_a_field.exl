@@ -1,0 +1,5 @@
+// The same as a field of a struct's literal, for an instance of another type (#578).
+enum L<T> { None | Of(T, *L<T>) }
+struct H { q: L<u16> }
+fn main() { let h = H { q: L::Of(7 as u16, "a") }; match h.q { L::Of(x, _n) => { println(x); } | L::None => { } } }
+// answer: src/tc_errors/generic_enum_payload_pointer_to_its_own_enum_given_a_str_in_a_field.exl:4:28: error: argument 2 of 'L::Of': expected *L_u16, got str

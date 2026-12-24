@@ -1,0 +1,48 @@
+// A guard: a variant that holds nothing is written bare wherever a value stands,
+// and beside it one that holds a value is given it (#577).
+enum E { X | Y(str) }
+@derive(Eq) enum C { Red | Mix(int) }
+struct H { e: E }
+fn show(e: E) -> str { return match e { E::Y(s) => s | E::X => "x" }; }
+fn given(k: int) -> E { return match k { 1 => E::Y("one") | _ => E::X }; }
+fn first(have: bool) -> Option<int> { if have { return Option::Some(3); } return Option::None; }
+fn main() {
+    let a = E::X;
+    println(show(a));
+    let b: E = E::Y("b");
+    println(show(b));
+    println(show(E::X));
+    let h = H { e: E::X };
+    println(show(h.e));
+    let xs = [E::X, E::Y("two")];
+    println(show(xs[0]));
+    println(show(xs[1]));
+    let mut c = E::Y("c");
+    c = E::X;
+    println(show(c));
+    println(show(given(1)));
+    println(show(given(2)));
+    let m = C::Mix(1);
+    println(m == C::Red);
+    println(m == C::Mix(1));
+    println(first(true) orelse 9);
+    println(first(false) orelse 9);
+    let nothing: Option<int> = Option::None;
+    println(nothing orelse 8);
+}
+// answer: exit 0
+// answer: runs
+// answer: x
+// answer: b
+// answer: x
+// answer: x
+// answer: x
+// answer: two
+// answer: x
+// answer: one
+// answer: x
+// answer: 0
+// answer: 1
+// answer: 3
+// answer: 9
+// answer: 8

@@ -1,0 +1,4 @@
+// A lambda's parameter (#579).
+struct G<T> { v: T }
+fn main() { let f = |g: *const G| -> int 1; println(1); }
+// answer: src/tc_errors/generic_type_without_arguments_as_a_lambdas_parameter.exl:3:21: error: type 'G' expects 1 generic argument(s), got 0

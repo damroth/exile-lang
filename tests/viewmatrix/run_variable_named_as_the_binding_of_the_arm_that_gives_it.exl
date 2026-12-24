@@ -1,0 +1,26 @@
+// A guard of #438: a variable named as the binding of the arm that gives it its value takes what the arm gives - a `let`, one of
+// an owner, a block as the arm, an assignment - and never what it held itself.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+enum Shape { Box(int) | Dot }
+enum Held { Of(Vec<int>) | Nothing }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn side(s: Shape) -> int { let n: int = match s { Shape::Box(n) => n + 1 | Shape::Dot => 0 }; return n; }
+fn told(s: Shape) -> int { let n: int = match s { Shape::Box(n) => { println(n); n + 2 } | Shape::Dot => 0 }; return n; }
+fn first(h: Held) -> int { let v: Vec<int> = match h { Held::Of(v) => v | Held::Nothing => mkv(9) }; return v[0]; }
+fn main() {
+    println(side(Shape::Box(5)));
+    println(told(Shape::Box(6)));
+    println(first(Held::Of(mkv(7))));
+    println(first(Held::Nothing));
+    let mut n = 1;
+    n = match Shape::Box(20) { Shape::Box(n) => n + 10 | Shape::Dot => 0 };
+    println(n);
+}
+// answer: runs
+// answer: 6
+// answer: 6
+// answer: 8
+// answer: 7
+// answer: 9
+// answer: 30
+// answer: ledger-live 0

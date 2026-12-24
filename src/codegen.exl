@@ -1280,7 +1280,8 @@ fn texpr_has_var(te: *const Texpr, name: str) -> bool {
         | TexprNode::TBinOp(op, l, r) => texpr_has_var(l, name) || texpr_has_var(r, name)
         | TexprNode::TFieldAccess { target, field } => texpr_has_var(target, name)
         | TexprNode::TIndex { base, index } => texpr_has_var(base, name) || texpr_has_var(index, name)
-        | TexprNode::TCall { mangled, args } => args_have_var(&args, name)
+        // A local that holds a function is read where it is called by its name (#465).
+        | TexprNode::TCall { mangled, args } => str::eq(mangled, name) || args_have_var(&args, name)
         | TexprNode::TBuiltinCall { name: bn, args } => args_have_var(&args, name)
         | TexprNode::TIndirectCall { fn_expr, args } => texpr_has_var(fn_expr, name) || args_have_var(&args, name)
         | TexprNode::TNew { sname_path, fields, base, alloc } => fields_have_var(&fields, name) || opt_has_var(base, name) || opt_has_var(alloc, name)

@@ -1,0 +1,4 @@
+// Nor whether the enum is generic, its instance known from the place (#577).
+enum G<T> { Of(T, T) | None }
+fn main() { let g: G<int> = G::Of; match g { G::Of(x, y) => { println(x + y); } | G::None => { } } }
+// answer: src/tc_errors/variant_of_a_generic_enum_written_bare_where_its_instance_is_asked_for.exl:3:29: error: variant 'G::Of' takes 2 argument(s), got 0

@@ -1,0 +1,1 @@
+src/tc_errors/generic_enum_payload_of_two_values_a_str_and_an_int.exl:4:21: error: argument 2 of 'L::Two': expected str, got i32

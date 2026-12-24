@@ -6599,9 +6599,11 @@ selfhost-arrayrepeat: $(EXILC_BIN)
 # method through a bound, an accessor in another module, the `for` face of #314,
 # a value that is an owner on one branch and a view on the other, a tree freed
 # through its own boxes, a view's scalars pushed, one name a view in one arm and
-# an owner in another. Each answer is written by hand, the ledger's count of
-# live blocks in it - a view is released by nobody, and what holds it releases
-# no payload yet (#128), so a leak is part of an answer until round C:
+# an owner in another, a variable named as the binding of the arm that gives it
+# (#438), a binding that holds a function and is only called (#465). Each answer
+# is written by hand, the ledger's count of live blocks in it - a view is released
+# by nobody, and what holds it releases no payload yet (#128), so a leak is part
+# of an answer until round C:
 #   run_*     the port's C the answer's byte for byte, clean C89 at -O2, its run
 #             under the ledger the answer's output, no block released twice
 #   refuse_*  the port writes no C and refuses in the answer's line
@@ -6978,12 +6980,17 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_call_if_return \
                        run_call_in_a_defer_takes_a_variable \
                        run_call_of_a_builtin_named_as_a_renamed_let \
+                       run_call_of_a_for_element_that_is_a_fn_pointer \
                        run_call_of_a_function_named_as_a_for_variable \
                        run_call_of_a_function_named_as_a_renamed_arm_binding \
                        run_call_of_a_function_named_as_a_renamed_let_of_an_int \
                        run_call_of_a_let_closure_after_an_arm_binding_of_its_name \
                        run_call_of_a_let_fn_pointer_after_an_arm_binding_of_its_name \
                        run_call_of_a_let_fn_pointer_named_as_a_let_of_a_closed_block \
+                       run_call_of_an_arm_fn_pointer \
+                       run_call_of_an_arm_fn_pointer_a_method_reads_out_of_its_field \
+                       run_call_of_an_arm_fn_pointer_in_its_guard_alone \
+                       run_call_of_an_arm_fn_pointer_named_as_a_function_of_c \
                        run_call_of_len_named_as_a_renamed_arm_binding \
                        run_call_of_len_named_as_a_renamed_let \
                        run_call_valueif_param \
@@ -7208,7 +7215,8 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_var_with_param \
                        run_var_with_push \
                        run_var_with_read \
-                       run_var_with_return
+                       run_var_with_return \
+                       run_variable_named_as_the_binding_of_the_arm_that_gives_it
 .PHONY: selfhost-viewmatrix
 selfhost-viewmatrix: $(EXILC_BIN)
 	@$(CAPTURE) check viewmatrix || exit 1; \
@@ -10480,9 +10488,19 @@ selfhost-xprod: $(EXILC_BIN)
 # a generic one its instance and answers for no other enum, one of the same name in
 # another module among them. The wrong ones are refused (src/tc_errors); the
 # `enum_literals_` rows are the right ones, their answers written by hand.
+#
+# So are the `enum_payload` rows, of values held to the payload the literal's
+# instance has - each by its place or its name, an owner lent into it (#578) -,
+# `enum_variants_that_hold_nothing_written_bare`, beside a variant that holds a
+# value and is refused without it (#577), and the two `generic_types_` rows: a
+# generic type is named with its arguments wherever a type is asked of it (#579).
 MONO_FIXTURES := enum_two_modules struct_two_modules enum_mixed_qualification \
                  enum_literals_take_the_instance_asked_for enum_literals_of_a_module_by_the_name_and_by_the_path \
                  enum_literals_of_two_enums_of_one_name \
+                 enum_payloads_take_their_instances_types enum_payload_pointers_read_an_owner_and_a_variable \
+                 enum_payload_literal_of_a_part_that_names_no_parameter enum_variants_that_hold_nothing_written_bare \
+                 generic_types_with_their_arguments_in_each_place \
+                 generic_types_named_bare_where_no_type_is_asked_of_them \
                  enum_silent_layout struct_nested_module \
                  impl_in_module impl_two_modules impl_wrong_body \
                  genfn_in_module genfn_two_modules genfn_bare_in_module \

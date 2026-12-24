@@ -1,0 +1,5 @@
+// A part that names no parameter is asked by its own type: the words were of the
+// parameter (#578).
+enum L<T> { None | Of(T, int) }
+fn main() { let q: L<bool> = L::Of(true, "a"); match q { L::Of(_x, n) => { println(n); } | L::None => { } } }
+// answer: src/tc_errors/generic_enum_payload_int_beside_its_parameter_given_a_str.exl:4:30: error: argument 2 of 'L::Of': expected i32, got str

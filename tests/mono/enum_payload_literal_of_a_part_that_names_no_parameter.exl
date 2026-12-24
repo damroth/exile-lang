@@ -1,0 +1,28 @@
+// A literal given to a part that names no parameter takes that part's type,
+// whether a `let`, a result, an argument or the values give the instance (#578).
+enum Small<T> { None | Of(T, u8) }
+enum Named<T> { None | Of { v: T, n: u16 } }
+fn made() -> Small<str> { return Small::Of("a", 200); }
+fn show(s: Small<str>) { match s { Small::Of(t, n) => { println(t); println(n); } | Small::None => { } } }
+fn main() {
+    show(made());
+    let b: Small<str> = Small::Of("b", 201);
+    show(b);
+    show(Small::Of("c", 202));
+    let d = Small::Of("d", 203);
+    show(d);
+    let e: Named<str> = Named::Of { v: "e", n: 60000 };
+    match e { Named::Of { v, n } => { println(v); println(n); } | Named::None => { } }
+}
+// answer: exit 0
+// answer: runs
+// answer: a
+// answer: 200
+// answer: b
+// answer: 201
+// answer: c
+// answer: 202
+// answer: d
+// answer: 203
+// answer: e
+// answer: 60000

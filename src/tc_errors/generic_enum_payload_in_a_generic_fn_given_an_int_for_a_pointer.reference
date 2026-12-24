@@ -1,0 +1,1 @@
+src/tc_errors/generic_enum_payload_in_a_generic_fn_given_an_int_for_a_pointer.exl:3:34: error: argument 2 of 'L::Of': expected *L_str, got i32

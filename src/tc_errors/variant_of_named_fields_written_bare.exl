@@ -1,0 +1,5 @@
+// A payload of named fields is a payload: the words are those of the other wrong
+// form, `E::Y()` (#577).
+enum E { X | Y { a: str } }
+fn main() { match E::Y { E::Y { a } => { println(a); } | E::X => { println("x"); } } }
+// answer: src/tc_errors/variant_of_named_fields_written_bare.exl:4:19: error: variant 'E::Y' is a struct variant; construct it with '{ field: ... }', not with '(...)'

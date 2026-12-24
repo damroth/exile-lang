@@ -1,0 +1,6 @@
+// A pointer to the enum's own instance: the number was followed as an address, and
+// the program ended by a signal (#578).
+enum L<T> { None | Of(T, *L<T>) }
+fn sum(p: *const L<int>) -> int { return match *p { L::Of(x, n) => x + sum(n) | L::None => 0 }; }
+fn main() { let q: L<int> = L::Of(1, 7); println(sum(&q)); }
+// answer: src/tc_errors/generic_enum_payload_pointer_to_its_own_enum_given_an_int.exl:5:29: error: argument 2 of 'L::Of': expected *L_i32, got i32

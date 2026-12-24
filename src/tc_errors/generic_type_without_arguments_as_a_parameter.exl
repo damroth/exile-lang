@@ -1,0 +1,4 @@
+// `Vec` alone names no type: the compiler gave up on it with a signal (#579).
+fn size(v: Vec) -> int { return 1; }
+fn main() { println(1); }
+// answer: src/tc_errors/generic_type_without_arguments_as_a_parameter.exl:2:4: error: type 'Vec' expects 1 generic argument(s), got 0

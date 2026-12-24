@@ -1,0 +1,4 @@
+// An enum's too: cc refused what was written for it (#579).
+fn has(v: Option) -> bool { return true; }
+fn main() { println(has(Option::Some(1))); }
+// answer: src/tc_errors/generic_enum_without_arguments_as_a_parameter.exl:2:4: error: type 'Option' expects 1 generic argument(s), got 0

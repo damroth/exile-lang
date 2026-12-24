@@ -1,0 +1,1 @@
+src/tc_errors/generic_enum_payload_of_a_new_variant_given_an_int_for_a_pointer.exl:3:50: error: argument 2 of 'L::Of': expected *L_i32, got i32

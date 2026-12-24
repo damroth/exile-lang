@@ -1,0 +1,15 @@
+// #465: an arm's binding that holds a function and is only called is a variable of its arm - of a statement's and of a value's.
+enum E { F(fn(int) -> int) | N }
+fn up(n: int) -> int { return n + 1; }
+fn down(n: int) -> int { return n - 1; }
+fn told(e: E) -> int { return match e { E::F(f) => f(4) | E::N => 0 }; }
+fn main() {
+    let e = E::F(up);
+    match e { E::F(f) => { println(f(4)); } | E::N => { println(0); } }
+    println(told(E::F(down)));
+    println(told(E::N));
+}
+// answer: runs
+// answer: 5
+// answer: 3
+// answer: 0

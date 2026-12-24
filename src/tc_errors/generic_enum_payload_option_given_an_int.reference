@@ -1,0 +1,1 @@
+src/tc_errors/generic_enum_payload_option_given_an_int.exl:3:21: error: argument 2 of 'L::Of': expected Option_i32, got i32

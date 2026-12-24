@@ -1,0 +1,1 @@
+src/tc_errors/generic_type_without_arguments_as_an_associated_type_that_is_read.exl:5:46: error: type 'Vec' expects 1 generic argument(s), got 0

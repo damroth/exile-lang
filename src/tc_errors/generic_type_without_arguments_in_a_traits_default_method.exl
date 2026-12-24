@@ -1,0 +1,7 @@
+// A trait's default method, once a type takes it (#579).
+struct G<T> { v: T }
+trait Sized { fn size(*const self, g: *const G) -> int { return 1; } }
+struct S { a: int }
+impl Sized for S { }
+fn main() { let s = S { a: 1 }; println(s.a); }
+// answer: src/tc_errors/generic_type_without_arguments_in_a_traits_default_method.exl:3:18: error: type 'G' expects 1 generic argument(s), got 0

@@ -1,0 +1,5 @@
+// And what is assigned to a variable that was whole (#577).
+enum E { X | Y(str) }
+fn show(e: E) -> str { return match e { E::Y(s) => s | E::X => "x" }; }
+fn main() { let mut x = E::X; x = E::Y; println(show(x)); }
+// answer: src/tc_errors/variant_that_holds_a_value_written_bare_in_an_assignment.exl:4:35: error: variant 'E::Y' takes 1 argument(s), got 0

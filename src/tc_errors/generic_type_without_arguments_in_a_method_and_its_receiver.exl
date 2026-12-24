@@ -1,0 +1,5 @@
+// An `impl` that names no parameter gives its receiver none (#579).
+struct G<T> { v: T }
+impl G { pub fn one(*const self) -> int { return 1; } }
+fn main() { let g = G { v: 1 }; println(g.one()); }
+// answer: src/tc_errors/generic_type_without_arguments_in_a_method_and_its_receiver.exl:3:17: error: type 'G' expects 1 generic argument(s), got 0

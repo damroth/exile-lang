@@ -1,0 +1,1 @@
+src/tc_errors/generic_enum_payload_int_beside_its_parameter_given_a_str.exl:4:30: error: argument 2 of 'L::Of': expected i32, got str

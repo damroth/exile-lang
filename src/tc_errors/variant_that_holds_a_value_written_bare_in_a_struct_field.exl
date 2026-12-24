@@ -1,0 +1,6 @@
+// So is a field of a literal (#577).
+enum E { X | Y(str) }
+fn show(e: E) -> str { return match e { E::Y(s) => s | E::X => "x" }; }
+struct H { e: E }
+fn main() { let h = H { e: E::Y }; println(show(h.e)); }
+// answer: src/tc_errors/variant_that_holds_a_value_written_bare_in_a_struct_field.exl:5:28: error: variant 'E::Y' takes 1 argument(s), got 0

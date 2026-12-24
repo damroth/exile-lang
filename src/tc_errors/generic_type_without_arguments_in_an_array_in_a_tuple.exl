@@ -1,0 +1,5 @@
+// Inside a type of any shape (#579).
+struct G<T> { v: T }
+fn size(v: (int, *[G; 2])) -> int { return 1; }
+fn main() { println(1); }
+// answer: src/tc_errors/generic_type_without_arguments_in_an_array_in_a_tuple.exl:3:4: error: type 'G' expects 1 generic argument(s), got 0

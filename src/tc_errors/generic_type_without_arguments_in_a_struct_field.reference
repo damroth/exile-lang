@@ -1,0 +1,1 @@
+src/tc_errors/generic_type_without_arguments_in_a_struct_field.exl:2:8: error: type 'Vec' expects 1 generic argument(s), got 0

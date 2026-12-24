@@ -1,0 +1,1 @@
+src/tc_errors/generic_enum_payload_array_of_ints_where_its_parameter_is_a_u8.exl:4:28: error: argument 1 of 'G::Of': expected [u8; 2], got [i32; 2]

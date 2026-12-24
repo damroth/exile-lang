@@ -1,0 +1,4 @@
+// A tuple that holds the parameter and a plain part: the part is asked too (#578).
+enum G<T> { Of((T, int)) | None }
+fn main() { let h = G::Of((1, "a")); match h { G::Of(t) => { let (_n, s) = t; println(s); } | G::None => { } } }
+// answer: src/tc_errors/generic_enum_payload_tuple_with_an_int_given_a_str_in_it.exl:3:21: error: argument 1 of 'G::Of': expected (i32, i32), got (i32, str)

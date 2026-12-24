@@ -1,0 +1,9 @@
+// A plain pointer owns nothing: `free` was given a variable's address (#578).
+struct P<T> { v: T }
+enum L<T> { None | Of(T, own *P<T>) }
+fn main() {
+    let mut p = P { v: 5 };
+    let q = L::Of(1, &p);
+    match q { L::Of(x, o) => { println(x); free(default_allocator(), o); } | L::None => { } }
+}
+// answer: src/tc_errors/generic_enum_payload_own_pointer_given_a_plain_one.exl:6:13: error: argument 2 of 'L::Of': expected own *P_i32, got *P_i32

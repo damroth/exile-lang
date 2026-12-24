@@ -1,0 +1,1 @@
+src/tc_errors/variant_of_named_fields_written_bare.exl:4:19: error: variant 'E::Y' is a struct variant; construct it with '{ field: ... }', not with '(...)'

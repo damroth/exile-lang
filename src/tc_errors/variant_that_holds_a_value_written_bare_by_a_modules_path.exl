@@ -1,0 +1,4 @@
+// The path to the variant does not matter (#577).
+mod m { pub enum E { X | Y(str) } }
+fn main() { match m::E::Y { m::E::Y(s) => { println(s); } | m::E::X => { println("x"); } } }
+// answer: src/tc_errors/variant_that_holds_a_value_written_bare_by_a_modules_path.exl:3:19: error: variant 'm::E::Y' takes 1 argument(s), got 0

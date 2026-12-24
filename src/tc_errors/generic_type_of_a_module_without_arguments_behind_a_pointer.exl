@@ -1,0 +1,5 @@
+// By its path, behind a pointer (#579).
+mod m { pub struct G<T> { v: T } }
+fn get(g: *const m::G) -> int { return 1; }
+fn main() { println(1); }
+// answer: src/tc_errors/generic_type_of_a_module_without_arguments_behind_a_pointer.exl:3:4: error: type 'm::G' expects 1 generic argument(s), got 0

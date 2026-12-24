@@ -1,0 +1,1 @@
+src/tc_errors/generic_enum_payload_of_named_fields_given_an_int_for_a_pointer.exl:3:21: error: field 'b' of 'L::Of': expected *i32, got i32

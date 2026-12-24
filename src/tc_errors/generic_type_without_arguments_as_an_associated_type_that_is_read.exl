@@ -1,0 +1,7 @@
+// An associated type, where it is read: the compiler gave up on it (#579).
+trait Holds { type Item; fn size(*const self) -> int; }
+struct S { n: int }
+impl Holds for S { type Item = Vec; fn size(*const self) -> int { return self.n; } }
+fn first<T: Holds>(t: *const T) -> int { let x: Option<T::Item> = Option::None; return t.size(); }
+fn main() { let s = S { n: 1 }; println(first(&s)); }
+// answer: src/tc_errors/generic_type_without_arguments_as_an_associated_type_that_is_read.exl:5:46: error: type 'Vec' expects 1 generic argument(s), got 0

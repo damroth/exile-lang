@@ -1,0 +1,5 @@
+// What a function gives (#579).
+struct G<T> { v: T }
+fn made() -> G { return G { v: 1 }; }
+fn main() { println(made().v); }
+// answer: src/tc_errors/generic_type_without_arguments_as_a_result.exl:3:4: error: type 'G' expects 1 generic argument(s), got 0

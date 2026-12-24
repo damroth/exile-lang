@@ -1,0 +1,1 @@
+src/tc_errors/generic_type_of_a_module_without_arguments_behind_a_pointer.exl:3:4: error: type 'm::G' expects 1 generic argument(s), got 0
