@@ -1,0 +1,46 @@
+// An end the compiler cannot know may be the last value of its type. A step past it wraps,
+// or overflows, back into the range, so whether there is another turn is asked before the
+// step. In every width; an `int`, whose C is a `long`, shows it where that has 32 bits,
+// and the gate builds every fixture with one of those too, as the Amiga has it.
+fn stop(n: int) -> bool { if n > 4 { println("no end"); return true; } return false; }
+fn main() {
+    let mut n = 0;
+    let mut a = 250 as u8;
+    a += 5 as u8;
+    for i in 254 as u8..=a { println(i); n += 1; if stop(n) { return; } }
+    n = 0;
+    let mut b = 120 as i8;
+    b += 7 as i8;
+    for i in 126 as i8..=b { println(i); n += 1; if stop(n) { return; } }
+    n = 0;
+    let mut c = 65530 as u16;
+    c += 5 as u16;
+    for i in 65534 as u16..=c { println(i); n += 1; if stop(n) { return; } }
+    n = 0;
+    let mut d = 32760 as i16;
+    d += 7 as i16;
+    for i in 32766 as i16..=d { println(i); n += 1; if stop(n) { return; } }
+    n = 0;
+    let mut e = 2147483640 as i32;
+    e += 7 as i32;
+    for i in 2147483646 as i32..=e { println(i); n += 1; if stop(n) { return; } }
+    n = 0;
+    let mut g = 2147483640;
+    g += 7;
+    for i in g - 1..=g { println(i); n += 1; if stop(n) { return; } }
+    println("end");
+}
+// answer: runs
+// answer: 254
+// answer: 255
+// answer: 126
+// answer: 127
+// answer: 65534
+// answer: 65535
+// answer: 32766
+// answer: 32767
+// answer: 2147483646
+// answer: 2147483647
+// answer: 2147483646
+// answer: 2147483647
+// answer: end

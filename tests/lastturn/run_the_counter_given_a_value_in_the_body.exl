@@ -1,0 +1,37 @@
+// The step goes on from what the body left in the counter: at the end or past it there is
+// no other turn, below it the next value is the next turn.
+fn main() {
+    let mut top = 250 as u8;
+    top += 5 as u8;
+    let mut n = 0;
+    for i in 0 as u8..=top { i = top; n += 1; if n > 9 { break; } }
+    println(n);
+    n = 0;
+    for i in 0 as u8..=top { i = i | 63 as u8; n += 1; if n > 9 { break; } }
+    println(n);
+    let hi = 5;
+    n = 0;
+    for i in 0..=hi { if i == 1 { i = 99; } n += 1; if n > 9 { break; } }
+    println(n);
+    n = 0;
+    for i in 0..=hi { if i == 1 { i = 4; } n += 1; if n > 9 { break; } }
+    println(n);
+    let mut back = true;
+    n = 0;
+    for i in 254 as u8..=top {
+        println(i);
+        if back && i == top { i = 254 as u8; back = false; }
+        n += 1;
+        if n > 9 { break; }
+    }
+    println("end");
+}
+// answer: runs
+// answer: 1
+// answer: 4
+// answer: 2
+// answer: 3
+// answer: 254
+// answer: 255
+// answer: 255
+// answer: end

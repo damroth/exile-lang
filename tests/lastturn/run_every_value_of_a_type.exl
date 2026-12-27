@@ -1,0 +1,16 @@
+// From a type's first value to its last: 256 turns and 65536, no more and none left out.
+fn turns(lo: u8, hi: u8) -> int { let mut n = 0; for _i in lo..=hi { n += 1; if n > 1000 { return -1; } } return n; }
+fn sum(lo: u8, hi: u8) -> int { let mut n = 0; let mut s = 0; for i in lo..=hi { s += i as int; n += 1; if n > 1000 { return -1; } } return s; }
+fn with_sign(lo: i8, hi: i8) -> int { let mut n = 0; let mut s = 0; for i in lo..=hi { s += i as int; n += 1; if n > 1000 { return -1; } } return n * 1000 + s; }
+fn wide(lo: u16, hi: u16) -> int { let mut n = 0; for _i in lo..=hi { n += 1; if n > 70000 { return -1; } } return n; }
+fn main() {
+    println(turns(0 as u8, 255 as u8));
+    println(sum(0 as u8, 255 as u8));
+    println(with_sign(-128 as i8, 127 as i8));
+    println(wide(0 as u16, 65535 as u16));
+}
+// answer: runs
+// answer: 256
+// answer: 32640
+// answer: 255872
+// answer: 65536

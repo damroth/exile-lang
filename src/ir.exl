@@ -237,6 +237,12 @@ pub struct Texpr {
     pos: Pos,
 }
 
+// Does a `for` over a range take its end too? `Yes`: a next value is known to follow
+// the end, so the step past it finds the loop done. `AtLast`: the end may be the last
+// value of its type, with none to step to, so whether there is another turn is held in
+// the variable it names (#593).
+pub enum Inclusive { No | Yes | AtLast(str) }
+
 // `is_view`: a `let ... else` binding whose scrutinee hands it no owner - a value
 // a place still holds, not one this frame gives up or nothing else holds.  It
 // reads the value; it does not own it, and it is not dropped.
@@ -258,7 +264,7 @@ pub enum Tstmt {
     // contract so the lift pass has a node to rewrite; the dumper flags
     // any that survive as an internal-compiler bug.
     | TFor { counter: str, end_var: str, range_temp: Option<TexprField>,
-             lo: *const Texpr, hi: *const Texpr, inclusive: bool,
+             lo: *const Texpr, hi: *const Texpr, inclusive: Inclusive,
              body: Vec<Tstmt>, pos: Pos }
     | TForEach { it_var: str, it_init: *const Texpr, body: Vec<Tstmt>, pos: Pos }
     | TDefer { body: Vec<Tstmt>, pos: Pos }

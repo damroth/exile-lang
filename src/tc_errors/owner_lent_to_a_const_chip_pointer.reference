@@ -1,0 +1,1 @@
+src/tc_errors/owner_lent_to_a_const_chip_pointer.exl:7:13: error: argument 1 of 'show': expected *const chip Word, got own *Word

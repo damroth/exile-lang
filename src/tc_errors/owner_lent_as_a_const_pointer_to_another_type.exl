@@ -1,0 +1,12 @@
+// #605: an owner is lent to a function as a pointer to its own type only. It was taken for
+// a pointer to any, and the function read the one struct as the other.
+struct Word { n: int }
+struct Pair { a: int, b: int }
+fn second(p: *const Pair) -> int { return p.b; }
+fn main() {
+    let a = default_allocator();
+    let w = new(a) Word { n: 7 };
+    println(second(w));
+    free(a, w);
+}
+// answer: src/tc_errors/owner_lent_as_a_const_pointer_to_another_type.exl:9:13: error: argument 1 of 'second': expected *const Pair, got own *Word

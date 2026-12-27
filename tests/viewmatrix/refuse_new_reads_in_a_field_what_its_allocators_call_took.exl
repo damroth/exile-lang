@@ -1,0 +1,14 @@
+// The allocator's call runs before the fields, so what it takes is gone for them (#597).
+mod raw { extern fn make_c_allocator() -> Allocator; }
+struct Q { v: int }
+struct S { x: int, y: int }
+fn eat(a: Allocator, p: own *Q) -> Allocator { println(p.v); free(a, p); return a; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let p = new(a) Q { v: 5 };
+    let s = new(eat(a, p)) S { x: p.v, y: 2 };
+    println(s.x);
+    free(a, s);
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_new_reads_in_a_field_what_its_allocators_call_took.exl:9:35: error: use of 'p' after it was consumed at tests/viewmatrix/refuse_new_reads_in_a_field_what_its_allocators_call_took.exl:9:24 (move-marked types are use-at-most-once — borrow with '&p' / take '*const own *Q' or clone to keep the source live)

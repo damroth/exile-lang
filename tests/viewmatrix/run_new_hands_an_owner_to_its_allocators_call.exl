@@ -1,0 +1,17 @@
+// What the allocator's call takes is given away there, once: the box goes into it and is
+// freed by it (#597).
+mod raw { extern fn make_c_allocator() -> Allocator; }
+struct Q { v: int }
+struct S { x: int, y: int }
+fn eat(a: Allocator, p: own *Q) -> Allocator { println(p.v); free(a, p); return a; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let p = new(a) Q { v: 5 };
+    let s = new(eat(a, p)) S { x: 1, y: 2 };
+    println(s.x);
+    free(a, s);
+}
+// answer: runs
+// answer: 5
+// answer: 1
+// answer: ledger-live 0

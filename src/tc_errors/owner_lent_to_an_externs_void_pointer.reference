@@ -1,0 +1,1 @@
+src/tc_errors/owner_lent_to_an_externs_void_pointer.exl:8:17: error: argument 1 of 'look': expected *const c_void, got own *Word

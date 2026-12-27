@@ -1,0 +1,12 @@
+// The same out of a struct that is itself only borrowed.
+struct Word { n: int }
+struct Pair { a: int, b: int }
+struct Page { alloc: Allocator, first: own *Word }
+fn second(p: *const Pair) -> int { return p.b; }
+fn of(g: *const Page) -> int { return second(g.first); }
+fn main() {
+    let a = default_allocator();
+    let g = Page { alloc: a, first: new(a) Word { n: 7 } };
+    println(of(&g));
+}
+// answer: src/tc_errors/owner_in_a_borrowed_structs_field_lent_as_a_pointer_to_another_type.exl:6:39: error: argument 1 of 'second': expected *const Pair, got own *Word

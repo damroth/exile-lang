@@ -1,0 +1,28 @@
+// A `continue` in the last turn asks for another one and there is none; a `break`, a
+// `return` and a `defer` of the turn leave it as they leave any other.
+fn skips(top: u8) -> int {
+    let mut s = 0;
+    let mut n = 0;
+    for i in 250 as u8..=top { n += 1; if n > 9 { return -1; } if i < 254 as u8 { continue; } s += i as int; continue; }
+    return s;
+}
+fn breaks(top: u8) { let mut n = 0; for i in 254 as u8..=top { println(i); n += 1; if n > 9 || i == top { break; } } println("out"); }
+fn gives(top: u8) -> int { let mut n = 0; for i in 254 as u8..=top { n += 1; if n > 9 { return -1; } if i == top { return i as int; } } return 0; }
+fn defers(top: u8) { let mut n = 0; for i in 254 as u8..=top { defer { println(i); } n += 1; if n > 9 { return; } } println("end"); }
+fn main() {
+    let mut top = 250 as u8;
+    top += 5 as u8;
+    println(skips(top));
+    breaks(top);
+    println(gives(top));
+    defers(top);
+}
+// answer: runs
+// answer: 509
+// answer: 254
+// answer: 255
+// answer: out
+// answer: 255
+// answer: 254
+// answer: 255
+// answer: end

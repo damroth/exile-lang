@@ -1,0 +1,23 @@
+// `free(..)` reads its allocator twice in the C too, so a call that gives it runs once
+// (#596), before what it frees is asked for: in a statement, a `defer` and an arm.
+mod raw { extern fn make_c_allocator() -> Allocator; }
+struct S { x: int }
+fn al(n: int) -> Allocator { println(n); return raw::make_c_allocator(); }
+fn same(s: own *S) -> own *S { println(s.x); return s; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let s = new(a) S { x: 5 };
+    let t = new(a) S { x: 6 };
+    let u = new(a) S { x: 7 };
+    defer { free(al(1), s); }
+    free(al(2), same(t));
+    match u.x { 7 => { free(al(3), u); } | _ => { free(al(4), u); } }
+    println("end");
+}
+// answer: runs
+// answer: 2
+// answer: 6
+// answer: 3
+// answer: end
+// answer: 1
+// answer: ledger-live 0

@@ -404,11 +404,12 @@ address into a pointer is in
 
 ### Floats - `f32` and `f64`
 
-A literal with a decimal point or an exponent is an `f64` (`3.14`,
-`6.022e23`); `1.5f32` is an `f32`. Its value is the number of that type
-nearest to what is written, and a literal past the largest one is an
-error. The operators on floats are C's, so a NaN is not equal to itself.
-`println` prints a float as C's `%g` does, with six significant digits.
+A literal with a decimal point and digits on both sides of it is an
+`f64` (`3.14`, `6.022e23`); `1.5f32` is an `f32`. Its value is the number
+of that type nearest to what is written, and a literal past the largest
+one is an error. The operators on floats are C's, so a NaN is not equal
+to itself. `println` prints a float as C's `%g` does, with six
+significant digits.
 
 <!-- exile run output=next -->
 ```rust

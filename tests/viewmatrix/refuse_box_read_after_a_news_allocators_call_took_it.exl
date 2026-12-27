@@ -1,0 +1,14 @@
+// A box the call that gives a `new` its allocator takes is used up after the `new` (#597).
+mod raw { extern fn make_c_allocator() -> Allocator; }
+struct Q { v: int }
+enum E { A(int) | B }
+fn eat(a: Allocator, p: own *Q) -> Allocator { println(p.v); free(a, p); return a; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let p = new(a) Q { v: 5 };
+    let s = new(eat(a, p)) E::A(1);
+    println(p.v);
+    free(a, s);
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_box_read_after_a_news_allocators_call_took_it.exl:10:13: error: use of 'p' after it was consumed at tests/viewmatrix/refuse_box_read_after_a_news_allocators_call_took_it.exl:9:24 (move-marked types are use-at-most-once — borrow with '&p' / take '*const own *Q' or clone to keep the source live)

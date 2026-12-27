@@ -1,0 +1,14 @@
+// The counter's type is the instance's, and a method reads its end off a field.
+fn turns<T>(r: RangeInclusive<T>, most: int) -> int { let mut n = 0; for _i in r { n += 1; if n > most { return -1; } } return n; }
+struct Steps { top: u16 }
+impl Steps { pub fn count(*const self, from: u16) -> int { let mut n = 0; for _i in from..=self.top { n += 1; if n > 9 { return -1; } } return n; } }
+fn main() {
+    println(turns(254 as u8..=255 as u8, 9));
+    println(turns(2147483646..=2147483647, 9));
+    let s = Steps { top: 65535 as u16 };
+    println(s.count(65533 as u16));
+}
+// answer: runs
+// answer: 2
+// answer: 2
+// answer: 3

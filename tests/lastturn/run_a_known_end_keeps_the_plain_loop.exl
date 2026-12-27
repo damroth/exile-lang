@@ -1,0 +1,28 @@
+// An end known to have a value after it - a number, a constant, what they come to - is
+// tested after the step, as it always was: the loop has no variable more.
+const LAST: int = 4;
+const FEW: u8 = 2;
+fn main() {
+    let mut s = 0;
+    for i in 1..=5 { s += i; }
+    println(s);
+    s = 0;
+    for i in 0..=LAST { s += i; }
+    println(s);
+    s = 0;
+    for i in 0 as u8..=FEW { s += i as int; }
+    println(s);
+    let a = [1, 2, 3];
+    s = 0;
+    for i in 0..=len(a) - 1 { s += a[i]; }
+    println(s);
+    let mut n = 0;
+    for i in 1 as u8..=254 { n += 1; if n > 1000 { break; } }
+    println(n);
+}
+// answer: runs
+// answer: 15
+// answer: 10
+// answer: 3
+// answer: 6
+// answer: 254

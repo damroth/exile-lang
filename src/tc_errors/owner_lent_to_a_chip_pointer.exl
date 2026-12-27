@@ -1,0 +1,12 @@
+// #605: a pointer into chip memory is another type, and ordinary memory may lie where the
+// chips do not see it. The C compiler says nothing here: it takes the one for the other.
+struct Word { n: int }
+fn paint(p: *chip Word) { p.n = 1; }
+fn main() {
+    let a = default_allocator();
+    let w = new(a) Word { n: 7 };
+    paint(w);
+    println(w.n);
+    free(a, w);
+}
+// answer: src/tc_errors/owner_lent_to_a_chip_pointer.exl:8:5: error: argument 1 of 'paint': expected *chip Word, got own *Word

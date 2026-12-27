@@ -1,0 +1,14 @@
+// The same in an extern function, whose `*const c_void` took any owner and no borrowed
+// pointer.
+struct Word { n: int }
+mod raw {
+    extern fn look(p: *const c_void) -> int;
+    pub fn go(a: Allocator) -> int {
+        let w = new(a) Word { n: 7 };
+        let n = look(w);
+        free(a, w);
+        return n;
+    }
+}
+fn main() { println(raw::go(default_allocator())); }
+// answer: src/tc_errors/owner_lent_to_an_externs_void_pointer.exl:8:17: error: argument 1 of 'look': expected *const c_void, got own *Word

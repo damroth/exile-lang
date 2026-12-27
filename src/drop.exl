@@ -824,7 +824,9 @@ fn prov_of_alloc(alloc: Option<*const Texpr>) -> Option<str> {
     let nn: Option<str> = Option::None;
     return match alloc {
         Option::Some(ae) => match ae.e {
-            TexprNode::TVar(n) => Option::Some(n)
+            // A call's, held to run once, has no name the source could free by.
+            TexprNode::TVar(n) if str_starts_with(n, "__alloc_") => nn
+            | TexprNode::TVar(n) => Option::Some(n)
             | _o => nn
         }
         | Option::None => nn

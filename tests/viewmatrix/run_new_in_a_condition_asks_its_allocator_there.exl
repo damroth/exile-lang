@@ -1,0 +1,24 @@
+// Held first where the `new` stands: in each round of a `while`, and right of `&&` and `||`
+// only where the left operand leaves it to the right one.
+mod raw { extern fn make_c_allocator() -> Allocator; }
+struct S { x: int }
+fn al(n: int) -> Allocator { println(n); return raw::make_c_allocator(); }
+fn eat(s: own *S) -> int { let x = s.x; free(raw::make_c_allocator(), s); return x; }
+fn main() {
+    let mut i = 0;
+    while eat(new(al(1)) S { x: i }) < 2 { i += 1; }
+    println("while");
+    if i < 0 && eat(new(al(8)) S { x: 1 }) == 1 { println("both"); } else { println("not both"); }
+    if i > 0 && eat(new(al(2)) S { x: 1 }) == 1 { println("both"); }
+    if i > 0 || eat(new(al(8)) S { x: 1 }) == 1 { println("either"); }
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: while
+// answer: not both
+// answer: 2
+// answer: both
+// answer: either
+// answer: ledger-live 0

@@ -589,9 +589,11 @@ selfhost-port-tokens: $(SEEDC_LEXER)
 # and let the historical `"<ctype?> "` back in on a trailing space — the shape is not
 # the invariant, the character is.
 #
-# The one legitimate `?` is the ternary in `println(<bool>)`, which is spelled with
-# an escaped quote (`) ? \"`); it is excluded by name, not by pattern, so a new
-# exception has to be argued for rather than slipped in.
+# Three are legitimate, each excluded by name, not by pattern, so a new exception has
+# to be argued for rather than slipped in: the ternary in `println(<bool>)`, spelled
+# with an escaped quote (`) ? \"`); the one in the step of a `for` that asks before it
+# whether there is another turn (`" ? ("`); and the `"\\?"` a text's `?` after a `?` is
+# written as, for C89 reads two of them as the start of a trigraph.
 .PHONY: selfhost-no-fabrication
 
 # Two halves, because the first one alone was scoped to the file where the
@@ -606,7 +608,8 @@ selfhost-port-tokens: $(SEEDC_LEXER)
 # diagnostic is latched (proven by `vec_unbound_tparam`, where aborting instead
 # replaced the user's error with a crash).
 # Half 2 is the half with real teeth: it scans the ARTIFACT.  No emitted C may
-# contain a `?` glued to an identifier, whatever file the literal lived in.
+# contain a `?` glued to an identifier, whatever file the literal lived in. What
+# stands between quotes there is a text of the program's own and names nothing.
 NAME_SOURCES := src/codegen.exl src/typecheck.exl src/drop.exl
 
 selfhost-no-fabrication: $(SEEDC_EXILC)
@@ -615,6 +618,8 @@ selfhost-no-fabrication: $(SEEDC_EXILC)
 	  h=$$(sed 's,^[[:space:]]*//.*,,' $$src \
 	       | grep -nE '"[^"]*\?[^"]*"' \
 	       | grep -vF ') ? \"' \
+	       | grep -vF '" ? ("' \
+	       | grep -vF '"\\?"' \
 	       | grep -vF 'internal:' \
 	       | grep -vF 'no-fabrication: sole marker' || true); \
 	  if [ -n "$$h" ]; then hits="$$hits$$src:$$h\n"; fi; \
@@ -634,9 +639,10 @@ selfhost-no-fabrication: $(SEEDC_EXILC)
 	  if [ ! -s $(C_OUT)/fabscan.c ]; then \
 	    echo "selfhost-no-fabrication: EMPTY C for $$f (scan floor)"; bad=$$((bad+1)); continue; \
 	  fi; \
-	  if grep -qE '[A-Za-z0-9_]\?' $(C_OUT)/fabscan.c; then \
+	  sed -E 's/"([^"\\]|\\.)*"//g' $(C_OUT)/fabscan.c > $(C_OUT)/fabscan.names; \
+	  if grep -qE '[A-Za-z0-9_]\?' $(C_OUT)/fabscan.names; then \
 	    echo "selfhost-no-fabrication: '?' glued to an identifier in the C for $$f"; \
-	    grep -nE '[A-Za-z0-9_]\?' $(C_OUT)/fabscan.c | head -3 | sed 's/^/  /'; \
+	    grep -nE '[A-Za-z0-9_]\?' $(C_OUT)/fabscan.names | head -3 | sed 's/^/  /'; \
 	    bad=$$((bad+1)); \
 	  fi; \
 	done; \
@@ -1219,7 +1225,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-grouping selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-grouping selfhost-lastturn selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1240,7 +1246,7 @@ EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port
   selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
   selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control \
-  selfhost-suite selfhost-shortcircuit selfhost-grouping selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
+  selfhost-suite selfhost-shortcircuit selfhost-grouping selfhost-lastturn selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -6028,6 +6034,68 @@ selfhost-grouping: $(EXILC_BIN)
 	if [ $$n -lt 1 ]; then echo "selfhost-grouping: no fixture - the rule would go unheld"; exit 1; fi; \
 	echo "selfhost-grouping: clean ($$n fixtures: a quotient, a remainder, a product, a comparison, a float's sum and a signed one, each right of an operator of its own precedence, in every width, in what op= gives and at the edge of a 32-bit long; the operators whose grouping cannot be told keep none; an element written through a pointer to its array)"
 
+# ===== an inclusive `for` ends after the last value of its type (#593) =====
+#
+# `for i in lo..=hi` was a `<=` tested after the step, and a step past the last value of
+# a type wraps, or overflows, back into the range: with an end the compiler does not
+# know - a variable, a parameter, a range held in a name - the loop never ended where the
+# end was that value. Whether there is another turn is asked before the step there, and
+# held in a variable of the loop's; an end known to have a value after it keeps the plain
+# loop. Each fixture's answer is written by hand (tests/README.md): the port's C is the
+# answer's byte for byte, builds as clean C89 at -O2 and runs to the answer's output -
+# and once more with a `long` of 32 bits, as the Amiga has it, for an `int` has a value
+# past its last one where a `long` has 64.
+LASTTURN_FIXTURES := run_a_generic_function_and_a_method \
+                     run_a_known_end_keeps_the_plain_loop \
+                     run_a_loop_left_or_continued_at_the_last_value \
+                     run_a_range_held_in_a_name \
+                     run_an_end_read_at_run_time_is_the_last_value_of_its_type \
+                     run_an_unsigned_end_at_32_bits \
+                     run_every_value_of_a_type \
+                     run_loops_in_loops_an_arm_and_a_defer \
+                     run_no_turn_and_one \
+                     run_the_counter_given_a_value_in_the_body \
+                     run_the_last_value_of_each_of_cs_integers
+.PHONY: selfhost-lastturn
+selfhost-lastturn: $(EXILC_BIN)
+	@$(CAPTURE) check lastturn || exit 1; \
+	n=0; fail=0; \
+	for b in $(LASTTURN_FIXTURES); do \
+	  test -f tests/lastturn/$$b.exl || { echo "selfhost-lastturn: MISSING tests/lastturn/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/lastturn/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(LASTTURN_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-lastturn: $$b is not in LASTTURN_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(LASTTURN_FIXTURES); do \
+	  f=tests/lastturn/$$b.exl; exp=tests/lastturn/$$b.expected; ans=tests/lastturn/$$b.reference; \
+	  rm -f $(C_OUT)/lt_p.c $(C_OUT)/lt_p.err $(C_OUT)/lt_run.txt $(HOST_OUT)/lt_p $(C_OUT)/lt_p32.c $(C_OUT)/lt_run32.txt $(HOST_OUT)/lt_p32; \
+	  case "$$b" in run_*) ;; *) echo "selfhost-lastturn: $$b has no class prefix (run_)"; fail=1; continue;; esac; \
+	  test -s $$exp || { echo "selfhost-lastturn: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-lastturn: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  test "`head -1 $$ans`" = runs || { echo "selfhost-lastturn: $$b - an answer that does not run"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	  $(EXILC_BIN) --target c --c-out $(C_OUT)/lt_p.c $$f >/dev/null 2>$(C_OUT)/lt_p.err \
+	    || { echo "selfhost-lastturn: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/lt_p.err`"; fail=1; continue; }; \
+	  test -s $(C_OUT)/lt_p.c || { echo "selfhost-lastturn: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	  test "c `md5sum < $(C_OUT)/lt_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-lastturn: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	  cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/lt_p $(C_OUT)/lt_p.c $(SYS_HOST) \
+	    || { echo "selfhost-lastturn: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	  $(HOST_OUT)/lt_p > $(C_OUT)/lt_run.txt 2>&1; \
+	  cmp -s $(C_OUT)/lt_run.txt $$exp || { echo "selfhost-lastturn: $$b - OUTPUT"; diff $$exp $(C_OUT)/lt_run.txt | head -4; fail=1; continue; }; \
+	  tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-lastturn: $$b - .expected is not the answer's output"; fail=1; continue; }; \
+	  sed -e 's/\<long\>/int/g' -e 's/%ld/%d/g' $(C_OUT)/lt_p.c > $(C_OUT)/lt_p32.c; \
+	  if ! grep -q '\<int\>' $(C_OUT)/lt_p32.c || grep -q '\<long\>' $(C_OUT)/lt_p32.c; then echo "selfhost-lastturn: $$b - its C with a 32-bit long is not one"; fail=1; continue; fi; \
+	  cc -O2 -w -I src -o $(HOST_OUT)/lt_p32 $(C_OUT)/lt_p32.c \
+	    || { echo "selfhost-lastturn: $$b - the C does not build with a 32-bit long"; fail=1; continue; }; \
+	  $(HOST_OUT)/lt_p32 > $(C_OUT)/lt_run32.txt 2>&1; \
+	  cmp -s $(C_OUT)/lt_run32.txt $$exp || { echo "selfhost-lastturn: $$b - OUTPUT with a 32-bit long"; diff $$exp $(C_OUT)/lt_run32.txt | head -4; fail=1; }; \
+	done; \
+	rm -f $(C_OUT)/lt_p.c $(C_OUT)/lt_p.err $(C_OUT)/lt_run.txt $(HOST_OUT)/lt_p $(C_OUT)/lt_p32.c $(C_OUT)/lt_run32.txt $(HOST_OUT)/lt_p32; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-lastturn: no fixture - the rule would go unheld"; exit 1; fi; \
+	echo "selfhost-lastturn: clean ($$n fixtures: an end read at run time at the last value of every integer type, a whole type walked, no turn and one, a continue, a break, a return and a defer in the last turn, the counter given a value, a range held in a name, loops in loops, a generic function and a method; an end known to have a value after it keeps the plain loop)"
+
 # ===== a float literal is the number of its type nearest to what is written (#590) =====
 #
 # The port gathered the digits into one f64 and scaled it by a power of ten, which is
@@ -6834,8 +6902,10 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_bound_view_call_stored_in_a_field \
                        refuse_bound_view_call_to_param \
                        refuse_bound_view_method_to_param \
+                       refuse_box_of_a_calls_allocator_never_freed \
                        refuse_box_option_catch_all_after_none_keeps_the_box \
                        refuse_box_option_some_arm_keeps_the_box \
+                       refuse_box_read_after_a_news_allocators_call_took_it \
                        refuse_call_of_an_arm_fn_pointer_named_as_a_let_with_two_arguments \
                        refuse_call_takes_a_field_of_a_local \
                        refuse_call_takes_a_field_through_a_pointer \
@@ -6954,6 +7024,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_for_while_push \
                        refuse_for_with_param \
                        refuse_for_with_push \
+                       refuse_free_of_what_its_allocators_call_took \
                        refuse_get_arm_param \
                        refuse_get_arm_push \
                        refuse_get_fn_param \
@@ -7043,6 +7114,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_loop_while_true_breaks_that_disagree \
                        refuse_loop_while_true_keeps_then_moves_refused_at_the_break_that_moves \
                        refuse_loop_while_true_third_break_moves_what_the_first_two_keep \
+                       refuse_new_reads_in_a_field_what_its_allocators_call_took \
                        refuse_or_pattern_binds_a_name_a_let_takes_before_it \
                        refuse_owner_let_after_an_arm_binding_of_its_name_starts_as_null \
                        refuse_owning_enum_field_through_a_pointer_to_a_consuming_fn \
@@ -7087,6 +7159,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_var_while_push \
                        refuse_vec_into_items_called_by_a_program \
                        refuse_vec_into_items_named_by_a_program \
+                       run_an_owner_lent_to_its_own_type_or_by_a_cast_stays_the_callers \
                        run_arm_binding_a_payload_returns_before_moving_it \
                        run_arm_binding_moved_named_as_a_letelse_binding_read_twice \
                        run_arm_binding_named_as_a_later_letelse_binding \
@@ -7288,6 +7361,7 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_for_while_return \
                        run_for_with_read \
                        run_for_with_return \
+                       run_free_asks_its_allocators_call_once \
                        run_get_arm_read \
                        run_get_arm_return \
                        run_get_fn_read \
@@ -7345,6 +7419,11 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_loop_while_true_moves_a_vector_and_breaks \
                        run_loop_without_a_false_condition_assigns_the_variable_it_found_moved \
                        run_match_arm_reads_its_binding_the_variable_released_after \
+                       run_new_and_free_ask_their_allocator_before_a_block_beside_it \
+                       run_new_asks_an_index_and_a_block_for_its_allocator_once \
+                       run_new_asks_its_allocators_call_once \
+                       run_new_hands_an_owner_to_its_allocators_call \
+                       run_new_in_a_condition_asks_its_allocator_there \
                        run_replace_a_field_after_reading_an_arm_binding_of_it \
                        run_replace_a_field_through_a_struct_pointer \
                        run_replace_a_variable_whole \
@@ -10583,7 +10662,9 @@ XPROD_FIXTURES :=generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is_
                   for_inclusive_to_a_local_shadowing_a_constant_at_the_maximum \
                   for_inclusive_to_a_parameter_shadowing_a_constant_at_the_maximum \
                   int_or_pattern_of_a_wildcard_then_a_literal \
-                  guard_alone_asks_the_runtime
+                  guard_alone_asks_the_runtime \
+                  a_text_with_question_marks_in_a_row \
+                  new_and_free_name_the_default_allocator_twice
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \

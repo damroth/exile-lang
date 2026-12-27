@@ -1,0 +1,28 @@
+// An owner is lent where a function wants a pointer to its type: by its name, out of a field,
+// and out of a borrowed struct's. To another type it goes by a cast, as a borrowed pointer
+// does. Each time it stays the caller's, who frees it.
+mod raw { extern fn make_c_allocator() -> Allocator; }
+struct Word { n: int }
+struct Page { alloc: Allocator, first: own *Word }
+fn read(p: *const Word) -> int { return p.n; }
+fn bump(p: *Word) { p.n += 1; }
+fn opaque(p: *const c_void) -> int { let w = p as *const Word; return w.n; }
+fn of(g: *const Page) -> int { return read(g.first); }
+fn main() {
+    let a = raw::make_c_allocator();
+    let w = new(a) Word { n: 7 };
+    println(read(w));
+    bump(w);
+    println(opaque(w as *const c_void));
+    let g = Page { alloc: a, first: new(a) Word { n: 9 } };
+    println(read(g.first));
+    bump(g.first);
+    println(of(&g));
+    free(a, w);
+}
+// answer: runs
+// answer: 7
+// answer: 8
+// answer: 9
+// answer: 10
+// answer: ledger-live 0

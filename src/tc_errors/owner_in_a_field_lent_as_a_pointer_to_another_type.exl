@@ -1,0 +1,11 @@
+// An owner lent out of a struct's field, held to its type as one lent by its name is.
+struct Word { n: int }
+struct Pair { a: int, b: int }
+struct Page { alloc: Allocator, first: own *Word }
+fn second(p: *const Pair) -> int { return p.b; }
+fn main() {
+    let a = default_allocator();
+    let g = Page { alloc: a, first: new(a) Word { n: 7 } };
+    println(second(g.first));
+}
+// answer: src/tc_errors/owner_in_a_field_lent_as_a_pointer_to_another_type.exl:9:13: error: argument 1 of 'second': expected *const Pair, got own *Word

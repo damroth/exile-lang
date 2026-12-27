@@ -818,11 +818,11 @@ fn str_starts_with_pfx(s: str, pfx: str) -> bool {
     return true;
 }
 
+// A text between C's quotes. A `?` after a `?` is escaped: C89 reads `??!` and eight
+// more as one character each, its trigraphs (#603).
 fn escape_c_into(out: *StringBuilder, s: str) {
     let b = str::as_bytes(s);
-    let n = str::length(s);
-    let mut i = 0 as u32;
-    while i < n {
+    for i in 0 as u32..b.len {
         let c = b[i];
         if c == 10 as u8 { out.push_str("\\n"); }
         else if c == 13 as u8 { out.push_str("\\r"); }
@@ -831,8 +831,8 @@ fn escape_c_into(out: *StringBuilder, s: str) {
         else if c == 0 as u8 { out.push_str("\\0"); }
         else if c == 92 as u8 { out.push_str("\\\\"); }
         else if c == 34 as u8 { out.push_str("\\\""); }
+        else if c == '?' as u8 && i > 0 && b[i - 1] == c { out.push_str("\\?"); }
         else { out.push_byte(c); }
-        i = i + 1 as u32;
     }
 }
 
@@ -1161,16 +1161,22 @@ fn enum_cname_str(a: Allocator, ar: *Arena, path: *const Vec<str>) -> str {
     return mangle_typ(a, ar, ty_node(ar, Typ::TEnum(copy_strs_cg(a, path))));
 }
 
+// One part of an allocator. C's `.` binds before a prefix `*`, so one behind a pointer is
+// read through it, as any field there is.
+fn emit_alloc_part(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, alloc: *const Texpr, part: str) {
+    if is_prefix_op(&alloc.e) { emit_field_access(a, ar, out, cg, alloc, part); return; }
+    gen_expr(a, ar, out, cg, alloc); out.push_str("."); out.push_str(part);
+}
 // `malloc(sizeof(<cname>))` or the seam alloc `((<cname> *)(ae.alloc_fn)(ae.state, ((unsigned long)sizeof(<cname>))))`.
 fn emit_alloc_rhs(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, cname: str, alloc: Option<*const Texpr>) {
     match alloc {
         Option::None => { out.push_str("malloc(sizeof("); out.push_str(cname); out.push_str("))"); }
         | Option::Some(ae) => {
             out.push_str("(("); out.push_str(cname); out.push_str(" *)(");
-            gen_expr(a, ar, out, cg, ae);
-            out.push_str(".alloc_fn)(");
-            gen_expr(a, ar, out, cg, ae);
-            out.push_str(".state, ((unsigned long)sizeof("); out.push_str(cname); out.push_str("))))");
+            emit_alloc_part(a, ar, out, cg, ae, "alloc_fn");
+            out.push_str(")(");
+            emit_alloc_part(a, ar, out, cg, ae, "state");
+            out.push_str(", ((unsigned long)sizeof("); out.push_str(cname); out.push_str("))))");
         }
     }
 }
@@ -1694,6 +1700,11 @@ fn emit_for_post(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, p
                 out.push_str(last_seg_str(&path)); out.push_str(" = "); gen_expr(a, ar, out, cg, value);
             }
             | Tstmt::TExprStmt(e) => gen_expr(a, ar, out, cg, e)
+            | Tstmt::TIf { cond, then_body, else_body } => {
+                gen_expr(a, ar, out, cg, cond);
+                out.push_str(" ? ("); emit_for_post(a, ar, out, cg, &then_body);
+                out.push_str(") : ("); emit_for_post(a, ar, out, cg, &else_body); out.push_str(")");
+            }
             | _o => { ice("internal: no C form for this loop-post statement"); }
         }
         i = i + 1 as u32;
@@ -3313,8 +3324,8 @@ fn emit_free_builtin(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const C
     let ptr = sl[1 as u32];
     let pointee = freed_pointee(args);
     out.push_str("(");
-    gen_expr(a, ar, out, cg, alloc); out.push_str(".free_fn)(");
-    gen_expr(a, ar, out, cg, alloc); out.push_str(".state, ((void *)");
+    emit_alloc_part(a, ar, out, cg, alloc, "free_fn"); out.push_str(")(");
+    emit_alloc_part(a, ar, out, cg, alloc, "state"); out.push_str(", ((void *)");
     gen_expr(a, ar, out, cg, ptr); out.push_str("), ((unsigned long)sizeof(");
     out.push_str(strip_trailing_space(ar, c_type_prefix(a, ar, pointee)));
     out.push_str(")))");

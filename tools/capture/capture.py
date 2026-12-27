@@ -101,6 +101,7 @@ SETS = {
     'derefdot':          tests('derefdot', 'pcv', cc='line', secs=10),
     'shortcircuit':      tests('shortcircuit', 'pcv', cc='fixed'),
     'grouping':          tests('grouping', 'pcv', cc='fixed'),
+    'lastturn':          tests('lastturn', 'pcv', cc='fixed'),
     'floatlit':          tests('floatlit', 'pcv', cc='fixed'),
     'compoundassign':    tests('compoundassign', 'pcv', cc='fixed'),
     'assignover':        tests('assignover', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
@@ -300,7 +301,7 @@ ref "$@" >$T/o 2>$T/e; echo "exit $?"; sed "s|$T|T|g; s/^/out /" $T/o; sed "s|$T
     'annotate':           script('tests/annotate', '''
 ref --target c --annotate --c-out $T/o.c $F >/dev/null 2>&1; echo "exit $?"; cee $T/o.c
 grep -E '^ */[*] .+:[0-9]+:[0-9]+ [*]/$' $T/o.c || true
-''', ext='.reference'),
+''', ext='.reference', hand=True),
     # The reference's status and C, the number of NUL bytes in its first line of
     # stderr and that line without them: a line no `str` of the port can hold.
     'port-lex-divergence': script('src/lex_divergence', '''
@@ -412,9 +413,10 @@ def says_nothing(s, text):
     if s['kind'] == 'exitline':
         return len(lines) < 2 or not lines[1].strip()
     if s['kind'] == 'script' and s.get('hand'):
-        # A set answered by hand (`xprod`): its status, its C, and `runs` with
-        # what the run prints, or why it did not build. A run that prints nothing
-        # says nothing; another script's answer is whole as its script made it.
+        # A set answered by hand (`xprod`, `annotate`): its status, its C, and `runs`
+        # with what the run prints, or why it did not build - of an annotated C its
+        # marker lines. A run that prints nothing says nothing; another script's
+        # answer is whole as its script made it.
         rest = [l for l in lines[1:] if not re.fullmatch(r'c [0-9a-f]{32}', l)]
         return not rest or rest == ['runs']
     if not lines or lines[0] not in CLASSES:

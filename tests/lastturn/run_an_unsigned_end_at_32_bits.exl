@@ -1,0 +1,13 @@
+// The last `u32`: its C is an `unsigned long`, which wraps to 0 where that has 32 bits.
+fn turns(lo: u32, hi: u32) -> int { let mut n = 0; for _i in lo..=hi { n += 1; if n > 9 { return -1; } } return n; }
+fn main() {
+    println(turns(4294967294 as u32, 4294967295 as u32));
+    println(turns(4294967295 as u32, 4294967295 as u32));
+    println(turns(4294967295 as u32, 3 as u32));
+    println(turns(0 as u32, 3 as u32));
+}
+// answer: runs
+// answer: 2
+// answer: 1
+// answer: 0
+// answer: 4

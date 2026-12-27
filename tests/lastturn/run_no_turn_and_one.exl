@@ -1,0 +1,21 @@
+// A range that ends before it starts has no turn, and one whose two ends are one value has
+// one, at the first value of a type and at the last.
+fn turns(lo: u8, hi: u8) -> int { let mut n = 0; for _i in lo..=hi { n += 1; if n > 9 { return -1; } } return n; }
+fn ints(lo: int, hi: int) -> int { let mut n = 0; for _i in lo..=hi { n += 1; if n > 9 { return -1; } } return n; }
+fn main() {
+    println(turns(255 as u8, 0 as u8));
+    println(turns(5 as u8, 4 as u8));
+    println(turns(255 as u8, 255 as u8));
+    println(turns(0 as u8, 0 as u8));
+    println(ints(2147483647, -2147483647));
+    println(ints(2147483647, 2147483647));
+    println(ints(-1, 1));
+}
+// answer: runs
+// answer: 0
+// answer: 0
+// answer: 1
+// answer: 1
+// answer: 0
+// answer: 1
+// answer: 3

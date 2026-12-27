@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_free_of_what_its_allocators_call_took.exl:8:21: error: double free: 'p' was already consumed at tests/viewmatrix/refuse_free_of_what_its_allocators_call_took.exl:8:17

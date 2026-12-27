@@ -1,0 +1,1 @@
+src/tc_errors/owner_lent_to_a_chip_pointer.exl:8:5: error: argument 1 of 'paint': expected *chip Word, got own *Word

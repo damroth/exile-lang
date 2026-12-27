@@ -1,0 +1,1 @@
+src/tc_errors/owner_in_a_borrowed_structs_field_lent_as_a_pointer_to_another_type.exl:6:39: error: argument 1 of 'second': expected *const Pair, got own *Word

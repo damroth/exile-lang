@@ -1,0 +1,55 @@
+// C's own integers end where C has them end: a `char` has a sign on one target and none on
+// another, a `long` 32 bits or 64, and an alias a width only C knows. So an end that may
+// be the last value of one is asked about in the turn, though the source writes a number.
+mod raw { extern type size_t; }
+fn main() {
+    let mut n = 0;
+    for _i in 254 as c_uchar..=255 as c_uchar { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    for _i in 126 as c_schar..=127 as c_schar { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    for _i in 126 as c_char..=127 as c_char { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    for _i in -2 as c_char..=-1 as c_char { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    for _i in 32766 as c_short..=32767 as c_short { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    for _i in 65534 as c_ushort..=65535 as c_ushort { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    for _i in 2147483646 as c_int..=2147483647 as c_int { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    for _i in -2 as c_uint..=-1 as c_uint { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    for _i in 2147483646 as c_long..=2147483647 as c_long { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    for _i in -2147483650 as c_long..=-2147483649 as c_long { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    for _i in -2 as c_ulong..=-1 as c_ulong { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    for _i in ~1 as c_ulong..=~0 as c_ulong { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    for _i in 2147483646 as raw::size_t..=2147483647 as raw::size_t { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    for _i in 1 as c_char..=3 as c_char { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    for _i in -3 as c_long..=-1 as c_long { n += 1; if n > 6 { break; } }
+    println(n); n = 0;
+    println(str::length("<string.h> has size_t") as int);
+}
+// answer: runs
+// answer: 2
+// answer: 2
+// answer: 2
+// answer: 2
+// answer: 2
+// answer: 2
+// answer: 2
+// answer: 2
+// answer: 2
+// answer: 2
+// answer: 2
+// answer: 2
+// answer: 2
+// answer: 3
+// answer: 3
+// answer: 21

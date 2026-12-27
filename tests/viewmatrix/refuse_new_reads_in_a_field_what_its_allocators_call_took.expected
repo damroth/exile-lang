@@ -1,0 +1,1 @@
+tests/viewmatrix/refuse_new_reads_in_a_field_what_its_allocators_call_took.exl:9:35: error: use of 'p' after it was consumed at tests/viewmatrix/refuse_new_reads_in_a_field_what_its_allocators_call_took.exl:9:24 (move-marked types are use-at-most-once — borrow with '&p' / take '*const own *Q' or clone to keep the source live)

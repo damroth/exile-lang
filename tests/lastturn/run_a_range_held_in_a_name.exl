@@ -1,0 +1,24 @@
+// A range in a variable, a parameter or a field is read at run time whatever it was made
+// of, so its end may be the last value too; one without its end stops before it as ever.
+struct Span { r: RangeInclusive<u8> }
+fn show(r: RangeInclusive<i8>) { let mut n = 0; for i in r { println(i); n += 1; if n > 5 { println("no end"); return; } } }
+fn turns(r: RangeInclusive<u8>) -> int { let mut n = 0; for _i in r { n += 1; if n > 5 { return -1; } } return n; }
+fn half(r: Range<u8>) -> int { let mut n = 0; for _i in r { n += 1; if n > 5 { return -1; } } return n; }
+fn main() {
+    let r = 254 as u8..=255 as u8;
+    let mut n = 0;
+    for i in r { println(i); n += 1; if n > 5 { println("no end"); return; } }
+    show(126 as i8..=127 as i8);
+    println(turns(253 as u8..=255 as u8));
+    let s = Span { r: 254 as u8..=255 as u8 };
+    println(turns(s.r));
+    println(half(253 as u8..255 as u8));
+}
+// answer: runs
+// answer: 254
+// answer: 255
+// answer: 126
+// answer: 127
+// answer: 3
+// answer: 2
+// answer: 2

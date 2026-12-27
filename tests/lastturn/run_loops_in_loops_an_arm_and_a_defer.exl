@@ -1,0 +1,43 @@
+// Each loop to the last value holds its own: one in another, one in an arm, one in a
+// `defer`, and one that asks a lambda.
+fn pairs(top: u8) -> int {
+    let mut n = 0;
+    for i in 254 as u8..=top { for j in 254 as u8..=top { n += 1; if n > 20 { return -1; } } }
+    return n;
+}
+fn sums(top: u8) -> int {
+    let mut s = 0;
+    let mut n = 0;
+    for i in 254 as u8..=top { for j in i..=top { s += j as int; n += 1; if n > 20 { return -1; } } }
+    return s;
+}
+fn asks(top: u8) -> int {
+    let mut n = 0;
+    let f = [&top] |x: u8| -> int if x > 200 as u8 { top as int - 253 } else { 0 };
+    for i in 250 as u8..=top { n += f(i); if n > 90 { return -1; } }
+    return n;
+}
+fn tail(top: u8, n: *int) -> int {
+    defer { for _k in 254 as u8..=top { *n = *n - 1; if *n < -50 { break; } } }
+    for i in 253 as u8..=top {
+        match i {
+            254 => { for _j in 250 as u8..=top { *n = *n + 1; if *n > 50 { return -1; } } }
+            | _ => { *n = *n + 1; if *n > 50 { return -1; } }
+        }
+    }
+    return *n + 1;
+}
+fn deferred(top: u8) -> int { let mut n = 0; let r = tail(top, &n); return r * 10 + n; }
+fn main() {
+    let mut top = 250 as u8;
+    top += 5 as u8;
+    println(pairs(top));
+    println(sums(top));
+    println(asks(top));
+    println(deferred(top));
+}
+// answer: runs
+// answer: 4
+// answer: 764
+// answer: 12
+// answer: 96

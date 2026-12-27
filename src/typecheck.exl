@@ -3329,7 +3329,9 @@ fn coerce_own_to(_a: Allocator, ar: *Arena, sc: *const TyScope, targ: *const Tex
         return te_node(ar, TexprNode::TCast(targ, tyann_node(ar, TypeAnn::TyAddr)), pty, targ.pos);
     }
     if is_own_ptr(targ.ty) {
-        if !ptr_or_constptr(pty) { return targ; }
+        // Restamped before the slot's check reads it, so an owner of another type
+        // keeps its own here for that check to refuse.
+        if !ptr_or_constptr(pty) || !coercible_to(targ.ty, pty) { return targ; }
         if is_place_expr(targ) { return retype_var(ar, targ, pty); }
         tc_fail(ar, sc, targ.pos,
                 "this owned value is only borrowed here, so nothing would own (or ever release) the allocation — bind it first (`let x: own *T = ...;`), then lend `x`");
@@ -11815,7 +11817,12 @@ fn copy_strs(a: Allocator, src: *const Vec<str>) -> Vec<str> {
 // which expands it there (`lift_for`) into:
 //   let __feK = hi; let __fvK = lo;
 //   while __fvK < __feK { body[IT->__fvK] } post { __fvK = __fvK + 1 }
-// (inclusive ranges compare with `<=`).  `K` is the program-global gensym
+// An inclusive range compares with `<=` where a next value is known to follow its end;
+// where the end may be the last value of its type, the step past it would wrap, or
+// overflow, and the loop would never end, so whether there is another turn is held:
+//   let __feK = hi; let __fvK = lo; let __fgK = __fvK <= __feK;
+//   while __fgK { .. } post { if __fvK < __feK { __fvK = __fvK + 1 } else { __fgK = false } }
+// `K` is the program-global gensym
 // counter, so loops never collide; the iter-var is renamed in the body
 // before elaboration.
 
@@ -11826,10 +11833,9 @@ fn gensym_name(a: Allocator, ar: *Arena, prefix: str, k: u32) -> str {
     return str::from_slice(ar, sb.as_slice());
 }
 
-fn mk_for_cond(ar: *Arena, fv: str, fe: str, cty: *const Typ, inclusive: bool, p: Pos) -> *const Texpr {
+fn mk_for_cond(ar: *Arena, fv: str, op: BinOp, fe: str, cty: *const Typ, p: Pos) -> *const Texpr {
     let vfv = te_node(ar, TexprNode::TVar(fv), cty, p);
     let vfe = te_node(ar, TexprNode::TVar(fe), cty, p);
-    let op = if inclusive { BinOp::LtEq } else { BinOp::Lt };
     return te_node(ar, TexprNode::TBinOp(op, vfv, vfe), t_bool(ar), p);
 }
 
@@ -11841,6 +11847,14 @@ fn mk_for_post(a: Allocator, ar: *Arena, fv: str, cty: *const Typ, p: Pos) -> Ve
     path.push(fv);
     let mut post: Vec<Tstmt> = Vec::with_capacity(a, 8 as u32);
     post.push(Tstmt::TAssign { path: path, value: step, pos: p });
+    return post;
+}
+// The step of a loop that holds in `more` whether there is another turn.
+fn mk_last_post(a: Allocator, ar: *Arena, more: str, below: *const Texpr, step: Vec<Tstmt>, p: Pos) -> Vec<Tstmt> {
+    let mut done: Vec<Tstmt> = Vec::with_capacity(a, 8);
+    done.push(Tstmt::TAssign { path: one_path(a, more), value: te_node(ar, TexprNode::TBoolLit(false), t_bool(ar), p), pos: p });
+    let mut post: Vec<Tstmt> = Vec::with_capacity(a, 8);
+    post.push(Tstmt::TIf { cond: below, then_body: step, else_body: done });
     return post;
 }
 
@@ -11982,12 +11996,10 @@ fn check_for_bounds(a: Allocator, ar: *Arena, sc: *const TyScope, tlo: *const Te
     tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
     return;
 }
-// An inclusive `for` whose end is its counter type's maximum never ends: `i + 1`
-// wraps. An end written as a literal is the reference's check (#380); one that
-// folds to that number at compile time otherwise - a constant by its name or
-// path, an expression or a cast of constants - is refused the same way, where
-// the reference builds it (#415). A local, and a range held in a `let` or passed
-// in, are read at run time.
+// An end known at compile time to be its counter type's maximum is refused: written
+// as a literal (#380), or folded to that number otherwise - a constant by its name or
+// path, an expression or a cast of constants (#415). A local, and a range held in a
+// `let` or passed in, are read at run time, and the loop ends at that value too.
 fn check_for_end_at_max(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>,
                         hi: *const Expr, cty: *const Typ, counter: str, p: Pos) {
     let exile_int = match *cty { Typ::TInt(_ik) => true | _o => false };
@@ -12003,6 +12015,18 @@ fn check_for_end_at_max(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *
     sb.push_str(" — `"); sb.push_str(counter);
     sb.push_str(" + 1` wraps and the loop never ends; widen the counter type");
     tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
+}
+// Is a value known to follow the end in the counter's type? C's `char` has a sign on one
+// target and none on another, its `long` 32 bits or 64, and a type alias of C's a width
+// only C knows, so there it is known only of an end that none of them has last.
+fn has_a_next(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScope, env: *const Vec<FieldTy>, hi: *const Expr, cty: *const Typ) -> bool {
+    let Option::Some(end) = end_fold(a, ar, g, sc, env, hi) else { return false; };
+    return match *cty {
+        Typ::TExtAlias(_x) => false
+        | Typ::TCChar => end >= 0 && end < 127
+        | Typ::TCLong { is_signed: _s } => int_fits(end, cty) && int_fits(end, t_i32(ar)) && int_fits(end + 1, t_i32(ar))
+        | _o => int_fits(end, cty) && int_fits(end + 1, cty)
+    };
 }
 // What a `for` end comes to at compile time, if it does: integers, the constants
 // the scope names (#409's walk) and the arithmetic and casts of those.
@@ -12073,13 +12097,16 @@ fn elab_for(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const TyScop
             let thi = elab_expr(a, ar, g, sc, env, Option::Some(cty), hi);
             check_for_bounds(a, ar, sc, tlo, thi, fpos);
             if inclusive { check_for_end_at_max(a, ar, g, sc, env, hi, cty, iter_var, fpos); }
+            let upto = if !inclusive { Inclusive::No }
+                       else if has_a_next(a, ar, g, sc, env, hi, cty) { Inclusive::Yes }
+                       else { Inclusive::AtLast(gensym_name(a, ar, "__fg", k)) };
             let rbody = rename_body(a, ar, iter_var, fv, body);
             env.push(FieldTy { name: fv, ty: cty });
             *sc.sc_loops = *sc.sc_loops + 1 as u32;
             let tbody = elab_stmt_body(a, ar, g, sc, gensym, env, ret, &rbody);
             *sc.sc_loops = *sc.sc_loops - 1 as u32;
             let no_temp: Option<TexprField> = Option::None;
-            out.push(Tstmt::TFor { counter: fv, end_var: fe, range_temp: no_temp, lo: tlo, hi: thi, inclusive: inclusive, body: tbody, pos: fpos });
+            out.push(Tstmt::TFor { counter: fv, end_var: fe, range_temp: no_temp, lo: tlo, hi: thi, inclusive: upto, body: tbody, pos: fpos });
         }
         | _other => {
             elab_for_value(a, ar, g, sc, gensym, env, ret, k, fv, fe, iter_var, range, body, fpos, out);
@@ -12154,7 +12181,8 @@ fn elab_for_range_value(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *
     let tbody = elab_stmt_body(a, ar, g, sc, gensym, env, ret, &rbody);
     *sc.sc_loops = *sc.sc_loops - 1;
     let temp = Option::Some(TexprField { name: fr, value: trange });
-    out.push(Tstmt::TFor { counter: fv, end_var: fe, range_temp: temp, lo: tlo, hi: thi, inclusive: is_range_inclusive_instance(a, ar, sc, trange.ty), body: tbody, pos: fpos });
+    let upto = if is_range_inclusive_instance(a, ar, sc, trange.ty) { Inclusive::AtLast(gensym_name(a, ar, "__fg", k)) } else { Inclusive::No };
+    out.push(Tstmt::TFor { counter: fv, end_var: fe, range_temp: temp, lo: tlo, hi: thi, inclusive: upto, body: tbody, pos: fpos });
 }
 // `for x in v` over a `Vec` held by value takes the vector (L, 299): `v` is handed
 // to `into_items` as an argument by value is - the same refusals, the same use
@@ -14799,10 +14827,13 @@ fn mangle_fn(a: Allocator, ar: *Arena, f: *const Func) -> str {
 // block expands there; a `for` anywhere is a `TFor` until this pass.
 
 fn lift_name(a: Allocator, ar: *Arena, ctr: *u32) -> str {
+    return counted_name(a, ar, ctr, "__lift_");
+}
+fn counted_name(a: Allocator, ar: *Arena, ctr: *u32, stem: str) -> str {
     let n = *ctr;
     *ctr = *ctr + 1 as u32;
     let mut sb = StringBuilder::with_capacity(a, 16 as u32);
-    sb.push_str("__lift_");
+    sb.push_str(stem);
     sb.push_int(n as int);
     return str::from_slice(ar, sb.as_slice());
 }
@@ -14840,10 +14871,35 @@ fn splice_replace(a: Allocator, te: *const Texpr, prelude: *Vec<Tstmt>) -> Optio
 // it is, so `[0; 3]` keeps its C.
 fn repeat_value(a: Allocator, ar: *Arena, ctr: *u32, value: *const Texpr, prelude: *Vec<Tstmt>) -> *const Texpr {
     let wv = walk_expr(a, ar, ctr, false, value, prelude);
-    if is_plain_value(wv) { return wv; }
-    let nm = lift_name(a, ar, ctr);
-    prelude.push(Tstmt::TLet { name: nm, value: wv, decl_ty: wv.ty, pos: wv.pos, is_view: false });
-    return te_node(ar, TexprNode::TVar(nm), wv.ty, wv.pos);
+    return if is_plain_value(wv) { wv } else { named_before(ar, lift_name(a, ar, ctr), wv, prelude) };
+}
+// A value held in a variable of its own from before the statement on.
+fn named_before(ar: *Arena, nm: str, value: *const Texpr, prelude: *Vec<Tstmt>) -> *const Texpr {
+    prelude.push(Tstmt::TLet { name: nm, value: value, decl_ty: value.ty, pos: value.pos, is_view: false });
+    return te_node(ar, TexprNode::TVar(nm), value.ty, value.pos);
+}
+// The allocator of a `new` or a `free`, which the C reads twice, its function and its
+// state: one that calls is held first, so it runs once. Its variable is no name of
+// the source's, and what it made is still freed by hand (`prov_of_alloc`).
+fn walk_alloc(a: Allocator, ar: *Arena, ctr: *u32, alloc: *const Texpr, prelude: *Vec<Tstmt>) -> *const Texpr {
+    let from = walk_expr(a, ar, ctr, false, alloc, prelude);
+    let twice = place_pure(from) || is_default_allocator(from);
+    return if twice { from } else { named_before(ar, counted_name(a, ar, ctr, "__alloc_"), from, prelude) };
+}
+fn walk_free_args(a: Allocator, ar: *Arena, ctr: *u32, args: *const Vec<*const Texpr>, prelude: *Vec<Tstmt>) -> Vec<*const Texpr> {
+    let mut out: Vec<*const Texpr> = Vec::with_capacity(a, 8);
+    for ie in args.iter().enumerate() {
+        let (i, e) = ie;
+        out.push(if i == 0 { walk_alloc(a, ar, ctr, e, prelude) } else { walk_expr(a, ar, ctr, false, e, prelude) });
+    }
+    return out;
+}
+fn is_default_allocator(te: *const Texpr) -> bool {
+    return match te.e { TexprNode::TBuiltinCall { name } => str::eq(name, "default_allocator") | _o => false };
+}
+fn walk_opt_alloc(a: Allocator, ar: *Arena, ctr: *u32, alloc: Option<*const Texpr>, prelude: *Vec<Tstmt>) -> Option<*const Texpr> {
+    let Option::Some(e) = alloc else { return alloc; };
+    return Option::Some(walk_alloc(a, ar, ctr, e, prelude));
 }
 // A value that reads nothing and runs nothing: a literal, a variable, a fn's
 // address, a size, and a cast or a negation of one.
@@ -14975,10 +15031,7 @@ fn is_addressable(te: *const Texpr) -> bool {
     };
 }
 fn ref_operand(a: Allocator, ar: *Arena, ctr: *u32, ws: *const Texpr, prelude: *Vec<Tstmt>) -> *const Texpr {
-    if is_addressable(ws) { return ws; }
-    let nm = lift_name(a, ar, ctr);
-    prelude.push(Tstmt::TLet { name: nm, value: ws, decl_ty: ws.ty, pos: ws.pos, is_view: false });
-    return te_node(ar, TexprNode::TVar(nm), ws.ty, ws.pos);
+    return if is_addressable(ws) { ws } else { named_before(ar, lift_name(a, ar, ctr), ws, prelude) };
 }
 fn walk_subs(a: Allocator, ar: *Arena, ctr: *u32, te: *const Texpr, prelude: *Vec<Tstmt>) -> *const Texpr {
     let p = te.pos;
@@ -14990,7 +15043,7 @@ fn walk_subs(a: Allocator, ar: *Arena, ctr: *u32, te: *const Texpr, prelude: *Ve
         | TexprNode::TCall { mangled, args } =>
             te_node(ar, TexprNode::TCall { mangled: mangled, args: walk_args(a, ar, ctr, &args, prelude) }, te.ty, p)
         | TexprNode::TBuiltinCall { name, args } =>
-            te_node(ar, TexprNode::TBuiltinCall { name: name, args: walk_args(a, ar, ctr, &args, prelude) }, te.ty, p)
+            te_node(ar, TexprNode::TBuiltinCall { name: name, args: if str::eq(name, "free") { walk_free_args(a, ar, ctr, &args, prelude) } else { walk_args(a, ar, ctr, &args, prelude) } }, te.ty, p)
         | TexprNode::TIndirectCall { fn_expr, args } =>
             te_node(ar, TexprNode::TIndirectCall { fn_expr: walk_expr(a, ar, ctr, false, fn_expr, prelude), args: walk_args(a, ar, ctr, &args, prelude) }, te.ty, p)
         | TexprNode::TCast(s, ann) => te_node(ar, TexprNode::TCast(walk_expr(a, ar, ctr, false, s, prelude), ann), te.ty, p)
@@ -15006,12 +15059,17 @@ fn walk_subs(a: Allocator, ar: *Arena, ctr: *u32, te: *const Texpr, prelude: *Ve
         | TexprNode::TTupleLit(es) => te_node(ar, TexprNode::TTupleLit(walk_args(a, ar, ctr, &es, prelude)), te.ty, p)
         | TexprNode::TStructLit { sname_path, fields, base } =>
             te_node(ar, TexprNode::TStructLit { sname_path: copy_strs(a, &sname_path), fields: walk_fields(a, ar, ctr, &fields, prelude), base: walk_opt(a, ar, ctr, base, prelude) }, te.ty, p)
-        | TexprNode::TNew { sname_path, fields, base, alloc } =>
-            te_node(ar, TexprNode::TNew { sname_path: copy_strs(a, &sname_path), fields: walk_fields(a, ar, ctr, &fields, prelude), base: walk_opt(a, ar, ctr, base, prelude), alloc: walk_opt(a, ar, ctr, alloc, prelude) }, te.ty, p)
+        // What a `new` takes its memory from is written first, and it runs first.
+        | TexprNode::TNew { sname_path, fields, base, alloc } => {
+            let from = walk_opt_alloc(a, ar, ctr, alloc, prelude);
+            te_node(ar, TexprNode::TNew { sname_path: copy_strs(a, &sname_path), fields: walk_fields(a, ar, ctr, &fields, prelude), base: walk_opt(a, ar, ctr, base, prelude), alloc: from }, te.ty, p)
+        }
         | TexprNode::TEnumLit { ename_path, variant, tag, args } =>
             te_node(ar, TexprNode::TEnumLit { ename_path: copy_strs(a, &ename_path), variant: variant, tag: tag, args: walk_fields(a, ar, ctr, &args, prelude) }, te.ty, p)
-        | TexprNode::TNewEnum { ename_path, variant, tag, args, alloc } =>
-            te_node(ar, TexprNode::TNewEnum { ename_path: copy_strs(a, &ename_path), variant: variant, tag: tag, args: walk_fields(a, ar, ctr, &args, prelude), alloc: walk_opt(a, ar, ctr, alloc, prelude) }, te.ty, p)
+        | TexprNode::TNewEnum { ename_path, variant, tag, args, alloc } => {
+            let from = walk_opt_alloc(a, ar, ctr, alloc, prelude);
+            te_node(ar, TexprNode::TNewEnum { ename_path: copy_strs(a, &ename_path), variant: variant, tag: tag, args: walk_fields(a, ar, ctr, &args, prelude), alloc: from }, te.ty, p)
+        }
         | TexprNode::TMatch { scrutinee, ename_path, arms } =>
             te_node(ar, TexprNode::TMatch { scrutinee: walk_expr(a, ar, ctr, false, scrutinee, prelude), ename_path: copy_strs(a, &ename_path), arms: walk_match_arms(a, ar, ctr, &arms) }, te.ty, p)
         | TexprNode::TIfExpr { cond, then_val, else_val, short_circuit } => {
@@ -15102,7 +15160,7 @@ fn lift_while(a: Allocator, ar: *Arena, ctr: *u32, cond: *const Texpr,
 // upper, then the body, and the upper is pinned before the counter starts - the
 // reference's order (#185). Each statement it is lowered to stands at the `for`.
 fn lift_for(a: Allocator, ar: *Arena, ctr: *u32, fv: str, fe: str, range_temp: Option<TexprField>, lo: *const Texpr, hi: *const Texpr,
-            inclusive: bool, body: *const Vec<Tstmt>, p: Pos, out: *Vec<Tstmt>) {
+            inclusive: Inclusive, body: *const Vec<Tstmt>, p: Pos, out: *Vec<Tstmt>) {
     match range_temp {
         Option::Some(rt) => {
             let wr = walk_expr(a, ar, ctr, true, rt.value, out);
@@ -15114,9 +15172,17 @@ fn lift_for(a: Allocator, ar: *Arena, ctr: *u32, fv: str, fe: str, range_temp: O
     let whi = walk_expr(a, ar, ctr, true, hi, out);
     out.push(Tstmt::TLet { name: fe, value: whi, decl_ty: hi.ty, pos: p, is_view: false });
     out.push(Tstmt::TLet { name: fv, value: wlo, decl_ty: lo.ty, pos: p, is_view: false });
-    let cond = mk_for_cond(ar, fv, fe, lo.ty, inclusive, p);
-    let post = mk_for_post(a, ar, fv, lo.ty, p);
-    lift_while(a, ar, ctr, cond, body, &post, out);
+    let below = mk_for_cond(ar, fv, BinOp::Lt, fe, lo.ty, p);
+    let upto = mk_for_cond(ar, fv, BinOp::LtEq, fe, lo.ty, p);
+    let step = mk_for_post(a, ar, fv, lo.ty, p);
+    let Inclusive::AtLast(more) = inclusive else {
+        let plain = match inclusive { Inclusive::No => below | _o => upto };
+        lift_while(a, ar, ctr, plain, body, &step, out);
+        return;
+    };
+    out.push(Tstmt::TLet { name: more, value: upto, decl_ty: upto.ty, pos: p, is_view: false });
+    let post = mk_last_post(a, ar, more, below, step, p);
+    lift_while(a, ar, ctr, te_node(ar, TexprNode::TVar(more), upto.ty, p), body, &post, out);
 }
 
 fn lift_stmt(a: Allocator, ar: *Arena, ctr: *u32, s: *const Tstmt, out: *Vec<Tstmt>) {

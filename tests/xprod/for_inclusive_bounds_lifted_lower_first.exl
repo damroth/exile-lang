@@ -2,3 +2,9 @@
 struct P { a: int }
 fn f(p: P) -> int { return p.a; }
 fn main() { for i in f(P { a: 1 })..=f(P { a: 2 }) { println(i); } }
+// The last value an inclusive range reaches ends the loop itself since #593, the end being
+// known at run time alone: the C moves, the answer does not.
+// answer: exit 0
+// answer: runs
+// answer: 1
+// answer: 2

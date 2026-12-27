@@ -1,0 +1,42 @@
+// `new(..)` reads its allocator twice in the C, its function and its state, so a call that
+// gives it is held first and runs once (#596) - before the fields, as it is written: for a
+// struct, over a base, for a variant with a payload and without, and for a box in a field.
+mod raw { extern fn make_c_allocator() -> Allocator; }
+struct S { x: int, y: int }
+struct H { q: own *S, alloc: Allocator, n: int }
+enum E { A(int) | B }
+fn al(n: int) -> Allocator { println(n); return raw::make_c_allocator(); }
+fn say(n: int) -> int { println(n); return n; }
+fn base() -> S { return S { x: 10, y: 20 }; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let s = new(al(1)) S { x: say(2), y: say(3) };
+    println(s.x * 10 + s.y);
+    let t = new(al(4)) S { y: say(5), ..base() };
+    println(t.x + t.y);
+    let e = new(al(7)) E::A(say(8));
+    let f = new(al(9)) E::B;
+    println(match *e { E::A(n) => n | E::B => 0 } + match *f { E::A(n) => n | E::B => 100 });
+    let h = H { q: new(al(10)) S { x: 12, y: 13 }, alloc: a, n: say(11) };
+    println(h.q.x + h.q.y + h.n);
+    free(a, f);
+    free(a, e);
+    free(a, t);
+    free(a, s);
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: 3
+// answer: 23
+// answer: 4
+// answer: 5
+// answer: 15
+// answer: 7
+// answer: 8
+// answer: 9
+// answer: 108
+// answer: 10
+// answer: 11
+// answer: 36
+// answer: ledger-live 0

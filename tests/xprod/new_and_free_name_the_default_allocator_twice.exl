@@ -1,0 +1,11 @@
+// The default allocator is one value at every call, so nothing is held for it: the C names
+// it twice, as it does a variable.
+struct Word { n: int }
+fn main() {
+    let w = new(default_allocator()) Word { n: 4 };
+    println(w.n);
+    free(default_allocator(), w);
+}
+// answer: exit 0
+// answer: runs
+// answer: 4

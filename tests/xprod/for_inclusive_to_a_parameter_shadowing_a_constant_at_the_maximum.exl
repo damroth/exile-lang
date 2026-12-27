@@ -2,3 +2,8 @@
 const M: u8 = 255;
 fn go(M: u8) -> int { let mut c = 0; for i in 0 as u8 ..= M { c = c + 1; } return c; }
 fn main() { println(go(3 as u8)); }
+// The last value an inclusive range reaches ends the loop itself since #593, the end being
+// known at run time alone: the C moves, the answer does not.
+// answer: exit 0
+// answer: runs
+// answer: 4

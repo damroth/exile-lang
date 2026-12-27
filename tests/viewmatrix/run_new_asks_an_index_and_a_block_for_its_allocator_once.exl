@@ -1,0 +1,41 @@
+// An element whose index calls is asked for once like a call; a name, a path of fields, a
+// pointer's target and an element of a plain index are read where they stand, for reading
+// one twice runs nothing twice.
+mod raw { extern fn make_c_allocator() -> Allocator; }
+struct S { x: int }
+struct H { al: Allocator, n: int }
+fn next(i: *int) -> int { *i = *i + 1; return *i; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let t = [a, a, a];
+    let mut i = 0;
+    let s = new(t[next(&i)]) S { x: 6 };
+    println(s.x);
+    free(t[next(&i)], s);
+    println(i);
+    let h = H { al: a, n: 1 };
+    let p = &h;
+    let q = new(p.al) S { x: 1 };
+    println(q.x);
+    free(h.al, q);
+    let pa = &a;
+    let ppa = &pa;
+    let r = new(*pa) S { x: 5 };
+    println(r.x);
+    free(**ppa, r);
+    let k = 1;
+    let u = new(t[k]) S { x: 11 };
+    println(u.x);
+    free(t[0], u);
+    let w = new(if i > 1 { a } else { t[0] }) S { x: 33 };
+    println(w.x);
+    free(match i { 2 => t[1] | _ => a }, w);
+}
+// answer: runs
+// answer: 6
+// answer: 2
+// answer: 1
+// answer: 5
+// answer: 11
+// answer: 33
+// answer: ledger-live 0

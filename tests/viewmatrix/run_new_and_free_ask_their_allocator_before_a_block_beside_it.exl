@@ -1,0 +1,26 @@
+// A block among the fields, the payload or in what is freed runs before the statement, and
+// the allocator's call, written first, before the block (#596).
+mod raw { extern fn make_c_allocator() -> Allocator; }
+struct S { x: int, y: int }
+enum E { A(int) | B }
+fn al(n: int) -> Allocator { println(n); return raw::make_c_allocator(); }
+fn main() {
+    let k = 1;
+    let s = new(al(1)) S { x: match k { 1 => { println(2); 20 } | _ => 0 }, y: 3 };
+    println(s.x + s.y);
+    let e = new(al(4)) E::A(match k { 1 => { println(5); 50 } | _ => 0 });
+    println(match *e { E::A(n) => n | E::B => 0 });
+    free(al(6), match k { 1 => { println(7); e } | _ => e });
+    free(al(8), s);
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: 23
+// answer: 4
+// answer: 5
+// answer: 50
+// answer: 6
+// answer: 7
+// answer: 8
+// answer: ledger-live 0

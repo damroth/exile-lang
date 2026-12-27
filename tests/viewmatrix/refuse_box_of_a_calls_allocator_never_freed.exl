@@ -1,0 +1,11 @@
+// Held to run once, the allocator a call gives has still no name to free the box by, so
+// the box is freed by hand (#596).
+mod raw { extern fn make_c_allocator() -> Allocator; }
+struct S { x: int }
+fn al(n: int) -> Allocator { println(n); return raw::make_c_allocator(); }
+fn main() {
+    let s = new(al(1)) S { x: 2 };
+    println(s.x);
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_box_of_a_calls_allocator_never_freed.exl:7:9: error: own value 's' is never consumed — free it, move it, or return it (its allocator is not known here, so it cannot be auto-dropped)
