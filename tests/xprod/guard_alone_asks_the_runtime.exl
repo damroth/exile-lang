@@ -1,0 +1,11 @@
+// guard x the runtime's part it asks for: the default allocator and the length of a text are
+// written into the C where the program asks for them, and here nothing but guards does. The
+// scan that looks for them read an arm's body and not its guard, and the C called what it
+// had not declared.
+fn has_state(a: Allocator) -> bool { return a.state != null; }
+fn main() {
+    println(match 5 { n if has_state(default_allocator()) => n + 1 | n if cstr_len("four") == 4 => n | _ => 0 });
+}
+// answer: exit 0
+// answer: runs
+// answer: 5

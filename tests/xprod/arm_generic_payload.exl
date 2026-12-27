@@ -85,3 +85,10 @@ fn main() {
 }
 
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
+// A right operand of its operator's own precedence keeps its parentheses since
+// #589: the C adds the difference `span_of` writes, and the answer is the same.
+// answer: exit 0
+// answer: runs
+// answer: 5
+// answer: 3
+// answer: -1

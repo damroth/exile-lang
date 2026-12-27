@@ -100,6 +100,8 @@ SETS = {
     'heldinst':          tests('heldinst', 'pcv', cc='line', secs=10),
     'derefdot':          tests('derefdot', 'pcv', cc='line', secs=10),
     'shortcircuit':      tests('shortcircuit', 'pcv', cc='fixed'),
+    'grouping':          tests('grouping', 'pcv', cc='fixed'),
+    'floatlit':          tests('floatlit', 'pcv', cc='fixed'),
     'compoundassign':    tests('compoundassign', 'pcv', cc='fixed'),
     'assignover':        tests('assignover', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
     'tailif':            tests('tailif', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),

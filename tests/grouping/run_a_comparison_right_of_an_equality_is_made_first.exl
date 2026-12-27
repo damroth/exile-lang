@@ -1,0 +1,64 @@
+// C groups `==` and `!=` from the left alike, so a comparison that stands right of one
+// keeps its parentheses: `flag == x == y` would compare the flag with `x`. Over
+// integers, floats, pointers and flags, beside a flag or another comparison, and in a
+// condition. One that stands left keeps them too, and so does a `!`, for the warnings
+// a C compiler gives without.
+fn bit(b: bool) -> int { return if b { 1 } else { 0 }; }
+fn row(a: bool, b: bool, c: bool, d: bool) -> int { return bit(a) * 1000 + bit(b) * 100 + bit(c) * 10 + bit(d); }
+fn both_or_none(a: int, b: int) -> bool { return (a == 0) == (b == 0); }
+fn just_one(a: int, b: int) -> bool { return (a == 0) != (b == 0); }
+fn is(flag: bool, x: int, y: int) -> bool { return flag == (x == y); }
+fn is_not(flag: bool, x: int, y: int) -> bool { return flag != (x != y); }
+fn below(flag: bool, x: int, y: int) -> bool { return (x < y) == flag; }
+fn not_below(flag: bool, x: int, y: int) -> bool { return flag != (x < y); }
+fn level(flag: bool, x: f64, y: f64) -> bool { return flag == (x == y); }
+fn one_place(flag: bool, p: *const int, q: *const int) -> bool { return flag == (p == q); }
+fn above(flag: bool, x: int, y: int) -> bool { return flag == (x > y); }
+fn at_most(flag: bool, x: int, y: int) -> bool { return (x <= y) == flag; }
+fn at_least(flag: bool, x: int, y: int) -> bool { return flag != (x >= y); }
+fn unlike(flag: bool, x: int, y: int) -> bool { return (x != y) == flag; }
+fn turned(a: bool, b: bool) -> bool { return !a == b; }
+fn turned_right(a: bool, b: bool) -> bool { return a == !b; }
+fn turned_beside(a: bool, b: bool) -> bool { return !a && b; }
+fn chain(a: bool, b: bool, c: bool) -> bool { return a == (b == c); }
+fn main() {
+    println(row(both_or_none(5, 5), both_or_none(0, 0), both_or_none(5, 0), both_or_none(0, 5)));
+    println(row(just_one(5, 5), just_one(0, 0), just_one(5, 0), just_one(0, 5)));
+    println(row(is(true, 5, 5), is(false, 5, 5), is(true, 5, 6), is(false, 5, 6)));
+    println(row(is_not(true, 5, 5), is_not(false, 5, 5), is_not(true, 5, 6), is_not(false, 5, 6)));
+    println(row(below(true, 1, 2), below(false, 1, 2), below(true, 2, 1), below(false, 2, 1)));
+    println(row(not_below(true, 1, 2), not_below(false, 1, 2), not_below(true, 2, 1), not_below(false, 2, 1)));
+    println(row(level(true, 5.0, 5.0), level(false, 5.0, 5.0), level(true, 5.0, 6.0), level(false, 5.0, 6.0)));
+    let m = 5;
+    let n = 5;
+    println(row(one_place(true, &m, &m), one_place(false, &m, &m), one_place(true, &m, &n), one_place(false, &m, &n)));
+    println(row(above(true, 2, 1), above(false, 2, 1), above(true, 1, 2), above(false, 1, 1)));
+    println(row(at_most(true, 1, 1), at_most(false, 1, 2), at_most(true, 2, 1), at_most(false, 2, 1)));
+    println(row(at_least(true, 1, 1), at_least(false, 2, 1), at_least(true, 1, 2), at_least(false, 1, 2)));
+    println(row(unlike(true, 1, 2), unlike(false, 1, 2), unlike(true, 1, 1), unlike(false, 1, 1)));
+    println(row(turned(true, true), turned(true, false), turned(false, true), turned(false, false)));
+    println(row(turned_right(true, true), turned_right(true, false), turned_right(false, true), turned_right(false, false)));
+    println(row(turned_beside(true, true), turned_beside(true, false), turned_beside(false, true), turned_beside(false, false)));
+    println(row(chain(true, true, true), chain(true, true, false), chain(true, false, false), chain(false, true, true)));
+    let first = 0;
+    let last = 5;
+    if (first == 0) == (last == 0) { println(3); } else { println(4); }
+}
+// answer: runs
+// answer: 1100
+// answer: 11
+// answer: 1001
+// answer: 1001
+// answer: 1001
+// answer: 110
+// answer: 1001
+// answer: 1001
+// answer: 1001
+// answer: 1001
+// answer: 110
+// answer: 1001
+// answer: 110
+// answer: 110
+// answer: 10
+// answer: 1010
+// answer: 4

@@ -1,0 +1,1 @@
+src/lex_errors/float_past_the_largest_f32_by_a_step.exl:3:21: error: float literal '3.4028238e38' does not fit in f32 (max 3.4028235e38)

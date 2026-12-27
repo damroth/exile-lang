@@ -1,0 +1,68 @@
+// C groups `*`, `/` and `%` from the left alike, so a quotient, a remainder or a
+// product that stands right of one keeps its parentheses: `a * (b / c)` is not
+// `a * b / c`. In every width, deeper on either side, in what `op=` gives, and as an
+// index, an argument, a condition, a field and a constant.
+struct Pt { x: int, y: int }
+const WHOLE: int = 4 * (7 / 4);
+fn rounded(bytes: int, page: int) -> int { return page * (bytes / page); }
+fn both(a: int, b: int) -> int { return a * 100 + b; }
+fn narrow(a: u8, b: u8, c: u8) -> u8 { return a * (b / c); }
+fn sixteen(a: i16, b: i16, c: i16) -> i16 { return a * (b / c); }
+fn wide(a: u32, b: u32, c: u32) -> u32 { return a * (b % c); }
+fn main() {
+    let (a, b, c, d) = (5, 7, 2, 3);
+    println(4 * (7 / 4));
+    println(a * (b / c));
+    println(a * (b % c));
+    println(20 / (b / c));
+    println(100 / (b * c));
+    println(100 % (b * c));
+    println(a * ((b / c) * d));
+    println(a * (b / c) * d);
+    println(a * (b * (c % d)));
+    println(rounded(10000, 4096));
+    println(narrow(10 as u8, 20 as u8, 3 as u8) as int);
+    println(sixteen(-7 as i16, 9 as i16, 2 as i16) as int);
+    println(wide(7 as u32, 9 as u32, 4 as u32) as int);
+    let mut x = 3;
+    x *= b / c;
+    println(x);
+    x *= a % d;
+    println(x);
+    x = 50;
+    x /= c * d;
+    println(x);
+    x = 50;
+    x %= b * c;
+    println(x);
+    let t = [10, 20, 30, 40];
+    println(t[c * (d / c)]);
+    println(both(a * (b / c), c * (b % d)));
+    println(if c * (d / c) == 2 { 1 } else { 0 });
+    let p = Pt { x: a * (b / c), y: b * (a % d) };
+    println(both(p.x, p.y));
+    println(WHOLE);
+}
+// answer: runs
+// answer: 4
+// answer: 15
+// answer: 5
+// answer: 6
+// answer: 7
+// answer: 2
+// answer: 45
+// answer: 45
+// answer: 70
+// answer: 8192
+// answer: 60
+// answer: -28
+// answer: 7
+// answer: 9
+// answer: 18
+// answer: 8
+// answer: 8
+// answer: 30
+// answer: 1502
+// answer: 1
+// answer: 1514
+// answer: 4

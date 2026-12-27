@@ -1,0 +1,33 @@
+// The largest number of each type and the smallest one are written as any other, and what is
+// nearer to 0.0 than to the smallest is 0.0 (#590): the C held `inf.0` for the first.
+fn main() {
+    let most = 1.7976931348623157e308;
+    println(most > 1.7976931348623155e308);
+    println(most - most == 0.0);
+    println(4.9406564584124654e-324 > 0.0);
+    println(2.4703282292062328e-324 == 4.9406564584124654e-324);
+    println(2.4703282292062327e-324 == 0.0);
+    println(2.2250738585072014e-308 > 2.2250738585072009e-308);
+    println(1.0e-400 == 0.0);
+    let widest = 3.4028235e38f32;
+    println(widest > 3.4028232e38f32);
+    println(widest - widest == 0.0f32);
+    println(1.4012984643e-45f32 > 0.0f32);
+    println(7.006492321624086e-46f32 == 1.4012984643e-45f32);
+    println(7.006492321624085e-46f32 == 0.0f32);
+    println(1.0e-46f32 == 0.0f32);
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1

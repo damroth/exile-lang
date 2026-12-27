@@ -19,15 +19,10 @@
 // `Result<Vec<TokenPos>, *const CompileError>`, propagated with `try`.
 // The recursive-descent parser inherits this same shape.
 //
-// Deferred (verified on inputs that avoid them, like the `%h` float
-// dump): the float-literal VALUE (the `.`/exponent/suffix syntax is
-// consumed so a float never mis-tokenises, but the value is a 0.0
-// placeholder — a `str -> f64` parser is a later prelude pass), and
-// string-escape DECODING (the scan is escape-aware and VALIDATES escapes
-// — unknown / embedded-NUL still error — but the interned bytes are raw;
-// a decode pass lands with the float parser).  One OCaml error site is
-// also deferred: invalid-float-VALUE (no parse yet).  An integer literal keeps
-// the reference's 63-bit range, as `int_of_string` reads it (register #175).
+// Deferred: string-escape DECODING (the scan is escape-aware and VALIDATES
+// escapes - unknown / embedded-NUL still error - but the interned bytes are
+// raw).  An integer literal keeps the reference's 63-bit range, as
+// `int_of_string` reads it (register #175); a float literal is read exactly.
 
 use pos::*;
 use token::*;
@@ -143,56 +138,105 @@ fn parse_hex(bytes: Slice<u8>, start: u32, stop: u32) -> Option<int> {
     return Option::Some(n as int);
 }
 
-// Scale `mant` by `10^dexp`.  For the literals exile accepts (mantissa
-// `< 2^53`, `|dexp| <= 22`), `10^|dexp|` is itself exact in f64 and the single
-// final multiply / divide is correctly rounded — Clinger's fast path, so the
-// result matches a correctly-rounded `strtod` bit-for-bit.
-fn scale_pow10(mant: f64, dexp: int) -> f64 {
-    if dexp == 0 { return mant; }
-    let neg = dexp < 0;
-    let m = if neg { 0 - dexp } else { dexp };
-    let mut p: f64 = 1.0;
-    let mut k = 0;
-    while k < m { p = p * 10.0; k = k + 1; }
-    if neg { return mant / p; }
-    return mant * p;
+// ===== A float literal's value =====
+//
+// The number of its type nearest to the decimal as written, and of two as near the even
+// one (#590).  The decimal is halved or doubled digit by digit, which is exact, until
+// its whole part has the mantissa's bits; there it is rounded, once.
+
+// `0.d1d2d3..` times ten to `dc_exp`; neither its first digit nor its last is a 0.
+struct Decimal { dc_digits: Vec<u8>, dc_exp: int }
+impl Decimal {
+    // What `[start, stop)` writes, its exponent too, and none for a zero.
+    pub fn read(bytes: Slice<u8>, start: u32, stop: u32) -> Option<Decimal> {
+        let mut dot = start;
+        while bytes[dot] != '.' as u8 { dot = dot + 1; }
+        let mut end = dot + 1;
+        while end < stop && is_digit(bytes[end]) { end = end + 1; }
+        let mut first = start;
+        while first < end && !is_nonzero_digit(bytes[first]) { first = first + 1; }
+        if first == end { return Option::None; }
+        let mut last = end;
+        while !is_nonzero_digit(bytes[last - 1]) { last = last - 1; }
+        let mut ds: Vec<u8> = Vec::with_capacity(default_allocator(), last - first);
+        for i in first..last { if is_digit(bytes[i]) { ds.push(bytes[i] - '0' as u8); } }
+        let before = if first < dot { dot as int - first as int } else { dot as int + 1 - first as int };
+        return Option::Some(Decimal { dc_digits: ds, dc_exp: before + exponent(bytes, end, stop) });
+    }
+    // The digit at `i`, a 0 where none is written.
+    fn digit(*const self, i: int) -> int {
+        return if i < 0 || i >= self.dc_digits.length() as int { 0 } else { self.dc_digits.as_slice()[i as u32] as int };
+    }
+    // The digit after an odd one gets five more.
+    fn half(*const self) -> Decimal {
+        let n = self.dc_digits.length() as int;
+        let mut ds: Vec<u8> = Vec::with_capacity(default_allocator(), (n + 1) as u32);
+        for i in 0..n + 1 {
+            let d = self.digit(i) / 2 + (if self.digit(i - 1) % 2 == 1 { 5 } else { 0 });
+            if d > 0 || (i < n && ds.length() > 0) { ds.push(d as u8); }
+        }
+        return Decimal { dc_digits: ds, dc_exp: self.dc_exp - (if self.digit(0) == 1 { 1 } else { 0 }) };
+    }
+    // The digit before one of five or more gets one more.
+    fn twice(*const self) -> Decimal {
+        let n = self.dc_digits.length() as int;
+        let mut ds: Vec<u8> = Vec::with_capacity(default_allocator(), (n + 1) as u32);
+        for i in -1..n {
+            let d = self.digit(i) * 2 % 10 + (if self.digit(i + 1) >= 5 { 1 } else { 0 });
+            if d > 0 || (i >= 0 && i + 1 < n) { ds.push(d as u8); }
+        }
+        return Decimal { dc_digits: ds, dc_exp: self.dc_exp + (if self.digit(0) >= 5 { 1 } else { 0 }) };
+    }
+    // The whole part, exact up to the 2^53 an f64 counts to.
+    fn whole(*const self) -> f64 {
+        let mut w = 0.0;
+        for i in 0..self.dc_exp { w = w * 10.0 + (self.digit(i) as f64); }
+        return w;
+    }
+    // Whether the rest is over a half, or a half after an odd whole part.
+    fn rounds_up(*const self) -> bool {
+        let next = self.digit(self.dc_exp);
+        let more = self.dc_exp + 1 < self.dc_digits.length() as int;
+        return next > 5 || (next == 5 && (more || self.digit(self.dc_exp - 1) % 2 == 1));
+    }
+    // The nearest of a type's numbers, each a whole number below `full` times a power of
+    // two from `low` to `high`; none where the largest of them is not near.
+    pub fn nearest(*const self, full: f64, low: int, high: int) -> Option<f64> {
+        if self.dc_exp > 400 { return Option::None; }
+        if self.dc_exp < -400 { return Option::Some(0.0); }
+        let mut d = self.half();
+        let mut e = 1;
+        while d.dc_exp > 16 || d.whole() >= full { d = d.half(); e = e + 1; }
+        while e > low && d.whole() < full / 2.0 { d = d.twice(); e = e - 1; }
+        let mut v = if d.rounds_up() { d.whole() + 1.0 } else { d.whole() };
+        if e > high || (e == high && v == full) { return Option::None; }
+        for _i in 0..e { v = v * 2.0; }
+        for _i in e..0 { v = v / 2.0; }
+        return Option::Some(v);
+    }
+}
+fn is_nonzero_digit(b: u8) -> bool { return is_digit(b) && b != '0' as u8; }
+
+// What `e`, a sign and digits say, from `at`; past every float it counts no further.
+fn exponent(bytes: Slice<u8>, at: u32, stop: u32) -> int {
+    let mut e = 0;
+    let mut below = false;
+    for i in at..stop {
+        if bytes[i] == '-' as u8 { below = true; }
+        if is_digit(bytes[i]) && e < 100000 { e = e * 10 + (bytes[i] as int - '0'); }
+    }
+    return if below { -e } else { e };
 }
 
-// Decode a decimal float literal `[start, stop)` (`3.14159`, `6.022e23`) into
-// f64.  Mantissa digits accumulate as an exact integer (one f64 value); the
-// fraction length and explicit exponent give the decimal scale.
-fn parse_float(bytes: Slice<u8>, start: u32, stop: u32) -> f64 {
-    let mut mant: f64 = 0.0;
-    let mut fexp: int = 0;
-    let mut seen_dot: bool = false;
-    let mut eexp: int = 0;
-    let mut esign: int = 1;
-    let mut i = start;
-    while i < stop {
-        let b = bytes[i];
-        if b == '.' as u8 {
-            seen_dot = true;
-            i = i + 1 as u32;
-        } else {
-            if b == 'e' as u8 || b == 'E' as u8 {
-                i = i + 1 as u32;
-                if i < stop {
-                    if bytes[i] == '+' as u8 { i = i + 1 as u32; }
-                    else { if bytes[i] == '-' as u8 { esign = 0 - 1; i = i + 1 as u32; } }
-                }
-                while i < stop {
-                    eexp = eexp * 10 + ((bytes[i] as int) - 48);
-                    i = i + 1 as u32;
-                }
-            } else {
-                mant = mant * 10.0 + (((b as int) - 48) as f64);
-                if seen_dot { fexp = fexp + 1; }
-                i = i + 1 as u32;
-            }
-        }
-    }
-    let dexp = (esign * eexp) - fexp;
-    return scale_pow10(mant, dexp);
+// The literal's value; none where its type has no number that large.  An `f32` of nine
+// digits or fewer is the f64 it is near: the C writes nine digits, there the literal's
+// own, and what reads them as an f32 is the C compiler.
+fn parse_float(bytes: Slice<u8>, start: u32, stop: u32, is32: bool) -> Option<f64> {
+    let Option::Some(d) = Decimal::read(bytes, start, stop) else { return Option::Some(0.0); };
+    let wide = d.nearest(9007199254740992.0, -1074, 971);
+    if !is32 { return wide; }
+    let Option::Some(v) = d.nearest(16777216.0, -149, 104) else { return Option::None; };
+    return if v == 0.0 || d.dc_digits.length() > 9 { Option::Some(v) } else { wide };
 }
 
 // `'\n'`-style escape in a char literal -> its byte value.
@@ -378,9 +422,7 @@ fn lex_number(lx: *Lexer, toks: *Vec<TokenPos>, start_i: u32, p: Pos)
         while lx.i < lx.len && is_digit(lx.cur()) { lx.advance(); }
         if lx.cur() == '.' as u8 && is_digit(lx.peek1()) {
             // Float: fractional part, then optional exponent and optional
-            // f32/f64 suffix.  Consuming the full syntax keeps the token
-            // boundary + width tag exact; only the VALUE is deferred (0.0
-            // placeholder until a `str -> f64` parser lands).
+            // f32/f64 suffix.
             lx.advance();                                  // '.'
             while lx.i < lx.len && is_digit(lx.cur()) { lx.advance(); }
             if lx.cur() == 'e' as u8 || lx.cur() == 'E' as u8 {
@@ -394,7 +436,10 @@ fn lex_number(lx: *Lexer, toks: *Vec<TokenPos>, start_i: u32, p: Pos)
             }
             let fend = lx.i;
             let is32 = lex_float_suffix(lx);
-            emit(toks, Token::Float(parse_float(lx.bytes, start_i, fend), is32), p);
+            let Option::Some(v) = parse_float(lx.bytes, start_i, fend, is32) else {
+                return Result::Err(float_too_large(lx, start_i, fend, is32, p));
+            };
+            emit(toks, Token::Float(v, is32), p);
         } else {
             return emit_int(lx, toks, parse_dec(lx.bytes, start_i, lx.i), start_i, p);
         }
@@ -418,6 +463,14 @@ fn literal_too_wide(lx: *const Lexer, start_i: u32, p: Pos) -> *const CompileErr
     sb.push_str("integer literal '");
     for j in start_i..lx.i { sb.push_byte(lx.bytes[j]); }
     sb.push_str("' does not fit in a 63-bit OCaml int (max 4611686018427387903)");
+    return mk_dyn(lx, p, &sb);
+}
+
+fn float_too_large(lx: *const Lexer, start_i: u32, end: u32, is32: bool, p: Pos) -> *const CompileError {
+    let mut sb = StringBuilder::with_capacity(lx.a, 96);
+    sb.push_str("float literal '");
+    for j in start_i..end { sb.push_byte(lx.bytes[j]); }
+    sb.push_str(if is32 { "' does not fit in f32 (max 3.4028235e38)" } else { "' does not fit in f64 (max 1.7976931348623157e308)" });
     return mk_dyn(lx, p, &sb);
 }
 

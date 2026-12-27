@@ -1,0 +1,27 @@
+// C groups `-`, `<<` and `>>` from the left, so a difference that stands right of one,
+// and a shift right of a shift, keep their parentheses, and so does a sum taken away.
+fn main() {
+    let (a, b, c) = (100, 30, 7);
+    println(a - (b - c));
+    println(a - (b + c));
+    println(a + (b - c));
+    println(a - b - c);
+    let (x, y, z) = (1 as u32, 3 as u32, 2 as u32);
+    println(x << (y << z));
+    println(65536 as u32 >> (y << z));
+    println(65536 as u32 >> (12 as u32 >> z));
+    println(x << (12 as u32 >> z));
+    println(65536 as u32 >> y >> z);
+    println(x << y << z);
+}
+// answer: runs
+// answer: 77
+// answer: 63
+// answer: 123
+// answer: 63
+// answer: 4096
+// answer: 16
+// answer: 8192
+// answer: 8
+// answer: 2048
+// answer: 32

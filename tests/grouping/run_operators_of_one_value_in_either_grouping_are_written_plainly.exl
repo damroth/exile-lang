@@ -1,0 +1,26 @@
+// `&`, `|`, `^`, `&&` and `||` give one value in either grouping, and a chain grouped
+// from the left is what C reads without parentheses, so neither has any.
+fn bit(b: bool) -> int { return if b { 1 } else { 0 }; }
+fn main() {
+    let (a, b, c) = (29, 23, 14);
+    println(a & (b & c));
+    println(a | (b | c));
+    println(a ^ (b ^ c));
+    let (p, q, r) = (true, false, true);
+    println(bit(p && (q && r)) * 10 + bit(p && (r && p)));
+    println(bit(q || (q || r)) * 10 + bit(q || (q || q)));
+    println(a - b - c);
+    println(a + b - c);
+    println(a * b / c % 9);
+    println(a << 2 >> 1);
+}
+// answer: runs
+// answer: 4
+// answer: 31
+// answer: 4
+// answer: 1
+// answer: 10
+// answer: -8
+// answer: 38
+// answer: 2
+// answer: 58

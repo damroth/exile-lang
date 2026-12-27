@@ -22631,9 +22631,7 @@ fn builtin_opt_hit(o: Option<*const Texpr>, kind: int) -> bool {
     return match o { Option::Some(e) => builtin_expr_hit(e, kind) | Option::None => false };
 }
 fn builtin_arms_hit(arms: *const Vec<TmatchArm>, kind: int) -> bool {
-    let sl = arms.as_slice();
-    let mut i = 0 as u32;
-    while i < arms.length() { if builtin_expr_hit(sl[i].tbody, kind) { return true; } i = i + 1 as u32; }
+    for arm in arms.iter() { if builtin_opt_hit(arm.tguard, kind) || builtin_expr_hit(arm.tbody, kind) { return true; } }
     return false;
 }
 fn builtin_stmts_hit(stmts: Slice<Tstmt>, kind: int) -> bool {

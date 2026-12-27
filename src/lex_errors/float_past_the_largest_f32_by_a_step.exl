@@ -1,0 +1,4 @@
+// Past 2^128 the nearest whole step is no longer the first one over the type's end, and
+// the literal is refused all the same (#590).
+fn main() { let x = 3.4028238e38f32; println(x > 0.0f32); }
+// answer: src/lex_errors/float_past_the_largest_f32_by_a_step.exl:3:21: error: float literal '3.4028238e38' does not fit in f32 (max 3.4028235e38)

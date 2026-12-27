@@ -1,0 +1,27 @@
+// `[` binds before a prefix `*` and `&` in C, so the base of a written element that starts
+// with one stands in parentheses, as a read one's does (#489).
+struct Row { cells: [int; 3], n: int }
+fn set(d: *[int; 3], i: int, v: int) { (*d)[i] = v; }
+fn add(d: *[int; 3], i: int, v: int) { (*d)[i] += v; }
+fn main() {
+    let mut a = [1, 2, 3];
+    set(&a, 0, 10);
+    add(&a, 2, 4);
+    println(a[0] * 10000 + a[1] * 100 + a[2]);
+    let mut r = Row { cells: [1, 1, 1], n: 5 };
+    set(&r.cells, 1, 7);
+    println(r.cells[0] * 100 + r.cells[1] * 10 + r.cells[2]);
+    println(r.n);
+    let p = &a;
+    let pp = &p;
+    (**pp)[1] = 20;
+    println(a[1]);
+    (&a[1])[1] = 30;
+    println(a[2]);
+}
+// answer: runs
+// answer: 100207
+// answer: 171
+// answer: 5
+// answer: 20
+// answer: 30

@@ -744,17 +744,28 @@ fn binop_str(op: BinOp) -> str {
     };
 }
 
-// `a - (b - c)` / `/` / `%` / `<<` / `>>` change meaning without parens on a
-// same-precedence right operand; commutative ops are exempt.
-fn is_left_assoc(op: BinOp) -> bool {
+// C groups operators of one precedence from the left, so a right operand of its own
+// operator's precedence keeps its parentheses (#589): without them `a * (b / c)` and
+// `a == (b == c)` are other values, a float's `a + (b + c)` is another sum, and a
+// signed `a + (b - c)` may overflow on the way where the program's does not, which a C
+// compiler takes never to happen.  Only these give one value in either grouping.
+fn groups_either_way(op: BinOp) -> bool {
     return match op {
-        BinOp::Sub => true | BinOp::Div => true | BinOp::Mod => true
-        | BinOp::Shl => true | BinOp::Shr => true | _o => false
+        BinOp::BitAnd | BinOp::BitXor | BinOp::BitOr | BinOp::And | BinOp::Or => true
+        | _o => false
     };
 }
 
-// `-Wparentheses` fires (Wall) on `&&` under `||` and on `+`/`-` under a
-// bitwise op even where C precedence is unambiguous — paren those children.
+fn compares(op: BinOp) -> bool {
+    return match op {
+        BinOp::Lt | BinOp::Gt | BinOp::LtEq | BinOp::GtEq | BinOp::EqEq | BinOp::NotEq => true
+        | _o => false
+    };
+}
+
+// `-Wparentheses` fires (Wall) on `&&` under `||`, on `+`/`-` under a bitwise op and
+// on a comparison under `==`/`!=` even where C precedence is unambiguous - paren those
+// children.
 fn nest_warn(op: BinOp, child: BinOp) -> bool {
     let child_and = match child { BinOp::And => true | _o => false };
     let child_addsub = match child { BinOp::Add => true | BinOp::Sub => true | _o => false };
@@ -771,6 +782,7 @@ fn nest_warn(op: BinOp, child: BinOp) -> bool {
     let mixed = child_bits && prec(op) != prec(child);
     return match op {
         BinOp::Or => child_and
+        | BinOp::EqEq | BinOp::NotEq => compares(child)
         | BinOp::BitAnd => child_addsub || mixed
         | BinOp::BitOr => child_addsub || mixed
         | BinOp::BitXor => child_addsub || mixed
@@ -1051,8 +1063,10 @@ fn binop_operand_parens(operand: *const Texpr, p: int, op: BinOp, is_right: bool
     return match operand.e {
         TexprNode::TBinOp(cop, cl, cr) => {
             let cp = prec(cop);
-            cp < p || (is_right && cp == p && is_left_assoc(op)) || nest_warn(op, cop)
+            cp < p || (is_right && cp == p && !groups_either_way(op)) || nest_warn(op, cop)
         }
+        // `!a == b`: `-Wlogical-not-parentheses` asks whether all of it was meant.
+        | TexprNode::TNot(_s) => !is_right && compares(op)
         | _o => false
     };
 }
@@ -1374,12 +1388,11 @@ pub fn emit_simple_stmt(a: Allocator, ar: *Arena, out: *StringBuilder, indent: s
         }
         | Tstmt::TAssignIndex { base, index, value, pos } => {
             let mut lb = StringBuilder::with_capacity(a, 32 as u32);
-            // A ward register-file field's base is a `(volatile T*)(...)` CAST, and
-            // `[i]` would bind to the cast's operand without parens — wrap only that
-            // node, so every existing base's bytes are unchanged.
-            if is_ward_addr_node(&base.e) { lb.push_str("("); gen_expr(a, ar, &lb, cg, base); lb.push_str(")"); }
+            // `[i]` binds before a prefix `*` or `&` (#489) and before the cast a ward
+            // register-file field's base is; every other base stands as it is.
+            if is_ward_addr_node(&base.e) || is_prefix_op(&base.e) { lb.push_str("("); gen_expr(a, ar, &lb, cg, base); lb.push_str(")"); }
             else { gen_expr(a, ar, &lb, cg, base); }
-            match *base.ty { Typ::TPtr(_i) => lb.push_str("[") | Typ::TOwnPtr(_i) => lb.push_str("[") | Typ::TRune { elem, dir } => lb.push_str("[") | _o => lb.push_str(".data[") }
+            lb.push_str(index_suffix(base.ty));
             gen_expr(a, ar, &lb, cg, index);
             lb.push_str("]");
             emit_value_into_temp(a, ar, out, indent, cg, str::from_slice(ar, lb.as_slice()), value);

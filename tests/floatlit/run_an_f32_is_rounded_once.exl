@@ -1,0 +1,24 @@
+// A literal with `f32` is the f32 nearest to the decimal as written, not to the f64 nearest
+// to it nor to its first nine digits, which is what the C holds of one (#590): 2^24 + 1 and
+// a little stands a little over the half between two of them, and both have lost the little.
+fn main() {
+    println(16777217.0000000001f32 == 16777218.0f32);
+    println(16777217.01f32 == 16777218.0f32);
+    println(16777217.1f32 == 16777218.0f32);
+    println(16777217.0f32 == 16777216.0f32);
+    println(16777218.9999999999f32 == 16777218.0f32);
+    println(16777219.0f32 == 16777220.0f32);
+    println(3.14159265358979323846f32 == 13176795.0f32 / 4194304.0f32);
+    println(0.1f32 == 13421773.0f32 / 134217728.0f32);
+    println(0.333333333333333333333333f32 == 11184811.0f32 / 33554432.0f32);
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1

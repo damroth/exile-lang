@@ -1219,7 +1219,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-grouping selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1240,7 +1240,7 @@ EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port
   selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
   selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control \
-  selfhost-suite selfhost-shortcircuit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
+  selfhost-suite selfhost-shortcircuit selfhost-grouping selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -5967,6 +5967,114 @@ selfhost-shortcircuit: $(EXILC_BIN)
 	if [ $$n -lt 1 ]; then echo "selfhost-shortcircuit: no fixture - the operators would go unheld"; exit 1; fi; \
 	echo "selfhost-shortcircuit: clean ($$n fixtures: eight forms the lift pass hoists, as the right operand of && and of ||, in a let and in a while condition, and the operators nested, under !, beside a call or a hoisted form on the left, as a guard, an argument, a return and a lambda body - none runs when the left operand decides)"
 
+# ===== the C groups an expression as the program does (#589) =====
+#
+# C groups operators of one precedence from the left, so a right operand of its own
+# operator's precedence keeps its parentheses. The reference dropped them round a sum
+# and a product as "commutative": `4 * (7 / 4)` gave 7, `flag == (x == y)` compared
+# the flag with `x`, a float's `a + (b + c)` rounded another sum, and `a + (b - 1)`
+# with `a` at the top of its type overflowed on the way, which a C compiler takes
+# never to happen. Only `&`, `|`, `^`, `&&` and `||` give one value either way and are
+# written without. And `[` binds before a prefix `*` or `&`, so the base of a written
+# element that starts with one keeps them too, as a read one's did (#489): `(*d)[i] = v`
+# was C that cc refuses. Each fixture's answer is written by hand (tests/README.md): the
+# port's C is the answer's byte for byte, builds as clean C89 at -O2 and runs to the
+# answer's output - and once more with a `long` of 32 bits, as the Amiga has it, for a
+# host whose `long` has 64 shows no overflow.
+GROUPING_FIXTURES := run_a_comparison_right_of_an_equality_is_made_first \
+                     run_a_difference_or_a_shift_right_of_another_is_taken_first \
+                     run_a_float_sum_right_of_another_is_added_first \
+                     run_a_quotient_right_of_a_product_is_reckoned_first \
+                     run_a_signed_sum_stays_in_the_range_the_program_keeps \
+                     run_an_element_behind_a_pointer_is_written_there \
+                     run_operators_of_one_value_in_either_grouping_are_written_plainly
+.PHONY: selfhost-grouping
+selfhost-grouping: $(EXILC_BIN)
+	@$(CAPTURE) check grouping || exit 1; \
+	n=0; fail=0; \
+	for b in $(GROUPING_FIXTURES); do \
+	  test -f tests/grouping/$$b.exl || { echo "selfhost-grouping: MISSING tests/grouping/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/grouping/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(GROUPING_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-grouping: $$b is not in GROUPING_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(GROUPING_FIXTURES); do \
+	  f=tests/grouping/$$b.exl; exp=tests/grouping/$$b.expected; ans=tests/grouping/$$b.reference; \
+	  rm -f $(C_OUT)/gr_p.c $(C_OUT)/gr_p.err $(C_OUT)/gr_run.txt $(HOST_OUT)/gr_p $(C_OUT)/gr_p32.c $(C_OUT)/gr_run32.txt $(HOST_OUT)/gr_p32; \
+	  case "$$b" in run_*) ;; *) echo "selfhost-grouping: $$b has no class prefix (run_)"; fail=1; continue;; esac; \
+	  test -s $$exp || { echo "selfhost-grouping: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-grouping: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  test "`head -1 $$ans`" = runs || { echo "selfhost-grouping: $$b - an answer that does not run"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	  $(EXILC_BIN) --target c --c-out $(C_OUT)/gr_p.c $$f >/dev/null 2>$(C_OUT)/gr_p.err \
+	    || { echo "selfhost-grouping: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/gr_p.err`"; fail=1; continue; }; \
+	  test -s $(C_OUT)/gr_p.c || { echo "selfhost-grouping: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	  test "c `md5sum < $(C_OUT)/gr_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-grouping: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	  cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/gr_p $(C_OUT)/gr_p.c $(SYS_HOST) \
+	    || { echo "selfhost-grouping: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	  $(HOST_OUT)/gr_p > $(C_OUT)/gr_run.txt 2>&1; \
+	  cmp -s $(C_OUT)/gr_run.txt $$exp || { echo "selfhost-grouping: $$b - OUTPUT"; diff $$exp $(C_OUT)/gr_run.txt | head -4; fail=1; continue; }; \
+	  tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-grouping: $$b - .expected is not the answer's output"; fail=1; continue; }; \
+	  sed -e 's/\<long\>/int/g' -e 's/%ld/%d/g' $(C_OUT)/gr_p.c > $(C_OUT)/gr_p32.c; \
+	  if ! grep -q '\<int\>' $(C_OUT)/gr_p32.c || grep -q '\<long\>' $(C_OUT)/gr_p32.c; then echo "selfhost-grouping: $$b - its C with a 32-bit long is not one"; fail=1; continue; fi; \
+	  cc -O2 -w -I src -o $(HOST_OUT)/gr_p32 $(C_OUT)/gr_p32.c \
+	    || { echo "selfhost-grouping: $$b - the C does not build with a 32-bit long"; fail=1; continue; }; \
+	  $(HOST_OUT)/gr_p32 > $(C_OUT)/gr_run32.txt 2>&1; \
+	  cmp -s $(C_OUT)/gr_run32.txt $$exp || { echo "selfhost-grouping: $$b - OUTPUT with a 32-bit long"; diff $$exp $(C_OUT)/gr_run32.txt | head -4; fail=1; }; \
+	done; \
+	rm -f $(C_OUT)/gr_p.c $(C_OUT)/gr_p.err $(C_OUT)/gr_run.txt $(HOST_OUT)/gr_p $(C_OUT)/gr_p32.c $(C_OUT)/gr_run32.txt $(HOST_OUT)/gr_p32; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-grouping: no fixture - the rule would go unheld"; exit 1; fi; \
+	echo "selfhost-grouping: clean ($$n fixtures: a quotient, a remainder, a product, a comparison, a float's sum and a signed one, each right of an operator of its own precedence, in every width, in what op= gives and at the edge of a 32-bit long; the operators whose grouping cannot be told keep none; an element written through a pointer to its array)"
+
+# ===== a float literal is the number of its type nearest to what is written (#590) =====
+#
+# The port gathered the digits into one f64 and scaled it by a power of ten, which is
+# exact for fifteen digits and small exponents only: pi written to twenty digits was
+# one step off, the largest f64 came out `inf.0`, and an exponent of twenty digits
+# never came out at all. An f32 is read as one, not rounded from an f64. Each fixture's
+# answer is written by hand (tests/README.md), the other side of each `==` a quotient
+# of whole numbers with no rounding in it: the port's C is the answer's byte for byte,
+# builds as clean C89 at -O2 and runs to the answer's output. A literal past the
+# largest number of its type is refused, held in src/lex_errors.
+.PHONY: selfhost-floatlit
+FLOATLIT_FIXTURES := run_a_long_decimal_is_the_nearest_number \
+                     run_an_f32_is_rounded_once \
+                     run_the_ends_of_each_type
+selfhost-floatlit: $(EXILC_BIN)
+	@$(CAPTURE) check floatlit || exit 1; \
+	n=0; fail=0; \
+	for b in $(FLOATLIT_FIXTURES); do \
+	  test -f tests/floatlit/$$b.exl || { echo "selfhost-floatlit: MISSING tests/floatlit/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/floatlit/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(FLOATLIT_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-floatlit: $$b is not in FLOATLIT_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(FLOATLIT_FIXTURES); do \
+	  f=tests/floatlit/$$b.exl; exp=tests/floatlit/$$b.expected; ans=tests/floatlit/$$b.reference; \
+	  rm -f $(C_OUT)/fl_p.c $(C_OUT)/fl_p.err $(C_OUT)/fl_run.txt $(HOST_OUT)/fl_p; \
+	  case "$$b" in run_*) ;; *) echo "selfhost-floatlit: $$b has no class prefix (run_)"; fail=1; continue;; esac; \
+	  test -s $$exp || { echo "selfhost-floatlit: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-floatlit: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  test "`head -1 $$ans`" = runs || { echo "selfhost-floatlit: $$b - an answer that does not run"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	  $(EXILC_BIN) --target c --c-out $(C_OUT)/fl_p.c $$f >/dev/null 2>$(C_OUT)/fl_p.err \
+	    || { echo "selfhost-floatlit: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/fl_p.err`"; fail=1; continue; }; \
+	  test -s $(C_OUT)/fl_p.c || { echo "selfhost-floatlit: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	  test "c `md5sum < $(C_OUT)/fl_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-floatlit: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	  cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/fl_p $(C_OUT)/fl_p.c $(SYS_HOST) \
+	    || { echo "selfhost-floatlit: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	  $(HOST_OUT)/fl_p > $(C_OUT)/fl_run.txt 2>&1; \
+	  cmp -s $(C_OUT)/fl_run.txt $$exp || { echo "selfhost-floatlit: $$b - OUTPUT"; diff $$exp $(C_OUT)/fl_run.txt | head -4; fail=1; continue; }; \
+	  tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-floatlit: $$b - .expected is not the answer's output"; fail=1; }; \
+	done; \
+	rm -f $(C_OUT)/fl_p.c $(C_OUT)/fl_p.err $(C_OUT)/fl_run.txt $(HOST_OUT)/fl_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-floatlit: no fixture - the values would go unheld"; exit 1; fi; \
+	echo "selfhost-floatlit: clean ($$n fixtures: decimals of twenty digits and more, the half way between two numbers and a hair to either side of it, an f32 that is not rounded by way of an f64, the largest and the smallest number of each type)"
+
 # ===== `t op= e`, and an assignment runs its place first (506) =====
 #
 # `t op= e` is `t = t op e` with the place run once: each of the ten operators on
@@ -10067,7 +10175,7 @@ selfhost-port-escape: host-selfhost-escape $(EXILC_BIN)
 # red, as is one naming __drop_enum_ anywhere else. Its run prints what the
 # reference's prints, but where the reference's ends at a balance above zero
 # (its stub counts the blocks) the port's ends at `alloc-balance 0`.
-XPROD_RELEASED := pattern_binding_buffers arm_generic_payload derive_field_dispatch \
+XPROD_RELEASED := pattern_binding_buffers derive_field_dispatch \
                   derive_clone_enum let_else_one_owner option_of_arena_only_none
 XPROD_FIXTURES :=generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is_no_cycle \
                   let_else_head_of_a_module_enum let_else_head_of_a_user_generic_instance \
@@ -10474,7 +10582,8 @@ XPROD_FIXTURES :=generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is_
                   hashmap_iter_take_adapter_under_a_bound \
                   for_inclusive_to_a_local_shadowing_a_constant_at_the_maximum \
                   for_inclusive_to_a_parameter_shadowing_a_constant_at_the_maximum \
-                  int_or_pattern_of_a_wildcard_then_a_literal
+                  int_or_pattern_of_a_wildcard_then_a_literal \
+                  guard_alone_asks_the_runtime
 
 selfhost-xprod: $(EXILC_BIN)
 	@$(CAPTURE) check xprod || exit 1; \

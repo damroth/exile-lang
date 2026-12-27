@@ -1,0 +1,4 @@
+// The decimal is nearer to 2^1024 than to the largest f64: there is no number for it (#590),
+// and the C held `inf.0`.
+fn main() { let x = 1.7976931348623159e308; println(x > 0.0); }
+// answer: src/lex_errors/float_past_the_largest_f64.exl:3:21: error: float literal '1.7976931348623159e308' does not fit in f64 (max 1.7976931348623157e308)

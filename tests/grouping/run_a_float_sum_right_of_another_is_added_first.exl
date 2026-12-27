@@ -1,0 +1,37 @@
+// A float's sum and product depend on their grouping, so one that stands right of `+`
+// or `*` keeps its parentheses: without them the first two would be added, and
+// rounded, first. In f64 and in f32, and in what `op=` gives.
+fn bit(b: bool) -> int { return if b { 1 } else { 0 }; }
+fn main() {
+    let big = 1.0e16;
+    let one = 1.0;
+    println((big + (one + one) - big) as int);
+    println((one + (big - big)) as int);
+    let huge = 1.0e300;
+    let tiny = 1.0e-300;
+    println(bit(huge * (huge * tiny) < 1.0e301));
+    println(bit(huge * (huge / huge) < 1.0e301));
+    let (a, b, c) = (0.1, 0.2, 0.3);
+    let last = b + c;
+    println(bit(a + (b + c) == a + last));
+    println(bit(a + (b + c) == (a + b) + c));
+    let mut x = one;
+    x += big - big;
+    println(x as int);
+    x = huge;
+    x *= huge * tiny;
+    println(bit(x < 1.0e301));
+    let near = 16777216.0f32;
+    let step = 1.0f32;
+    println((near + (step + step) - near) as int);
+}
+// answer: runs
+// answer: 2
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 0
+// answer: 1
+// answer: 1
+// answer: 2

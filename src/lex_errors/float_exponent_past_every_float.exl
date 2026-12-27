@@ -1,0 +1,4 @@
+// However large the exponent, it is read and answered at once: far below every float the
+// literal is 0.0, far above there is no number for it (#590).
+fn main() { let none = 1.0e-99999999999999999999; let x = 1.0e18446744073709551617; println(none < x); }
+// answer: src/lex_errors/float_exponent_past_every_float.exl:3:59: error: float literal '1.0e18446744073709551617' does not fit in f64 (max 1.7976931348623157e308)
