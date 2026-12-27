@@ -1,0 +1,119 @@
+// A struct literal is written a field at a time, so one given to a variable a
+// later field reads is built whole before it is the variable's: the field read
+// alone, under each operator, out of the order the struct names its fields, a
+// field of a field, an element of one, a call given the variable, a field of what
+// it returns, a call of the function it holds, of one a name holds and of one
+// another struct holds, the length of the text it holds, an element and its address
+// by an index it holds, what its own pointer reads - in a loop, in a generic
+// function and over a parameter.
+struct Pt { x: int, y: int }
+struct Pair<T> { a: T, b: T }
+struct Fl { up: bool, down: bool }
+struct Ln { at: Pt, set: [int; 2], n: int }
+struct Op { run: fn(int) -> int, n: int }
+struct Tx { s: str, n: int }
+struct Cu { at: int, p: *const int }
+fn up(n: int) -> int { return n + 1; }
+fn down(n: int) -> int { return n - 1; }
+fn sum(p: Pt) -> int { return p.x + p.y; }
+fn show(p: Pt) { println(p.x * 100 + p.y); }
+fn turned(mut p: Pt) -> Pt {
+    p = Pt { x: p.y, y: p.x };
+    return p;
+}
+fn swapped<T>(given: Pair<T>) -> Pair<T> {
+    let mut p = given;
+    p = Pair { a: p.b, b: p.a };
+    return p;
+}
+fn fib(n: int) -> int {
+    let mut f = Pt { x: 0, y: 1 };
+    for _i in 0..n { f = Pt { x: f.y, y: f.x + f.y }; }
+    return f.x;
+}
+fn gcd(a: int, b: int) -> int {
+    let mut p = Pt { x: a, y: b };
+    while p.y > 0 { p = Pt { x: p.y, y: p.x % p.y }; }
+    return p.x;
+}
+fn main() {
+    let mut p = Pt { x: 1, y: 2 };
+    p = Pt { x: p.y, y: p.x };
+    show(p);
+    p = Pt { x: 5, y: -(p.x) };
+    show(p);
+    p = Pt { x: 8, y: ~(p.x) };
+    show(p);
+    p = Pt { x: 3, y: (p.x as u8) as int };
+    show(p);
+    p = Pt { x: 4, y: 9 - p.x };
+    show(p);
+    p = Pt { x: 7, y: p.x * 2 };
+    show(p);
+    p = Pt { y: 5, x: p.y };
+    show(p);
+    p = Pt { x: 6, y: sum(p) };
+    show(p);
+    show(turned(p));
+    let mut f = Fl { up: true, down: true };
+    f = Fl { up: false, down: !f.up };
+    println(f.down);
+    let mut l = Ln { at: Pt { x: 1, y: 2 }, set: [3, 4], n: 0 };
+    l = Ln { at: Pt { x: 8, y: 9 }, set: [5, 6], n: l.at.y * 10 + l.set[1] };
+    println(l.n);
+    l = Ln { at: Pt { x: 0, y: 0 }, set: [7, 9], n: l.set[1] };
+    println(l.n);
+    let mut o = Op { run: up, n: 0 };
+    o = Op { run: down, n: o.run(5) };
+    println(o.n * 10 + o.run(5));
+    p = Pt { x: 2, y: 9 };
+    p = Pt { x: 5, y: turned(p).y };
+    show(p);
+    let by = up;
+    p = Pt { x: 7, y: by(p.x) };
+    show(p);
+    let other = Op { run: up, n: 0 };
+    p = Pt { x: 8, y: other.run(p.x) };
+    show(p);
+    let mut x = Tx { s: "three", n: 0 };
+    x = Tx { s: "of", n: cstr_len(x.s) as int };
+    println(x.n);
+    let set = [10, 20, 30];
+    let mut c = Cu { at: 0, p: null };
+    c = Cu { at: 1, p: &set[c.at] };
+    println(*c.p);
+    c = Cu { at: 2, p: &set[set[c.at] / 10 - 1] };
+    println(*c.p);
+    c = Cu { p: &set[2], at: *c.p };
+    println(c.at);
+    let s = swapped(Pair { a: "one", b: "two" });
+    println(s.a);
+    println(s.b);
+    println(fib(10));
+    println(gcd(48, 36));
+}
+// answer: runs
+// answer: 201
+// answer: 498
+// answer: 794
+// answer: 308
+// answer: 406
+// answer: 708
+// answer: 805
+// answer: 613
+// answer: 1306
+// answer: 0
+// answer: 24
+// answer: 6
+// answer: 64
+// answer: 502
+// answer: 706
+// answer: 808
+// answer: 5
+// answer: 10
+// answer: 20
+// answer: 20
+// answer: two
+// answer: one
+// answer: 55
+// answer: 12

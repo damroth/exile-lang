@@ -894,6 +894,7 @@ pub fn gen_expr(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, te
         | TexprNode::TNeg(sub) => emit_unary(a, ar, out, cg, "-", is_atom_int_var(&sub.e), sub)
         | TexprNode::TBitNot(sub) => emit_unary(a, ar, out, cg, "~", is_atom_int_var(&sub.e), sub)
         | TexprNode::TNot(sub) => emit_unary(a, ar, out, cg, "!", is_atom_bool_var(&sub.e), sub)
+        // The one place a variable's address is written: `FnVars::lent` stands on it.
         | TexprNode::TRef(sub) => emit_unary(a, ar, out, cg, "&", lvalue_like(&sub.e), sub)
         | TexprNode::TDeref(sub) => emit_unary(a, ar, out, cg, "*", lvalue_like(&sub.e), sub)
         | TexprNode::TCast(sub, ann) => {
@@ -1092,6 +1093,8 @@ struct Cg {
     cg_loopmark: *u32,
     // The function's declared return type: a `return`'s temporary is its slot.
     cg_ret: Option<*const Typ>,
+    // The function's own variables, for an assignment over the value one holds.
+    cg_vars: *FnVars,
 }
 
 impl Cg {
@@ -1159,30 +1162,23 @@ fn emit_alloc_rhs(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, 
 }
 
 fn emit_fields_into(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, indent: str, temp: str, sep: str, fields: *const Vec<TexprField>) {
-    let sl = fields.as_slice();
-    let mut i = 0 as u32;
-    while i < fields.length() {
-        let lhs = if str::eq(sep, "->") { lhs_arrow(a, ar, temp, sl[i].name) } else { lhs_dot(a, ar, temp, sl[i].name) };
-        asn(a, ar, out, cg, indent, lhs, sl[i].value);
-        i = i + 1 as u32;
+    for f in fields.iter() {
+        let lhs = if str::eq(sep, "->") { lhs_arrow(a, ar, temp, f.name) } else { lhs_dot(a, ar, temp, f.name) };
+        asn(a, ar, out, cg, indent, lhs, f.value);
     }
 }
 
 fn emit_variant_args(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, indent: str, temp: str, sep: str, variant: str, args: *const Vec<TexprField>) {
-    let sl = args.as_slice();
-    let mut i = 0 as u32;
-    while i < args.length() {
-        asn(a, ar, out, cg, indent, lhs_variant(a, ar, temp, sep, variant, sl[i].name), sl[i].value);
-        i = i + 1 as u32;
-    }
+    for f in args.iter() { asn(a, ar, out, cg, indent, lhs_variant(a, ar, temp, sep, variant, f.name), f.value); }
 }
 
 pub fn emit_value_into_temp(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, temp: str, value: *const Texpr) {
     match value.e {
         TexprNode::TTupleLit(es) => {
-            let sl = es.as_slice();
-            let mut i = 0 as u32;
-            while i < es.length() { asn(a, ar, out, cg, indent, lhs_tup(a, ar, temp, i), sl[i]); i = i + 1 as u32; }
+            for p in es.iter().enumerate() {
+                let (i, x) = p;
+                asn(a, ar, out, cg, indent, lhs_tup(a, ar, temp, i), x);
+            }
         }
         | TexprNode::TStructLit { sname_path, fields, base } => {
             match base { Option::Some(be) => asn(a, ar, out, cg, indent, temp, be) | Option::None => {} }
@@ -1265,9 +1261,8 @@ fn gensym_af(a: Allocator, ar: *Arena, k: u32) -> str {
     return str::from_slice(ar, sb.as_slice());
 }
 
-// Does any sub-expression read variable `name`?  Used for the L2/L3
-// loop-consume idiom (`head = new(a) Cons(i, head)`) where the allocation
-// overwrites the lvalue before the payload writes read it.
+// Does any sub-expression name variable `name` - to read it, or to assign it in a
+// block's statement?
 fn texpr_has_var(te: *const Texpr, name: str) -> bool {
     return match te.e {
         TexprNode::TVar(n) => str::eq(n, name)
@@ -1312,7 +1307,7 @@ fn stmt_has_var(s: *const Tstmt, name: str) -> bool {
     let direct = match *s {
         Tstmt::TLet { name: ln, value, pos } => texpr_has_var(value, name)
         | Tstmt::TLetTuple { names, value, pos } => texpr_has_var(value, name)
-        | Tstmt::TAssign { path, value, pos } => texpr_has_var(value, name)
+        | Tstmt::TAssign { path, value, pos } => str::eq(last_seg_str(&path), name) || texpr_has_var(value, name)
         | Tstmt::TExprStmt(e) => texpr_has_var(e, name)
         | Tstmt::TReturn { value, pos } => match value { Option::Some(e) => texpr_has_var(e, name) | Option::None => false }
         | Tstmt::TAssignField { target, field, value, pos } => texpr_has_var(target, name) || texpr_has_var(value, name)
@@ -1354,10 +1349,6 @@ fn last_seg_str(path: *const Vec<str>) -> str {
     let n = path.length();
     if n == 0 as u32 { return ""; }
     return path.as_slice()[n - 1 as u32];
-}
-
-fn is_new_or_newenum(te: *const Texpr) -> bool {
-    return match te.e { TexprNode::TNew { sname_path, fields, base, alloc } => true | TexprNode::TNewEnum { ename_path, variant, tag, args, alloc } => true | _o => false };
 }
 
 pub fn emit_simple_stmt(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, stmt: *const Tstmt) {
@@ -1454,21 +1445,208 @@ fn emit_block_stmt(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, c
     while i < stmts.length() { emit_simple_stmt(a, ar, out, indent, cg, &ssl[i]); i = i + 1 as u32; }
 }
 
-// Single-name assign; the L2/L3 read-by-value idiom (`head = new(a) Cons(i,
-// head)`) builds into a scratch and publishes last so the allocation does not
-// overwrite the lvalue before the payload writes read it.
+// ===== An assignment over the value a variable holds =====
+//
+// `emit_value_into_temp` builds a literal where it goes, a part at a time - a
+// `let`'s variable, a result's slot, a scratch - and nothing stands there yet.  An
+// assignment goes over the variable's old value, so what runs once a part of the new
+// one is written must leave the variable alone: it would read the new value's part
+// for the old one's, or write into a value already built (#584).  The variable is
+// built over only where every such part is KNOWN to leave it alone; any other value
+// is built whole in a scratch and copied.
+
+// The variables of the function being emitted, as an assignment asks for them.
+struct FnVars { fv_fn: Option<*const Tfunc>, fv_walked: bool, fv_lent: Vec<str> }
+impl FnVars {
+    pub fn of(a: Allocator, tf: Option<*const Tfunc>) -> FnVars {
+        let lent: Vec<str> = Vec::with_capacity(a, 8);
+        return FnVars { fv_fn: tf, fv_walked: false, fv_lent: lent };
+    }
+    // The type of a parameter or a `let` of the function; none for an `extern var`,
+    // which every function reaches by its name.
+    pub fn slot(*const self, name: str) -> Option<*const Typ> {
+        let Option::Some(tf) = self.fv_fn else { return Option::None; };
+        for l in tf.tf_lets.iter() { if str::eq(l.name, name) { return Option::Some(l.ty); } }
+        for p in tf.tf_func.params.iter().enumerate() {
+            let (i, x) = p;
+            if str::eq(x.pname, name) { return tf.tf_param_tys.get(i); }
+        }
+        return Option::None;
+    }
+    // Whether the function takes the variable's address - whole, a field's or an
+    // element's.  The C has a `&` where the typed tree has a `TRef` and nowhere else
+    // (`gen_expr`), whatever the source wrote: a method called on the variable,
+    // `with`, a slice, a capture by reference.
+    pub fn lent(*self, name: str) -> bool {
+        if !self.fv_walked { self.walk(); }
+        return str_in(&self.fv_lent, name);
+    }
+    // The body is walked once, when the first assignment asks.
+    fn walk(*self) {
+        self.fv_walked = true;
+        let Option::Some(tf) = self.fv_fn else { return; };
+        let mut es: Vec<*const Texpr> = Vec::with_capacity(default_allocator(), 64);
+        body_exprs_into(tf.tf_body.as_slice(), &es);
+        self.lent_by(&es);
+    }
+    // The variables these expressions lend, then those that what they hold lends:
+    // one list for each level of nesting.
+    fn lent_by(*self, es: *const Vec<*const Texpr>) {
+        if es.length() == 0 { return; }
+        let mut held: Vec<*const Texpr> = Vec::with_capacity(default_allocator(), 64);
+        for e in es.iter() {
+            match e.e {
+                TexprNode::TRef(place) => { let root = held_root(place); if !str_in(&self.fv_lent, root) { self.fv_lent.push(root); } }
+                | _o => { }
+            }
+            body_exprs_into(block_stmts(e), &held);
+            texpr_kids_into(e, &held);
+        }
+        self.lent_by(&held);
+    }
+}
+fn body_exprs_into(body: Slice<Tstmt>, out: *Vec<*const Texpr>) {
+    for i in 0 as u32..body.len {
+        stmt_exprs_into(&body[i], out);
+        for k in 0 as u32..nested_count(&body[i]) { body_exprs_into(nested(&body[i], k).body, out); }
+    }
+}
+
+// What a literal has written of the variable when one of its parts is evaluated:
+// the fields before it, or how many elements.
+enum Built { Whole | Fields(Slice<TexprField>) | Elems(u32) }
+impl Built {
+    // Only a base's first field runs with nothing written.
+    pub fn nothing(*const self) -> bool {
+        return match *self { Built::Fields(fs) => fs.len == 0 | _o => false };
+    }
+    pub fn has_field(*const self, name: str) -> bool {
+        let Built::Fields(fs) = *self else { return true; };
+        for i in 0 as u32..fs.len { if str::eq(fs[i].name, name) { return true; } }
+        return false;
+    }
+    pub fn has_elem(*const self, index: *const Texpr) -> bool {
+        let Built::Elems(n) = *self else { return true; };
+        return match index.e { TexprNode::TIntLit(k) => k < n as int | TexprNode::TCast(k, _t) => self.has_elem(k) | _o => true };
+    }
+}
+
+// The variable an assignment gives a value to.
+struct Over { ov_name: str, ov_vars: *FnVars }
+impl Over {
+    // Whether `te` may be built straight into the variable.  A value that is no
+    // literal is stored once, whole, and the one element of a repeat is a constant or
+    // a name of its own (`repeat_value`), so no array is ever copied for one.
+    pub fn straight(*const self, te: *const Texpr) -> bool {
+        return match te.e {
+            TexprNode::TIfExpr { then_val, else_val } => self.straight(then_val) && self.straight(else_val)
+            | TexprNode::TMatch { arms } => self.arms_straight(&arms)
+            | TexprNode::TBlock { stmts, trailing } => match trailing {
+                Option::Some(t) => self.defers_apart(stmts.as_slice()) && self.straight(t)
+                | Option::None => true
+            }
+            | TexprNode::TStructLit { fields, base } => match base {
+                Option::Some(b) => if self.is_it(b) { self.fields_apart(fields.as_slice(), 0) } else { self.all_apart(&fields) }
+                | Option::None => self.fields_apart(fields.as_slice(), 1)
+            }
+            | TexprNode::TArrayLit(es) => self.elems_apart(es.as_slice())
+            | TexprNode::TTupleLit(es) => self.elems_apart(es.as_slice())
+            | TexprNode::TEnumLit { args } => self.all_apart(&args)
+            | TexprNode::TNewEnum { args } => self.all_apart(&args)
+            | TexprNode::TNew { fields, base } => self.all_apart(&fields) && self.opt_apart(base)
+            | _o => true
+        };
+    }
+    fn arms_straight(*const self, arms: *const Vec<TmatchArm>) -> bool {
+        for arm in arms.iter() { if !self.straight(arm.tbody) { return false; } }
+        return true;
+    }
+    // The defers of a value's block run once the value is built, and before it is
+    // the variable's.
+    fn defers_apart(*const self, stmts: Slice<Tstmt>) -> bool {
+        return !stmts_reach_defer(stmts) || (self.closed() && !stmts_have_var(stmts, self.ov_name));
+    }
+    // The fields are written in their order.  What the first does to the variable is
+    // written over, unless a base's other fields stay (`from` is 0).
+    fn fields_apart(*const self, fs: Slice<TexprField>, from: u32) -> bool {
+        for k in from..fs.len { if !self.apart(fs[k].value, Built::Fields(fs[0 as u32..k])) { return false; } }
+        return true;
+    }
+    // An array's elements, or a tuple's: those have no name to be read by, so only
+    // the whole of it can be.
+    fn elems_apart(*const self, es: Slice<*const Texpr>) -> bool {
+        for k in 1 as u32..es.len { if !self.apart(es[k], Built::Elems(k)) { return false; } }
+        return true;
+    }
+    // An enum's tag, a box's pointer and a base are written before every member; the
+    // allocator a box comes from is read before its pointer is written.
+    fn all_apart(*const self, fs: *const Vec<TexprField>) -> bool {
+        for f in fs.iter() { if !self.apart(f.value, Built::Whole) { return false; } }
+        return true;
+    }
+    fn opt_apart(*const self, e: Option<*const Texpr>) -> bool {
+        return match e { Option::Some(x) => self.apart(x, Built::Whole) | Option::None => true };
+    }
+    fn args_apart(*const self, es: *const Vec<*const Texpr>, built: Built) -> bool {
+        for e in es.iter() { if !self.apart(e, built) { return false; } }
+        return true;
+    }
+    fn is_it(*const self, e: *const Texpr) -> bool {
+        return match e.e { TexprNode::TVar(n) => str::eq(n, self.ov_name) | _o => false };
+    }
+    // Whether no call and no pointer can reach the variable.
+    fn closed(*const self) -> bool {
+        return match self.ov_vars.slot(self.ov_name) {
+            Option::Some(_t) => !self.ov_vars.lent(self.ov_name)
+            | Option::None => false
+        };
+    }
+    // Whether `te` is known to leave the variable alone, with `built` of it written:
+    // it reads none of that, and writes nothing.  A kind not named here is not known.
+    fn apart(*const self, te: *const Texpr, built: Built) -> bool {
+        return match te.e {
+            TexprNode::TIntLit(_i) => true
+            | TexprNode::TFloatLit(_f, _w) => true
+            | TexprNode::TBoolLit(_b) => true
+            | TexprNode::TNullLit => true
+            | TexprNode::TStringLit(_s) => true
+            | TexprNode::TFnRef(_n) => true
+            | TexprNode::TSizeOf(_t) => true
+            | TexprNode::TVar(n) => !str::eq(n, self.ov_name) || built.nothing()
+            | TexprNode::TNeg(e) => self.apart(e, built)
+            | TexprNode::TBitNot(e) => self.apart(e, built)
+            | TexprNode::TNot(e) => self.apart(e, built)
+            | TexprNode::TCast(e, _t) => self.apart(e, built)
+            | TexprNode::TBinOp(_op, l, r) => self.apart(l, built) && self.apart(r, built)
+            | TexprNode::TRef(e) => self.apart(e, built)
+            | TexprNode::TFieldAccess { target, field } =>
+                if self.is_it(target) { !built.has_field(field) }
+                else { self.apart(target, built) && (!is_ptr_like(target.ty) || self.closed()) }
+            | TexprNode::TIndex { base, index } =>
+                self.apart(index, built) && (
+                    if self.is_it(base) { !built.has_elem(index) }
+                    else { self.apart(base, built) && (match *base.ty { Typ::TArray { elem, size } => true | _o => self.closed() }) })
+            | TexprNode::TDeref(e) => self.apart(e, built) && self.closed()
+            | TexprNode::TCall { args } => self.args_apart(&args, built) && self.closed()
+            | TexprNode::TBuiltinCall { args } => self.args_apart(&args, built) && self.closed()
+            | TexprNode::TIndirectCall { fn_expr, args } => self.apart(fn_expr, built) && self.args_apart(&args, built) && self.closed()
+            | _o => false
+        };
+    }
+}
+
 fn emit_assign_stmt(a: Allocator, ar: *Arena, out: *StringBuilder, indent: str, cg: *const Cg, path: *const Vec<str>, value: *const Texpr) {
     let lhs = last_seg_str(path);
-    if is_new_or_newenum(value) && texpr_has_var(value, lhs) {
-        let inner = cg_indent(a, ar, indent);
-        out.push_str(indent); out.push_str("{\n");
-        out.push_str(inner); out.push_str(c_decl(a, ar, value.ty, "__newv")); out.push_str(";\n");
-        emit_value_into_temp(a, ar, out, inner, cg, "__newv", value);
-        out.push_str(inner); out.push_str(lhs); out.push_str(" = __newv;\n");
-        out.push_str(indent); out.push_str("}\n");
-        return;
-    }
-    emit_value_into_temp(a, ar, out, indent, cg, lhs, value);
+    let over = Over { ov_name: lhs, ov_vars: cg.cg_vars };
+    if over.straight(value) { emit_value_into_temp(a, ar, out, indent, cg, lhs, value); return; }
+    // The scratch is the variable's slot, as a result's is (`ret_slot_ty`).
+    let slot = if is_nullish(value.ty) { cg.cg_vars.slot(lhs) orelse value.ty } else { value.ty };
+    let inner = cg_indent(a, ar, indent);
+    out.push_str(indent); out.push_str("{\n");
+    out.push_str(inner); out.push_str(c_decl(a, ar, slot, "__newv")); out.push_str(";\n");
+    emit_value_into_temp(a, ar, out, inner, cg, "__newv", value);
+    out.push_str(inner); out.push_str(lhs); out.push_str(" = __newv;\n");
+    out.push_str(indent); out.push_str("}\n");
 }
 
 // A statement-position `if` (defer-body leaf — no return/defer inside).
@@ -2206,7 +2384,8 @@ pub fn gen_function(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg
     }
     let empty: Vec<*const Tstmt> = Vec::with_capacity(a, 8 as u32);
     let mut dchain: Vec<*const Tstmt> = Vec::with_capacity(a, 8 as u32);
-    let cg2 = Cg { cg_freestanding: cg.cg_freestanding, cg_annotate: cg.cg_annotate, cg_fserr: cg.cg_fserr, cg_enums: cg.cg_enums, cg_structs: cg.cg_structs, cg_fill: cg.cg_fill, cg_ml: cg.cg_ml, cg_defers: &dchain, cg_loopmark: cg.cg_loopmark, cg_ret: tf.tf_ret_ty };
+    let mut vars = FnVars::of(a, Option::Some(tf));
+    let cg2 = Cg { cg_freestanding: cg.cg_freestanding, cg_annotate: cg.cg_annotate, cg_fserr: cg.cg_fserr, cg_enums: cg.cg_enums, cg_structs: cg.cg_structs, cg_fill: cg.cg_fill, cg_ml: cg.cg_ml, cg_defers: &dchain, cg_loopmark: cg.cg_loopmark, cg_ret: tf.tf_ret_ty, cg_vars: &vars };
     gen_block(a, ar, out, "    ", &cg2, &empty, &tf.tf_body);
     if str::eq(tf.tf_func.name, "main") { out.push_str("    return 0;\n"); }
     out.push_str("}\n");
@@ -2463,7 +2642,9 @@ pub fn emit_all_functions(a: Allocator, ar: *Arena, tp: *const Tprogram, fstd: b
     let mut dchain: Vec<*const Tstmt> = Vec::with_capacity(a, 8 as u32);
     let mut loopmark = 0 as u32;
     let no_ret: Option<*const Typ> = Option::None;
-    let cg = Cg { cg_freestanding: fstd, cg_annotate: ann, cg_fserr: fserr, cg_enums: &tp.tp_enum_index, cg_structs: &tp.tp_struct_index, cg_fill: &fillctr, cg_ml: &mlctr, cg_defers: &dchain, cg_loopmark: &loopmark, cg_ret: no_ret };
+    let no_fn: Option<*const Tfunc> = Option::None;
+    let mut no_vars = FnVars::of(a, no_fn);
+    let cg = Cg { cg_freestanding: fstd, cg_annotate: ann, cg_fserr: fserr, cg_enums: &tp.tp_enum_index, cg_structs: &tp.tp_struct_index, cg_fill: &fillctr, cg_ml: &mlctr, cg_defers: &dchain, cg_loopmark: &loopmark, cg_ret: no_ret, cg_vars: &no_vars };
     // Prelude free-fns (str::*) emit first — the oracle prepends the prelude, so
     // they precede user free-fns in the definition section.
     // Emission order (measured against the oracle's prepended prelude):

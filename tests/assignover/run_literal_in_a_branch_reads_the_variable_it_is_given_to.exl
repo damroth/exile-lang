@@ -1,0 +1,54 @@
+// The literal an assignment gives stands in a branch of its value - an `if` and
+// its `else if`, an arm, an arm under a guard, the end of an arm's block, an arm
+// of an arm, the arm of an `or` pattern, after `orelse`, beside an arm that
+// leaves: it is built whole first as the bare one is, and a branch that gives
+// the variable itself, or another value, gives it.
+enum Sh { Sq(int) | Re(int, int) | No | Of }
+struct Pt { x: int, y: int }
+fn area(s: Sh) -> int { return match s { Sh::Sq(n) => n * n | Sh::Re(w, h) => w * h | Sh::No => 7 | Sh::Of => 8 }; }
+fn show(p: Pt) { println(p.x * 100 + p.y); }
+fn found(n: int) -> Option<Pt> { return if n > 0 { Option::Some(Pt { x: n, y: 0 }) } else { Option::None }; }
+fn least(n: int) -> Result<int, int> { return if n < 3 { Result::Ok(n) } else { Result::Err(n) }; }
+fn main() {
+    let one = area(Sh::Sq(1));
+    let mut s = Sh::Re(3, 4);
+    s = if one == 1 { Sh::Sq(area(s)) } else { s };
+    println(area(s));
+    s = if one == 2 { s } else if one == 1 { Sh::Re(2, area(s)) } else { Sh::No };
+    println(area(s));
+    s = match one { 1 => Sh::Sq(area(s)) | _ => Sh::No };
+    println(area(s) / 1000);
+    s = Sh::Re(3, 4);
+    s = match s { Sh::Re(w, h) if w < h => Sh::Sq(area(s) + h) | _ => s };
+    println(area(s));
+    s = match one { 1 => { let k = one + 1; Sh::Re(k, area(s)) } | _ => s };
+    println(area(s));
+    s = match one { 1 => match one + 1 { 2 => Sh::Sq(area(s)) | _ => s } | _ => Sh::No };
+    println(area(s) / 1000);
+    s = Sh::Of;
+    s = match s { Sh::No | Sh::Of => Sh::Sq(area(s)) | _ => s };
+    println(area(s));
+    s = if one == 1 { s } else { Sh::Sq(area(s)) };
+    println(area(s));
+    let mut p = Pt { x: 1, y: 2 };
+    p = found(0) orelse Pt { x: p.y, y: p.x };
+    show(p);
+    p = found(6) orelse Pt { x: p.y, y: p.x };
+    show(p);
+    for i in 1..9 {
+        p = match least(i) { Result::Ok(n) => Pt { x: p.y + n, y: p.x } | Result::Err(_e) => { break; } };
+    }
+    show(p);
+}
+// answer: runs
+// answer: 144
+// answer: 288
+// answer: 82
+// answer: 256
+// answer: 512
+// answer: 262
+// answer: 64
+// answer: 64
+// answer: 201
+// answer: 600
+// answer: 801

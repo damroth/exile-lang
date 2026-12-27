@@ -1,0 +1,48 @@
+// A guard: the index is lent in the index of another place the body assigns - an
+// element, a field of one, an element of one and what `op=` writes - and the
+// value's call writes it through the address kept there. The place runs first, so
+// each line is 100 (arr[1] = 10).
+struct Pt { x: int, y: int }
+struct Ho { p: *int }
+fn kept(h: *Ho, q: *int) -> int {
+    h.p = q;
+    return 0;
+}
+fn poke(h: *Ho) -> int {
+    *h.p = *h.p + 1;
+    return 10;
+}
+fn main() {
+    let mut d = 0;
+    let mut h = Ho { p: &d };
+    let mut row = [0, 0];
+    let mut i1 = 1;
+    let mut a1 = [0, 0, 0];
+    row[kept(&h, &i1)] = 5;
+    a1[i1] = poke(&h);
+    println(a1[1] * 10 + a1[2]);
+    let mut ps = [Pt { x: 0, y: 0 }, Pt { x: 0, y: 0 }];
+    let mut i2 = 1;
+    let mut a2 = [0, 0, 0];
+    ps[kept(&h, &i2)].x = 5;
+    a2[i2] = poke(&h);
+    println(a2[1] * 10 + a2[2]);
+    let mut g = [[0, 0], [0, 0]];
+    let mut i3 = 1;
+    let mut a3 = [0, 0, 0];
+    g[kept(&h, &i3)][1] = 5;
+    a3[i3] = poke(&h);
+    println(a3[1] * 10 + a3[2]);
+    let mut i4 = 1;
+    let mut a4 = [0, 0, 0];
+    g[kept(&h, &i4)][1] += 5;
+    a4[i4] = poke(&h);
+    println(a4[1] * 10 + a4[2]);
+    println(row[0] * 1000 + ps[0].x * 100 + g[0][1]);
+}
+// answer: runs
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 5510

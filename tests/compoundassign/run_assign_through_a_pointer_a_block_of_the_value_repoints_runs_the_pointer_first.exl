@@ -1,0 +1,44 @@
+// A block in the value gives another address to the local pointer the place goes
+// through: the place runs first, so `=` and `op=` write what the pointer pointed
+// at before - a pointee, a field, an element, a field through a pointer a struct
+// holds - and what it points at after stays as it was.
+struct Pt { x: int, y: int }
+struct Ho { p: *Pt, n: int }
+fn show(a: Pt, b: Pt) { println(a.x * 1000 + a.y * 100 + b.x * 10 + b.y); }
+fn main() {
+    let mut a = 1;
+    let mut b = 2;
+    let mut r = &a;
+    *r = match a { 1 => { r = &b; 7 } | _ => 0 };
+    println(a * 10 + b);
+    r = &a;
+    *r += match b { 2 => { r = &b; 1 } | _ => 0 };
+    println(a * 10 + b);
+    let mut p = Pt { x: 1, y: 2 };
+    let mut q = Pt { x: 3, y: 4 };
+    let mut to = &p;
+    to.x = match p.x { 1 => { to = &q; 7 } | _ => 0 };
+    show(p, q);
+    to = &p;
+    to.y += match q.y { 4 => { to = &q; 3 } | _ => 0 };
+    show(p, q);
+    let mut s = [1, 2];
+    let mut t = [3, 4];
+    let mut at = &s[0];
+    at[1] = match s[0] { 1 => { at = &t[0]; 7 } | _ => 0 };
+    println(s[1] * 10 + t[1]);
+    let mut h = Ho { p: &p, n: 0 };
+    h.p.x = match h.n { 0 => { h.p = &q; 5 } | _ => 0 };
+    show(p, q);
+    h = Ho { p: &p, n: 0 };
+    h.p.x = match h.n { 0 => { h = Ho { p: &q, n: 1 }; 6 } | _ => 0 };
+    show(p, q);
+}
+// answer: runs
+// answer: 72
+// answer: 82
+// answer: 7234
+// answer: 7534
+// answer: 74
+// answer: 5534
+// answer: 6534

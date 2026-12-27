@@ -1,0 +1,115 @@
+// A block in the value assigns, by its name, the local the place is indexed by -
+// no call runs and no address is taken: each place runs first, so each line is
+// 100 (arr[1] = 10). The assignment is `=`, `op=`, to the field or the element
+// the index is read from, and stands in an `if`, a `while`, a `for`, a `with`, a
+// `defer`, a `seal`, after a `let ... else` and in an arm of an arm; the block
+// stands bare, in a call, in an operator, in a tuple and after `orelse`; the
+// place has an index computed from the local, and two indices.
+struct Two { a: int, b: int }
+fn id(n: int) -> int { return n; }
+fn fst(t: (int, int)) -> int { let (x, _y) = t; return x; }
+fn none() -> Option<int> { return Option::None; }
+fn some(n: int) -> Option<int> { return Option::Some(n); }
+fn show(a: [int; 4]) { println(a[1] * 10 + a[2]); }
+fn main() {
+    let zero: [int; 4] = [0, 0, 0, 0];
+    let mut i1 = 1;
+    let mut a1 = zero;
+    a1[i1] = match i1 { 1 => { i1 = 2; 10 } | _ => 0 };
+    show(a1);
+    let mut i2 = 1;
+    let mut a2 = zero;
+    a2[i2] = match i2 { 1 => { i2 += 1; 10 } | _ => 0 };
+    show(a2);
+    let mut s3 = Two { a: 1, b: 0 };
+    let mut a3 = zero;
+    a3[s3.a] = match s3.b { 0 => { s3.a = 2; 10 } | _ => 0 };
+    show(a3);
+    let mut s4 = Two { a: 1, b: 0 };
+    let mut a4 = zero;
+    a4[s4.a] = match s4.b { 0 => { s4 = Two { a: 2, b: 1 }; 10 } | _ => 0 };
+    show(a4);
+    let mut t5 = [1, 0];
+    let mut a5 = zero;
+    a5[t5[0]] = match t5[1] { 0 => { t5[0] = 2; 10 } | _ => 0 };
+    show(a5);
+    let mut i6 = 1;
+    let mut a6 = zero;
+    a6[i6] = match i6 { 1 => { if id(1) == 1 { i6 = 2; } 10 } | _ => 0 };
+    show(a6);
+    let mut i7 = 1;
+    let mut a7 = zero;
+    a7[i7] = match i7 { 1 => { while i7 < 2 { i7 += 1; } 10 } | _ => 0 };
+    show(a7);
+    let mut i8 = 1;
+    let mut a8 = zero;
+    a8[i8] = match i8 { 1 => { for k in 0..1 { i8 = k + 2; } 10 } | _ => 0 };
+    show(a8);
+    let mut s9 = Two { a: 1, b: 0 };
+    let mut a9 = zero;
+    let mut i9 = 1;
+    a9[i9] = match s9.b { 0 => { with p in s9 { p.b = 1; i9 = 2; } 10 } | _ => 0 };
+    show(a9);
+    let mut i10 = 1;
+    let mut a10 = zero;
+    a10[i10] = match i10 { 1 => { defer i10 = 2; 10 } | _ => 0 };
+    show(a10);
+    let mut i11 = 1;
+    let mut a11 = zero;
+    a11[i11] = match i11 { 1 => { seal { i11 = 2; } 10 } | _ => 0 };
+    show(a11);
+    let mut i12 = 1;
+    let mut a12 = zero;
+    a12[i12] = match i12 { 1 => { let Option::Some(k) = some(2) else { return; }; i12 = k; 10 } | _ => 0 };
+    show(a12);
+    let mut i13 = 1;
+    let mut a13 = zero;
+    a13[i13] = match i13 { 1 => match id(3) { 3 => { i13 = 2; 10 } | _ => 1 } | _ => 0 };
+    show(a13);
+    let mut i14 = 1;
+    let mut a14 = zero;
+    a14[i14] = id(match i14 { 1 => { i14 = 2; 10 } | _ => 0 });
+    show(a14);
+    let mut i15 = 1;
+    let mut a15 = zero;
+    a15[i15] = 1 + (match i15 { 1 => { i15 = 2; 9 } | _ => 0 });
+    show(a15);
+    let mut i16 = 1;
+    let mut a16 = zero;
+    a16[i16] = fst((match i16 { 1 => { i16 = 2; 10 } | _ => 0 }, 5));
+    show(a16);
+    let mut i17 = 1;
+    let mut a17 = zero;
+    a17[i17] = none() orelse (match i17 { 1 => { i17 = 2; 10 } | _ => 0 });
+    show(a17);
+    let mut i18 = 0;
+    let mut a18 = zero;
+    a18[i18 + 1] = match i18 { 0 => { i18 = 1; 10 } | _ => 0 };
+    show(a18);
+    let mut i19 = 0;
+    let mut j19 = 1;
+    let mut g = [zero, zero];
+    g[i19][j19] = match i19 { 0 => { i19 = 1; j19 = 2; 10 } | _ => 0 };
+    show(g[0]);
+}
+// answer: runs
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: 100
+// answer: seal-balance 0 misnest 0

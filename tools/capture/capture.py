@@ -101,6 +101,7 @@ SETS = {
     'derefdot':          tests('derefdot', 'pcv', cc='line', secs=10),
     'shortcircuit':      tests('shortcircuit', 'pcv', cc='fixed'),
     'compoundassign':    tests('compoundassign', 'pcv', cc='fixed'),
+    'assignover':        tests('assignover', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
     'tailif':            tests('tailif', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
     'letwild':           tests('letwild', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
     'moditem':           tests('moditem', 'pcv', cc='fixed'),

@@ -1,0 +1,47 @@
+// A literal's base is copied before its fields are written, so one with a base
+// given to a variable a field reads is built whole first: the base another
+// variable, a call, another variable's field. Over the variable itself the
+// fields the literal does not name stay where they are, and only a field that
+// reads one written before it asks for that, or one whose call writes the
+// variable: it ends as a new variable given the same literal does, whichever of
+// the base and the field runs first.
+struct Tri { x: int, y: int, z: int }
+struct Ho { t: Tri, n: int }
+fn show(t: Tri) { println(t.x * 100 + t.y * 10 + t.z); }
+fn total(t: Tri) -> int { return t.x + t.y + t.z; }
+fn made(n: int) -> Tri { return Tri { x: n, y: n + 1, z: n + 2 }; }
+fn taken(t: *Tri) -> int {
+    let z = t.z;
+    t.z = 0;
+    return z;
+}
+fn main() {
+    let other = Tri { x: 7, y: 8, z: 9 };
+    let h = Ho { t: Tri { x: 3, y: 2, z: 1 }, n: 0 };
+    let mut t = Tri { x: 1, y: 2, z: 3 };
+    t = Tri { x: t.y, ..other };
+    show(t);
+    t = Tri { z: t.x, ..made(4) };
+    show(t);
+    t = Tri { y: total(t), ..h.t };
+    show(t);
+    t = Tri { x: 0, y: t.x, ..t };
+    show(t);
+    t = Tri { z: t.y * 2, ..t };
+    show(t);
+    t = Tri { x: total(t), ..t };
+    show(t);
+    t = Tri { x: 1, y: 2, z: 3 };
+    let mut u = t;
+    let fresh = Tri { y: taken(&u), ..u };
+    t = Tri { y: taken(&t), ..t };
+    println(t.y == fresh.y && t.z == fresh.z);
+}
+// answer: runs
+// answer: 289
+// answer: 452
+// answer: 411
+// answer: 31
+// answer: 36
+// answer: 936
+// answer: 1

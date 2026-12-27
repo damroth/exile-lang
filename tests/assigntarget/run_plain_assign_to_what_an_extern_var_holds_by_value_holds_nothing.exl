@@ -1,0 +1,45 @@
+// A guard: a field and an element an extern variable holds by value stand where
+// the variable stands, whatever the value calls or writes; a constant by its path,
+// an extern constant and a variant with no value are what no call changes. No
+// temporary is made: the C is what it would be with the two sides in any order.
+struct Pt { x: int, y: int }
+enum Sh { Sq(int) | No }
+mod m { pub const TOP: int = 9; }
+mod raw {
+    extern var G: Pt;
+    extern var T: [int; 2];
+    extern const LIM: int;
+}
+fn emptied() -> int {
+    let was = raw::G.x * 10 + raw::G.y;
+    raw::G = Pt { x: 0, y: 0 };
+    return was;
+}
+fn at(q: *int) -> *int { return q; }
+fn sh(q: *Sh) -> *Sh { return q; }
+fn area(s: Sh) -> int { return match s { Sh::Sq(n) => n * n | Sh::No => 0 }; }
+fn main() {
+    raw::G = Pt { x: 1, y: 2 };
+    raw::G.x = emptied();
+    println(raw::G.x * 10 + raw::G.y);
+    raw::G.y = match 0 { _ => { raw::G = Pt { x: 3, y: 4 }; 7 } };
+    println(raw::G.x * 10 + raw::G.y);
+    raw::T[0] = 1;
+    raw::T[1] = match 0 { _ => { raw::T[0] = 5; 6 } };
+    println(raw::T[0] * 10 + raw::T[1]);
+    let mut n = 0;
+    *at(&n) = m::TOP;
+    println(n);
+    *at(&n) = raw::LIM;
+    println(n);
+    let mut s = Sh::Sq(3);
+    *sh(&s) = Sh::No;
+    println(area(s));
+}
+// answer: runs
+// answer: 120
+// answer: 37
+// answer: 56
+// answer: 9
+// answer: 4
+// answer: 0

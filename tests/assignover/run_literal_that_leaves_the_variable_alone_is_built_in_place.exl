@@ -1,0 +1,160 @@
+// A guard: a literal whose parts are known to leave the variable alone is written
+// straight into it - no second copy of it stands on the stack. The first part may
+// read all of it, through a pointer too, and a later one what is not written yet;
+// a base that is the variable itself leaves the fields it does not name where they
+// are. A later part may hold a value of another variable, each kind of constant
+// and each operator over them, a function's name, an address; and where nothing
+// takes the variable's address a call, a deref and a read through a pointer. The
+// names an arm binds, a block that reads it before the literal, an arm that
+// leaves, a `defer` that does not name it, a repeat, a box, a parameter; and a
+// value that is no literal is one store.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct Pt { x: int, y: int }
+struct Tri { x: int, y: int, z: int }
+struct Al { z: int, f: f64, b: bool, c: bool, s: str, p: *const int, q: *const int, g: fn(int) -> int, n: int, m: int }
+struct Op { run: fn(int) -> int, n: int }
+struct Mk { n: int, al: Allocator }
+enum Sh { Sq(int) | Re(int, int) | No }
+fn sum(p: Pt) -> int { return p.x + p.y; }
+fn total(t: Tri) -> int { return t.x + t.y + t.z; }
+fn both(t: (int, int)) -> int {
+    let (a, b) = t;
+    return a * 10 + b;
+}
+fn read(p: *const Pt) -> int { return p.x * 10 + p.y; }
+fn twice(n: int) -> int { return n * 2; }
+fn thrice(n: int) -> int { return n * 3; }
+fn turned(p: Pt) -> Pt { return Pt { x: p.y, y: p.x }; }
+fn least(n: int) -> Result<int, int> { return if n < 3 { Result::Ok(n) } else { Result::Err(n) }; }
+fn show(p: Pt) { println(p.x * 100 + p.y); }
+fn moved(mut p: Pt, by: int) -> Pt {
+    p = Pt { x: p.x + by, y: twice(by) };
+    return p;
+}
+fn lent(z: Pt, set: [int; 2]) {
+    let mut p = Pt { x: 1, y: 2 };
+    let rp = &p;
+    p = Pt { x: read(rp), y: z.y };
+    show(p);
+    p = Pt { x: rp.y, y: p.y + set[1] };
+    show(p);
+    let mut a = [1, 2];
+    let ra = &a[1];
+    a = [*ra, a[1] + z.x];
+    println(a[0] * 10 + a[1]);
+}
+fn main() {
+    let z = Pt { x: 7, y: 8 };
+    let rz = &z;
+    let set = [4, 5];
+    let part = set[0..2];
+    let k = twice(1);
+    let mut p = Pt { x: 1, y: 2 };
+    p = Pt { x: sum(p), y: k };
+    show(p);
+    p = Pt { x: p.y, y: p.y + 1 };
+    show(p);
+    p = Pt { y: p.y - 1, x: p.x };
+    show(p);
+    p = Pt { x: z.x, y: twice(rz.y) };
+    show(p);
+    p = Pt { x: set[1], y: (*rz).x + set[k as u32 - 1] };
+    show(p);
+    p = Pt { x: 1, y: part[1] };
+    show(p);
+    p = Pt { x: 1, y: -k + ~k };
+    show(p);
+    p = turned(p);
+    show(p);
+    show(moved(p, 3));
+    lent(z, set);
+    for i in 1..9 { p = match least(i) { Result::Ok(n) => Pt { x: n, y: p.y + n } | Result::Err(_e) => { break; } }; }
+    show(p);
+    p = match k { 2 => { let was = p.x; Pt { x: p.y, y: was } } | _ => p };
+    show(p);
+    p = match k { 2 => { defer println(k); Pt { x: 5, y: 6 } } | _ => p };
+    show(p);
+    p = if k == 2 { Pt { x: p.y, y: 7 } } else { p };
+    show(p);
+    let mut t = Tri { x: 1, y: 2, z: 3 };
+    t = Tri { y: t.y * 2, z: 9, ..t };
+    println(t.x * 100 + t.y * 10 + t.z);
+    t = Tri { x: total(t), y: t.y + 1, ..t };
+    println(t.x * 100 + t.y * 10 + t.z);
+    let mut u = (1, 2);
+    u = (both(u), k);
+    println(both(u));
+    let mut a = [1, 2];
+    a = [a[0] + 5, a[1] + 6];
+    println(a[0] * 10 + a[1]);
+    a = [a[k as u32 - 1], a[1 as u32] + 1];
+    println(a[0] * 10 + a[1]);
+    a = [a[1]; 2];
+    println(a[0] * 10 + a[1]);
+    let mut s = Sh::Re(1, 2);
+    s = match s { Sh::Re(w, h) => Sh::Re(h, w) | _ => Sh::No };
+    println(match s { Sh::Re(w, h) => w * 10 + h | Sh::Sq(n) => n | Sh::No => 0 });
+    let one = 1;
+    let mut l = Al { z: 0, f: 1.5, b: false, c: true, s: "a", p: &one, q: null, g: twice, n: 0, m: 0 };
+    l = Al { z: 1, f: 2.5, b: true, c: !(k == 2), s: "b", p: null, q: &one, g: thrice, n: size_of(Pt) as int, m: cstr_len("four") as int };
+    println(l.f);
+    println(l.b);
+    println(l.c);
+    println(l.s);
+    println(l.p == null);
+    println(l.g(5) + *l.q + l.m);
+    let mut o = Op { run: twice, n: 1 };
+    let q = Op { run: thrice, n: 2 };
+    o = Op { run: q.run, n: q.run(q.n) };
+    println(o.n + o.run(1));
+    let al = raw::make_c_allocator();
+    let mut m = Mk { n: 1, al: al };
+    m = Mk { n: m.n + 1, al: default_allocator() };
+    println(m.n);
+    let mut b = new(al) Pt { x: 1, y: 2 };
+    free(al, b);
+    b = if k == 2 { new(al) Pt { x: k, y: z.y } } else { new(al) Pt { x: 0, ..z } };
+    show(*b);
+    free(al, b);
+    let mut e = new(al) Sh::No;
+    free(al, e);
+    e = match k { 2 => new(al) Sh::Re(k, z.x) | _ => new(al) Sh::Sq(k) };
+    println(match *e { Sh::Re(w, h) => w * 10 + h | _ => 0 });
+    free(al, e);
+}
+// answer: runs
+// answer: 302
+// answer: 203
+// answer: 202
+// answer: 716
+// answer: 512
+// answer: 105
+// answer: 95
+// answer: -499
+// answer: -194
+// answer: 1208
+// answer: 813
+// answer: 29
+// answer: 204
+// answer: 402
+// answer: 2
+// answer: 506
+// answer: 607
+// answer: 149
+// answer: 1459
+// answer: 122
+// answer: 68
+// answer: 89
+// answer: 99
+// answer: 21
+// answer: 2.5
+// answer: 1
+// answer: 0
+// answer: b
+// answer: 1
+// answer: 20
+// answer: 9
+// answer: 2
+// answer: 208
+// answer: 27
+// answer: ledger-live 0

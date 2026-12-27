@@ -1,0 +1,71 @@
+// A value may write the variable it is given to - a member that is a call given
+// its address, a method on it, a block that assigns it, a field of it or an
+// element, and what such a block defers, which runs once the value is made, a
+// `null` too: the variable ends with the value, and what the block or the call
+// wrote is gone.
+enum Sh { Sq(int) | Re(int, int) | No }
+struct Pt { x: int, y: int }
+impl Pt {
+    pub fn emptied(*self) -> int {
+        let was = self.x * 10 + self.y;
+        self.x = 0;
+        self.y = 0;
+        return was;
+    }
+}
+fn area(s: Sh) -> int { return match s { Sh::Sq(n) => n * n | Sh::Re(w, h) => w * h | Sh::No => 7 }; }
+fn taken(s: *Sh) -> int {
+    let was = area(*s);
+    *s = Sh::No;
+    return was;
+}
+fn show(p: Pt) { println(p.x * 1000 + p.y); }
+fn one() -> int { return 1; }
+fn main() {
+    let mut s = Sh::Re(3, 4);
+    s = Sh::Re(2, taken(&s));
+    println(area(s));
+    s = match one() { 1 => { s = Sh::Sq(5); Sh::Re(3, area(s)) } | _ => s };
+    println(area(s));
+    let mut p = Pt { x: 1, y: 2 };
+    p = Pt { x: 5, y: p.emptied() };
+    show(p);
+    p = match one() { 1 => { p.x = 8; Pt { x: p.y, y: p.x } } | _ => p };
+    show(p);
+    let mut t = [1, 2];
+    t = match one() { 1 => { t[0] = 6; [t[1], t[0]] } | _ => t };
+    println(t[0] * 10 + t[1]);
+    let mut n = 3;
+    n = match one() { 1 => { defer n = 9; n + 1 } | _ => n };
+    println(n);
+    n = match one() { 1 => { defer println(n); 6 } | _ => n };
+    println(n);
+    p = match one() { 1 => { defer p.y = 9; Pt { x: 4, y: 5 } } | _ => p };
+    show(p);
+    let q = &p;
+    p = match one() { 1 => { defer q.y = 9; Pt { x: 6, y: 7 } } | _ => p };
+    show(p);
+    p = match one() { 1 => match p.x { 6 => { defer p.x = 9; Pt { x: p.y, y: p.x } } | _ => p } | _ => p };
+    show(p);
+    p = match one() { 1 => { if p.x == 7 { defer p.y = 2; show(p); } Pt { x: p.y, y: 3 } } | _ => p };
+    show(p);
+    let mut at: *const Pt = q;
+    at = match one() { 1 => { defer println(at == null); null } | _ => null };
+    println(at == null);
+}
+// answer: runs
+// answer: 24
+// answer: 75
+// answer: 5012
+// answer: 12008
+// answer: 26
+// answer: 4
+// answer: 4
+// answer: 6
+// answer: 4005
+// answer: 6007
+// answer: 7006
+// answer: 7006
+// answer: 2003
+// answer: 0
+// answer: 1

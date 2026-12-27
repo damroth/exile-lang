@@ -1,0 +1,61 @@
+// In its own module an extern variable is a bare name, and so is the root's
+// constant of that name, which the module's own hides: the name is the variable,
+// which a block of the value and a call may write, so the place runs first - its
+// pointer, its index, its call - by `=` and by `op=`. A path that passes a nearer
+// module's function of the name reaches the variable too.
+const I: int = 1;
+struct Pt { x: int, y: int }
+mod raw {
+    extern var P: *Pt;
+    extern var I: int;
+    pub fn stay(a: *Pt, b: *Pt) {
+        P = a;
+        P.x = match 0 { _ => { P = b; 7 } };
+        P.y += match 0 { _ => { P = a; 3 } };
+    }
+    pub fn pick(t: *int) {
+        I = 0;
+        t[I] = match 0 { _ => { I = 1; 8 } };
+        t[I] = match 0 { _ => { I = 2; 6 } };
+    }
+    fn at(q: *Pt) -> *Pt { I = 5; return q; }
+    pub fn read(q: *Pt) {
+        I = 1;
+        *at(q) = Pt { x: I, y: 9 };
+    }
+    pub fn left() -> int { return I; }
+}
+mod outer {
+    pub mod raw { extern var Q: *Pt; }
+    pub fn aimed(p: *Pt) -> int { raw::Q = p; return 6; }
+    pub mod inner {
+        pub mod raw { pub fn Q() -> int { return 1; } }
+        pub fn go(a: *Pt, b: *Pt) {
+            let n = outer::aimed(a);
+            raw::Q.y = match n { _ => { let m = outer::aimed(b); m + raw::Q() } };
+        }
+    }
+}
+fn main() {
+    let mut a = Pt { x: 1, y: 2 };
+    let mut b = Pt { x: 3, y: 4 };
+    raw::stay(&a, &b);
+    println(a.x * 1000 + a.y * 100 + b.x * 10 + b.y);
+    let mut t = [1, 2, 3];
+    raw::pick(&t[0]);
+    println(t[0] * 1000 + t[1] * 10 + t[2]);
+    println(raw::left());
+    raw::read(&a);
+    println(a.x * 10 + a.y);
+    t[I] = match 0 { _ => { raw::pick(&t[0]); 6 } };
+    println(t[0] * 100 + t[1] * 10 + t[2]);
+    outer::inner::go(&a, &b);
+    println(a.x * 1000 + a.y * 100 + b.x * 10 + b.y);
+}
+// answer: runs
+// answer: 7237
+// answer: 8063
+// answer: 2
+// answer: 59
+// answer: 863
+// answer: 5737

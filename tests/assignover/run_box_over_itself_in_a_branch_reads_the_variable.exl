@@ -1,0 +1,70 @@
+// `new` puts the box into its place before it writes what the box holds, so one
+// whose value reads the variable it is given to is built whole first in a branch
+// too: under an `if`, in an arm, a field given over a base, a base that takes the
+// variable, and a variant that takes it into itself. A wrong build hands the new
+// box where the old one is due: its address tells, the ledger sees it released
+// twice, and the list points at itself, so `nodes` counts no further than `most`.
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct Nd { n: int, k: int }
+enum Bx { Of(int) | No }
+enum Li { Cons(int, own *Li) | Nil }
+fn one() -> int { return 1; }
+fn same(p: *const Nd, q: *const Nd) -> int { return if p == q { 1 } else { 0 }; }
+fn used(a: Allocator, p: own *Nd, was: *const Nd) -> int {
+    let is_old = same(p, was);
+    free(a, p);
+    return is_old;
+}
+fn whole(a: Allocator, p: own *Nd, was: *const Nd) -> Nd {
+    return Nd { n: used(a, p, was) + 1, k: 0 };
+}
+fn emptied(a: Allocator, b: own *Bx, was: *const Bx) -> int {
+    let is_old = if (b as *const Bx) == was { 1 } else { 0 };
+    free(a, b);
+    return is_old;
+}
+fn held(b: *const Bx) -> int { return match *b { Bx::Of(n) => n | Bx::No => 7 }; }
+fn nodes(l: *const Li, most: int) -> int {
+    if most == 0 { return 0; }
+    return match *l { Li::Cons(_n, r) => 1 + nodes(r, most - 1) | Li::Nil => 0 };
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut p = new(a) Nd { n: 5, k: 6 };
+    let first = p as *const Nd;
+    p = if one() == 1 { new(a) Nd { n: used(a, p, first), k: 7 } } else { p };
+    println(p.n * 10 + p.k);
+    let second = p as *const Nd;
+    let base = Nd { n: 0, k: 8 };
+    p = match one() { 1 => new(a) Nd { n: used(a, p, second) + 1, ..base } | _ => p };
+    println(p.n * 10 + p.k);
+    let third = p as *const Nd;
+    p = if one() == 1 { new(a) Nd { k: 9, ..whole(a, p, third) } } else { p };
+    println(p.n * 10 + p.k);
+    let mut b = new(a) Bx::No;
+    let empty = b as *const Bx;
+    b = if one() == 1 { new(a) Bx::Of(emptied(a, b, empty)) } else { b };
+    println(held(b));
+    let full = b as *const Bx;
+    b = match one() { 1 => new(a) Bx::Of(emptied(a, b, full) + 5) | _ => b };
+    println(held(b));
+    let mut l = new(a) Li::Nil;
+    for i in 0..3 { l = if i == 1 { l } else { new(a) Li::Cons(i, l) }; }
+    println(nodes(l, 9));
+    l = match one() { 1 => new(a) Li::Cons(9, l) | _ => l };
+    println(nodes(l, 9));
+    l = new(a) Li::Cons(9, l);
+    println(nodes(l, 9));
+    free(a, p);
+    free(a, b);
+}
+// answer: runs
+// answer: 17
+// answer: 28
+// answer: 29
+// answer: 1
+// answer: 6
+// answer: 2
+// answer: 3
+// answer: 4
+// answer: ledger-live 0

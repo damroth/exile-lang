@@ -1,0 +1,76 @@
+// The place calls, and what it calls writes an extern variable the value reads:
+// the place runs first, so the value reads what the call left - in a struct
+// literal, over a base, in a variant of each kind, a tuple, an array, a repeat, a
+// struct in a struct, through the pointer the call moved and as an address reached
+// through it.
+struct Pt { x: int, y: int }
+struct Hd { p: Pt, n: int }
+struct Ho { p: *const int }
+enum Sh { Sq(int) | Na { a: int, b: int } | No }
+mod raw {
+    extern var K: int;
+    extern var C: Pt;
+    extern var P: *Pt;
+}
+fn step() { raw::K = raw::K + 1; raw::C.x = raw::K * 10; }
+fn pt(q: *Pt) -> *Pt { step(); return q; }
+fn hd(q: *Hd) -> *Hd { step(); return q; }
+fn sh(q: *Sh) -> *Sh { step(); return q; }
+fn tu(q: *(int, int)) -> *(int, int) { step(); return q; }
+fn ar(q: *[int; 2]) -> *[int; 2] { step(); return q; }
+fn ho(q: *Ho, p: *Pt) -> *Ho { raw::P = p; return q; }
+fn area(s: Sh) -> int { return match s { Sh::Sq(n) => n * n | Sh::Na { a, b } => a * 10 + b | Sh::No => 0 }; }
+fn show(p: Pt) { println(p.x * 100 + p.y); }
+fn main() {
+    raw::K = 0;
+    raw::C = Pt { x: 0, y: 3 };
+    let mut p = Pt { x: 0, y: 0 };
+    *pt(&p) = Pt { x: raw::K, y: 9 };
+    show(p);
+    *pt(&p) = Pt { ..raw::C };
+    show(p);
+    *pt(&p) = Pt { y: 7, ..raw::C };
+    show(p);
+    *pt(&p) = raw::C;
+    show(p);
+    let mut h = Hd { p: p, n: 0 };
+    *hd(&h) = Hd { p: Pt { x: 1, y: raw::K }, n: raw::K };
+    println(h.p.x * 100 + h.p.y * 10 + h.n);
+    let mut s = Sh::No;
+    *sh(&s) = Sh::Sq(raw::K);
+    println(area(s));
+    *sh(&s) = Sh::Na { a: raw::K, b: 3 };
+    println(area(s));
+    let mut t = (0, 0);
+    *tu(&t) = (raw::K, 7);
+    let (t0, t1) = t;
+    println(t0 * 100 + t1);
+    let mut a = [0, 0];
+    *ar(&a) = [raw::K, 7];
+    println(a[0] * 100 + a[1]);
+    *ar(&a) = [raw::K; 2];
+    println(a[0] * 100 + a[1]);
+    let mut b = Pt { x: 4, y: 5 };
+    let one = 1;
+    let mut o = Ho { p: &one };
+    raw::P = &p;
+    *ho(&o, &b) = Ho { p: &raw::P.y };
+    println(*o.p);
+    let mut n = Ho { p: &one };
+    raw::P = &p;
+    ho(&n, &b).p = &raw::P.x;
+    println(*n.p);
+}
+// answer: runs
+// answer: 109
+// answer: 2003
+// answer: 3007
+// answer: 4003
+// answer: 155
+// answer: 36
+// answer: 73
+// answer: 807
+// answer: 907
+// answer: 1010
+// answer: 5
+// answer: 4

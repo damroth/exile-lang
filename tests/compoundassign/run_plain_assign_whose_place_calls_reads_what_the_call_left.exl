@@ -1,0 +1,114 @@
+// The place calls and the value calls nothing, but reads what that call changes:
+// the place runs first, so the value reads what the call left - a local by its
+// name, under each operator, in a struct literal, over a base, in a variant of
+// each kind, a tuple, an array and a repeat, a field through a pointer, an
+// element by the index a call moved and its address, the field of the struct whose
+// method gives the place, and an element of the row a call picks.
+struct Pt { x: int, y: int }
+struct Ho { p: *const int }
+enum Sh { Sq(int) | Na { a: int, b: int } | No }
+impl Pt {
+    pub fn me(*self) -> *Pt { self.y = self.y + 4; return self; }
+    pub fn grow(*self) { self.me().x = self.y * 3; }
+}
+fn at(q: *int, n: *int) -> *int { *n = *n + 4; return q; }
+fn pt(q: *Pt, n: *int) -> *Pt { *n = *n + 4; return q; }
+fn sh(q: *Sh, n: *int) -> *Sh { *n = *n + 4; return q; }
+fn tu(q: *(int, int), n: *int) -> *(int, int) { *n = *n + 4; return q; }
+fn ar(q: *[int; 2], n: *int) -> *[int; 2] { *n = *n + 4; return q; }
+fn ho(q: *Ho, n: *int) -> *Ho { *n = *n + 1; return q; }
+fn last(n: *int) -> int { *n = *n + 4; return 1; }
+fn aim(q: *Ho, t: *const [int; 2]) {
+    let mut i = 0;
+    ho(q, &i).p = &t[i];
+}
+fn turn(i: *int) -> int { *i = 1 - *i; return *i; }
+fn area(s: Sh) -> int { return match s { Sh::Sq(n) => n * n | Sh::Na { a, b } => a * 10 + b | Sh::No => 0 }; }
+fn show(p: Pt) { println(p.x * 100 + p.y); }
+fn main() {
+    let mut n = 1;
+    let mut q = 0;
+    *at(&q, &n) = n * 2 + 2;
+    println(q);
+    *at(&q, &n) = -n;
+    println(q);
+    *at(&q, &n) = ~n;
+    println(q);
+    *at(&q, &n) = (n as u16) as int;
+    println(q);
+    let mut p = Pt { x: 0, y: 0 };
+    n = 1;
+    *pt(&p, &n) = Pt { x: n, y: 7 };
+    show(p);
+    let base = Pt { x: 2, y: 8 };
+    *pt(&p, &n) = Pt { x: n, ..base };
+    show(p);
+    *pt(&p, &p.x) = Pt { y: 6, ..p };
+    show(p);
+    pt(&p, &n).x = n + 1;
+    show(p);
+    let r = &p;
+    pt(r, &p.x).y = r.x * 2;
+    show(p);
+    p.me().x = p.y * 3;
+    show(p);
+    p.grow();
+    show(p);
+    n = 1;
+    let mut s = Sh::No;
+    *sh(&s, &n) = Sh::Sq(n);
+    println(area(s));
+    *sh(&s, &n) = Sh::Na { a: n, b: 3 };
+    println(area(s));
+    let mut t = (0, 0);
+    *tu(&t, &n) = (n, 7);
+    let (t0, t1) = t;
+    println(t0 * 100 + t1);
+    let mut a = [0, 0];
+    *ar(&a, &n) = [n, 7];
+    println(a[0] * 100 + a[1]);
+    *ar(&a, &n) = [n; 2];
+    println(a[0] * 100 + a[1]);
+    let mut i = 0;
+    let mut e = [3, 8];
+    e[turn(&i)] = e[i] + 1;
+    println(e[0] * 10 + e[1]);
+    let mut h = Ho { p: &e[0] };
+    aim(&h, &e);
+    println(*h.p);
+    let mut g = [[1, 2], [3, 4]];
+    g[turn(&i)][turn(&i)] = i * 5;
+    println(g[0][0] * 1000 + g[0][1] * 100 + g[1][0] * 10 + g[1][1]);
+    n = 1;
+    g[last(&n)][0] = n;
+    println(g[1][0] * 10 + g[1][1]);
+    n = 1;
+    *tu(&t, &n) = (7, n);
+    let (t2, t3) = t;
+    println(t2 * 100 + t3);
+    *pt(&p, &n) = Pt { x: 7, y: n };
+    show(p);
+}
+// answer: runs
+// answer: 12
+// answer: -9
+// answer: -14
+// answer: 17
+// answer: 507
+// answer: 908
+// answer: 1306
+// answer: 1406
+// answer: 1836
+// answer: 12040
+// answer: 13244
+// answer: 25
+// answer: 93
+// answer: 1307
+// answer: 1707
+// answer: 2121
+// answer: 39
+// answer: 9
+// answer: 1534
+// answer: 54
+// answer: 705
+// answer: 709

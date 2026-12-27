@@ -1,0 +1,50 @@
+// A literal given to an extern variable: any call may read a global or write it,
+// with no `&` anywhere, so one whose later part calls, or reads the variable, is
+// built whole before it is the variable's - by a path and by a bare name, a
+// struct and a variant, in an arm. A part that reads only what is not written
+// yet, with no call, is written straight.
+struct Pt { x: int, y: int }
+enum Sh { Sq(int) | Re(int, int) }
+mod raw {
+    extern var G: Pt;
+    extern var S: Sh;
+    pub fn turned() { G = Pt { x: G.y, y: G.x }; }
+}
+fn read() -> int { return raw::G.x * 10 + raw::G.y; }
+fn emptied() -> int {
+    let was = read();
+    raw::G.x = 0;
+    raw::G.y = 0;
+    return was;
+}
+fn area() -> int { return match raw::S { Sh::Sq(n) => n * n | Sh::Re(w, h) => w * h }; }
+fn show() { println(raw::G.x * 1000 + raw::G.y); }
+fn main() {
+    raw::G = Pt { x: 1, y: 2 };
+    raw::G = Pt { x: raw::G.y, y: raw::G.x };
+    show();
+    raw::turned();
+    show();
+    raw::G = Pt { x: 5, y: read() };
+    show();
+    raw::G = Pt { x: 6, y: emptied() };
+    show();
+    raw::G = match raw::G.x { 6 => Pt { x: 7, y: read() } | _ => raw::G };
+    show();
+    raw::G = Pt { x: raw::G.x + 1, y: raw::G.y + 1 };
+    show();
+    raw::S = Sh::Re(3, 4);
+    raw::S = Sh::Sq(area());
+    println(area());
+    raw::S = Sh::Re(2, area());
+    println(area());
+}
+// answer: runs
+// answer: 2001
+// answer: 1002
+// answer: 5012
+// answer: 6062
+// answer: 7122
+// answer: 8123
+// answer: 144
+// answer: 288

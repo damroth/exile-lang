@@ -1,0 +1,81 @@
+// A guard: the place calls, and the value calls nothing and reads nothing a call
+// could change - a literal, a constant, a local the body does not lend and its
+// field and element, each literal of such parts, a variant bare and with values,
+// a struct over a base, a repeat, an operator, the address of a field. No
+// temporary is made: the C is what it would be with the two sides in any order.
+const TOP: int = 9;
+struct Pt { x: int, y: int }
+struct Ho { p: *const int }
+enum Sh { Sq(int) | Na { a: int, b: int } | No }
+fn at(q: *int) -> *int { return q; }
+fn pt(q: *Pt) -> *Pt { return q; }
+fn sh(q: *Sh) -> *Sh { return q; }
+fn tu(q: *(int, int)) -> *(int, int) { return q; }
+fn ar(q: *[int; 2]) -> *[int; 2] { return q; }
+fn ho(q: *Ho) -> *Ho { return q; }
+fn nth(n: int) -> int { return n; }
+fn area(s: Sh) -> int { return match s { Sh::Sq(n) => n * n | Sh::Na { a, b } => a * 10 + b | Sh::No => 0 }; }
+fn show(p: Pt) { println(p.x * 100 + p.y); }
+fn over(q: *Ho, n: *const int) { ho(q).p = n; }
+fn aim(q: *Ho, r: *const Pt) { ho(q).p = &r.y; }
+fn main() {
+    let k = 3;
+    let z = Pt { x: 4, y: 5 };
+    let e = [6, 7];
+    let mut q = 0;
+    *at(&q) = 1;
+    println(q);
+    *at(&q) = TOP;
+    println(q);
+    *at(&q) = -k * z.x + e[1];
+    println(q);
+    let mut p = Pt { x: 0, y: 0 };
+    *pt(&p) = Pt { x: k, y: z.y };
+    show(p);
+    *pt(&p) = Pt { y: 1, ..z };
+    show(p);
+    pt(&p).x = e[k - 3];
+    show(p);
+    let mut s = Sh::No;
+    *sh(&s) = Sh::Sq(k);
+    println(area(s));
+    *sh(&s) = Sh::Na { a: k, b: 3 };
+    println(area(s));
+    *sh(&s) = Sh::No;
+    println(area(s));
+    let mut t = (0, 0);
+    *tu(&t) = (k, 7);
+    let (t0, t1) = t;
+    println(t0 * 100 + t1);
+    let mut a = [0, 0];
+    *ar(&a) = [k, 7];
+    println(a[0] * 100 + a[1]);
+    *ar(&a) = [k; 2];
+    println(a[0] * 100 + a[1]);
+    a[nth(1)] = k + 1;
+    println(a[0] * 100 + a[1]);
+    let one = 1;
+    let two = 2;
+    let far = Pt { x: 1, y: 6 };
+    let mut h = Ho { p: &one };
+    over(&h, &two);
+    println(*h.p);
+    aim(&h, &far);
+    println(*h.p);
+}
+// answer: runs
+// answer: 1
+// answer: 9
+// answer: -5
+// answer: 305
+// answer: 401
+// answer: 601
+// answer: 9
+// answer: 33
+// answer: 0
+// answer: 307
+// answer: 307
+// answer: 303
+// answer: 304
+// answer: 2
+// answer: 6

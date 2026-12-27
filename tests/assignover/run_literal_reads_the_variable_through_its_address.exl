@@ -1,0 +1,146 @@
+// A call or a pointer in the value may reach the variable wherever the function
+// took its address, so a literal with one there is built whole first: `&`, a
+// field's address and an element's, the address a method gives back, `with`, a
+// capture by reference, a slice taken by a literal range and by one held in a
+// name, an address kept in a struct, a tuple, an array and an `Option`, a
+// pointer to the pointer, a text over the variable's own bytes, an address taken
+// only under an `if`, in a loop or in a block of a value, and the address a type's
+// own `eq` keeps - which the source takes nowhere.
+struct Pt { x: int, y: int }
+struct Ln { at: Pt, set: [int; 2] }
+struct Ho { p: *const Pt }
+struct Rd { run: fn(*const Pt) -> int }
+struct By { set: [u8; 3], n: int }
+struct Kt { x: int, y: int, log: *Lo }
+struct Lo { seen: *const Kt }
+impl Pt {
+    pub fn me(*self) -> *Pt { return self; }
+    pub fn sum(*const self) -> int { return self.x + self.y; }
+}
+impl Eq for Kt {
+    fn eq(*const self, o: *const Kt) -> bool {
+        let l = self.log;
+        l.seen = self;
+        return self.x == o.x;
+    }
+}
+fn show(p: Pt) { println(p.x * 100 + p.y); }
+fn read(p: *const Pt) -> int { return p.x * 10 + p.y; }
+fn first(p: Option<*Pt>) -> int { return match p { Option::Some(q) => q.x | Option::None => 0 }; }
+fn main() {
+    let mut a = Pt { x: 1, y: 2 };
+    let ra = &a;
+    a = Pt { x: 5, y: ra.x };
+    show(a);
+    a = Pt { x: 6, y: read(ra) };
+    show(a);
+    a = Pt { x: 7, y: (*ra).x };
+    show(a);
+    let look = read;
+    a = Pt { x: 8, y: look(ra) };
+    show(a);
+    let by = Rd { run: read };
+    a = Pt { x: 9, y: by.run(ra) };
+    show(a);
+    let mut b = Pt { x: 1, y: 2 };
+    let rb = &b.x;
+    b = Pt { x: 5, y: *rb };
+    show(b);
+    let mut c = Pt { x: 1, y: 2 };
+    let rc = c.me();
+    c = Pt { x: 5, y: rc.x };
+    show(c);
+    let mut d = Pt { x: 1, y: 2 };
+    d = Pt { x: 5, y: d.sum() };
+    show(d);
+    let mut t = [1, 2];
+    let re = &t[0];
+    t = [5, *re];
+    println(t[1]);
+    with p in t[0] { t = [6, *p]; }
+    println(t[1]);
+    let s = t[0..2];
+    t = [7, s[0]];
+    println(t[1]);
+    let whole = 0..2;
+    let mut u = [1, 2];
+    let v = u[whole];
+    u = [8, v[0]];
+    println(u[1]);
+    let mut l = Ln { at: Pt { x: 1, y: 2 }, set: [3, 4] };
+    let w = l.set[0..2];
+    l = Ln { set: [5, 6], at: Pt { x: w[0], y: 0 } };
+    println(l.at.x);
+    l = Ln { set: l.set, at: Pt { x: w[1], y: 1 } };
+    println(l.at.x);
+    let mut f = Pt { x: 1, y: 2 };
+    let g = [&f] |k: int| -> int f.x + k;
+    f = Pt { x: 5, y: g(30) };
+    show(f);
+    let mut h = Pt { x: 1, y: 2 };
+    let kept = Ho { p: &h };
+    h = Pt { x: 5, y: kept.p.x };
+    show(h);
+    let pair = (&h, 3);
+    let (rh, _n) = pair;
+    h = Pt { x: 6, y: rh.x };
+    show(h);
+    let many = [&h, &h];
+    h = Pt { x: 7, y: many[1].x };
+    show(h);
+    h = Pt { x: 8, y: first(Option::Some(&h)) };
+    show(h);
+    let mut to = &h;
+    let two = &to;
+    h = Pt { x: 9, y: (*two).x };
+    show(h);
+    let mut y = By { set: [97 as u8, 98 as u8, 0 as u8], n: 0 };
+    let text = (&y.set[0]) as str;
+    y = By { set: [99 as u8, 0 as u8, 0 as u8], n: cstr_len(text) as int };
+    println(y.n);
+    let mut at: *const Pt = &h;
+    let mut i = Pt { x: 1, y: 2 };
+    if h.x == 9 { at = &i; }
+    i = Pt { x: 5, y: at.x };
+    show(i);
+    let mut j = Pt { x: 1, y: 2 };
+    for _k in 0..2 { at = &j; }
+    j = Pt { x: 6, y: at.x };
+    show(j);
+    let mut m = Pt { x: 1, y: 2 };
+    let got = match h.x { 9 => { at = &m; 3 } | _ => 4 };
+    m = Pt { x: 7, y: at.x + got };
+    show(m);
+    let mut log = Lo { seen: null };
+    let mut k = Kt { x: 1, y: 2, log: &log };
+    println(k == Kt { x: 1, y: 0, log: &log });
+    k = Kt { x: 5, y: log.seen.x, log: &log };
+    println(k.y);
+}
+// answer: runs
+// answer: 501
+// answer: 651
+// answer: 706
+// answer: 876
+// answer: 1056
+// answer: 501
+// answer: 501
+// answer: 503
+// answer: 1
+// answer: 5
+// answer: 6
+// answer: 1
+// answer: 3
+// answer: 6
+// answer: 531
+// answer: 501
+// answer: 605
+// answer: 706
+// answer: 807
+// answer: 908
+// answer: 2
+// answer: 501
+// answer: 601
+// answer: 704
+// answer: 1
+// answer: 1

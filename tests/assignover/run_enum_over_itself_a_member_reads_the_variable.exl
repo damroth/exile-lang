@@ -1,0 +1,41 @@
+// An enum's tag is written before its members, so a variant given to a variable
+// one of its members reads is built whole before it is the variable's: a member
+// of another variant, a later member, members out of the order the variant names
+// them, a variant with no member before it, an `Option` and a generic enum. Each
+// slot a wrong build would read was written before.
+enum Sh { Sq(int) | Re(int, int) | Na { a: int, b: int } | No }
+enum Ei<T, U> { Le(T) | Ri(U) }
+fn area(s: Sh) -> int {
+    return match s { Sh::Sq(n) => n * n | Sh::Re(w, h) => w * h | Sh::Na { a, b } => a * 1000 + b | Sh::No => 7 };
+}
+fn held(o: Option<int>) -> int { return o orelse 40; }
+fn side(e: Ei<int, int>) -> int { return match e { Ei::Le(n) => 100 + n | Ei::Ri(n) => 200 + n }; }
+fn main() {
+    let mut s = Sh::Re(3, 4);
+    s = Sh::Sq(area(s));
+    println(area(s));
+    s = Sh::Re(2, area(s));
+    println(area(s));
+    s = Sh::Na { a: 5, b: area(s) };
+    println(area(s));
+    s = Sh::Na { b: 6, a: area(s) / 100 };
+    println(area(s));
+    s = Sh::No;
+    s = Sh::Sq(area(s));
+    println(area(s));
+    let mut o = Option::Some(3);
+    o = Option::None;
+    o = Option::Some(held(o) + 1);
+    println(held(o));
+    let mut e: Ei<int, int> = Ei::Le(5);
+    e = Ei::Ri(side(e));
+    println(side(e));
+}
+// answer: runs
+// answer: 144
+// answer: 288
+// answer: 5288
+// answer: 52006
+// answer: 49
+// answer: 41
+// answer: 305

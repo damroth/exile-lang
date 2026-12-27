@@ -1,0 +1,71 @@
+// An extern variable is C's own: any call and any block may write it, with no
+// `&` anywhere. A place reached through a pointer one holds is where it was before
+// the value ran, by `=` and by `op=`, whether a block of the value moves the
+// pointer or a call does: a field, an element, a field of the pointee, through a
+// pointer in a field of the variable and in an element of it, at an index that is
+// one.
+struct Pt { x: int, y: int }
+struct Hd { p: *Pt, n: int }
+mod raw {
+    extern var P: *Pt;
+    extern var N: *int;
+    extern var G: Hd;
+    extern var PS: [*Pt; 2];
+    extern var I: int;
+}
+fn moved(p: *Pt) -> int { raw::P = p; return 5; }
+fn turned(i: int) -> int { raw::I = i; return i * 3 + 1; }
+fn aimed(p: *Pt) -> int { raw::G.p = p; return 9; }
+fn kept(i: int, p: *Pt) -> int { raw::PS[i] = p; return 2; }
+fn show(a: Pt, b: Pt) { println(a.x * 1000 + a.y * 100 + b.x * 10 + b.y); }
+fn main() {
+    let mut a = Pt { x: 1, y: 2 };
+    let mut b = Pt { x: 3, y: 4 };
+    raw::P = &a;
+    raw::P.x = match 0 { _ => { raw::P = &b; 7 } };
+    show(a, b);
+    raw::P = &a;
+    raw::P.y = moved(&b);
+    show(a, b);
+    raw::P = &a;
+    raw::P.x += match 0 { _ => { raw::P = &b; 1 } };
+    show(a, b);
+    raw::P = &a;
+    raw::P.y += moved(&b) - 1;
+    show(a, b);
+    raw::P = &a;
+    (*raw::P).x = match 0 { _ => { raw::P = &b; 6 } };
+    show(a, b);
+    raw::G = Hd { p: &a, n: 0 };
+    raw::G.p.y = match 0 { _ => { raw::G = Hd { p: &b, n: 1 }; 8 } };
+    show(a, b);
+    raw::G.p.y = 0 + aimed(&a);
+    show(a, b);
+    raw::I = kept(0, &a) + kept(1, &b) - 4;
+    raw::PS[raw::I].x = turned(1);
+    show(a, b);
+    raw::PS[raw::I].x += kept(raw::I, &a);
+    show(a, b);
+    let mut t = [1, 2];
+    let mut u = [3, 4];
+    raw::N = &t[0];
+    raw::N[1] = match 0 { _ => { raw::N = &u[0]; 9 } };
+    println(t[1] * 10 + u[1]);
+    raw::N[0] = match 0 { _ => { raw::N = &t[0]; 8 } };
+    println(t[0] * 10 + u[0]);
+    *raw::N = match 0 { _ => { raw::N = &u[0]; 7 } };
+    println(t[0] * 10 + u[0]);
+}
+// answer: runs
+// answer: 7234
+// answer: 7534
+// answer: 8534
+// answer: 8934
+// answer: 6934
+// answer: 6834
+// answer: 6839
+// answer: 4839
+// answer: 4859
+// answer: 94
+// answer: 18
+// answer: 78

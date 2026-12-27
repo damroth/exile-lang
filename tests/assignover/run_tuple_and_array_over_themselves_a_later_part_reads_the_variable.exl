@@ -1,0 +1,43 @@
+// A tuple and an array literal are written a part at a time, so one given to a
+// variable a later part reads is built whole before it is the variable's: a call
+// given the variable, an element by a constant and by a variable, an element of
+// a struct in it, and elements that are arrays themselves.
+struct Pt { x: int, y: int }
+fn both(t: (int, int)) -> int {
+    let (a, b) = t;
+    return a * 10 + b;
+}
+fn all(t: [int; 3]) -> int { return t[0] * 100 + t[1] * 10 + t[2]; }
+fn at(n: int) -> int { return n; }
+fn main() {
+    let mut t = (3, 4);
+    t = (1, both(t));
+    println(both(t));
+    t = (both(t), both(t));
+    println(both(t));
+    let mut a = [1, 2, 3];
+    a = [a[2], a[1], a[0]];
+    println(all(a));
+    a = [9, all(a), 1];
+    println(all(a));
+    let i = at(0);
+    a = [7, a[i], a[i + 1]];
+    println(all(a));
+    a = [a[1], a[1], a[2] % 100];
+    println(all(a));
+    let mut p = [Pt { x: 1, y: 2 }, Pt { x: 3, y: 4 }];
+    p = [p[1], p[0]];
+    println(p[0].x * 1000 + p[0].y * 100 + p[1].x * 10 + p[1].y);
+    let mut g = [[1, 2], [3, 4]];
+    g = [[g[1][0], g[0][0]], [g[1][1], g[0][1]]];
+    println(g[0][0] * 1000 + g[0][1] * 100 + g[1][0] * 10 + g[1][1]);
+}
+// answer: runs
+// answer: 44
+// answer: 484
+// answer: 321
+// answer: 4111
+// answer: 1111
+// answer: 1011
+// answer: 3412
+// answer: 3142

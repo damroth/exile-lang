@@ -1,0 +1,64 @@
+// A guard: `op=` whose value calls, at an element of a local array named by a
+// local - alone, of an array in an array, of an array in a struct, a field of an
+// element - and at an index read from an array the body reads elsewhere at a
+// literal, a computed, a negated, an inverted and a cast index. None of those is
+// a range, and the body lends the array nowhere - it assigns its elements, a field
+// of one, an element of one and the local between - so a call cannot change what
+// the place names or holds: no temporary is made, the C reads the place as written.
+// Nor for a field through a pointer when a block of the value assigns another
+// through it: that changes the struct, not the pointer.
+struct Pt { x: int, y: int }
+struct Ln { set: [int; 3], n: int }
+fn twice(n: int) -> int { return n * 2; }
+fn both(q: *Pt, n: int) { q.y = match n { 1 => { q.x = 5; 3 } | _ => 4 }; }
+fn main() {
+    let mut t = [1, 2, 3];
+    for k in 0..3 { t[k] += twice(k); }
+    println(t[0] * 100 + t[1] * 10 + t[2]);
+    let mut g = [[0, 0], [0, 0]];
+    for i in 0..2 { for j in 0..2 { g[i][j] = i * 2 + j + 1; } }
+    for i in 0..2 { for j in 0..2 { g[i][j] += twice(i); } }
+    println(g[0][0] * 1000 + g[0][1] * 100 + g[1][0] * 10 + g[1][1]);
+    let mut l = Ln { set: [1, 2, 3], n: 0 };
+    for k in 0..3 { l.set[k] *= twice(k); }
+    println(l.set[0] * 100 + l.set[1] * 10 + l.set[2] + l.n);
+    let mut p = [Pt { x: 0, y: 2 }, Pt { x: 0, y: 4 }];
+    for i in 0..2 { p[i].x = i * 2 + 1; }
+    for i in 0..2 { p[i].y -= twice(i); }
+    println(p[0].x * 1000 + p[0].y * 100 + p[1].x * 10 + p[1].y);
+    let one = 1;
+    let under = -1;
+    let a1 = [2, 0, 1];
+    let a2 = [2, 0, 1];
+    let a3 = [2, 0, 1];
+    let a4 = [2, 0, 1];
+    let a5 = [2, 0, 1];
+    println(a1[2] + a2[one + 1] * 10 + a3[-under] * 100 + a4[~under] * 1000 + a5[one as u32] * 10000);
+    let mut u = [0, 0, 0];
+    u[a1[0]] += twice(1);
+    u[a2[1]] += twice(2);
+    u[a3[2]] += twice(3);
+    u[a4[0]] += twice(4);
+    u[a5[1]] += twice(5);
+    println(u[0] * 10000 + u[1] * 100 + u[2]);
+    let mut at = 2;
+    u[at] += twice(6);
+    at = 0;
+    u[at] += twice(7);
+    println(u[0] * 10000 + u[1] * 100 + u[2]);
+    let mut b = Pt { x: 1, y: 2 };
+    both(&b, 2);
+    println(b.x * 10 + b.y);
+    both(&b, 1);
+    println(b.x * 10 + b.y);
+}
+// answer: runs
+// answer: 147
+// answer: 1256
+// answer: 52
+// answer: 1232
+// answer: 2011
+// answer: 140610
+// answer: 280622
+// answer: 14
+// answer: 53

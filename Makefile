@@ -1219,7 +1219,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-compoundassign selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1240,7 +1240,7 @@ EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port
   selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
   selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control \
-  selfhost-suite selfhost-shortcircuit selfhost-compoundassign selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
+  selfhost-suite selfhost-shortcircuit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -1917,7 +1917,7 @@ fuzz: $(EXILC_BIN) fuzz-partner
 # be RE-HUNTED and re-pinned here. A failed hunt — no seed
 # within budget rediscovers the plant — is itself a finding ABOUT THE GENERATOR,
 # never grounds for widening the budget or weakening the plant.
-FUZZ_WITNESS_SEED ?= 2
+FUZZ_WITNESS_SEED ?= 1
 FUZZ_HUNT_SEEDS   ?= 12
 
 # The one count the witness and the hunt both read: seed $(1)'s emitted-c
@@ -2242,6 +2242,8 @@ ASSIGNTARGET_FIXTURES := div_bare_name_in_a_child_of_the_module_with_the_constan
                          other_read_bare_name_of_a_root_constant_beside_an_extern_const \
                          other_read_condition_of_a_modules_constant_beside_an_extern_const \
                          other_read_path_to_a_nearer_modules_extern_past_an_outer_constant \
+                         run_assign_in_the_module_of_its_extern_var_by_a_bare_name_runs_the_place_first \
+                         run_assign_through_a_pointer_an_extern_var_holds_runs_the_pointer_first \
                          run_bare_name_beside_an_extern_const_declared_after \
                          run_bare_name_beside_an_extern_const_declared_before \
                          run_bare_name_in_the_module_of_its_extern_beside_a_root_constant \
@@ -2254,6 +2256,9 @@ ASSIGNTARGET_FIXTURES := div_bare_name_in_a_child_of_the_module_with_the_constan
                          run_path_naming_the_extern_var_itself \
                          run_path_to_one_of_two_extern_vars_of_the_c_name \
                          run_plain_assign_at_an_extern_var_index_the_value_changes_runs_the_index_first \
+                         run_plain_assign_of_a_literal_over_an_extern_var_a_part_reads_reads_the_old_one \
+                         run_plain_assign_to_what_an_extern_var_holds_by_value_holds_nothing \
+                         run_plain_assign_whose_place_calls_beside_a_literal_of_an_extern_var_reads_what_the_call_left \
                          run_read_bare_name_naming_only_an_extern_const \
                          run_read_path_naming_the_extern_its_module_declares \
                          run_read_unit_variant_no_module_holds_as_a_value \
@@ -5969,24 +5974,31 @@ selfhost-shortcircuit: $(EXILC_BIN)
 # through a call and a call's pointee run once and before the value; a lambda in
 # the value, sibling scopes and the bodies of `with` and `defer`; the target's
 # type kept; `>>=` still closing two generic levels. `=` runs its place before
-# its value where both call (the user, 2026-12-08), whatever order the C
-# compiler would give the two sides of its own `=`. Each fixture's answer is
+# its value (the user, 2026-12-08), whatever order the C compiler would give the
+# two sides of its own `=`: where the value may call, where a block in it assigns
+# what the place reads (#585), where the place calls and the value reads what that
+# call changes (#587), and where the array the place reads was lent by a range
+# that stands in a name (#588). Each fixture's answer is
 # written by hand (tests/README.md): the port's C is the answer's byte for
 # byte, builds as clean C89 at -O2 under the warnings the compiler's own build
 # keeps, and runs to the answer's output. The refusals stand in src/parse_errors
-# and src/tc_errors, an owner's field in tests/viewmatrix, a path in
-# tests/assigntarget.
+# and src/tc_errors, an owner's field in tests/viewmatrix, a path and what an
+# extern var holds in tests/assigntarget.
 COMPOUNDASSIGN_FIXTURES := run_add_assign_on_a_variable_a_field_an_element_and_a_pointee \
+                           run_assign_at_an_element_a_range_held_in_a_name_lent_runs_the_index_first \
+                           run_assign_through_a_pointer_a_block_of_the_value_repoints_runs_the_pointer_first \
                            run_assign_through_a_pointer_the_value_repoints_runs_the_pointer_first \
                            run_bitand_assign_on_a_variable_a_field_an_element_and_a_pointee \
                            run_bitor_assign_on_a_variable_a_field_an_element_and_a_pointee \
                            run_bitxor_assign_on_a_variable_a_field_an_element_and_a_pointee \
                            run_compound_assign_at_a_calling_index_with_a_calm_value_runs_the_index_once \
                            run_compound_assign_at_an_index_the_value_changes_runs_the_place_once \
+                           run_compound_assign_at_elements_named_by_locals_holds_nothing \
                            run_compound_assign_in_a_lambdas_arm_reading_its_captures \
                            run_compound_assign_in_sibling_scopes_with_bodies_of_with_and_defer \
                            run_compound_assign_keeps_the_targets_type \
                            run_compound_assign_reads_its_target_before_a_value_that_changes_it \
+                           run_compound_assign_whose_target_a_block_of_the_value_assigns_reads_it_first \
                            run_compound_assign_whose_value_holds_a_capturing_lambda \
                            run_compound_assign_whose_value_or_target_no_call_changes_holds_nothing \
                            run_div_assign_on_a_variable_a_field_an_element_and_a_pointee \
@@ -5996,6 +6008,7 @@ COMPOUNDASSIGN_FIXTURES := run_add_assign_on_a_variable_a_field_an_element_and_a
                            run_mul_assign_on_a_variable_a_field_an_element_and_a_pointee \
                            run_plain_assign_at_a_field_index_the_value_changes_runs_the_index_first \
                            run_plain_assign_at_an_element_of_a_slice_the_value_changes_runs_the_element_first \
+                           run_plain_assign_at_an_index_a_block_of_the_value_assigns_runs_the_index_first \
                            run_plain_assign_at_an_index_a_lambda_captures_by_reference_holds_the_index \
                            run_plain_assign_at_an_index_a_method_on_its_struct_changes_runs_the_index_first \
                            run_plain_assign_at_an_index_a_sub_slice_lends_runs_the_index_first \
@@ -6005,6 +6018,7 @@ COMPOUNDASSIGN_FIXTURES := run_add_assign_on_a_variable_a_field_an_element_and_a
                            run_plain_assign_at_an_index_lent_before_in_a_further_form_runs_the_index_first \
                            run_plain_assign_at_an_index_lent_in_each_expression_form_runs_the_index_first \
                            run_plain_assign_at_an_index_lent_in_each_statement_form_runs_the_index_first \
+                           run_plain_assign_at_an_index_lent_in_the_index_of_another_assigned_place_runs_the_index_first \
                            run_plain_assign_at_an_index_lent_through_a_field_or_an_element_runs_the_index_first \
                            run_plain_assign_at_an_index_read_through_a_pointer_runs_the_index_first \
                            run_plain_assign_at_an_index_the_value_changes_through_a_pointer_runs_the_index_first \
@@ -6019,6 +6033,8 @@ COMPOUNDASSIGN_FIXTURES := run_add_assign_on_a_variable_a_field_an_element_and_a
                            run_plain_assign_to_a_nested_place_whose_inner_index_the_value_changes \
                            run_plain_assign_to_an_element_at_a_calling_index_runs_the_place_first \
                            run_plain_assign_to_the_pointee_of_a_call_runs_the_place_first \
+                           run_plain_assign_whose_place_calls_beside_a_value_no_call_changes_holds_nothing \
+                           run_plain_assign_whose_place_calls_reads_what_the_call_left \
                            run_plain_assign_whose_value_calls_inside_each_form_runs_the_index_first \
                            run_pointee_of_a_call_runs_the_call_once_before_the_value \
                            run_rem_assign_on_a_variable_a_field_an_element_and_a_pointee \
@@ -6148,6 +6164,69 @@ selfhost-tailif: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$n -lt 1 ]; then echo "selfhost-tailif: no fixture - the rule would go unheld"; exit 1; fi; \
 	echo "selfhost-tailif: clean ($$n fixtures: an if ending a for over an iterator or a statement arm block, or the bare body of a statement arm, is a statement - blocks of statements, one call a branch, else-if chains, nested branches, jumps and owners; a call there nobody takes stands; an if or a match whose value is taken, a for over a range and a function with no result as before; an if ending a function with a result, a method, a lambda is that result)"
+
+# ===== An assignment over the value a variable holds (#584) =====
+#
+# A literal is written a part at a time, straight into the place it goes. Given
+# to a variable that holds a value already, one whose later part reads that
+# variable - by its name, by a call, through an address the function took anywhere
+# - or writes it would read the new value's part for the old one's: `q = Pt { x:
+# q.y, y: q.x }` gave `y` twice. It is written straight only where every part is
+# known to leave the variable alone, and any other is built whole first and
+# copied. Each fixture's answer is written by hand (tests/README.md): the port's C
+# is the answer's byte for byte, builds as clean C89 at -O2 and runs to the
+# answer's output, linked with the ledger of tests/letview, which exits 3 on a
+# block released twice or one it never handed out. A global's rows stand in
+# tests/assigntarget, a place's in tests/compoundassign.
+ASSIGNOVER_FIXTURES := run_box_over_itself_in_a_branch_reads_the_variable \
+                       run_enum_over_itself_a_member_reads_the_variable \
+                       run_literal_in_a_branch_reads_the_variable_it_is_given_to \
+                       run_literal_reads_the_variable_through_its_address \
+                       run_literal_that_leaves_the_variable_alone_is_built_in_place \
+                       run_struct_over_a_base_a_field_reads_the_variable \
+                       run_struct_over_itself_a_later_field_reads_the_variable \
+                       run_tuple_and_array_over_themselves_a_later_part_reads_the_variable \
+                       run_value_that_writes_the_variable_it_is_given_to
+.PHONY: selfhost-assignover
+selfhost-assignover: $(EXILC_BIN)
+	@$(CAPTURE) check assignover || exit 1; \
+	n=0; fail=0; mkdir -p $(C_OUT) $(HOST_OUT); \
+	for s in tests/letview/ledger_stub.c tests/letview/ledger_control.c; do test -s $$s || { echo "selfhost-assignover: MISSING/EMPTY $$s"; exit 1; }; done; \
+	: > $(HOST_OUT)/ao_ctl; : > $(C_OUT)/ao_ctl.out; \
+	cc -ansi -pedantic -Wall -Werror -o $(HOST_OUT)/ao_ctl tests/letview/ledger_control.c tests/letview/ledger_stub.c \
+	  || { echo "selfhost-assignover: the ledger control does not build"; exit 1; }; \
+	$(HOST_OUT)/ao_ctl > $(C_OUT)/ao_ctl.out 2>&1; rc=$$?; \
+	{ [ $$rc -eq 3 ] && grep -q '^second free of a block$$' $(C_OUT)/ao_ctl.out; } \
+	  || { echo "selfhost-assignover: the ledger does not see a block released twice (rc $$rc) - every row would read clean"; exit 1; }; \
+	for b in $(ASSIGNOVER_FIXTURES); do \
+	  test -f tests/assignover/$$b.exl || { echo "selfhost-assignover: MISSING tests/assignover/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/assignover/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(ASSIGNOVER_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-assignover: $$b is not in ASSIGNOVER_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(ASSIGNOVER_FIXTURES); do \
+	  f=tests/assignover/$$b.exl; exp=tests/assignover/$$b.expected; ans=tests/assignover/$$b.reference; \
+	  : > $(C_OUT)/ao_p.c; : > $(C_OUT)/ao_p.err; : > $(C_OUT)/ao_p_run.txt; : > $(HOST_OUT)/ao_p; \
+	  case "$$b" in run_*) ;; *) echo "selfhost-assignover: $$b has no class prefix (run_)"; fail=1; continue;; esac; \
+	  test -s $$exp || { echo "selfhost-assignover: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-assignover: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  test "`head -1 $$ans`" = runs || { echo "selfhost-assignover: $$b - an answer that does not run"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	  $(EXILC_BIN) --target c --c-out $(C_OUT)/ao_p.c $$f >/dev/null 2>$(C_OUT)/ao_p.err \
+	    || { echo "selfhost-assignover: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/ao_p.err`"; fail=1; continue; }; \
+	  test -s $(C_OUT)/ao_p.c || { echo "selfhost-assignover: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	  test "c `md5sum < $(C_OUT)/ao_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-assignover: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	  cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/ao_p $(C_OUT)/ao_p.c tests/letview/ledger_stub.c $(SYS_HOST) \
+	    || { echo "selfhost-assignover: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	  $(HOST_OUT)/ao_p > $(C_OUT)/ao_p_run.txt 2>&1; \
+	  cmp -s $(C_OUT)/ao_p_run.txt $$exp || { echo "selfhost-assignover: $$b - OUTPUT"; diff $$exp $(C_OUT)/ao_p_run.txt | head -4; fail=1; continue; }; \
+	  tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-assignover: $$b - .expected is not the answer's output"; fail=1; }; \
+	done; \
+	: > $(C_OUT)/ao_p.c; : > $(C_OUT)/ao_p.err; : > $(C_OUT)/ao_p_run.txt; : > $(HOST_OUT)/ao_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-assignover: no fixture - the rule would go unheld"; exit 1; fi; \
+	echo "selfhost-assignover: clean ($$n fixtures: a struct, a variant, a tuple, an array and a box given to a variable a part of them reads or writes - by its name, by a call, through its address, in a branch, over a base, in what a block assigns or defers - is built whole first; a literal that leaves the variable alone is written straight into it)"
 
 # ===== `let _` as many times as a scope wants (#500, #506) =====
 #

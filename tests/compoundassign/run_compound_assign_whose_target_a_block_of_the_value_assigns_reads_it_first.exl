@@ -1,0 +1,31 @@
+// A block in the value of `op=` assigns the target itself: the target is read
+// before the value runs, so what the block wrote is gone - a variable, a field,
+// an element at a constant index and at one the block moves, a variable in a
+// loop.
+struct Pt { x: int, y: int }
+fn main() {
+    let mut x = 1;
+    x += match x { 1 => { x = 100; 7 } | _ => 0 };
+    println(x);
+    let mut p = Pt { x: 1, y: 2 };
+    p.x += match p.y { 2 => { p.x = 9; 7 } | _ => 0 };
+    println(p.x * 10 + p.y);
+    p.y *= match p.x { 8 => { p = Pt { x: 5, y: 9 }; 3 } | _ => 0 };
+    println(p.x * 10 + p.y);
+    let mut t = [10, 20];
+    t[0] -= match t[1] { 20 => { t[0] = 90; 7 } | _ => 0 };
+    println(t[0] * 100 + t[1]);
+    let mut i = 0;
+    t[i] += match i { 0 => { i = 1; t[0] = 50; 5 } | _ => 0 };
+    println(t[0] * 100 + t[1]);
+    let mut n = 0;
+    for k in 0..4 { n += match k { 2 => { n = 100; k } | _ => k }; }
+    println(n);
+}
+// answer: runs
+// answer: 8
+// answer: 82
+// answer: 56
+// answer: 320
+// answer: 820
+// answer: 6
