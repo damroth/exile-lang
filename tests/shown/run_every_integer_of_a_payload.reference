@@ -1,0 +1,11 @@
+exit 0
+c da598568e63968fa6acac10cb0c57ff5
+runs
+Reading::None
+Reading::Count(3000000000)
+Reading::Drift { by: -2000000000, at: 40000 }
+Log { name: "sensor", last: Reading::Both(-1, 4000000000), kept: true }
+with a 32-bit long: the same
+freestanding exit 0
+c e64e21f66dc93ab98b6e7445480de705
+freestanding: the same

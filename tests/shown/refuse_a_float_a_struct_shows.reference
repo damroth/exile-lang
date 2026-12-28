@@ -1,0 +1,8 @@
+exit 0
+c 732eb5de42a3ba59d6b9e81d009040ab
+runs
+7
+Gain { of: "left", by: 1.5 }
+with a 32-bit long: the same
+freestanding exit 1
+tests/shown/refuse_a_float_a_struct_shows.exl:7:13: error: float printing is unsupported in --freestanding (libc-free float formatting is not in v1)

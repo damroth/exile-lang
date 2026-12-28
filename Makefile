@@ -1225,7 +1225,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-grouping selfhost-lastturn selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-grouping selfhost-lastturn selfhost-emptystruct selfhost-shown selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1246,7 +1246,7 @@ EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port
   selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
   selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control \
-  selfhost-suite selfhost-shortcircuit selfhost-grouping selfhost-lastturn selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
+  selfhost-suite selfhost-shortcircuit selfhost-grouping selfhost-lastturn selfhost-emptystruct selfhost-shown selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -6096,6 +6096,97 @@ selfhost-lastturn: $(EXILC_BIN)
 	if [ $$n -lt 1 ]; then echo "selfhost-lastturn: no fixture - the rule would go unheld"; exit 1; fi; \
 	echo "selfhost-lastturn: clean ($$n fixtures: an end read at run time at the last value of every integer type, a whole type walked, no turn and one, a continue, a break, a return and a defer in the last turn, the counter given a value, a range held in a name, loops in loops, a generic function and a method; an end known to have a value after it keeps the plain loop)"
 
+# ===== a struct with no fields has a byte (#499) =====
+#
+# `struct Done { }` was a C struct with no member, which C89 does not have and which gcc
+# gives no bytes: in the union of an enum's variants its -O2 lost what another variant had
+# written there, and a box or a Vec of one asked its allocator for nothing. It has one
+# member now, which no program can name, and every way of making a value writes it. Each
+# fixture's answer is written by hand (tests/README.md): the port's C is the answer's byte
+# for byte, builds as clean C89 at -O2 and runs to the answer's output.
+EMPTYSTRUCT_FIXTURES := run_a_box_and_a_vec_ask_for_their_bytes \
+                        run_a_full_variant_beside_an_empty_payload \
+                        run_a_value_in_every_place
+.PHONY: selfhost-emptystruct
+selfhost-emptystruct: $(EXILC_BIN)
+	@$(CAPTURE) check emptystruct || exit 1; \
+	n=0; fail=0; \
+	for b in $(EMPTYSTRUCT_FIXTURES); do \
+	  test -f tests/emptystruct/$$b.exl || { echo "selfhost-emptystruct: MISSING tests/emptystruct/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/emptystruct/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(EMPTYSTRUCT_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-emptystruct: $$b is not in EMPTYSTRUCT_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(EMPTYSTRUCT_FIXTURES); do \
+	  f=tests/emptystruct/$$b.exl; exp=tests/emptystruct/$$b.expected; ans=tests/emptystruct/$$b.reference; \
+	  rm -f $(C_OUT)/es_p.c $(C_OUT)/es_p.err $(C_OUT)/es_run.txt $(HOST_OUT)/es_p; \
+	  case "$$b" in run_*) ;; *) echo "selfhost-emptystruct: $$b has no class prefix (run_)"; fail=1; continue;; esac; \
+	  test -s $$exp || { echo "selfhost-emptystruct: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-emptystruct: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  test "`head -1 $$ans`" = runs || { echo "selfhost-emptystruct: $$b - an answer that does not run"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	  $(EXILC_BIN) --target c --c-out $(C_OUT)/es_p.c $$f >/dev/null 2>$(C_OUT)/es_p.err \
+	    || { echo "selfhost-emptystruct: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/es_p.err`"; fail=1; continue; }; \
+	  test -s $(C_OUT)/es_p.c || { echo "selfhost-emptystruct: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	  test "c `md5sum < $(C_OUT)/es_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-emptystruct: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	  cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/es_p $(C_OUT)/es_p.c $(SYS_HOST) \
+	    || { echo "selfhost-emptystruct: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	  $(HOST_OUT)/es_p > $(C_OUT)/es_run.txt 2>&1; \
+	  cmp -s $(C_OUT)/es_run.txt $$exp || { echo "selfhost-emptystruct: $$b - OUTPUT"; diff $$exp $(C_OUT)/es_run.txt | head -4; fail=1; continue; }; \
+	  tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-emptystruct: $$b - .expected is not the answer's output"; fail=1; }; \
+	done; \
+	rm -f $(C_OUT)/es_p.c $(C_OUT)/es_p.err $(C_OUT)/es_run.txt $(HOST_OUT)/es_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$n -lt 1 ]; then echo "selfhost-emptystruct: no fixture - the rule would go unheld"; exit 1; fi; \
+	echo "selfhost-emptystruct: clean ($$n fixtures: a full variant beside an empty payload, a box and a Vec under an allocator that counts, a value of no fields in every place one stands)"
+
+# ===== an integer is shown whole, and the same without libc (#622, #623) =====
+#
+# A derived Debug wrote every integer as an `i32`, a `@debug` print wrote a `c_ulong` by
+# `%d`, and a freestanding build wrote nothing at all for a field of a C type `println`
+# does not take, or for a float. Each fixture's answer is written by hand
+# (tests/README.md) and asked by tools/shown_answer.sh: what the hosted build prints at
+# -O2, the same with a `long` of 32 bits, as the Amiga has it, and the same from the
+# freestanding build, whose object asks for `__ex_*` and `sys_*` alone - or the line that
+# build is refused with, where a print would show a float.
+SHOWN_FIXTURES := refuse_a_float_a_payload_may_show \
+                  refuse_a_float_a_struct_shows \
+                  run_a_float_no_print_shows \
+                  run_a_long_past_ten_digits \
+                  run_every_integer_a_derived_debug_writes \
+                  run_every_integer_of_a_payload \
+                  run_every_integer_of_a_struct
+.PHONY: selfhost-shown
+selfhost-shown: $(EXILC_BIN)
+	@$(CAPTURE) check shown || exit 1; \
+	nr=0; nf=0; fail=0; mkdir -p $(C_OUT)/shown; \
+	for s in tools/shown_answer.sh runtime/freestanding.c runtime/freestanding.h; do test -s $$s || { echo "selfhost-shown: MISSING/EMPTY $$s"; exit 1; }; done; \
+	for b in $(SHOWN_FIXTURES); do \
+	  test -f tests/shown/$$b.exl || { echo "selfhost-shown: MISSING tests/shown/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/shown/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(SHOWN_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-shown: $$b is not in SHOWN_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(SHOWN_FIXTURES); do \
+	  f=tests/shown/$$b.exl; ans=tests/shown/$$b.reference; \
+	  rm -f $(C_OUT)/shown/o.c $(C_OUT)/shown/f.c $(C_OUT)/shown/o $(C_OUT)/shown/n $(C_OUT)/shown/f $(C_OUT)/shown/answer; \
+	  test -s $$ans || { echo "selfhost-shown: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  case "$$b" in \
+	  run_*) nr=$$((nr+1)); last='freestanding: the same';; \
+	  refuse_*) nf=$$((nf+1)); last='freestanding exit 1';; \
+	  *) echo "selfhost-shown: $$b has no class prefix (run_, refuse_)"; fail=1; continue;; esac; \
+	  { grep -qx runs $$ans && grep -q '^with a 32-bit long:' $$ans && grep -qx "$$last" $$ans; } \
+	    || { echo "selfhost-shown: $$b - its answer is not one of its class"; fail=1; continue; }; \
+	  if grep -qE '^exit [1-9]|: not clean C89|^not clean C89|: it is not one|: cc fails|: asks libc|: does not link' $$ans; then echo "selfhost-shown: $$b - an answer in which a build or a run fails"; fail=1; continue; fi; \
+	  sh tools/shown_answer.sh $(EXILC_BIN) $$f $(C_OUT)/shown > $(C_OUT)/shown/answer 2>&1; \
+	  cmp -s $$ans $(C_OUT)/shown/answer || { echo "selfhost-shown: $$b - the port answers otherwise"; diff $$ans $(C_OUT)/shown/answer | head -6; fail=1; }; \
+	done; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	if [ $$nr -lt 1 ] || [ $$nf -lt 1 ]; then echo "selfhost-shown: a class is empty ($$nr run, $$nf refused) - the rule would go unheld"; exit 1; fi; \
+	echo "selfhost-shown: clean ($$nr programs show every integer of a field and of a payload whole, by a @debug print and a derived Debug, with a 32-bit long and without libc too; $$nf refused without libc, where a print would show a float)"
+
 # ===== a float literal is the number of its type nearest to what is written (#590) =====
 #
 # The port gathered the digits into one f64 and scaled it by a power of ten, which is
@@ -7159,6 +7250,8 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_var_while_push \
                        refuse_vec_into_items_called_by_a_program \
                        refuse_vec_into_items_named_by_a_program \
+                       run_a_derived_clone_of_what_may_hold_a_string \
+                       run_a_string_cloned_where_nothing_else_makes_one \
                        run_an_owner_lent_to_its_own_type_or_by_a_cast_stays_the_callers \
                        run_arm_binding_a_payload_returns_before_moving_it \
                        run_arm_binding_moved_named_as_a_letelse_binding_read_twice \

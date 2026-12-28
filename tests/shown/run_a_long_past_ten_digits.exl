@@ -1,0 +1,23 @@
+// This host's `long` has 64 bits and may hold more digits than an `i32`: a derived Debug
+// wrote them past the ten places it kept for them (#622).
+@debug
+@derive(Debug)
+struct Span { us: c_long, left: c_long, all: c_ulong }
+fn main() {
+    let million = 1000000 as c_long;
+    let times = if size_of(c_long) as int == 8 { million } else { 1 as c_long };
+    let s = Span { us: times * million, left: -1 as c_long * times * million, all: (times * million) as c_ulong };
+    println(s);
+    let mut out = StringBuilder::with_capacity(default_allocator(), 100 as u32);
+    s.fmt_debug(&out);
+    println(String::build(out).as_str());
+}
+// answer: exit 0
+// answer: runs
+// answer: Span { us: 1000000000000, left: -1000000000000, all: 1000000000000 }
+// answer: Span { us: 1000000000000, left: -1000000000000, all: 1000000000000 }
+// answer: with a 32-bit long:
+// answer: Span { us: 1000000, left: -1000000, all: 1000000 }
+// answer: Span { us: 1000000, left: -1000000, all: 1000000 }
+// answer: freestanding exit 0
+// answer: freestanding: the same

@@ -1,0 +1,5 @@
+alloc 1
+free 1
+alloc 9
+3
+free 9

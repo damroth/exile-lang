@@ -13,3 +13,6 @@ fn main() {
     let out = String::build(sb);
     println(out.as_str());
 }
+// answer: exit 0
+// answer: runs
+// answer: Empty

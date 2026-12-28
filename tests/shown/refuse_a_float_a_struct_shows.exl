@@ -1,0 +1,15 @@
+// A freestanding build refuses a `@debug` print that shows a float, as it refuses
+// `println(1.5)`: it has no printer for one, and wrote nothing in its place.
+@debug
+struct Gain { of: str, by: f64 }
+fn main() {
+    println(7);
+    println(Gain { of: "left", by: 1.5 });
+}
+// answer: exit 0
+// answer: runs
+// answer: 7
+// answer: Gain { of: "left", by: 1.5 }
+// answer: with a 32-bit long: the same
+// answer: freestanding exit 1
+// answer: tests/shown/refuse_a_float_a_struct_shows.exl:7:13: error: float printing is unsupported in --freestanding (libc-free float formatting is not in v1)

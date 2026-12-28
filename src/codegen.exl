@@ -341,7 +341,9 @@ fn fields_concrete(fs: *const Vec<FieldTy>) -> bool {
     return true;
 }
 
-// `struct <cname> { <c_decl>; <c_decl>; };` on one line.
+// `struct <cname> { <c_decl>; <c_decl>; };` on one line. C89 has no struct without a
+// member, and one of no bytes loses what lies beside it under gcc's -O2 and asks an
+// allocator for nothing: such a struct has one, which no program can name (#499).
 fn emit_struct_decl(a: Allocator, ar: *Arena, out: *StringBuilder, cname: str, fields: *const Vec<FieldTy>) {
     out.push_str("struct ");
     out.push_str(cname);
@@ -354,6 +356,7 @@ fn emit_struct_decl(a: Allocator, ar: *Arena, out: *StringBuilder, cname: str, f
         out.push_str(";");
         i = i + 1 as u32;
     }
+    if fields.length() == 0 { out.push_str(" char _;"); }
     out.push_str(" };\n");
 }
 
@@ -1188,6 +1191,16 @@ fn emit_fields_into(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg
     }
 }
 
+// A struct literal's parts: its base whole, then its fields over it. The member of a
+// struct with no fields is written too, so that no copy reads what nothing wrote.
+fn emit_struct_parts(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, indent: str, temp: str, sep: str, fields: *const Vec<TexprField>, base: Option<*const Texpr>) {
+    match base {
+        Option::Some(be) => asn(a, ar, out, cg, indent, if str::eq(sep, "->") { concat2(a, ar, "*", temp) } else { temp }, be)
+        | Option::None => { if fields.length() == 0 { out.push_str(indent); out.push_str(temp); out.push_str(sep); out.push_str("_ = 0;\n"); } }
+    }
+    emit_fields_into(a, ar, out, cg, indent, temp, sep, fields);
+}
+
 fn emit_variant_args(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, indent: str, temp: str, sep: str, variant: str, args: *const Vec<TexprField>) {
     for f in args.iter() { asn(a, ar, out, cg, indent, lhs_variant(a, ar, temp, sep, variant, f.name), f.value); }
 }
@@ -1200,17 +1213,13 @@ pub fn emit_value_into_temp(a: Allocator, ar: *Arena, out: *StringBuilder, inden
                 asn(a, ar, out, cg, indent, lhs_tup(a, ar, temp, i), x);
             }
         }
-        | TexprNode::TStructLit { sname_path, fields, base } => {
-            match base { Option::Some(be) => asn(a, ar, out, cg, indent, temp, be) | Option::None => {} }
-            emit_fields_into(a, ar, out, cg, indent, temp, ".", &fields);
-        }
+        | TexprNode::TStructLit { fields, base } => emit_struct_parts(a, ar, out, cg, indent, temp, ".", &fields, base)
         | TexprNode::TNew { sname_path, fields, base, alloc } => {
             let cname = struct_cname(a, ar, &sname_path);
             out.push_str(indent); out.push_str(temp); out.push_str(" = ");
             emit_alloc_rhs(a, ar, out, cg, cname, alloc);
             out.push_str(";\n");
-            match base { Option::Some(be) => asn(a, ar, out, cg, indent, concat2(a, ar, "*", temp), be) | Option::None => {} }
-            emit_fields_into(a, ar, out, cg, indent, temp, "->", &fields);
+            emit_struct_parts(a, ar, out, cg, indent, temp, "->", &fields, base);
         }
         | TexprNode::TEnumLit { ename_path, variant, tag, args } => {
             let cn = enum_cname_str(a, ar, &ename_path);
@@ -2876,7 +2885,11 @@ fn dbg_ptr(out: *StringBuilder, fstd: bool, access: str) {
 }
 fn dbg_scalar(out: *StringBuilder, fstd: bool, ty: *const Typ, access: str) {
     if fstd {
-        out.push_str(free_print_fn(ty, false));
+        // A float: printing a value that shows one is refused (`emit_print_impl`), so its
+        // printer is never called and only has to be C.
+        let f = free_print_fn(ty, false);
+        if str::eq(f, "") { out.push_str("(void)("); out.push_str(access); out.push_str(")"); return; }
+        out.push_str(f);
         out.push_str("((");
         out.push_str(free_print_cast(ty));
         out.push_str(")(");
@@ -3231,6 +3244,7 @@ fn print_fmt(t: *const Typ) -> Fmt {
         | Typ::TFloat(w) => match w { FloatWidth::F32 => Fmt { f_spec: "%g", f_cast: "double" } | FloatWidth::F64 => Fmt { f_spec: "%g", f_cast: "" } }
         | Typ::TInt(k) => int_spec_k(k)
         | Typ::TCInt { is_signed } => { if is_signed { Fmt { f_spec: "%d", f_cast: "" } } else { Fmt { f_spec: "%u", f_cast: "" } } }
+        | Typ::TCLong { is_signed } => { if is_signed { Fmt { f_spec: "%ld", f_cast: "" } } else { Fmt { f_spec: "%lu", f_cast: "" } } }
         | _o => Fmt { f_spec: "%d", f_cast: "" }
     };
 }
@@ -3269,16 +3283,14 @@ fn free_print_unsigned(t: *const Typ) -> bool {
     return match *t {
         Typ::TInt(k) => !k.is_signed
         | Typ::TCInt { is_signed } => !is_signed
+        | Typ::TCLong { is_signed } => !is_signed
         | _o => false
     };
 }
-fn free_print_printable(t: *const Typ) -> bool {
-    return match *t {
-        Typ::TBool => true | Typ::TInt(_k) => true | Typ::TCInt { is_signed: _s } => true | _o => false
-    };
-}
+// "" for a float, which has no helper: every other scalar has one, the C types a
+// `@debug` field may be of among them.
 fn free_print_fn(t: *const Typ, newline: bool) -> str {
-    if !free_print_printable(t) { return ""; }
+    match *t { Typ::TFloat(_w) => { return ""; } | _o => { } }
     if free_print_unsigned(t) {
         if newline { return "__ex_println_u32"; }
         return "__ex_print_u32";
@@ -3291,9 +3303,35 @@ fn free_print_cast(t: *const Typ) -> str {
     return "long";
 }
 
+// Whether a `@debug` value shows a float in one of its fields: what a field holds by
+// value it shows, and what one points at only by its address.
+fn shows_a_float(cg: *const Cg, t: *const Typ) -> bool {
+    return match *t {
+        Typ::TFloat(_w) => true
+        | Typ::TStruct(p) => {
+            let i = find_struct_sig(cg.cg_structs, &p);
+            i >= 0 && any_shows_a_float(cg, &cg.cg_structs.as_slice()[i as u32].sfields_ty)
+        }
+        | Typ::TEnum(p) => {
+            let i = find_enum_sig(cg.cg_enums, &p);
+            i >= 0 && variant_shows_a_float(cg, &cg.cg_enums.as_slice()[i as u32].evariants)
+        }
+        | _o => false
+    };
+}
+fn any_shows_a_float(cg: *const Cg, fs: *const Vec<FieldTy>) -> bool {
+    for f in fs.iter() { if shows_a_float(cg, f.ty) { return true; } }
+    return false;
+}
+fn variant_shows_a_float(cg: *const Cg, vs: *const Vec<VariantSig>) -> bool {
+    for v in vs.iter() { if any_shows_a_float(cg, &v.vsfields) { return true; } }
+    return false;
+}
+
 fn emit_print_impl(a: Allocator, ar: *Arena, out: *StringBuilder, cg: *const Cg, newline: bool, args: *const Vec<*const Texpr>) {
     let arg = args.as_slice()[0 as u32];
     if is_aggregate_ty(arg.ty) {
+        if cg.cg_freestanding && shows_a_float(cg, arg.ty) { cg.cg_fserr.push(arg.pos); }
         out.push_str(mangle_typ(a, ar, arg.ty)); out.push_str("__debug(");
         gen_expr(a, ar, out, cg, arg);
         out.push_str(")");

@@ -206,6 +206,8 @@ cc -I runtime out.fs.c runtime/freestanding.c runtime/sys_host.c -o out
   printing helpers, `sys_alloc` and `sys_free` under the collections,
   `sys_seal_enter` and `sys_seal_exit` under a `seal`
   ([section 22](#22-owning-the-hardware---rune-ward-sigil-seal)).
+- No helper prints a float: under the flag, printing one is refused, and
+  so is printing a value of a `@debug` type with a float in it.
 - The flag changes what the program stands on, not what it means: built
   without it, the same source prints the same bytes.
   `make verify-freestanding-<name>` checks both for an example - the

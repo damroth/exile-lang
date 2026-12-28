@@ -1,0 +1,9 @@
+exit 0
+c 879e90225e26cc9b364012cd8c877166
+runs
+Wide { a: 4294967295, b: 4294967294, c: 4294967293, d: 2147483647, e: -2147483648, f: -2147483647 }
+Narrow { a: -32768, b: 65535, c: 65, d: -128, e: 255, f: -7, g: -32767, h: 65534, i: -127, j: 254 }
+with a 32-bit long: the same
+freestanding exit 0
+c 0b70de338e475ba2453e4e922fe6ede3
+freestanding: the same

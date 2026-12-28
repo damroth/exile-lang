@@ -1,0 +1,12 @@
+exit 0
+c 0a20e79b849bd0afb2d6d9edaf227c2f
+runs
+Wide { a: 4294967295, b: 2147483648, c: 10, d: 0, e: -2147483648 }
+Wide { a: 0, b: 9, c: 4000000000, d: 2147483647, e: -10 }
+Narrow { a: -32768, b: 65535, c: 65, d: 255, e: -7, f: 2147483647, g: 65534, h: -128 }
+Reading::Count(3000000000)
+Reading::Drift { by: -2000000000, at: 2147483648 }
+with a 32-bit long: the same
+freestanding exit 0
+c a656c3840ddc5e3321ed875f8dd8f41d
+freestanding: the same

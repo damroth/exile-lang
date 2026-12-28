@@ -1,0 +1,7 @@
+exit 0
+c 875975363c585bd0042ddd05898bd39e
+runs
+Probe { id: 7, level: Level<f32>::Low }
+with a 32-bit long: the same
+freestanding exit 1
+tests/shown/refuse_a_float_a_payload_may_show.exl:9:11: error: float printing is unsupported in --freestanding (libc-free float formatting is not in v1)

@@ -102,6 +102,7 @@ SETS = {
     'shortcircuit':      tests('shortcircuit', 'pcv', cc='fixed'),
     'grouping':          tests('grouping', 'pcv', cc='fixed'),
     'lastturn':          tests('lastturn', 'pcv', cc='fixed'),
+    'emptystruct':       tests('emptystruct', 'pcv', cc='fixed'),
     'floatlit':          tests('floatlit', 'pcv', cc='fixed'),
     'compoundassign':    tests('compoundassign', 'pcv', cc='fixed'),
     'assignover':        tests('assignover', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
@@ -179,6 +180,10 @@ SETS.update({
     'freestanding':       script('examples', '''
 ref --target c --freestanding --c-out $T/o.c $F 2>$T/e >/dev/null; echo "exit $?"; cee $T/o.c; head -1 $T/e
 ''', dir='tests/golden/freestanding', ext='.reference', skips_dropped=True, answers='.answer'),
+    # What a print and a derived Debug show: hosted, with a 32-bit `long`, and without
+    # libc (tools/shown_answer.sh, which the gate runs with the port).
+    'shown':              script('tests/shown', 'sh tools/shown_answer.sh "$REF" $F $T\n', ext='.reference', hand=True,
+                                 links=['tools/shown_answer.sh', SYS_HOST, 'runtime/freestanding.c', 'runtime/freestanding.h']),
     'fnptr-tags':         script('tests/fnptrtags', '''
 ref --target c --c-out $T/o.c $F >/dev/null 2>&1; echo "exit $?"; cee $T/o.c
 if cc -ansi -w -c -o /dev/null $T/o.c 2>/dev/null; then echo "builds 1"; else echo "builds 0"; fi

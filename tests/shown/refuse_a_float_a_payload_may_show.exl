@@ -1,0 +1,17 @@
+// The type says whether a print may show a float: here one in a payload of a generic
+// enum held in a field, though the value printed is the other variant.
+@debug
+enum Level<T> { Low | At { v: T } }
+@debug
+struct Probe { id: int, level: Level<f32> }
+fn main() {
+    let low: Level<f32> = Level::Low;
+    print(Probe { id: 7, level: low });
+    println("");
+}
+// answer: exit 0
+// answer: runs
+// answer: Probe { id: 7, level: Level<f32>::Low }
+// answer: with a 32-bit long: the same
+// answer: freestanding exit 1
+// answer: tests/shown/refuse_a_float_a_payload_may_show.exl:9:11: error: float printing is unsupported in --freestanding (libc-free float formatting is not in v1)

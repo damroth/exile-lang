@@ -1,0 +1,18 @@
+// A clone makes its String with `String::with_str`, which nothing else in the program
+// calls: it is in the C all the same (#624).
+mod raw { extern fn make_c_allocator() -> Allocator; }
+fn copy_of(s: *const String) -> String { return (*s).clone(); }
+fn main() {
+    let mut out = StringBuilder::with_capacity(raw::make_c_allocator(), 16 as u32);
+    out.push_str("abc");
+    let s = String::build(out);
+    let t = s.clone();
+    println(t.as_str());
+    println(copy_of(&t).as_str());
+    println(s.as_str());
+}
+// answer: runs
+// answer: abc
+// answer: abc
+// answer: abc
+// answer: ledger-live 0

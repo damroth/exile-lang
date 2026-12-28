@@ -17975,6 +17975,8 @@ fn register_prelude_methods(a: Allocator, ar: *Arena, pitems: *const Vec<Item>, 
     push_prelude_method_ng(a, ar, pitems, "StringBuilder", "push_byte", true, true, false, none_ret, out);
     push_prelude_method_ng(a, ar, pitems, "StringBuilder", "push_str", true, true, false, none_ret, out);
     push_prelude_method_ng(a, ar, pitems, "StringBuilder", "push_int", true, true, false, none_ret, out);
+    push_prelude_method_ng(a, ar, pitems, "StringBuilder", "__push_ulong", true, true, false, none_ret, out);
+    push_prelude_method_ng(a, ar, pitems, "StringBuilder", "__push_long", true, true, false, none_ret, out);
     push_prelude_method_ng(a, ar, pitems, "StringBuilder", "length", true, true, true, Option::Some(t_u32(ar)), out);
     push_prelude_method_ng(a, ar, pitems, "StringBuilder", "as_slice", true, true, true, Option::Some(prelude_struct_ty(a, ar, "Slice_u8")), out);
     // String: with_str/empty/build (static) / length+as_slice+as_str ( *const self ) / free (by-value self)
@@ -20595,11 +20597,25 @@ fn is_bool_ann(t: *const TypeAnn) -> bool {
 fn is_str_ann(t: *const TypeAnn) -> bool {
     return match *t { TypeAnn::TyStr => true | _other => false };
 }
+// The prelude's method for an integer an `i32` may not hold; "" where `push_int` has
+// room for it.
+fn wide_push_of(t: *const TypeAnn) -> str {
+    return match *t {
+        TypeAnn::TyInt { is_signed, width } => match width { IntWidth::W32 => if is_signed { "" } else { "__push_ulong" } | _w => "" }
+        | TypeAnn::TyCInt { is_signed } => if is_signed { "" } else { "__push_ulong" }
+        | TypeAnn::TyCLong { is_signed } => if is_signed { "__push_long" } else { "__push_ulong" }
+        | _o => ""
+    };
+}
 // One value into `out`, chosen by the type the field was WRITTEN with: an
 // integer as decimal, a bool as its word, a str quoted, anything else through
 // its own Debug impl with the same builder.
 fn push_value(a: Allocator, ar: *Arena, value: *const Expr, ty: *const TypeAnn, p: Pos, out: *Vec<Stmt>) {
-    if is_debug_int_ann(ty) {
+    let wide = wide_push_of(ty);
+    if !str::eq(wide, "") {
+        let cty = tyann_node(ar, TypeAnn::TyCLong { is_signed: str::eq(wide, "__push_long") });
+        out.push(out_push_stmt(a, ar, wide, ast_node(ar, Expr::Cast(value, cty, p)), p));
+    } else if is_debug_int_ann(ty) {
         out.push(out_push_stmt(a, ar, "push_int", dv_cast_i32(ar, value, p), p));
     } else if is_bool_ann(ty) {
         let mut then_s: Vec<Stmt> = Vec::with_capacity(a, 8 as u32);
@@ -22873,6 +22889,17 @@ fn prelude_source(a: Allocator, ar: *Arena) -> str {
     sb.push_str("        }\n");
     sb.push_str("        while idx > 0 as u32 { idx = idx - 1 as u32; self.push_byte(digits[idx]); }\n");
     sb.push_str("    }\n");
+    // What `@derive(Debug)` calls for a field an `i32` may not hold: the name is one no
+    // program declares, and nothing else calls it (#622).
+    sb.push_str("    pub fn __push_ulong(*self, u: c_ulong) {\n");
+    sb.push_str("        let ten = 10 as c_ulong;\n");
+    sb.push_str("        if u >= ten { self.__push_ulong(u / ten); }\n");
+    sb.push_str("        self.push_byte(('0' + (u % ten) as int) as u8);\n");
+    sb.push_str("    }\n");
+    sb.push_str("    pub fn __push_long(*self, n: c_long) {\n");
+    sb.push_str("        if (n as int) < 0 { self.push_str(\"-\"); self.__push_ulong(-(n as c_ulong)); }\n");
+    sb.push_str("        else { self.__push_ulong(n as c_ulong); }\n");
+    sb.push_str("    }\n");
     sb.push_str("    pub fn length(*const self) -> u32 { return self.len; }\n");
     sb.push_str("    pub fn as_slice(*const self) -> Slice<u8> {\n");
     sb.push_str("        return Slice { ptr: self.buf as *const u8, len: self.len };\n");
@@ -23476,26 +23503,18 @@ fn prelude_func_calls(prelude_items: *const Vec<Item>, impl_idx: u32, meth_idx: 
 // Any already-demanded method of type `t` whose source body calls `self.nm(...)`.
 fn demanded_calls(reg: *const Vec<PreludeMethod>, demset: *const Vec<u32>, prelude_items: *const Vec<Item>, t: str, nm: str) -> bool {
     let rsl = reg.as_slice();
-    let mut j = 0 as u32;
-    while j < reg.length() {
-        if has_u32(demset, j) && str::eq(rsl[j].pm_type, t) {
-            if prelude_func_calls(prelude_items, rsl[j].pm_impl_idx, rsl[j].pm_meth_idx, nm, "") { return true; }
-        }
-        j = j + 1 as u32;
+    for j in demset.iter() {
+        if str::eq(rsl[j].pm_type, t) && prelude_func_calls(prelude_items, rsl[j].pm_impl_idx, rsl[j].pm_meth_idx, nm, "") { return true; }
     }
     return false;
 }
-// Any already-demanded method (ANY type) whose source body calls `m::nm(...)` —
-// the cross-type transitive path for `mod str` free functions (String::eq calls
-// str::eq; str::eq calls str::as_bytes).
+// Any already-demanded method (ANY type) whose source body calls `m::nm(...)`: a
+// function of `mod str` (String::eq calls str::eq; str::eq calls str::as_bytes) or a
+// type's static one (String::clone calls String::with_str).
 fn demanded_path_calls(reg: *const Vec<PreludeMethod>, demset: *const Vec<u32>, prelude_items: *const Vec<Item>, m: str, nm: str) -> bool {
     let rsl = reg.as_slice();
-    let mut j = 0 as u32;
-    while j < reg.length() {
-        if has_u32(demset, j) {
-            if prelude_func_calls(prelude_items, rsl[j].pm_impl_idx, rsl[j].pm_meth_idx, nm, m) { return true; }
-        }
-        j = j + 1 as u32;
+    for j in demset.iter() {
+        if prelude_func_calls(prelude_items, rsl[j].pm_impl_idx, rsl[j].pm_meth_idx, nm, m) { return true; }
     }
     return false;
 }
@@ -23519,10 +23538,9 @@ fn prelude_materialize(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym
         while i < n {
             if !has_u32(&demset, i) {
                 let mm = pm_mangle(a, ar, rsl[i].pm_type, rsl[i].pm_name);
-                let is_mod = is_module_entry(prelude_items, rsl[i].pm_impl_idx);
                 let d = funcs_call_m(funcs, mm)
                         || demanded_calls(reg, &demset, prelude_items, rsl[i].pm_type, rsl[i].pm_name)
-                        || (is_mod && demanded_path_calls(reg, &demset, prelude_items, rsl[i].pm_type, rsl[i].pm_name));
+                        || demanded_path_calls(reg, &demset, prelude_items, rsl[i].pm_type, rsl[i].pm_name);
                 if d { demset.push(i); progress = true; }
             }
             i = i + 1 as u32;

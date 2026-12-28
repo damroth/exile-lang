@@ -1,0 +1,10 @@
+exit 0
+c 57e8eea7b3f8dd8774ed14212bf50324
+runs
+7
+Plain { id: 7 }
+1
+with a 32-bit long: the same
+freestanding exit 0
+c f84fbc4d3566efa6feb8538c8251bf4e
+freestanding: the same

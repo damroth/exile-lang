@@ -1,0 +1,31 @@
+// A derived Debug writes an integer field whole: one an `i32` may not hold as the unsigned
+// number or the `long` it is (#622).
+@derive(Debug)
+struct Wide { a: u32, b: c_uint, c: c_ulong, d: c_long, e: c_long }
+@derive(Debug)
+struct Narrow { a: c_short, b: c_ushort, c: c_char, d: c_uchar, e: c_int, f: int, g: u16, h: i8 }
+@derive(Debug)
+enum Reading { Count(c_ulong) | Drift { by: c_long, at: u32 } }
+fn main() {
+    let mut out = StringBuilder::with_capacity(default_allocator(), 400 as u32);
+    Wide { a: 4294967295 as u32, b: 2147483648 as c_uint, c: 10 as c_ulong, d: 0 as c_long, e: -2147483647 as c_long - 1 as c_long }.fmt_debug(&out);
+    out.push_byte('\n' as u8);
+    Wide { a: 0 as u32, b: 9 as c_uint, c: 4000000000 as c_ulong, d: 2147483647 as c_long, e: -10 as c_long }.fmt_debug(&out);
+    out.push_byte('\n' as u8);
+    Narrow { a: -32768 as c_short, b: 65535 as c_ushort, c: 65 as c_char, d: 255 as c_uchar, e: -7 as c_int, f: 2147483647, g: 65534 as u16, h: -128 as i8 }.fmt_debug(&out);
+    out.push_byte('\n' as u8);
+    Reading::Count(3000000000 as c_ulong).fmt_debug(&out);
+    out.push_byte('\n' as u8);
+    Reading::Drift { by: -2000000000 as c_long, at: 2147483648 as u32 }.fmt_debug(&out);
+    println(String::build(out).as_str());
+}
+// answer: exit 0
+// answer: runs
+// answer: Wide { a: 4294967295, b: 2147483648, c: 10, d: 0, e: -2147483648 }
+// answer: Wide { a: 0, b: 9, c: 4000000000, d: 2147483647, e: -10 }
+// answer: Narrow { a: -32768, b: 65535, c: 65, d: 255, e: -7, f: 2147483647, g: 65534, h: -128 }
+// answer: Reading::Count(3000000000)
+// answer: Reading::Drift { by: -2000000000, at: 2147483648 }
+// answer: with a 32-bit long: the same
+// answer: freestanding exit 0
+// answer: freestanding: the same

@@ -1,0 +1,21 @@
+// A `@debug` print shows a payload's integer whole, and a freestanding build shows the
+// same (#623).
+@debug
+enum Reading { None | Count(c_ulong) | Drift { by: c_long, at: c_ushort } | Both(c_long, u32) }
+@debug
+struct Log { name: str, last: Reading, kept: bool }
+fn main() {
+    println(Reading::None);
+    println(Reading::Count(3000000000 as c_ulong));
+    println(Reading::Drift { by: -2000000000 as c_long, at: 40000 as c_ushort });
+    println(Log { name: "sensor", last: Reading::Both(-1 as c_long, 4000000000 as u32), kept: true });
+}
+// answer: exit 0
+// answer: runs
+// answer: Reading::None
+// answer: Reading::Count(3000000000)
+// answer: Reading::Drift { by: -2000000000, at: 40000 }
+// answer: Log { name: "sensor", last: Reading::Both(-1, 4000000000), kept: true }
+// answer: with a 32-bit long: the same
+// answer: freestanding exit 0
+// answer: freestanding: the same

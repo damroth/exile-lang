@@ -1,0 +1,22 @@
+// A freestanding build has no printer for a float. A `@debug` type with one in it builds
+// there as long as no print shows such a value: a field of it is printed by itself.
+@debug
+enum Level { Low | At(f32) }
+@debug
+struct Probe { id: int, level: Level, gain: f64 }
+@debug
+struct Plain { id: int }
+fn main() {
+    let p = Probe { id: 7, level: Level::At(1.5 as f32), gain: 2.0 };
+    println(p.id);
+    println(Plain { id: p.id });
+    println(match p.level { Level::Low => 0 | Level::At(_v) => 1 });
+}
+// answer: exit 0
+// answer: runs
+// answer: 7
+// answer: Plain { id: 7 }
+// answer: 1
+// answer: with a 32-bit long: the same
+// answer: freestanding exit 0
+// answer: freestanding: the same

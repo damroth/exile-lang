@@ -1,0 +1,41 @@
+// A struct with no fields is made, copied, compared and handed on in every place a value
+// stands, and has a size of its own (#499).
+@derive(Eq, Clone, Hash)
+struct Done { }
+struct Wrap<T> { v: T, n: int }
+struct Two { a: Done, b: Done }
+fn pass(d: Done) -> Done { return d; }
+fn step(n: int) -> Result<Done, int> { if n > 1 { return Result::Err(n); } return Result::Ok(Done { }); }
+fn told(r: Result<Done, int>) -> int { return match r { Result::Ok(_d) => 0 | Result::Err(e) => e }; }
+fn main() {
+    let d = Done { };
+    println(size_of(Done) as int);
+    let w = Wrap { v: pass(d), n: 2 };
+    println(if w.v.eq(&d) { w.n } else { 0 });
+    let t = (Done { }, 3);
+    let (e, three) = t;
+    println(three);
+    let row = [Done { }; 4];
+    println(row[0..4].length() as int);
+    let two = Two { a: Done { ..row[1] }, b: e };
+    println(if two.a.clone().eq(&two.b) { 5 } else { 0 });
+    let mut last = two.b;
+    last = Done { };
+    println(if last.ne(&e) { 0 } else { 6 });
+    println(told(step(7)) + told(step(1)));
+    let mut m: HashMap<Done, int> = HashMap::with_capacity(default_allocator(), 8 as u32);
+    m.insert(Done { }, 1);
+    m.insert(last, 8);
+    println(m.get(d) orelse 0);
+    println(m.length() as int);
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: 3
+// answer: 4
+// answer: 5
+// answer: 6
+// answer: 7
+// answer: 8
+// answer: 1

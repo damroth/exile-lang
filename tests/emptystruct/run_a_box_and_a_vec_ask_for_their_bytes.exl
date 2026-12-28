@@ -1,0 +1,30 @@
+// A box and a Vec of a struct with no fields ask their allocator for a byte an element:
+// for none at all it may hand out a block of none, which on the Amiga breaks the list its
+// free memory is kept in (#499).
+fn counted_alloc(_state: *c_void, n: u32) -> *c_void {
+    let under = default_allocator();
+    print("alloc ");
+    println(n as int);
+    return under.alloc_fn(under.state, n);
+}
+fn counted_free(_state: *c_void, p: *c_void, n: u32) {
+    let under = default_allocator();
+    print("free ");
+    println(n as int);
+    under.free_fn(under.state, p, n);
+}
+struct Done { }
+fn main() {
+    let a = Allocator { state: null, alloc_fn: counted_alloc, free_fn: counted_free };
+    let d = new(a) Done { };
+    free(a, d);
+    let mut v: Vec<Done> = Vec::with_capacity(a, 9 as u32);
+    for _i in 0..3 { v.push(Done { }); }
+    println(v.length() as int);
+}
+// answer: runs
+// answer: alloc 1
+// answer: free 1
+// answer: alloc 9
+// answer: 3
+// answer: free 9

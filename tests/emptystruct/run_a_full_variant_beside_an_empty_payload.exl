@@ -1,0 +1,20 @@
+// A payload of no bytes in the union of an enum's variants: gcc's -O2 took the whole
+// union to hold nothing and lost what the other variant had written there (#499).
+@debug
+struct Empty { }
+@debug
+enum Told { Named { k: u16, r: str } | Of(Empty) }
+@debug
+enum Held<T> { Named { k: u16, r: str } | Of(T) }
+fn show(t: Told) { println(t); }
+fn main() {
+    let mut t = Told::Of(Empty { });
+    t = Told::Named { k: 40000 as u16, r: "told" };
+    show(t);
+    let mut h: Held<Empty> = Held::Of(Empty { });
+    h = Held::Named { k: 50000 as u16, r: "held" };
+    println(h);
+}
+// answer: runs
+// answer: Told::Named { k: 40000, r: "told" }
+// answer: Held<Empty>::Named { k: 50000, r: "held" }
