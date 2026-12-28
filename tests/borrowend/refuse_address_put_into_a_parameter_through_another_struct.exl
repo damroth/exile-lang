@@ -1,0 +1,16 @@
+// The parameter's address goes to the callee in a field of a struct handed by value. (#617)
+struct Pair { a: *int, b: *int }
+struct Both { d: Pair, r: *Pair }
+fn put(o: Both, x: *int) { (*o.r).b = x; }
+fn f(mut a9: Pair) {
+    for i in 0..2 {
+        if i > 0 { println(*a9.b); }
+        put(Both { d: a9, r: &a9 }, &i);
+    }
+}
+fn main() {
+    let z = 1;
+    f(Pair { a: &z, b: &z });
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_address_put_into_a_parameter_through_another_struct.exl:7:31: error: 'a9' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

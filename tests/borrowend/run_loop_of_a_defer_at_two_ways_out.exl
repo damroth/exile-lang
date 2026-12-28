@@ -1,0 +1,25 @@
+// The loop is come to where the turn is left by `continue` and where it ends, with other pointers each
+// time: what one leaves there says nothing of the other. (#583)
+struct Cell { c: *int }
+fn f(n: int) -> int {
+    let mut a = 1;
+    let mut x = Cell { c: &a };
+    for i in 0..3 {
+        let mut b = 2;
+        let mut y = Cell { c: &b };
+        let mut q = &x;
+        let mut p = &a;
+        defer {
+            let mut j = 0;
+            while j < 2 { q.c = p; j = j + 1; }
+        }
+        if i == n { continue; }
+        q = &y;
+        p = &b;
+    }
+    return *x.c;
+}
+fn main() { println(f(0)); println(f(5)); }
+// answer: runs
+// answer: 1
+// answer: 1

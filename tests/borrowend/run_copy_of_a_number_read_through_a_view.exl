@@ -1,0 +1,36 @@
+// A number is a copy and borrows from nobody: the list it came from may grow. (#571)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn first(s: Slice<int>) -> int { return s[0]; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v = vec(a, 7);
+    let s = v.as_slice();
+    let n = s[0];
+    let m = v.as_slice()[0] + 1;
+    let c = s.length();
+    let b = s[0] == 7;
+    let d = first(s) + 2;
+    let mut e = 1;
+    e = e + s[0];
+    v.push(8);
+    println(n);
+    println(m);
+    println(c);
+    println(if b { 1 } else { 0 });
+    println(d);
+    println(e);
+}
+// answer: runs
+// answer: 7
+// answer: 8
+// answer: 1
+// answer: 1
+// answer: 9
+// answer: 8
+// answer: ledger-live 0

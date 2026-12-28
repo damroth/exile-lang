@@ -1,0 +1,29 @@
+// As above, and it is another callee that fills the list, through a name of the other type. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct K { a: u16 }
+struct Cell { c: *int }
+
+struct G { k: *K, n: int }
+struct W { g: *G, n: int }
+fn fill(l: *Vec<*K>, w: *W) { l.push(w.g.k); }
+fn put(a: Allocator, w: *W, out: *Cell) {
+    let mut body: Vec<*int> = Vec::with_capacity(a, 8);
+    let l = &body as *Vec<*K>;
+    fill(l, w);
+    out.c = body[0];
+}
+fn over(a: Allocator, g: *G, out: *Cell) { let mut w = W { g: g, n: 1 }; put(a, &w, out); }
+fn turn(a: Allocator, out: *Cell) {
+    let mut kk = K { a: 7 };
+    let mut g = G { k: &kk, n: 1 };
+    over(a, &g, out);
+}
+fn main() {
+    let mut one = 1;
+    let mut c = Cell { c: &one };
+    turn(raw::make_c_allocator(), &c);
+    println(*c.c);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_through_the_callees_own_list_another_fills_as_another.exl:20:5: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

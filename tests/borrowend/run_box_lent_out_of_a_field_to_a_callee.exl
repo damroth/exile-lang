@@ -1,0 +1,11 @@
+// The box is lent as an argument. (#613)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+fn mk(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn see(k: *const K) -> int { return k.a; }
+fn main() {
+    let g = mk(default_allocator(), 7);
+    println(see(g.b));
+}
+// answer: runs
+// answer: 7

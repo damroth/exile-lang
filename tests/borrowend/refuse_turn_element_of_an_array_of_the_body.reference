@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_turn_element_of_an_array_of_the_body.exl:9:14: error: 'x' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

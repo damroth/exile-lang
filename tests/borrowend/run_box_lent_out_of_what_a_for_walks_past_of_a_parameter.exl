@@ -1,0 +1,20 @@
+// The list walked is the caller's. (#613)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+fn mk(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn f(v: *const Vec<G>, z: *const K) -> *const K {
+    for q in v.iter() {
+        let k: *const K = q.b;
+        return k;
+    }
+    return z;
+}
+fn main() {
+    let a = default_allocator();
+    let z = K { a: 1 };
+    let mut v: Vec<G> = Vec::with_capacity(a, 8);
+    v.push(mk(a, 7));
+    println(f(&v, &z).a);
+}
+// answer: runs
+// answer: 7

@@ -1,0 +1,12 @@
+// The callee stores one step beyond what it is handed, and that is `a` again. (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn puts(n: *Node, x: *int) { n.n.p = x; }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    for i in 0..2 { puts(&a, &i); }
+    println(*a.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_own_address_and_a_callee_that_stores_beyond.exl:8:26: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

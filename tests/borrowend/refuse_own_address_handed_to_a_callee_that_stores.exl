@@ -1,0 +1,13 @@
+// The callee stores through `a.n`, which is `a`: the second turn hands on what the first one left there.
+// (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn putn(n: *Node, x: *int) { n.p = x; }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    for i in 0..2 { putn(a.n, &i); }
+    println(*a.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_own_address_handed_to_a_callee_that_stores.exl:9:27: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

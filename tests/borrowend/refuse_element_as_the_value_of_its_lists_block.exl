@@ -1,0 +1,19 @@
+// A block's value outlives the block. (#562)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 9;
+    let x: *const int = match z {
+        9 => { let v = vec(a, 5); &v.as_slice()[0] }
+        | _ => &z
+    };
+    println(*x);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_element_as_the_value_of_its_lists_block.exl:13:35: error: the value of this block borrows 'v', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

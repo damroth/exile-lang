@@ -1,0 +1,12 @@
+// A write through the loan is one into the box. (#613)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+fn mk(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn main() {
+    let mut g = mk(default_allocator(), 7);
+    let k: *K = g.b;
+    k.a = 5;
+    println(g.b.a);
+}
+// answer: runs
+// answer: 5

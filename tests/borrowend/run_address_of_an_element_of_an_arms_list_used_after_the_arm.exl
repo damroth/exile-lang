@@ -1,0 +1,20 @@
+// The elements of a list an arm looks at live where the list does, and not in the arm's own name for it.
+// (#551)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 9;
+    let o: Option<Vec<int>> = Option::Some(vec(a, 5));
+    let mut p: *const int = &z;
+    match o { Option::Some(v) => { p = &v[0]; } | Option::None => {} }
+    println(*p);
+}
+// answer: runs
+// answer: 5
+// answer: ledger-live 0

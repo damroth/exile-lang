@@ -1,0 +1,14 @@
+// The list is the caller's, and so are its boxes. (#613)
+struct K { a: int }
+fn f(v: *const Vec<own *K>) -> *const K {
+    let k: *const K = v.as_slice()[0];
+    return k;
+}
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<own *K> = Vec::with_capacity(a, 8);
+    v.push(new(a) K { a: 7 });
+    println(f(&v).a);
+}
+// answer: runs
+// answer: 7

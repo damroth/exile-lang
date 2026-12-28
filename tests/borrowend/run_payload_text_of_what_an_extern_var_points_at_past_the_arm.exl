@@ -1,0 +1,13 @@
+// The same for the whole of it. (#551)
+enum T { Leaf | Name(String) }
+pub mod raw { extern var environ: *T; }
+fn main() {
+    let a = default_allocator();
+    let t = T::Name(String::with_str(a, "abc"));
+    raw::environ = &t;
+    let mut s: str = "";
+    match *raw::environ { T::Name(x) => { s = x.as_str(); } | T::Leaf => { } }
+    println(s);
+}
+// answer: runs
+// answer: abc

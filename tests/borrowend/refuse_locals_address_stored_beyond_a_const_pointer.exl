@@ -1,0 +1,24 @@
+// The callee may not write what `m` points at, but what lies further it may: `inner` is a pointer to
+// memory it writes. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct Inner { p: *int }
+struct Mid { inner: *Inner }
+struct T { m: *const Mid, n: int }
+struct G { note: *int, n: int }
+fn put(t: *T, g: *G) { t.m.inner.p = g.note; }
+fn turn(t: *T) {
+    let mut k = 7;
+    let mut g = G { note: &k, n: 1 };
+    put(t, &g);
+}
+fn main() {
+    let mut one = 1;
+    let mut i = Inner { p: &one };
+    let mid = Mid { inner: &i };
+    let mut t = T { m: &mid, n: 1 };
+    turn(&t);
+    println(*i.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_stored_beyond_a_const_pointer.exl:13:5: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

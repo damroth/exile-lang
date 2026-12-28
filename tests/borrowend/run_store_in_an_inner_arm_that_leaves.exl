@@ -1,0 +1,16 @@
+// An arm that leaves the function brings nothing to what comes after the `match`. (#551)
+struct H { at: *const int }
+
+fn main() {
+    let z = 9;
+    let o: Option<int> = Option::Some(3);
+    let mut h = H { at: &z };
+    match o {
+        Option::Some(y) => { match z { 8 => { h.at = &y; println(*h.at); return; } | _ => { println(y); } } }
+        | Option::None => { }
+    }
+    println(*h.at);
+}
+// answer: runs
+// answer: 3
+// answer: 9

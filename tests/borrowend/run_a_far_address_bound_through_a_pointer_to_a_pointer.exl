@@ -1,0 +1,20 @@
+// So does a `let` that reads it, and what is taken from the `let`. (#543)
+struct Z { at: *const int, n: int }
+
+fn main() {
+    let far = 9;
+    let mut keep: *const int = &far;
+    for i in 0..2 {
+        println(*keep + i);
+        let z = Z { at: &far, n: i };
+        let p = &z;
+        let pp = &p;
+        let v = (*pp).at;
+        keep = v;
+    }
+    println(*keep);
+}
+// answer: runs
+// answer: 9
+// answer: 10
+// answer: 9

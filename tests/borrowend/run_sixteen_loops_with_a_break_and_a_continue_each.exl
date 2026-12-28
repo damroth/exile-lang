@@ -1,0 +1,112 @@
+// Sixteen loops, each left by a `break` and cut short by a `continue`. (#583)
+struct K { k: int }
+struct H { p: *const K, n: int }
+fn rd(p: *const K) -> int { return p.k; }
+fn keep(h: *H, p: *const K) { h.p = p; }
+fn f(n: int) -> int {
+    let z = K { k: 1 };
+    let mut s = 0;
+    let mut p: *const K = &z;
+    let t = K { k: 2 };
+    let mut c0 = 0;
+    while c0 < n {
+        c0 = c0 + 1;
+        if s > 60 { break; }
+        if c0 == 7 { p = &z; continue; }
+        let mut c1 = 0;
+        while c1 < n {
+            c1 = c1 + 1;
+            if s > 61 { break; }
+            if c1 == 7 { p = &z; continue; }
+            let mut c2 = 0;
+            while c2 < n {
+                c2 = c2 + 1;
+                if s > 62 { break; }
+                if c2 == 7 { p = &z; continue; }
+                let mut c3 = 0;
+                while c3 < n {
+                    c3 = c3 + 1;
+                    if s > 63 { break; }
+                    if c3 == 7 { p = &z; continue; }
+                    let mut c4 = 0;
+                    while c4 < n {
+                        c4 = c4 + 1;
+                        if s > 64 { break; }
+                        if c4 == 7 { p = &z; continue; }
+                        let mut c5 = 0;
+                        while c5 < n {
+                            c5 = c5 + 1;
+                            if s > 65 { break; }
+                            if c5 == 7 { p = &z; continue; }
+                            let mut c6 = 0;
+                            while c6 < n {
+                                c6 = c6 + 1;
+                                if s > 66 { break; }
+                                if c6 == 7 { p = &z; continue; }
+                                let mut c7 = 0;
+                                while c7 < n {
+                                    c7 = c7 + 1;
+                                    if s > 67 { break; }
+                                    if c7 == 7 { p = &z; continue; }
+                                    let mut c8 = 0;
+                                    while c8 < n {
+                                        c8 = c8 + 1;
+                                        if s > 68 { break; }
+                                        if c8 == 7 { p = &z; continue; }
+                                        let mut c9 = 0;
+                                        while c9 < n {
+                                            c9 = c9 + 1;
+                                            if s > 69 { break; }
+                                            if c9 == 7 { p = &z; continue; }
+                                            let mut c10 = 0;
+                                            while c10 < n {
+                                                c10 = c10 + 1;
+                                                if s > 70 { break; }
+                                                if c10 == 7 { p = &z; continue; }
+                                                let mut c11 = 0;
+                                                while c11 < n {
+                                                    c11 = c11 + 1;
+                                                    if s > 71 { break; }
+                                                    if c11 == 7 { p = &z; continue; }
+                                                    let mut c12 = 0;
+                                                    while c12 < n {
+                                                        c12 = c12 + 1;
+                                                        if s > 72 { break; }
+                                                        if c12 == 7 { p = &z; continue; }
+                                                        let mut c13 = 0;
+                                                        while c13 < n {
+                                                            c13 = c13 + 1;
+                                                            if s > 73 { break; }
+                                                            if c13 == 7 { p = &z; continue; }
+                                                            let mut c14 = 0;
+                                                            while c14 < n {
+                                                                c14 = c14 + 1;
+                                                                if s > 74 { break; }
+                                                                if c14 == 7 { p = &z; continue; }
+                                                                let mut c15 = 0;
+                                                                while c15 < n {
+                                                                    c15 = c15 + 1;
+                                                                    if s > 75 { break; }
+                                                                    if c15 == 7 { p = &z; continue; }
+                                                                    p = &t; s = s + rd(p);
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return s;
+}
+fn main() { println(f(2)); }
+// answer: runs
+// answer: 76

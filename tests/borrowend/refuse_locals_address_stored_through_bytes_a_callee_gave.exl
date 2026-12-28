@@ -1,0 +1,25 @@
+// Another callee made the pointer of bytes. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct K { a: u16 }
+struct Cell { c: *int }
+
+struct Any { at: *u8, n: int }
+struct G { note: *int, n: int }
+fn cell(f: *Any) -> *Cell { return f.at as *Cell; }
+fn put(g: *G, f: *Any, _d: *Cell) { let c = cell(f); c.c = g.note; }
+fn turn(f: *Any, d: *Cell) {
+    let mut k = 7;
+    let mut g = G { note: &k, n: 0 };
+    put(&g, f, d);
+}
+fn main() {
+    let mut one = 1;
+    let mut c = Cell { c: &one };
+    let mut d = Cell { c: &one };
+    let mut y = Any { at: &c as *u8, n: 1 };
+    turn(&y, &d);
+    println(*c.c);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_stored_through_bytes_a_callee_gave.exl:14:5: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

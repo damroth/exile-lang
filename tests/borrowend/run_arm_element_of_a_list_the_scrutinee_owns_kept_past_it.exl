@@ -1,0 +1,23 @@
+// What a pattern took out of an owner is a copy, and the buffer it reads is the owner's: it lasts as long
+// as that. (#551)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 9;
+    let mut x: *const int = &z;
+    let o: Option<Vec<int>> = Option::Some(vec(a, 5));
+    match o {
+        Option::Some(v) => { x = &v.as_slice()[0]; }
+        | Option::None => { }
+    }
+    println(*x);
+}
+// answer: runs
+// answer: 5
+// answer: ledger-live 0

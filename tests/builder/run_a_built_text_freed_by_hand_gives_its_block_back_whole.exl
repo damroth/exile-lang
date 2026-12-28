@@ -1,0 +1,31 @@
+// So does one freed by hand, and one built after the builder grew. (#531)
+fn take(_s: *c_void, n: u32) -> *c_void {
+    print("taken ");
+    println(n);
+    let a = default_allocator();
+    return a.alloc_fn(a.state, n + 8);
+}
+fn give(_s: *c_void, p: *c_void, n: u32) {
+    print("given back ");
+    println(n);
+    let a = default_allocator();
+    a.free_fn(a.state, p, n + 8);
+}
+
+fn main() {
+    let a = Allocator { state: null, alloc_fn: take, free_fn: give };
+    let mut sb = StringBuilder::with_capacity(a, 7);
+    sb.push_str("0123456789");
+    sb.push_str("abcdefghij");
+    let s = String::build(sb);
+    println(s.as_str());
+    s.free();
+    println("freed");
+}
+// answer: runs
+// answer: taken 16
+// answer: taken 32
+// answer: given back 16
+// answer: 0123456789abcdefghij
+// answer: given back 32
+// answer: freed

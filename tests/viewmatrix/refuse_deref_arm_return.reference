@@ -1,0 +1,2 @@
+refuses
+tests/viewmatrix/refuse_deref_arm_return.exl:16:13: error: cannot return a view of what 'it' holds - 'it' is released when the function ends, and the caller would read freed memory; take it out first with 'replace' (let mut o = m; replace(&o.text, Option::None) hands it over), or return a copy

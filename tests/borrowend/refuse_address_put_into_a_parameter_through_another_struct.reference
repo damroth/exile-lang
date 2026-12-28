@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_address_put_into_a_parameter_through_another_struct.exl:7:31: error: 'a9' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

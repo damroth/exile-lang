@@ -1,0 +1,1 @@
+tests/borrowend/refuse_box_lent_out_of_a_field_read_in_the_next_turn.exl:11:17: error: 'x' borrows 'g' past its turn - the loop's next turn writes over 'g' (declare it before the loop, or copy what it holds)

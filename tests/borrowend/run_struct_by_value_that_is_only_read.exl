@@ -1,0 +1,12 @@
+// The callee only reads through the struct. (#617)
+struct Node { v: int, p: *int, n: *Node }
+struct Ctx { out: *Node, tmp: *int }
+fn g(x: Ctx) -> int { return *x.tmp + *x.out.p; }
+fn f(m: *Node, k: int) -> int { return g(Ctx { out: m, tmp: &k }); }
+fn main() {
+    let z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    println(f(&a, 0));
+}
+// answer: runs
+// answer: 1

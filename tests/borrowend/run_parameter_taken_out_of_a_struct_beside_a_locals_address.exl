@@ -1,0 +1,14 @@
+// What is taken out is the parameter, and the local's address lies in the field beside. (#616)
+struct Node { v: int, p: *int, n: *Node }
+fn f(m: *Node) -> *Node {
+    let k = 5;
+    let mut b = Node { v: 1, p: &k, n: m };
+    return replace(&b.n, null);
+}
+fn main() {
+    let z = 1;
+    let mut b = Node { v: 3, p: &z, n: null };
+    println(f(&b).v);
+}
+// answer: runs
+// answer: 3

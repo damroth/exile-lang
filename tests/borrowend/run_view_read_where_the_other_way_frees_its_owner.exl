@@ -1,0 +1,15 @@
+// One of two values frees the box and the other reads it first. (#571)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct K { k: int }
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 8;
+    let q: own *K = new(a) K { k: 5 };
+    let s = &q.k;
+    let n = if z == 9 { match z { _ => { free(a, q); 1 } } } else { match z { _ => { let v = *s; free(a, q); v } } };
+    println(n);
+}
+// answer: runs
+// answer: 5
+// answer: ledger-live 0

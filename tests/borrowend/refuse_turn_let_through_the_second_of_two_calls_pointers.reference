@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_turn_let_through_the_second_of_two_calls_pointers.exl:12:15: error: 'g' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

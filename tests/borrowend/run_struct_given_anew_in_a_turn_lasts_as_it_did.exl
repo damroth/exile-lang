@@ -1,0 +1,14 @@
+// An assignment does not change how long the variable lasts. (#543)
+struct H { at: *const int }
+
+fn main() {
+    let z = 9;
+    let mut h = H { at: &z };
+    let mut p: *const H = &h;
+    for i in 0..2 { h = H { at: &z }; p = &h; println(i); }
+    println(*p.at);
+}
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 9

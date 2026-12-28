@@ -11,3 +11,20 @@ fn main() {
     let c = C { b: B { s: String::with_str(a, "x") }, n: 1 };
     println(c.n);
 }
+// answer: exit 0
+// answer: /* tests/annotate/nested_field_freed_at_its_binding.exl:9:4 */
+// answer:     /* tests/annotate/nested_field_freed_at_its_binding.exl:10:9 */
+// answer:     /* tests/annotate/nested_field_freed_at_its_binding.exl:11:20 */
+// answer:     /* tests/annotate/nested_field_freed_at_its_binding.exl:11:9 */
+// answer:     /* tests/annotate/nested_field_freed_at_its_binding.exl:12:5 */
+// answer:     /* tests/annotate/nested_field_freed_at_its_binding.exl:11:9 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */

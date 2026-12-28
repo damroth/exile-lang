@@ -1,0 +1,12 @@
+// What a callee stores through a pointer that leads to no variable has to last as long as what is there
+// may. (#551)
+struct H { at: *const int }
+pub mod raw { extern fn a_struct() -> *H; }
+fn put(h: *H, p: *const int) { h.at = p; }
+fn main() {
+    let o: Option<int> = Option::Some(9);
+    let h = raw::a_struct();
+    match o { Option::Some(t) => { put(h, &t); } | Option::None => { } }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_a_callee_stored_where_nobody_knows.exl:9:36: error: 'h' borrows 't' past its arm - 't' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

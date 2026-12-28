@@ -1,0 +1,32 @@
+// An address in what the caller holds may go back to the caller, by every way to it. (#562)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+struct C { v: Vec<int>, r: [int; 4], n: int }
+fn whole(c: *C) -> *C { return c; }
+fn sliced(c: *const C) -> Slice<int> { return c.v.as_slice(); }
+fn of_an_array(c: *C) -> *int { return &whole(c).r[2]; }
+fn of_a_struct(c: *C) -> *int { return &whole(c).n; }
+fn of_a_slice(c: *C) -> *const int { let p: *const int = &sliced(c)[0]; return p; }
+fn of_a_list(c: *C) -> *const int { let p: *const int = &c.v.as_slice()[0]; return p; }
+fn of_a_pointer_to_an_array(c: *C) -> *int { let p = &c.r; return &p[2]; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut c = C { v: vec(a, 5), r: [1, 2, 3, 4], n: 0 };
+    println(*of_an_array(&c));
+    println(*of_a_struct(&c));
+    println(*of_a_slice(&c));
+    println(*of_a_list(&c));
+    println(*of_a_pointer_to_an_array(&c));
+}
+// answer: runs
+// answer: 3
+// answer: 0
+// answer: 5
+// answer: 5
+// answer: 3
+// answer: ledger-live 0

@@ -1,0 +1,19 @@
+// Of a callee that is a function pointer nothing is known, so what it gives leads to all it was handed.
+// (#543)
+struct H { at: *const int }
+
+fn pick(a: *const H, b: *const H) -> *const H { return a; }
+fn show(f: fn(*const H, *const H) -> *const H) {
+    let z = 9;
+    let mut s = H { at: &z };
+    let mut u = H { at: &z };
+    let r = f(&s, &u);
+    for i in 0..2 {
+        println(*r.at);
+        let t = i;
+        s.at = &t;
+    }
+}
+fn main() { show(pick); }
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_through_a_pointer_an_unseen_callee_gave.exl:12:19: error: 'r' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

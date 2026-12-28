@@ -1,0 +1,17 @@
+// The error given back by a written `return`: refused as the `try` is (#532).
+// run: $P
+use std::error;
+use std::file;
+fn go(a: Allocator) -> Result<u32, error::Error> {
+    let s = String::with_str(a, "no/such/file");
+    match file::read(a, s.as_str()) {
+        Result::Ok(v) => { return Result::Ok(v.length()); }
+        | Result::Err(e) => { return Result::Err(e); }
+    }
+}
+fn main() {
+    match go(default_allocator()) {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(e) => { println(e); }
+    }
+}

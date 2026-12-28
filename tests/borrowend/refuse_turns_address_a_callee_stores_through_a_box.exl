@@ -1,0 +1,20 @@
+// The callee stores through a loan of the caller's box, and the next turn hands its owner over again.
+// (#613)
+struct K { p: *int }
+struct H { b: own *K, alloc: Allocator }
+fn g(h: *H, y: *int) {
+    let e: *K = h.b;
+    e.p = y;
+}
+fn main() {
+    let z = 1;
+    let a = default_allocator();
+    let mut h = H { b: new(a) K { p: &z }, alloc: a };
+    for i in 0..2 {
+        let x = i + 5;
+        g(&h, &x);
+    }
+    println(*h.b.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turns_address_a_callee_stores_through_a_box.exl:15:11: error: 'h' borrows 'x' past its turn - the loop's next turn writes over 'x' (declare it before the loop, or copy what it holds)

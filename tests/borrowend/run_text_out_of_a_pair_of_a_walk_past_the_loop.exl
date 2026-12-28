@@ -1,0 +1,14 @@
+// The text is of a string the list owns, and the list lives past the loop. (#613)
+fn main() {
+    let a = default_allocator();
+    let mut x = "none";
+    let mut v: Vec<String> = Vec::with_capacity(a, 8);
+    v.push(String::with_str(a, "abc"));
+    for p in v.iter().enumerate() {
+        let (_i, q) = p;
+        x = q.as_str();
+    }
+    println(x);
+}
+// answer: runs
+// answer: abc

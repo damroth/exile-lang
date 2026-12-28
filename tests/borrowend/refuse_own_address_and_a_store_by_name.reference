@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_own_address_and_a_store_by_name.exl:8:15: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

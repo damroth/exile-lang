@@ -1,0 +1,51 @@
+// Every text of 0 to 47 bytes in a builder asked for 0 to 47, by bytes and by pieces: read back whole,
+// nothing written past a block, and each block given back once with the size it was taken with. (#530)
+struct Tally { live: int, blocks: int, over: int }
+fn take(s: *c_void, n: u32) -> *c_void {
+    let t = s as *Tally;
+    t.live = t.live + n as int;
+    t.blocks = t.blocks + 1;
+    let a = default_allocator();
+    let p = a.alloc_fn(a.state, n + 8) as *u8;
+    for i in 0 as u32..8 { p[n + i] = 90 as u8; }
+    return p as *c_void;
+}
+fn give(s: *c_void, p: *c_void, n: u32) {
+    let t = s as *Tally;
+    t.live = t.live - n as int;
+    t.blocks = t.blocks - 1;
+    let q = p as *u8;
+    for i in 0 as u32..8 { if *ptr_offset(q, n + i) != 90 as u8 { t.over = t.over + 1; } }
+    let a = default_allocator();
+    a.free_fn(a.state, p, n + 8);
+}
+fn whole(a: Allocator, room: u32, n: u32, pieces: bool) -> bool {
+    let mut sb = StringBuilder::with_capacity(a, room);
+    let mut left = n;
+    if pieces { while left >= 3 { sb.push_str("abc"); left = left - 3; } }
+    for i in n - left..n { sb.push_byte((97 + i % 3) as u8); }
+    let s = String::build(sb);
+    if s.length() != n || str::length(s.as_str()) != n { return false; }
+    let b = s.as_slice();
+    for i in 0 as u32..n { if b[i] != (97 + i % 3) as u8 { return false; } }
+    return true;
+}
+fn main() {
+    let mut t = Tally { live: 0, blocks: 0, over: 0 };
+    let a = Allocator { state: &t as *c_void, alloc_fn: take, free_fn: give };
+    let mut torn = 0;
+    let mut odd = 0;
+    for room in 0 as u32..48 {
+        for n in 0 as u32..48 {
+            if !whole(a, room, n, (room + n) % 2 == 0) { torn = torn + 1; }
+            if t.live != 0 || t.blocks != 0 { odd = odd + 1; t.live = 0; t.blocks = 0; }
+        }
+    }
+    println(torn);
+    println(t.over);
+    println(odd);
+}
+// answer: runs
+// answer: 0
+// answer: 0
+// answer: 0

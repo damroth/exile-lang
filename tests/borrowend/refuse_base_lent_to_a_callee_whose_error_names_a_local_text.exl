@@ -1,0 +1,25 @@
+// The same callee, the text it names a local's. (#539)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct E { k: int, path: str }
+struct Spec { program: str, args: Slice<str>, cwd: str }
+impl Spec { pub fn of(program: str, args: Slice<str>) -> Spec { return Spec { program: program, args: args, cwd: "" }; } }
+fn start(s: *const Spec) -> Result<int, E> {
+    if s.args.length() > 5 { return Result::Ok(1); }
+    return Result::Err(E { k: 1, path: s.program });
+}
+fn go(a: Allocator) -> Result<int, E> {
+    let t = ["a"];
+    let s = String::with_str(a, "gone");
+    let n = try start(&Spec { cwd: "d", ..Spec::of(s.as_str(), t[0..1]) });
+    return Result::Ok(n);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    match go(a) {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(e) => { println(e.path); }
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_base_lent_to_a_callee_whose_error_names_a_local_text.exl:14:13: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

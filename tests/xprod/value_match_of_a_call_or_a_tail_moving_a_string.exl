@@ -6,3 +6,8 @@ fn go(a: Allocator, c: bool) -> int {
     return w.length() as int;
 }
 fn main() { let a = default_allocator(); println(go(a, true)); println(go(a, false)); }
+// answer: exit 0
+// answer: runs
+// answer: 2
+// answer: 2
+// answer: alloc-balance 0

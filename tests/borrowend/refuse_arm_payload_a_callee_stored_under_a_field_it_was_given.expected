@@ -1,0 +1,1 @@
+tests/borrowend/refuse_arm_payload_a_callee_stored_under_a_field_it_was_given.exl:16:15: error: 'h' borrows 't' past its arm - 't' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

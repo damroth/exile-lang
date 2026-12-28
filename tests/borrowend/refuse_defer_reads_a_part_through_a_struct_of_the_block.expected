@@ -1,0 +1,1 @@
+tests/borrowend/refuse_defer_reads_a_part_through_a_struct_of_the_block.exl:11:22: error: defer body reads 'x', a view of 'v', but 'v' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads

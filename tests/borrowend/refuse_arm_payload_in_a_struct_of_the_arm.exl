@@ -1,0 +1,20 @@
+// A struct an arm declared has no name after it, and holds what the arm put there before it ended. (#551)
+struct H { at: *const int }
+
+fn main() {
+    let z = 9;
+    let far = H { at: &z };
+    let mut x: *const H = &far;
+    let o: Option<int> = Option::Some(5);
+    match o {
+        Option::Some(k) => {
+            let mut s = H { at: &z };
+            x = &s;
+            s.at = &k;
+        }
+        | Option::None => { }
+    }
+    println(*x.at);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_in_a_struct_of_the_arm.exl:17:15: error: 'x' borrows 'k' past its arm - 'k' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

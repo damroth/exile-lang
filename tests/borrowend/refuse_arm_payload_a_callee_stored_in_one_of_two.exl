@@ -1,0 +1,16 @@
+// A pointer that leads to one struct or another is stored through in both. (#551)
+struct H { at: *const int }
+
+fn put(h: *H, p: *const int) { if *p > 0 { h.at = p; } }
+fn pick(h: *H, k: *H, n: int) -> *H { return if n == 0 { k } else { h }; }
+fn main() {
+    let z = 9;
+    let o: Option<int> = Option::Some(3);
+    let mut h = H { at: &z };
+    let mut k = H { at: &z };
+    let q = pick(&h, &k, z);
+    match o { Option::Some(t) => { put(q, &t); } | Option::None => { } }
+    println(*h.at);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_a_callee_stored_in_one_of_two.exl:13:15: error: 'h' borrows 't' past its arm - 't' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

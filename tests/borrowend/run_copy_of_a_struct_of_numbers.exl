@@ -1,0 +1,20 @@
+// And a struct or a tuple of numbers. (#571)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct P { x: int, y: int }
+fn both(s: Slice<P>) -> (int, int) { return (s[0].x, s[0].y); }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<P> = Vec::with_capacity(a, 8);
+    v.push(P { x: 7, y: 6 });
+    let s = v.as_slice();
+    let q = s[0];
+    let (x, y) = both(s);
+    v.push(P { x: 8, y: 5 });
+    println(q.x);
+    println(x + y);
+}
+// answer: runs
+// answer: 7
+// answer: 13
+// answer: ledger-live 0

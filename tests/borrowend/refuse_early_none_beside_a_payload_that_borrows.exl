@@ -1,0 +1,15 @@
+// A `try` over an `Option` loses nothing by its `None`, but what it gives is still the local's. (#532)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+fn find(s: str) -> Option<str> { if str::length(s) > 3 { return Option::None; } return Option::Some(s); }
+fn load(a: Allocator) -> Option<str> {
+    let st = String::with_str(a, "ab");
+    let q = try find(st.as_str());
+    return Option::Some(q);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    println(load(a) orelse "none");
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_early_none_beside_a_payload_that_borrows.exl:8:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

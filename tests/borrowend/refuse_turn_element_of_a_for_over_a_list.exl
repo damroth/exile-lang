@@ -1,0 +1,19 @@
+// So is the element a `for` over a list hands out: it is a copy, one variable for all the turns. (#543)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v = vec(a, 10);
+    v.push(11);
+    let z = 9;
+    let mut x: *const int = &z;
+    for e in v.iter() { if e == 10 { x = &e; } }
+    println(*x);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_element_of_a_for_over_a_list.exl:16:14: error: 'x' borrows 'e' past its turn - the loop's next turn writes over 'e' (copy what it holds)

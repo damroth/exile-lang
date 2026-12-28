@@ -1,0 +1,19 @@
+// A path joined in the caller's arena outlives the function, and the error goes out with
+// it by a `try` (#532).
+// run: $P
+use std::error;
+use std::file;
+use std::path;
+fn go(a: Allocator, ar: *Arena) -> Result<u32, error::Error> {
+    let p = try path::join(ar, "no/such", "file");
+    let v = try file::read(a, p);
+    return Result::Ok(v.length());
+}
+fn main() {
+    let a = default_allocator();
+    let mut ar = Arena::with_capacity(a, 256);
+    match go(a, &ar) {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(e) => { println(e); }
+    }
+}

@@ -1,0 +1,1 @@
+tests/borrowend/refuse_turn_let_read_in_the_next_turn.exl:9:17: error: 'x' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

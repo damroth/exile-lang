@@ -1,0 +1,23 @@
+// The context leads to a local, and that to the caller's cell. (#617)
+struct Cell { p: *int }
+struct In { c: *Cell }
+struct Env { k: *In, to: *In }
+fn same<T>(x: T) -> T { return x; }
+fn put(e: Env, x: *int) {
+    let q = e.k;
+    q.c.p = x;
+}
+fn f(c: *Cell, z: *int) {
+    let k = 5;
+    let i = In { c: c };
+    put(same(Env { k: &i, to: &i }), &k);
+}
+fn main() {
+    let z = 1;
+    let y = 5;
+    let mut c = Cell { p: &y };
+    f(&c, &z);
+    println(*c.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_parameter_two_steps_from_a_context_a_call_gives_back.exl:13:5: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

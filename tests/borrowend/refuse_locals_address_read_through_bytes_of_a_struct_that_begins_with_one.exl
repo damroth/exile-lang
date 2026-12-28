@@ -1,0 +1,24 @@
+// The struct begins with a byte, so a pointer to bytes is one to its first part, but what is made of that
+// pointer next is not. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct K { a: u16 }
+struct Cell { c: *int }
+
+struct G { b: u8, k: *K, h: *int }
+struct Twin { b: u8, h: *int, k: *K }
+fn put(g: *G, out: *Vec<*int>) { let p = g as *u8; let q = p as *Twin; out.push(q.h); }
+fn turn(out: *Vec<*int>) {
+    let mut kk = K { a: 7 };
+    let mut g = G { b: 1, k: &kk, h: null };
+    put(&g, out);
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<*int> = Vec::with_capacity(a, 8);
+    turn(&v);
+    println(*v[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_read_through_bytes_of_a_struct_that_begins_with_one.exl:14:5: error: inserting into a non-local container an argument that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

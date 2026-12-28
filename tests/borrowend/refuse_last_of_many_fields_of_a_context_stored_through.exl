@@ -1,0 +1,18 @@
+// The field is the last of thirty-three. (#617)
+struct Cell { p: *int }
+struct Env { f00: int, f01: int, f02: int, f03: int, f04: int, f05: int, f06: int, f07: int, f08: int, f09: int, f10: int, f11: int, f12: int, f13: int, f14: int, f15: int, f16: int, f17: int, f18: int, f19: int, f20: int, f21: int, f22: int, f23: int, f24: int, f25: int, f26: int, f27: int, f28: int, f29: int, f30: int, to: *Cell, c: *Cell }
+fn put(e: Env, x: *int) { e.c.p = x; }
+fn f(c: *Cell, z: *int) {
+    let k = 5;
+    let mut s = Cell { p: z };
+    put(Env { f00: 0, f01: 0, f02: 0, f03: 0, f04: 0, f05: 0, f06: 0, f07: 0, f08: 0, f09: 0, f10: 0, f11: 0, f12: 0, f13: 0, f14: 0, f15: 0, f16: 0, f17: 0, f18: 0, f19: 0, f20: 0, f21: 0, f22: 0, f23: 0, f24: 0, f25: 0, f26: 0, f27: 0, f28: 0, f29: 0, f30: 0, to: &s, c: c }, &k);
+}
+fn main() {
+    let z = 1;
+    let y = 5;
+    let mut c = Cell { p: &y };
+    f(&c, &z);
+    println(*c.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_last_of_many_fields_of_a_context_stored_through.exl:8:5: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

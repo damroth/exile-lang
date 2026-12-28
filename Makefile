@@ -809,6 +809,15 @@ DROP_ENUM_GLUE :=function flush() { if (blank) { print ""; blank = 0 } }; \
   { flush(); print }; \
   END { flush() }
 
+# How many bytes a `String`'s buffer was taken with (#531): the port's String
+# carries it, and the reference's gives back a count of its own, one byte fewer
+# than `build` took. Struck from the port's C where a gate holds the rest to the
+# reference's: the field in the struct, the line that sets it where a text is
+# copied in, and what `free` gives back.
+STRING_CAP :=s/^(struct ex_String \{ unsigned char \*ptr; unsigned long len;) unsigned long cap;/\1/; \
+  /^ +__exile_ret\.cap = n \+ 1;$$/d; \
+  s/(\(\(void \*\)\(self\.ptr\)\), self\.)cap\);$$/\1len + ((unsigned long)1));/
+
 selfhost-refemit: $(EXILC_BIN)
 	@$(CAPTURE) check refemit || exit 1; \
 	na=0; nb=0; nr=0; fail=0; \
@@ -817,7 +826,7 @@ selfhost-refemit: $(EXILC_BIN)
 	  b=`basename $$f .exl`; exp=tests/refemit/$$b.expected; \
 	  test -s $$f || { echo "selfhost-refemit: MISSING/EMPTY $$f"; fail=1; continue; }; \
 	  test -s $$exp || { echo "selfhost-refemit: MISSING/EMPTY $$exp - a gate comparing against nothing reads as clean"; fail=1; continue; }; \
-	  rm -f $(C_OUT)/re/o.c $(C_OUT)/re/p.c $(C_OUT)/re/ps.c $(C_OUT)/re/d.txt \
+	  rm -f $(C_OUT)/re/o.c $(C_OUT)/re/p.c $(C_OUT)/re/ps.c $(C_OUT)/re/pn.c $(C_OUT)/re/d.txt \
 	        $(HOST_OUT)/re_p $(C_OUT)/re/run.txt; \
 	  cap=tests/refemit/$$b.reference; oe=`sed -n '1s/^exit //p' $$cap`; sed '1,/^the C:$$/d' $$cap > $(C_OUT)/re/o.c; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/re/p.c $$f >/dev/null 2>&1; pe=$$?; \
@@ -850,7 +859,12 @@ selfhost-refemit: $(EXILC_BIN)
 	          ;; \
 	        *) na=`expr $$na + 1`;; \
 	      esac; \
-	      diff $(C_OUT)/re/o.c $$pc > $(C_OUT)/re/d.txt; \
+	      sed -E '$(STRING_CAP)' $$pc > $(C_OUT)/re/pn.c; \
+	      if grep -q '^struct ex_String {' $$pc && cmp -s $$pc $(C_OUT)/re/pn.c; then \
+	        echo "selfhost-refemit: $$b - the port's String no longer carries the bytes its buffer was taken with (#531), so there is nothing to strike: retire STRING_CAP"; \
+	        fail=1; continue; \
+	      fi; \
+	      diff $(C_OUT)/re/o.c $(C_OUT)/re/pn.c > $(C_OUT)/re/d.txt; \
 	      if [ `grep -c '^>' $(C_OUT)/re/d.txt` -ne 0 ]; then \
 	        echo "selfhost-refemit: $$b - the PORT emits lines the reference does not; the registered difference is one-way"; \
 	        grep '^>' $(C_OUT)/re/d.txt | head -4; \
@@ -1225,7 +1239,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-grouping selfhost-lastturn selfhost-emptystruct selfhost-shown selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-grouping selfhost-lastturn selfhost-emptystruct selfhost-shown selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-borrowend selfhost-builder selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1246,7 +1260,7 @@ EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port
   selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
   selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control \
-  selfhost-suite selfhost-shortcircuit selfhost-grouping selfhost-lastturn selfhost-emptystruct selfhost-shown selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
+  selfhost-suite selfhost-shortcircuit selfhost-grouping selfhost-lastturn selfhost-emptystruct selfhost-shown selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-borrowend selfhost-builder selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -2711,20 +2725,22 @@ selfhost-annotate-capture:
 	done; \
 	for b in $(ANNOTATE_FIXTURES); do \
 	  ref=tests/annotate/$$b.reference; \
-	  test -s $$ref || { echo "selfhost-annotate-capture: MISSING/EMPTY $$ref - the reference's markers would go unheld"; fail=1; continue; }; \
+	  test -s $$ref || { echo "selfhost-annotate-capture: MISSING/EMPTY $$ref - its markers would go unheld"; fail=1; continue; }; \
 	  n=$$((n+1)); \
 	  why=`python3 tools/annotate_expect.py tests/annotate/$$b.exl $$ref 2>&1` \
 	    || { echo "selfhost-annotate-capture: $$b - the capture does not hold what the fixture names:"; echo "$$why" | sed 's/^/  /'; fail=1; }; \
 	done; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$n -lt 1 ]; then echo "selfhost-annotate-capture: no fixture - the markers would go unheld"; exit 1; fi; \
-	echo "selfhost-annotate-capture: clean ($$n fixtures, each capture the reference's annotated C holding the markers its fixture names in their order; the port's --annotate is K5's)"
+	echo "selfhost-annotate-capture: clean ($$n fixtures, each capture - of the reference's annotated C, or answered by hand - holding the markers its fixture names in their order)"
 
 # The port's --annotate (K5, the user's decision of 2026-11-25): the reference's
 # bytes. Each fixture of tests/annotate is compiled by the port with the flag from
 # its relative path, and its status, the md5 of its annotated C and its marker
 # lines are its capture byte for byte; the annotated C less its markers is the C
-# the port writes without the flag.
+# the port writes without the flag. The captures of the programs that build a
+# `String` are answered by hand, their markers written in the fixture: the text
+# carries the bytes its buffer was taken with, and the reference's did not (#531).
 .PHONY: selfhost-annotate
 selfhost-annotate: $(EXILC_BIN) selfhost-annotate-capture
 	@n=0; fail=0; mkdir -p $(C_OUT); \
@@ -2737,7 +2753,7 @@ selfhost-annotate: $(EXILC_BIN) selfhost-annotate-capture
 	  if [ -s $(C_OUT)/ann_a.c ]; then echo "c `md5sum < $(C_OUT)/ann_a.c | cut -c1-32`" >> $(C_OUT)/ann_ans; else echo "c none" >> $(C_OUT)/ann_ans; fi; \
 	  grep -E '^ */[*] .+:[0-9]+:[0-9]+ [*]/$$' $(C_OUT)/ann_a.c >> $(C_OUT)/ann_ans 2>/dev/null || true; \
 	  if ! cmp -s $(C_OUT)/ann_ans $$ref; then \
-	    echo "selfhost-annotate: $$b - the port's annotated C is not the reference's:"; diff $$ref $(C_OUT)/ann_ans | head -6 | sed 's/^/  /'; fail=1; continue; \
+	    echo "selfhost-annotate: $$b - the port's annotated C is not its capture's:"; diff $$ref $(C_OUT)/ann_ans | head -6 | sed 's/^/  /'; fail=1; continue; \
 	  fi; \
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/ann_p.c $$f >/dev/null 2>&1; \
 	  grep -vE '^ */[*] .+:[0-9]+:[0-9]+ [*]/$$' $(C_OUT)/ann_a.c > $(C_OUT)/ann_strip || true; \
@@ -2746,7 +2762,7 @@ selfhost-annotate: $(EXILC_BIN) selfhost-annotate-capture
 	done; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$n -lt 1 ]; then echo "selfhost-annotate: no fixture - the markers would go unheld"; exit 1; fi; \
-	echo "selfhost-annotate: clean ($$n fixtures, the port's annotated C the reference's byte for byte, and less its markers the port's plain C)"
+	echo "selfhost-annotate: clean ($$n fixtures, the port's annotated C its capture's byte for byte - the reference's, or an answer by hand where a String is built - and less its markers the port's plain C)"
 
 # The compiler's own source under --annotate (K5): the port's annotated C of
 # src/exilc.exl less its markers is its plain C, and every marker names a line
@@ -2904,6 +2920,11 @@ STD_FIXTURES := bytes_a_view_inside_larger_bytes_looks_only_at_its_own \
                 file_kind_follows_a_link file_kind_of_a_link_to_itself_is_an_error \
                 file_kind_of_what_is_not_there_is_missing file_kind_refused_is_denied \
                 file_kind_tells_a_file_a_directory_and_what_is_neither \
+                file_read_error_borrows_a_path_in_an_arena_of_the_caller \
+                file_read_error_by_a_return_borrows_a_path_in_an_arena_of_the_function \
+                file_read_error_by_a_return_borrows_a_path_the_function_releases \
+                file_read_error_by_a_try_borrows_a_path_in_an_arena_of_the_function \
+                file_read_error_by_a_try_borrows_a_path_the_function_releases \
                 file_read_gives_every_byte_a_nul_among_them \
                 file_read_interrupted_and_cut_short_is_whole \
                 file_read_of_a_directory_is_is_dir_and_leaves_nothing_allocated \
@@ -3708,7 +3729,7 @@ selfhost-letview: $(EXILC_BIN)
 	  || { echo "selfhost-letview: the ledger control does not build"; exit 1; }; \
 	$(C_OUT)/lv/ctl > $(C_OUT)/lv/ctl.out 2>&1; rc=$$?; \
 	{ [ $$rc -eq 3 ] && grep -q '^second free of a block$$' $(C_OUT)/lv/ctl.out && ! grep -q 'not reached' $(C_OUT)/lv/ctl.out; } \
-	  || { echo "selfhost-letview: the ledger does not see a block released twice (rc $$rc) - every row would read clean"; exit 1; }; \
+	  || { echo "selfhost-letview: the ledger does not see a block released twice, or leaves it readable (rc $$rc) - every row would read clean"; exit 1; }; \
 	for f in tests/letview/*.exl; do b=`basename $$f .exl`; \
 	  case " $(LETVIEW_ROWS) $(LETVIEW_KEEPS) $(LETVIEW_RUNS) " in *" $$b "*) ;; *) echo "selfhost-letview: $$b is in no list - nothing would walk it"; exit 1;; esac; \
 	done; \
@@ -6401,7 +6422,7 @@ selfhost-tailif: $(EXILC_BIN)
 	  || { echo "selfhost-tailif: the ledger control does not build"; exit 1; }; \
 	$(HOST_OUT)/ti_ctl > $(C_OUT)/ti_ctl.out 2>&1; rc=$$?; \
 	{ [ $$rc -eq 3 ] && grep -q '^second free of a block$$' $(C_OUT)/ti_ctl.out; } \
-	  || { echo "selfhost-tailif: the ledger does not see a block released twice (rc $$rc) - every row would read clean"; exit 1; }; \
+	  || { echo "selfhost-tailif: the ledger does not see a block released twice, or leaves it readable (rc $$rc) - every row would read clean"; exit 1; }; \
 	for b in $(TAILIF_FIXTURES); do \
 	  test -f tests/tailif/$$b.exl || { echo "selfhost-tailif: MISSING tests/tailif/$$b.exl"; exit 1; }; \
 	done; \
@@ -6532,7 +6553,7 @@ selfhost-letwild: $(EXILC_BIN)
 	  || { echo "selfhost-letwild: the ledger control does not build"; exit 1; }; \
 	$(HOST_OUT)/lw_ctl > $(C_OUT)/lw_ctl.out 2>&1; rc=$$?; \
 	{ [ $$rc -eq 3 ] && grep -q '^second free of a block$$' $(C_OUT)/lw_ctl.out; } \
-	  || { echo "selfhost-letwild: the ledger does not see a block released twice (rc $$rc) - every row would read clean"; exit 1; }; \
+	  || { echo "selfhost-letwild: the ledger does not see a block released twice, or leaves it readable (rc $$rc) - every row would read clean"; exit 1; }; \
 	for b in $(LETWILD_FIXTURES); do \
 	  test -f tests/letwild/$$b.exl || { echo "selfhost-letwild: MISSING tests/letwild/$$b.exl"; exit 1; }; \
 	done; \
@@ -6636,7 +6657,7 @@ selfhost-leaving: $(EXILC_BIN)
 	  || { echo "selfhost-leaving: the ledger control does not build"; exit 1; }; \
 	$(HOST_OUT)/lv_ctl > $(C_OUT)/lv_ctl.out 2>&1; rc=$$?; \
 	{ [ $$rc -eq 3 ] && grep -q '^second free of a block$$' $(C_OUT)/lv_ctl.out; } \
-	  || { echo "selfhost-leaving: the ledger does not see a block released twice (rc $$rc) - every row would read clean"; exit 1; }; \
+	  || { echo "selfhost-leaving: the ledger does not see a block released twice, or leaves it readable (rc $$rc) - every row would read clean"; exit 1; }; \
 	for b in $(LEAVING_FIXTURES); do \
 	  test -f tests/leaving/$$b.exl || { echo "selfhost-leaving: MISSING tests/leaving/$$b.exl"; exit 1; }; \
 	done; \
@@ -6803,7 +6824,7 @@ selfhost-blockscope: $(EXILC_BIN)
 	  || { echo "selfhost-blockscope: the ledger control does not build"; exit 1; }; \
 	$(HOST_OUT)/bs_ctl > $(C_OUT)/bs_ctl.out 2>&1; rc=$$?; \
 	{ [ $$rc -eq 3 ] && grep -q '^second free of a block$$' $(C_OUT)/bs_ctl.out; } \
-	  || { echo "selfhost-blockscope: the ledger does not see a block released twice (rc $$rc) - every row would read clean"; exit 1; }; \
+	  || { echo "selfhost-blockscope: the ledger does not see a block released twice, or leaves it readable (rc $$rc) - every row would read clean"; exit 1; }; \
 	for b in $(BLOCKSCOPE_FIXTURES); do \
 	  test -f tests/blockscope/$$b.exl || { echo "selfhost-blockscope: MISSING tests/blockscope/$$b.exl"; exit 1; }; \
 	done; \
@@ -6846,6 +6867,928 @@ selfhost-blockscope: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	test $$nr -ge 37 -a $$nf -ge 21 || { echo "selfhost-blockscope: $$nr run_ rows and $$nf refuse_ rows passed - each context, each jump and each rule needs its row"; exit 1; }; \
 	echo "selfhost-blockscope: clean (the ledger sees a block released twice; $$nr run_ rows release each owner once, only on the path that ran - arms, guards, value-if branches, && and ||, with bodies, jumps in arms, a let-else return - and $$nf refuse_ rows keep a defer, a one-branch move, a view and a consume on an operand's right out of them)"
+
+# ===== a borrow is held to the end of what it points at (#532, #539, #541, #543, #551, #562, #566 - #571, #608, #613 - #617) =====
+#
+# An address or a view is good while what it points at is there: a variable of a
+# loop's body until the next turn writes over it - after a `break` none does -,
+# what a pattern bound until its arm ends, what a list or a box holds until the
+# list or the box is released, at the end of its block or, before the `defer`s
+# run, of its function, and what came in by value until the function ends. It is
+# refused where it is read after that, or where it goes somewhere the walk does
+# not follow - into a list, out by `return` -, and a value left behind and given
+# anew is not. Every way counts: a `try` leaves as a `return` does, a loop may
+# not turn, a `continue` skips what stands after it, a second name leads where
+# the first one does, a base gives the fields a literal does not write. A
+# payload read out of a part of an owner is a view of the owner and is not
+# handed out by `return`, and a box lent out of a field, an element or a payload
+# is on loan from that owner. A callee stores where the pointers lead that it
+# was handed, in a struct it was handed by value too; a variable that holds its
+# own address is written through it; `(*p).f` is `p.f`, or where `*p` is a
+# pointer too, a field of what that one points at; a pointer aimed anew through
+# its own address leads there from then on; what `replace` takes out of a place
+# is what stood there. What is a copy, or the caller's, or given anew on every
+# way, is let go (the rows of #571, refused before), and so is what a
+# callee reads out of a struct when its type tells it from the local's address
+# beside it (#608). The compiler has 400 MB and a minute for a row: three of
+# sixteen loops in one another took 3 GB and more while each level doubled the
+# work, and eight of forty calls in one another had no end (#583). Rows that
+# allocate link the ledger of tests/letview, which paints a block when it is
+# released:
+#   run_*     the answer by hand - the run's output, ending in `ledger-live 0`
+#             where the row allocates - the port's C the answer's byte for byte,
+#             clean C89 at -O2
+#   refuse_*  the port writes no C and refuses in the answer's line
+BORROWEND_FIXTURES := refuse_address_a_callee_made_of_a_locals_bytes \
+                      refuse_address_a_callee_stores_through_a_calls_result \
+                      refuse_address_a_callee_wrote_of_bytes_in_a_local \
+                      refuse_address_of_a_local_out_of_a_list_used_up \
+                      refuse_address_of_a_part_a_callee_wrote \
+                      refuse_address_put_into_a_list_a_call_gives \
+                      refuse_address_put_into_a_mut_parameter_and_read_in_the_next_turn \
+                      refuse_address_put_into_a_parameter_that_came_by_value \
+                      refuse_address_put_into_a_parameter_through_another_struct \
+                      refuse_address_stored_a_step_beyond_a_pointer \
+                      refuse_address_stored_by_a_generic_under_a_struct_by_value \
+                      refuse_address_stored_by_a_method_that_takes_itself_by_value \
+                      refuse_address_stored_past_a_box_of_a_struct_by_value \
+                      refuse_address_stored_through_a_calls_result \
+                      refuse_address_stored_through_a_pointer_moved_by_bytes \
+                      refuse_address_stored_two_calls_down_under_a_struct_by_value \
+                      refuse_address_stored_two_steps_beyond_a_pointer \
+                      refuse_address_stored_two_steps_under_a_struct_by_value \
+                      refuse_address_stored_under_a_field_of_a_struct_by_value \
+                      refuse_address_stored_under_a_field_of_a_variable_by_value \
+                      refuse_address_stored_under_a_parameter_handed_on_by_value \
+                      refuse_address_stored_under_a_payload_of_an_enum_by_value \
+                      refuse_address_stored_under_a_struct_in_a_struct_by_value \
+                      refuse_address_stored_under_an_element_of_an_array_by_value \
+                      refuse_address_stored_under_an_option_by_value \
+                      refuse_address_two_steps_from_a_call_in_a_call \
+                      refuse_address_two_steps_from_a_cast \
+                      refuse_address_two_steps_from_a_field_by_value \
+                      refuse_address_two_steps_from_a_reborrow \
+                      refuse_address_two_steps_from_a_second_name \
+                      refuse_address_two_steps_from_an_element_by_value \
+                      refuse_address_two_steps_from_one_way_of_an_if \
+                      refuse_arm_let_of_its_block_by_a_let_as_the_returned_value \
+                      refuse_arm_let_of_its_block_cast_as_the_returned_value \
+                      refuse_arm_owning_payload_borrowed_past_the_arm \
+                      refuse_arm_payload_a_callee_pushed_into_a_list_of_a_field \
+                      refuse_arm_payload_a_callee_stored_in_one_of_two \
+                      refuse_arm_payload_a_callee_stored_there_or_in_its_own \
+                      refuse_arm_payload_a_callee_stored_two_links_down \
+                      refuse_arm_payload_a_callee_stored_under_a_field_it_was_given \
+                      refuse_arm_payload_a_callee_stored_where_nobody_knows \
+                      refuse_arm_payload_a_callees_callee_stored \
+                      refuse_arm_payload_a_loops_condition_kept_read_there_next_turn \
+                      refuse_arm_payload_as_the_matchs_value \
+                      refuse_arm_payload_beside_a_turn_let_kept_by_a_break \
+                      refuse_arm_payload_by_a_let_as_the_returned_value \
+                      refuse_arm_payload_held_by_a_field \
+                      refuse_arm_payload_in_a_list_a_struct_leads_to \
+                      refuse_arm_payload_in_a_list_in_an_enum_of_two \
+                      refuse_arm_payload_in_a_list_returned \
+                      refuse_arm_payload_in_a_loops_body \
+                      refuse_arm_payload_in_a_struct_handed_out_and_left_by_a_break \
+                      refuse_arm_payload_in_a_struct_handed_to_a_function_pointer \
+                      refuse_arm_payload_in_a_struct_of_a_branch_in_the_arm \
+                      refuse_arm_payload_in_a_struct_of_the_arm \
+                      refuse_arm_payload_in_a_struct_of_the_arm_by_a_call \
+                      refuse_arm_payload_in_a_struct_of_the_arm_in_a_list \
+                      refuse_arm_payload_kept_by_a_break \
+                      refuse_arm_payload_kept_by_a_seal \
+                      refuse_arm_payload_of_a_struct_variant \
+                      refuse_arm_payload_pushed_into_a_list \
+                      refuse_arm_payload_pushed_into_a_list_nobody_here_knows \
+                      refuse_arm_payload_pushed_through_a_pointer_a_callee_picked \
+                      refuse_arm_payload_pushed_through_a_pointer_a_struct_gives \
+                      refuse_arm_payload_read_after_the_arm \
+                      refuse_arm_payload_stored_by_a_callee \
+                      refuse_arm_payload_stored_by_a_callee_in_a_part \
+                      refuse_arm_payload_stored_by_a_guard_that_fails \
+                      refuse_arm_payload_stored_by_the_callee_of_a_callee_that_hands_on \
+                      refuse_arm_payload_stored_by_the_first_value_of_an_if \
+                      refuse_arm_payload_stored_by_the_right_of_an_and \
+                      refuse_arm_payload_stored_deep_under_what_was_linked_later \
+                      refuse_arm_payload_stored_through_a_field_either_way_leads \
+                      refuse_arm_payload_through_a_pointer \
+                      refuse_arm_payload_two_links_down_in_a_closed_block \
+                      refuse_arm_slice_of_a_payload_array \
+                      refuse_base_field_it_gave_returned \
+                      refuse_base_given_by_a_call_holds_a_local_text \
+                      refuse_base_holds_a_local_text \
+                      refuse_base_in_a_new_node \
+                      refuse_base_lent_to_a_callee_whose_error_names_a_local_text \
+                      refuse_base_past_the_fields_told_apart \
+                      refuse_base_picked_by_a_branch \
+                      refuse_base_stored_through_the_callers_pointer \
+                      refuse_base_through_a_function_that_fills \
+                      refuse_block_owner_in_a_struct_of_the_block \
+                      refuse_block_owner_in_a_struct_of_the_turn \
+                      refuse_block_owner_of_a_turn_through_a_pointer_a_call_gave \
+                      refuse_block_owner_stored_through_a_copy_of_an_outer_pointer \
+                      refuse_block_owner_stored_through_a_pointer_out_of_an_outer_list \
+                      refuse_block_owner_through_a_pointer_a_call_gave \
+                      refuse_block_owner_through_a_pointer_to_a_list_or_a_variable \
+                      refuse_block_owner_through_a_pointer_to_a_variable_or_a_list \
+                      refuse_block_value_that_holds_a_view_of_the_blocks_owner \
+                      refuse_box_a_callee_lent_into_a_struct_returned \
+                      refuse_box_a_for_walks_past_lent_and_returned \
+                      refuse_box_freed_under_a_name_in_brackets \
+                      refuse_box_in_a_field_lent_by_a_cast_returned \
+                      refuse_box_in_a_field_lent_by_a_reborrow_returned \
+                      refuse_box_lent_and_put_into_a_struct_returned \
+                      refuse_box_lent_by_a_cast_a_defer_frees \
+                      refuse_box_lent_by_a_cast_freed_and_returned \
+                      refuse_box_lent_by_a_reborrow_and_freed \
+                      refuse_box_lent_into_a_struct_returned \
+                      refuse_box_lent_out_of_a_box_in_two_steps_returned \
+                      refuse_box_lent_out_of_a_box_returned \
+                      refuse_box_lent_out_of_a_box_that_came_as_a_parameter \
+                      refuse_box_lent_out_of_a_field_in_a_field_returned \
+                      refuse_box_lent_out_of_a_field_in_a_pair_of_a_walk \
+                      refuse_box_lent_out_of_a_field_past_its_block \
+                      refuse_box_lent_out_of_a_field_put_into_a_list \
+                      refuse_box_lent_out_of_a_field_read_in_the_next_turn \
+                      refuse_box_lent_out_of_a_field_returned \
+                      refuse_box_lent_out_of_a_field_stored_in_a_parameter \
+                      refuse_box_lent_out_of_a_generic_struct_returned \
+                      refuse_box_lent_out_of_a_let_else_returned \
+                      refuse_box_lent_out_of_a_pair_of_a_walk_returned \
+                      refuse_box_lent_out_of_a_parameter_by_value_returned \
+                      refuse_box_lent_out_of_a_payload_a_callee_gives \
+                      refuse_box_lent_out_of_a_payload_read_in_the_next_turn \
+                      refuse_box_lent_out_of_a_payload_returned \
+                      refuse_box_lent_out_of_an_arrays_element_returned \
+                      refuse_box_lent_out_of_an_element_past_the_block \
+                      refuse_box_lent_out_of_an_element_returned \
+                      refuse_box_lent_out_of_an_elements_field_past_the_block \
+                      refuse_box_lent_out_of_an_elements_field_returned \
+                      refuse_box_lent_out_of_what_a_for_walks_past \
+                      refuse_box_lent_out_through_a_name_returned \
+                      refuse_box_lent_through_a_pointer_read_in_the_next_turn \
+                      refuse_box_lent_through_the_fields_address_by_a_cast \
+                      refuse_box_lent_through_the_fields_address_past_the_block \
+                      refuse_box_lent_through_the_fields_address_returned \
+                      refuse_box_lent_to_a_callee_that_gives_it_back \
+                      refuse_box_lent_to_write_returned \
+                      refuse_box_of_a_guarded_arm_lent_and_freed \
+                      refuse_box_of_a_let_else_lent_and_freed \
+                      refuse_box_of_a_list_by_its_address_past_the_block \
+                      refuse_box_of_a_named_payload_lent_and_freed \
+                      refuse_box_of_a_nested_pattern_lent_and_freed \
+                      refuse_box_of_a_payload_a_callee_lent_returned \
+                      refuse_box_of_a_payload_nobody_holds_past_the_arm \
+                      refuse_box_out_of_a_pair_of_a_walk_past_the_block \
+                      refuse_box_payload_beside_a_plain_one_returned \
+                      refuse_box_payload_of_an_enum_with_a_plain_one_returned \
+                      refuse_box_that_came_as_a_parameter_lent_and_returned \
+                      refuse_condition_reads_a_view_the_body_ends \
+                      refuse_context_a_call_built_with_its_fields_crossed \
+                      refuse_context_a_call_of_itself_is_given_crossed \
+                      refuse_context_built_of_anothers_fields_crossed \
+                      refuse_context_built_on_another_and_stored_through \
+                      refuse_context_given_a_new_value_with_its_fields_crossed \
+                      refuse_context_handed_on_with_its_fields_crossed \
+                      refuse_context_that_is_one_of_two \
+                      refuse_context_whose_fields_a_callee_crossed \
+                      refuse_context_whose_fields_are_crossed_by_a_second_name \
+                      refuse_counters_address_in_the_struct_by_value_itself \
+                      refuse_counters_address_stored_by_a_method_by_value \
+                      refuse_counters_address_stored_under_a_struct_by_value \
+                      refuse_counters_address_stored_under_a_variable_by_value \
+                      refuse_counters_address_stored_under_an_array_by_value \
+                      refuse_defer_of_a_block_reads_a_view_of_the_blocks_owner \
+                      refuse_defer_reads_a_copy_of_a_payload \
+                      refuse_defer_reads_a_part_through_a_struct_of_the_block \
+                      refuse_defer_reads_a_payload_of_a_released_owner \
+                      refuse_defer_reads_a_slice_of_what_a_function_pointer_gave \
+                      refuse_defer_reads_a_view_a_later_defer_ends \
+                      refuse_defer_reads_a_view_a_push_ended \
+                      refuse_defer_reads_a_view_of_a_released_owner \
+                      refuse_defer_reads_a_view_of_a_value_param \
+                      refuse_defer_reads_a_view_of_a_value_param_past_a_return \
+                      refuse_defer_reads_a_view_of_one_of_two_the_function_may_return \
+                      refuse_defer_reads_a_view_of_the_first_of_two_owners \
+                      refuse_defer_reads_a_view_of_the_second_of_two_owners \
+                      refuse_defer_reads_a_view_of_what_went_there_on_one_way \
+                      refuse_defer_reads_the_address_of_an_element \
+                      refuse_defer_reads_the_text_of_a_string \
+                      refuse_defer_run_by_a_continue_reads_a_view_of_the_turns_owner \
+                      refuse_early_error_beside_an_owning_value \
+                      refuse_early_error_borrows_an_arena_of_the_function \
+                      refuse_early_error_of_a_callee_that_leaves_by_return \
+                      refuse_early_error_of_a_callee_that_leaves_by_try \
+                      refuse_early_error_of_a_try_borrows_a_local \
+                      refuse_early_error_of_a_try_not_used_borrows_a_local \
+                      refuse_early_error_two_calls_deep \
+                      refuse_early_none_beside_a_payload_that_borrows \
+                      refuse_element_a_callee_wrote_of_a_list_of_addresses \
+                      refuse_element_an_inner_loop_reads_in_the_outer_ones_next_turn \
+                      refuse_element_as_the_value_of_its_lists_block \
+                      refuse_element_field_kept_past_the_block \
+                      refuse_element_field_of_a_box_in_a_struct_returned \
+                      refuse_element_field_of_a_box_returned \
+                      refuse_element_given_by_a_callee_handed_the_slice \
+                      refuse_element_given_by_a_callee_kept_past_the_block \
+                      refuse_element_held_by_a_field_past_the_block \
+                      refuse_element_kept_past_its_lists_block \
+                      refuse_element_of_a_payloads_list_out_of_a_struct \
+                      refuse_element_of_an_array_a_call_gave_returned \
+                      refuse_element_of_an_array_keeps_the_others \
+                      refuse_element_of_an_array_through_a_pointer_returned \
+                      refuse_element_pushed_into_an_outer_list \
+                      refuse_element_returned \
+                      refuse_element_slice_of_an_array_a_call_gave_returned \
+                      refuse_element_through_a_named_slice_kept_past_the_block \
+                      refuse_field_filled_by_a_callee_on_one_way_returned \
+                      refuse_field_of_a_context_a_callee_gives \
+                      refuse_field_of_a_context_by_value_stored_through_by_a_name \
+                      refuse_field_of_a_context_given_another_and_stored_through \
+                      refuse_field_of_a_context_given_another_in_a_loop \
+                      refuse_field_of_a_context_given_another_on_one_way \
+                      refuse_field_of_a_mut_parameter_stored_through_what_a_callee_gives \
+                      refuse_field_of_a_part_stored_through_what_a_callee_gives \
+                      refuse_field_of_a_payload_stored_through_what_a_callee_gives \
+                      refuse_field_of_a_struct_by_value_stored_one_step_away \
+                      refuse_field_of_a_struct_by_value_stored_through_names \
+                      refuse_field_of_a_struct_by_value_stored_two_steps_away \
+                      refuse_field_of_a_struct_in_a_struct_stored_under_another \
+                      refuse_field_of_a_variable_by_value_stored_two_steps_away \
+                      refuse_field_of_a_whole_or_of_a_part_stored_through_what_a_callee_gives \
+                      refuse_field_of_either_of_two_stored_through_what_a_callee_gives \
+                      refuse_field_of_one_node_by_value_stored_beyond_another \
+                      refuse_field_of_one_struct_by_value_stored_under_another \
+                      refuse_field_stored_through_a_cast_by_way_of_bytes \
+                      refuse_field_stored_through_a_cast_into_the_middle \
+                      refuse_field_stored_through_the_callees_copy_of_the_struct \
+                      refuse_field_stored_through_what_a_callee_gives \
+                      refuse_field_with_a_lets_address_stored_two_steps_away \
+                      refuse_field_with_a_locals_address_read_in_brackets \
+                      refuse_field_with_an_element_read_after_a_push \
+                      refuse_field_written_through_a_struct_read_out_of_its_own_bytes \
+                      refuse_guard_reads_a_view_a_push_ended \
+                      refuse_index_of_a_replace_read_out_of_the_turn_before \
+                      refuse_index_read_through_a_turn_let \
+                      refuse_iterator_of_a_map_read_in_the_turn_after_a_remove \
+                      refuse_last_of_many_fields_of_a_context_stored_through \
+                      refuse_lets_address_stored_under_a_struct_by_value \
+                      refuse_list_picked_by_a_match_holds_a_local \
+                      refuse_list_with_an_arm_payload_given_by_the_arm \
+                      refuse_local_a_callee_stores_in_what_a_call_gives \
+                      refuse_local_in_a_field_by_functions_that_call_each_other \
+                      refuse_local_left_in_the_field_a_second_name_does_not_write \
+                      refuse_local_pushed_into_a_list_an_extern_function_gives \
+                      refuse_local_put_in_an_array_returned \
+                      refuse_local_returned_by_functions_that_call_each_other \
+                      refuse_local_stored_by_functions_that_call_each_other \
+                      refuse_local_stored_through_a_pointer_to_a_name_that_is_gone \
+                      refuse_locals_address_a_callee_moved_to_a_field_as_another \
+                      refuse_locals_address_a_callee_stores_through_a_box \
+                      refuse_locals_address_a_callee_wrote_as_bytes \
+                      refuse_locals_address_a_callee_wrote_out_of_a_struct \
+                      refuse_locals_address_a_method_moved_to_a_field_as_another \
+                      refuse_locals_address_a_step_past_what_was_taken \
+                      refuse_locals_address_a_walk_stored_through_bytes \
+                      refuse_locals_address_another_callee_made_bytes_of \
+                      refuse_locals_address_hidden_as_another_type_and_handed_on \
+                      refuse_locals_address_hidden_by_another_callee_and_handed_on \
+                      refuse_locals_address_in_a_node_handed_to_a_function_pointer \
+                      refuse_locals_address_in_a_struct_read_as_another_before_it_was_filled \
+                      refuse_locals_address_kept_as_bytes_and_handed_on_as_its_type \
+                      refuse_locals_address_kept_in_a_field_of_another_type \
+                      refuse_locals_address_out_of_an_array_handed_over \
+                      refuse_locals_address_out_of_calls_forty_deep_returned \
+                      refuse_locals_address_put_into_a_field_by_a_replace \
+                      refuse_locals_address_put_into_a_list_read_as_another \
+                      refuse_locals_address_read_as_a_field_of_another_type \
+                      refuse_locals_address_read_as_a_part_that_stands_later \
+                      refuse_locals_address_read_as_another_type_two_turns_later \
+                      refuse_locals_address_read_out_of_bytes \
+                      refuse_locals_address_read_through_bytes_of_a_struct_that_begins_with_one \
+                      refuse_locals_address_stored_beyond_a_const_pointer \
+                      refuse_locals_address_stored_through_a_box_a_callee_lends \
+                      refuse_locals_address_stored_through_a_box_in_a_field_of_a_field \
+                      refuse_locals_address_stored_through_a_box_lent_by_a_cast \
+                      refuse_locals_address_stored_through_a_box_of_a_parameter \
+                      refuse_locals_address_stored_through_a_context_a_call_gives_back \
+                      refuse_locals_address_stored_through_a_field_of_bytes \
+                      refuse_locals_address_stored_through_a_part_that_stands_later \
+                      refuse_locals_address_stored_through_bytes \
+                      refuse_locals_address_stored_through_bytes_a_call_down \
+                      refuse_locals_address_stored_through_bytes_a_callee_gave \
+                      refuse_locals_address_stored_through_bytes_on_one_way \
+                      refuse_locals_address_taken_out_and_returned \
+                      refuse_locals_address_taken_out_by_a_second_name \
+                      refuse_locals_address_taken_out_of_a_variable \
+                      refuse_locals_address_taken_where_a_function_pointer_led \
+                      refuse_locals_address_through_the_callees_own_list_another_fills_as_another \
+                      refuse_locals_address_through_the_callees_own_list_read_as_another \
+                      refuse_loop_a_for_may_not_turn \
+                      refuse_loop_a_while_may_not_turn \
+                      refuse_loop_break_before_the_store \
+                      refuse_loop_break_between_two_stores \
+                      refuse_loop_continue_between_two_stores \
+                      refuse_loop_store_of_the_last_turn \
+                      refuse_loop_value_a_match_gives_in_a_later_turn \
+                      refuse_loop_value_a_match_gives_in_the_last_turn \
+                      refuse_loop_view_ended_by_the_turn_before \
+                      refuse_loop_view_of_the_bodys_owner_kept_by_a_break \
+                      refuse_loop_view_of_the_bodys_owner_kept_by_a_continue \
+                      refuse_method_that_takes_its_context_by_value_and_stores_in_a_parameter \
+                      refuse_name_that_moves_to_another_field_in_a_loop \
+                      refuse_node_a_box_in_a_struct_by_value_leads_to \
+                      refuse_node_an_iterator_by_value_walks_past \
+                      refuse_node_built_of_a_struct_by_value_one_step_away \
+                      refuse_node_built_of_a_struct_by_value_two_steps_away \
+                      refuse_node_in_a_list_a_struct_by_value_owns \
+                      refuse_node_in_a_list_by_value \
+                      refuse_node_in_a_struct_in_a_payload_by_value \
+                      refuse_node_in_a_tuple_by_value \
+                      refuse_node_with_a_locals_address_a_callee_wrote \
+                      refuse_one_field_of_a_struct_by_value_stored_under_another \
+                      refuse_own_address_and_a_callee_given_the_place \
+                      refuse_own_address_and_a_callee_that_stores_beyond \
+                      refuse_own_address_and_a_copy_of_the_field \
+                      refuse_own_address_and_a_copy_of_the_whole \
+                      refuse_own_address_and_a_locals_in_the_whole_returned \
+                      refuse_own_address_and_a_locals_returned \
+                      refuse_own_address_and_a_locals_stored_in_a_parameter \
+                      refuse_own_address_and_a_replace \
+                      refuse_own_address_and_a_store_by_name \
+                      refuse_own_address_and_a_turns_let \
+                      refuse_own_address_and_a_write_through_the_field \
+                      refuse_own_address_and_an_array_of_it \
+                      refuse_own_address_and_the_field_stored_in \
+                      refuse_own_address_handed_to_a_callee_that_stores \
+                      refuse_own_address_kept_in_a_new_value_by_name \
+                      refuse_own_address_kept_in_a_new_value_through_it \
+                      refuse_own_address_read_back_and_returned \
+                      refuse_own_address_stepped_once_by_a_name \
+                      refuse_own_address_stored_through_by_dots \
+                      refuse_own_address_stored_through_in_brackets \
+                      refuse_own_address_under_a_name \
+                      refuse_own_address_under_a_name_handed_on \
+                      refuse_own_address_walked_by_a_name \
+                      refuse_owner_a_callee_made_of_a_locals_address \
+                      refuse_pair_of_a_walk_in_a_variable_returned \
+                      refuse_param_given_a_local_in_one_arm \
+                      refuse_param_given_a_local_on_one_branch_read_field_by_field \
+                      refuse_param_given_a_local_read_field_by_field \
+                      refuse_param_given_anew_in_a_loop \
+                      refuse_param_given_anew_in_one_arm \
+                      refuse_param_given_anew_on_one_branch \
+                      refuse_param_kept_past_a_turn \
+                      refuse_param_stores_a_local_after_it_was_given_anew_on_one_branch \
+                      refuse_parameter_stored_in_beside_a_local_of_the_same_type \
+                      refuse_parameter_two_steps_from_a_context_a_call_gives_back \
+                      refuse_part_a_callee_lent_returned \
+                      refuse_part_as_a_matchs_value_returned \
+                      refuse_part_by_a_blocks_value_returned \
+                      refuse_part_by_a_literals_base_returned \
+                      refuse_part_by_a_second_name_returned \
+                      refuse_part_by_a_try_returned \
+                      refuse_part_by_an_if_returned \
+                      refuse_part_in_a_struct_returned \
+                      refuse_part_in_a_tuple_returned \
+                      refuse_part_in_an_option_returned \
+                      refuse_part_of_a_box_beside_a_freed_shell_returned \
+                      refuse_part_of_a_box_taken_in_the_second_arm_returned \
+                      refuse_part_of_a_let_returned_from_an_arm \
+                      refuse_part_of_a_local_through_a_chip_pointer \
+                      refuse_part_of_a_value_param_returned_from_an_arm \
+                      refuse_part_of_what_a_box_holds_returned \
+                      refuse_part_taken_by_a_let_else_returned \
+                      refuse_payload_a_callee_pushed_a_local_into \
+                      refuse_payload_a_callee_wrapped_by_a_let_holds_a_local \
+                      refuse_payload_a_callee_wrapped_holds_a_local \
+                      refuse_payload_a_callee_wrote_out_of_a_struct \
+                      refuse_payload_lent_and_freed_in_the_arm \
+                      refuse_payload_lent_freed_and_read_in_the_arm \
+                      refuse_payload_lent_freed_and_returned \
+                      refuse_payload_of_a_parameter_lent_and_returned \
+                      refuse_payload_of_a_value_written_in_place_holds_a_local \
+                      refuse_pointer_out_of_a_list_an_enum_literal_took \
+                      refuse_pointer_to_a_box_or_to_the_struct_beside_it \
+                      refuse_pointer_to_a_box_or_to_the_struct_read_in_the_box \
+                      refuse_pointer_to_a_box_then_to_the_struct_beside_it \
+                      refuse_pointer_to_a_box_then_to_the_struct_in_an_inner_loop \
+                      refuse_pointer_to_a_struct_or_to_the_box_beside_it \
+                      refuse_ring_of_two_and_a_callee_given_the_other \
+                      refuse_ring_of_two_and_a_callee_that_stores_beyond \
+                      refuse_ring_of_two_by_dots \
+                      refuse_ring_of_two_stored_through_both \
+                      refuse_ring_of_two_under_a_name \
+                      refuse_second_name_a_callee_kept_in_a_local_stores_a_local \
+                      refuse_second_name_a_list_of_locals_stored_by_it_returned \
+                      refuse_second_name_a_local_stored_by_it_returned \
+                      refuse_second_name_a_local_stored_in_a_value_param_returned \
+                      refuse_second_name_by_a_cast_to_another_struct \
+                      refuse_second_name_of_one_of_two_stores_a_local \
+                      refuse_second_name_of_the_callers_or_of_one_of_two_locals \
+                      refuse_second_name_of_what_lies_two_under_the_callers \
+                      refuse_second_name_of_what_lies_under_the_callers \
+                      refuse_second_name_or_a_locals_a_call_picked_stores_a_local \
+                      refuse_second_name_or_a_locals_by_a_value_stores_a_local \
+                      refuse_second_name_or_a_locals_in_a_field_stores_a_local \
+                      refuse_second_name_or_a_locals_stores_a_local \
+                      refuse_second_name_or_a_locals_stores_what_the_callers_caller_keeps \
+                      refuse_second_name_pushes_a_local_into_the_callers_list \
+                      refuse_second_name_slice_of_the_callers_list_given_a_local \
+                      refuse_second_name_stores_a_local_in_a_field \
+                      refuse_second_name_stores_a_local_in_the_callers_struct \
+                      refuse_second_name_stores_a_local_through_a_callee \
+                      refuse_second_name_stores_a_local_whole \
+                      refuse_second_name_stores_a_local_whole_in_a_value_param \
+                      refuse_second_name_stores_what_the_callers_caller_keeps \
+                      refuse_second_of_two_parts_stored_through_what_a_callee_gives \
+                      refuse_slice_a_block_gave_read_after_a_push \
+                      refuse_slice_a_callee_wrote_of_a_locals_list \
+                      refuse_slice_a_match_gave_read_after_a_push \
+                      refuse_slice_of_the_first_of_two_lists_read_after_its_push \
+                      refuse_slice_of_the_second_of_two_lists_read_after_its_push \
+                      refuse_slice_taken_on_one_way_by_a_callee_read_after_a_push \
+                      refuse_store_in_a_parameter_that_gave_its_pointer_up \
+                      refuse_store_in_brackets_into_a_node_linked_later \
+                      refuse_store_in_brackets_into_the_node_after \
+                      refuse_store_in_brackets_read_back_in_brackets \
+                      refuse_store_through_a_parameter_taken_out_of_a_local \
+                      refuse_store_through_a_pointer_a_callee_took_out \
+                      refuse_store_through_a_pointer_read_out_of_a_parameter \
+                      refuse_store_through_a_pointer_taken_out_in_brackets \
+                      refuse_store_through_a_pointer_taken_out_of_a_parameter \
+                      refuse_store_through_a_second_name_in_brackets \
+                      refuse_store_through_one_of_two_locals_or_the_callers \
+                      refuse_store_through_what_an_arm_left \
+                      refuse_store_two_steps_from_a_name_of_the_turn \
+                      refuse_store_two_steps_past_a_cast \
+                      refuse_store_two_steps_past_a_field \
+                      refuse_store_two_steps_past_a_name \
+                      refuse_store_two_steps_past_a_name_in_brackets \
+                      refuse_store_two_steps_past_an_element \
+                      refuse_store_two_steps_past_one_of_two_calls \
+                      refuse_store_two_steps_past_the_last_of_33 \
+                      refuse_struct_a_callee_fills_and_reads \
+                      refuse_struct_a_callee_picked_holds_a_local_text \
+                      refuse_struct_by_value_handed_on_and_stored_under_itself \
+                      refuse_struct_with_a_locals_address_a_callee_wrote \
+                      refuse_struct_with_a_locals_address_taken_out_and_returned \
+                      refuse_text_a_callee_gives_of_a_payload_nobody_holds \
+                      refuse_text_a_callee_wrote_of_a_locals_string \
+                      refuse_text_of_a_locals_string_out_of_a_struct \
+                      refuse_text_of_a_payload_nobody_holds_as_the_matchs_value \
+                      refuse_text_of_a_payload_nobody_holds_in_a_list \
+                      refuse_text_of_a_payload_nobody_holds_in_the_next_turn \
+                      refuse_turn_address_a_callee_stores_in_a_node_of_the_callers_arena \
+                      refuse_turn_address_stored_in_a_node_of_the_callers_arena_by_a_copy \
+                      refuse_turn_counter_of_a_for \
+                      refuse_turn_element_of_a_for_over_a_list \
+                      refuse_turn_element_of_an_array_a_call_gave \
+                      refuse_turn_element_of_an_array_of_the_body \
+                      refuse_turn_field_of_a_let \
+                      refuse_turn_let_a_third_turn_brings_into_reach \
+                      refuse_turn_let_an_inner_loop_moved_on_in_the_next_turn \
+                      refuse_turn_let_given_back_by_a_callee \
+                      refuse_turn_let_handed_to_a_callee_the_walk_does_not_see \
+                      refuse_turn_let_handed_to_a_function_pointer_in_a_field \
+                      refuse_turn_let_handed_to_a_function_pointer_in_a_let \
+                      refuse_turn_let_held_by_a_field \
+                      refuse_turn_let_held_by_a_struct_built_in_the_turn \
+                      refuse_turn_let_held_by_an_array \
+                      refuse_turn_let_held_by_an_option \
+                      refuse_turn_let_in_a_node_read_through_a_part_of_it \
+                      refuse_turn_let_in_a_struct_given_anew_read_by_its_second_name \
+                      refuse_turn_let_in_a_struct_stored_where_a_name_is_gone \
+                      refuse_turn_let_in_the_first_of_two_a_call_picked \
+                      refuse_turn_let_in_the_first_of_two_a_callee_linked \
+                      refuse_turn_let_in_the_last_of_many_structs \
+                      refuse_turn_let_in_the_second_of_two_a_call_picked \
+                      refuse_turn_let_in_the_second_of_two_a_callee_linked \
+                      refuse_turn_let_kept_by_a_break_after_a_turn_kept_it \
+                      refuse_turn_let_kept_by_a_break_in_a_struct_of_the_turn \
+                      refuse_turn_let_kept_by_a_break_of_an_inner_loop \
+                      refuse_turn_let_kept_by_a_continue \
+                      refuse_turn_let_kept_by_a_while \
+                      refuse_turn_let_let_go_by_what_an_and_may_not_run \
+                      refuse_turn_let_of_a_tuple \
+                      refuse_turn_let_of_an_if_block_in_the_body \
+                      refuse_turn_let_of_an_inner_loop \
+                      refuse_turn_let_of_an_inner_loop_in_a_struct_kept_by_a_break \
+                      refuse_turn_let_pushed_by_a_callee \
+                      refuse_turn_let_pushed_into_a_list \
+                      refuse_turn_let_put_by_replace_through_a_pointer_to_a_pointer \
+                      refuse_turn_let_read_after_the_loop \
+                      refuse_turn_let_read_by_a_callee \
+                      refuse_turn_let_read_by_a_copy_through_a_pointer \
+                      refuse_turn_let_read_by_a_function_pointer_in_a_field \
+                      refuse_turn_let_read_by_a_pointer_aimed_anew_through_its_address \
+                      refuse_turn_let_read_in_a_defer \
+                      refuse_turn_let_read_in_the_next_turn \
+                      refuse_turn_let_read_through_a_pointer_a_call_gave \
+                      refuse_turn_let_stored_by_a_callee \
+                      refuse_turn_let_stored_by_a_callee_in_the_second_field \
+                      refuse_turn_let_stored_by_a_callee_through_a_pointer_to_a_pointer \
+                      refuse_turn_let_stored_by_a_copy_of_a_pointer_aimed_anew \
+                      refuse_turn_let_stored_by_a_pointer_a_callee_aimed_anew \
+                      refuse_turn_let_stored_by_a_pointer_aimed_anew_on_one_way \
+                      refuse_turn_let_stored_by_a_pointer_aimed_anew_through_its_address \
+                      refuse_turn_let_stored_by_a_pointer_aimed_anew_two_calls_deep \
+                      refuse_turn_let_stored_by_a_pointer_replace_aimed_anew \
+                      refuse_turn_let_stored_by_a_pointer_that_was_swapped \
+                      refuse_turn_let_stored_in_a_field_three_pointers_away \
+                      refuse_turn_let_stored_in_a_field_through_a_pointer_to_a_pointer \
+                      refuse_turn_let_stored_through_a_part_of_a_node \
+                      refuse_turn_let_stored_through_a_pointer_a_call_gave \
+                      refuse_turn_let_stored_through_a_pointer_nobody_knows \
+                      refuse_turn_let_stored_through_a_second_name \
+                      refuse_turn_let_stored_through_the_address_of_a_field_that_is_a_pointer \
+                      refuse_turn_let_stored_through_the_address_of_an_element_that_is_a_pointer \
+                      refuse_turn_let_stored_through_what_a_break_kept_or_a_name_that_is_gone \
+                      refuse_turn_let_stored_whole_through_a_second_name \
+                      refuse_turn_let_three_links_down_a_calls_pointer \
+                      refuse_turn_let_through_a_pointer_a_break_kept \
+                      refuse_turn_let_through_a_pointer_a_later_turn_moved_out \
+                      refuse_turn_let_through_a_pointer_an_unseen_callee_gave \
+                      refuse_turn_let_through_a_pointer_to_either_of_the_last_two \
+                      refuse_turn_let_through_a_pointer_to_far_or_what_a_break_kept \
+                      refuse_turn_let_through_a_pointer_to_near_or_far \
+                      refuse_turn_let_through_the_first_of_two_calls_pointers \
+                      refuse_turn_let_through_the_second_of_two_calls_pointers \
+                      refuse_turn_let_two_links_down_a_second_name \
+                      refuse_turn_owner_borrowed_and_kept_by_a_break \
+                      refuse_turn_owners_text_pushed_into_an_outer_list \
+                      refuse_turn_slice_of_an_array_of_the_body \
+                      refuse_turn_slice_of_an_array_written_in_place \
+                      refuse_turn_struct_kept_by_a_break_and_given_anew_whole \
+                      refuse_turn_struct_written_in_place \
+                      refuse_turns_address_a_callee_stores_through_a_box \
+                      refuse_turns_address_put_into_a_builders_list \
+                      refuse_turns_address_stored_through_a_context_a_call_gives_back \
+                      refuse_turns_address_stored_through_a_list_by_value \
+                      refuse_turns_address_stored_through_a_slice_by_value \
+                      refuse_turns_address_stored_through_an_iterator_by_value \
+                      refuse_turns_address_stored_two_steps_from_a_struct_by_value \
+                      refuse_two_contexts_by_value_stored_through_different_fields \
+                      refuse_value_param_address_pushed_into_the_callers_list \
+                      refuse_value_param_address_returned \
+                      refuse_value_param_address_stored_in_the_callers_struct \
+                      refuse_value_param_element_returned_in_a_struct \
+                      refuse_value_param_field_address_returned \
+                      refuse_value_param_text_returned \
+                      refuse_value_param_view_returned \
+                      refuse_value_param_view_returned_by_a_let \
+                      refuse_value_param_whose_field_leads_to_a_local \
+                      refuse_whole_stored_through_what_a_callee_gives \
+                      run_a_callers_address_read_through_a_pointer_to_a_pointer_returned \
+                      run_a_far_address_bound_through_a_pointer_to_a_pointer \
+                      run_a_far_address_read_through_a_pointer_to_a_pointer \
+                      run_a_pointer_aimed_anew_through_its_address_leaves_its_old_target_alone \
+                      run_address_a_callee_stores_through_a_box_lent_by_a_cast \
+                      run_address_of_an_element_of_an_arms_list_used_after_the_arm \
+                      run_address_out_of_a_list_used_up \
+                      run_address_stored_through_a_calls_result \
+                      run_address_stored_under_a_struct_by_value_in_a_local \
+                      run_address_two_steps_from_a_call_in_a_call \
+                      run_arm_element_of_a_list_the_scrutinee_owns_kept_past_it \
+                      run_arm_gives_the_address_of_an_outer_variable \
+                      run_arm_let_of_its_block_read_after_the_match \
+                      run_arm_name_of_a_with_kept_past_it \
+                      run_arm_payload_copied_out \
+                      run_arm_payload_in_a_struct_of_the_arm_read_in_it \
+                      run_arm_payload_put_into_a_list_and_a_struct_read_in_the_arm \
+                      run_arm_payload_read_in_its_arm \
+                      run_arm_payload_stored_by_a_callee_and_read_in_the_arm \
+                      run_arm_payload_taken_out_by_a_let_else \
+                      run_base_field_written_over \
+                      run_base_lent_to_a_callee_whose_error_names_a_field \
+                      run_block_keeps_what_is_not_its_owners \
+                      run_block_whose_view_goes_with_a_way_out \
+                      run_box_in_an_option_taken_out_by_a_callee \
+                      run_box_lent_out_of_a_box_of_a_parameter \
+                      run_box_lent_out_of_a_field \
+                      run_box_lent_out_of_a_field_and_the_name_given_another \
+                      run_box_lent_out_of_a_field_and_written_through \
+                      run_box_lent_out_of_a_field_before_its_owner_goes \
+                      run_box_lent_out_of_a_field_in_every_turn \
+                      run_box_lent_out_of_a_field_of_a_parameter \
+                      run_box_lent_out_of_a_field_to_a_callee \
+                      run_box_lent_out_of_a_let_else_of_a_parameter \
+                      run_box_lent_out_of_a_pair_of_a_walk \
+                      run_box_lent_out_of_a_payload_and_read_in_the_arm \
+                      run_box_lent_out_of_a_payload_of_a_parameter \
+                      run_box_lent_out_of_a_payload_past_the_arm \
+                      run_box_lent_out_of_an_array_of_a_parameter \
+                      run_box_lent_out_of_an_element_of_a_parameter \
+                      run_box_lent_out_of_an_owner_of_the_turn \
+                      run_box_lent_out_of_one_parameter_into_another \
+                      run_box_lent_out_of_what_a_for_walks_past_of_a_parameter \
+                      run_box_lent_out_of_what_is_returned \
+                      run_box_lent_through_the_fields_address_of_a_parameter \
+                      run_box_of_a_pattern_lent_while_another_is_freed \
+                      run_box_taken_out_of_a_field_and_returned \
+                      run_box_with_a_turns_address_freed_unread \
+                      run_callee_given_a_name_that_took_a_step \
+                      run_callee_given_a_place_in_brackets \
+                      run_callee_given_a_place_through_a_name_in_brackets \
+                      run_callee_given_a_place_through_a_second_name_in_brackets \
+                      run_callee_given_a_pointer_two_steps_in_brackets \
+                      run_callee_given_the_address_of_the_whole \
+                      run_callee_given_the_place_of_a_field \
+                      run_callee_given_the_pointer_in_a_field \
+                      run_callee_given_the_pointer_in_a_field_of_a_name \
+                      run_callee_given_the_pointer_of_the_third_node \
+                      run_callee_that_stores_beyond_the_pointer_in_a_field \
+                      run_callee_that_stores_in_every_node_of_a_walk \
+                      run_callee_that_stores_one_step_beyond \
+                      run_callee_that_stores_one_step_beyond_a_name \
+                      run_calls_forty_deep_in_brackets \
+                      run_calls_forty_deep_in_one_another \
+                      run_calls_forty_deep_through_a_cast \
+                      run_calls_forty_deep_through_a_field \
+                      run_calls_forty_deep_through_an_element \
+                      run_calls_through_a_field_forty_deep_in_one_another \
+                      run_calls_through_a_pointer_forty_deep_in_one_another \
+                      run_child_linked_under_a_struct_that_leads_nowhere_yet \
+                      run_context_a_call_built \
+                      run_context_a_call_of_itself_is_given \
+                      run_context_built_on_another \
+                      run_context_by_value_handed_on \
+                      run_context_by_value_in_a_variable \
+                      run_context_by_value_that_leads_nowhere \
+                      run_context_by_value_with_a_parameter_that_is_only_read \
+                      run_context_of_locals_a_call_gives_back \
+                      run_context_that_is_one_of_two_of_locals \
+                      run_copy_of_a_number_read_through_a_view \
+                      run_copy_of_a_number_taken_by_get \
+                      run_copy_of_a_struct_of_numbers \
+                      run_defer_of_a_block_reads_a_view_of_a_value_param \
+                      run_defer_reads_a_view_of_an_owner_it_consumes \
+                      run_defer_reads_a_view_of_an_owner_that_lives_on \
+                      run_defer_reads_a_view_of_what_a_block_returns \
+                      run_defer_reads_a_view_of_what_the_function_returns \
+                      run_defer_reads_a_view_of_what_went_into_what_is_returned \
+                      run_defer_reads_through_a_view_of_the_callers \
+                      run_defer_reads_what_was_copied_before \
+                      run_early_error_borrows_what_outlives_the_function \
+                      run_early_error_read_where_its_path_lives \
+                      run_early_the_other_payload_borrows_the_local \
+                      run_element_of_a_field_given_by_its_address \
+                      run_element_of_what_the_caller_holds_returned \
+                      run_element_read_while_its_list_lives \
+                      run_element_stored_where_the_caller_holds_its_list \
+                      run_element_that_stands_first_read_by_a_cast \
+                      run_field_a_callee_reads_in_brackets \
+                      run_field_a_callee_reads_of_a_pointer_in_brackets \
+                      run_field_beside_a_box_by_the_boxs_address \
+                      run_field_beside_a_box_handed_to_a_callee \
+                      run_field_beside_a_box_lent_through_a_pointer \
+                      run_field_beside_the_one_stored_in_either_of_two \
+                      run_field_beside_the_one_stored_through_what_a_callee_gives \
+                      run_field_of_a_struct_by_value_stored_in_a_local \
+                      run_field_of_an_outer_struct_kept_by_another_in_a_block \
+                      run_last_of_many_fields_of_a_context_stored_through \
+                      run_list_a_builder_gives_up_beside_a_list_of_texts \
+                      run_list_a_builder_gives_up_beside_a_locals_address \
+                      run_list_a_callee_wrote_beside_addresses_of_locals \
+                      run_list_in_a_context_by_value_and_one_beside_it \
+                      run_list_in_a_context_by_value_beside_an_allocator \
+                      run_list_in_a_struct_by_value_that_owns_another \
+                      run_list_of_an_arm_holds_an_outer_pointer \
+                      run_list_of_strings_a_builder_gives_up \
+                      run_list_that_holds_a_local_beside_a_blocks_owner \
+                      run_list_two_steps_from_a_context_by_value \
+                      run_local_a_callee_stored_beside_the_callers \
+                      run_local_a_callee_stored_in_a_box_of_this_functions \
+                      run_local_stored_in_beside_a_parameter_of_the_same_type \
+                      run_local_stored_in_beside_a_parameter_that_is_only_read \
+                      run_local_stored_in_two_steps_from_a_context_by_value \
+                      run_locals_address_in_a_node_of_the_callers_arena \
+                      run_locals_address_taken_out_of_a_field_and_read \
+                      run_loop_every_way_out_stores \
+                      run_loop_of_a_defer_at_two_ways_out \
+                      run_method_that_takes_its_context_by_value \
+                      run_node_beside_an_address_stored_through_what_a_callee_gives \
+                      run_node_beside_the_one_a_callee_filled \
+                      run_node_in_a_list_by_value \
+                      run_node_linked_while_it_holds_a_turns_address \
+                      run_number_a_callee_read_through_a_locals_address \
+                      run_number_a_function_pointer_was_given_the_address_of \
+                      run_number_of_a_pair_beside_a_view \
+                      run_number_read_through_a_loan_returned \
+                      run_number_stored_through_a_struct_by_value \
+                      run_one_field_of_what_a_mut_parameter_points_at \
+                      run_one_of_two_linked_to_what_holds_a_turns_address \
+                      run_other_field_of_a_struct_a_callee_fills_first \
+                      run_other_field_of_a_struct_a_callee_stored_deep_under \
+                      run_own_address_and_a_callee_that_stores \
+                      run_own_address_and_a_callee_that_stores_beyond \
+                      run_param_given_anew_on_every_way \
+                      run_parameter_a_step_past_what_was_taken \
+                      run_parameter_in_a_node_handed_to_a_function_pointer \
+                      run_parameter_left_in_a_variable_by_a_replace \
+                      run_parameter_stored_under_another_through_a_struct_by_value \
+                      run_parameter_taken_out_of_a_struct_beside_a_locals_address \
+                      run_parameters_address_stored_in_a_local_through_a_struct_by_value \
+                      run_part_copied_and_returned \
+                      run_part_of_a_box_whose_shell_was_freed_returned \
+                      run_part_of_a_variable_matched_whole_returned \
+                      run_part_of_what_the_caller_holds_handed_back \
+                      run_part_taken_out_with_replace_returned \
+                      run_part_that_owns_nothing_returned \
+                      run_part_that_stands_first_read_by_a_cast \
+                      run_payload_beside_one_that_borrows_a_local \
+                      run_payload_box_given_to_a_list_and_read_past_the_arm \
+                      run_payload_lent_to_a_callee_in_the_arm \
+                      run_payload_text_of_an_extern_vars_element_past_the_arm \
+                      run_payload_text_of_an_extern_vars_field_past_the_arm \
+                      run_payload_text_of_what_an_extern_var_points_at_past_the_arm \
+                      run_plain_payload_beside_a_box_returned \
+                      run_plain_payload_of_an_enum_with_a_box_returned \
+                      run_pointer_a_callee_gives_out_of_a_struct \
+                      run_pointer_a_callee_gives_out_of_one_of_two_structs \
+                      run_pointer_an_arm_gives_and_nobody_takes \
+                      run_pointer_beside_a_box_in_a_struct \
+                      run_pointer_handed_inwards_through_sixteen_loops \
+                      run_pointer_out_of_a_struct_given_a_turn_let_later \
+                      run_pointer_to_a_box_or_to_nothing \
+                      run_pointer_to_nothing_or_to_a_box \
+                      run_pointer_to_what_leads_to_a_turn_let \
+                      run_replace_through_a_field_by_dots \
+                      run_replace_through_a_field_in_brackets \
+                      run_replace_through_a_name_in_brackets \
+                      run_replace_through_a_second_name_in_brackets \
+                      run_replace_through_the_address_of_a_field \
+                      run_ring_of_two_and_a_callee_that_stores \
+                      run_ring_of_two_and_a_callee_that_stores_beyond \
+                      run_second_name_in_brackets_given_anew \
+                      run_second_name_of_a_local_and_of_the_callers \
+                      run_second_name_reads_and_writes_as_the_name_does \
+                      run_sixteen_loops_with_a_break_and_a_continue_each \
+                      run_sixteen_loops_with_a_defer_each \
+                      run_slice_beside_a_context_by_value \
+                      run_slice_of_a_payload_the_caller_holds_returned \
+                      run_store_in_an_inner_arm_that_leaves \
+                      run_store_in_every_node_of_a_walk \
+                      run_store_through_a_field_in_brackets \
+                      run_store_through_a_name_that_took_a_step \
+                      run_store_through_what_a_struct_leads_to_and_the_struct_read \
+                      run_store_through_what_is_two_under_a_mut_parameter \
+                      run_store_through_what_is_under_a_mut_parameter \
+                      run_store_two_steps_in_brackets \
+                      run_string_a_builder_gives_up_beside_a_locals_address \
+                      run_struct_a_callee_empties \
+                      run_struct_a_callee_fills_anew_handed_on \
+                      run_struct_a_callee_fills_beside_another \
+                      run_struct_another_a_callee_stored_in_led_to \
+                      run_struct_by_value_and_what_went_under_it_read_back \
+                      run_struct_by_value_that_is_only_read \
+                      run_struct_given_anew_in_a_turn_lasts_as_it_did \
+                      run_struct_handed_to_a_function_pointer_holds_what_lasts \
+                      run_struct_in_a_struct_linked_to_what_holds_a_turns_address \
+                      run_swap_of_two_fields \
+                      run_swap_through_a_field_in_brackets \
+                      run_swap_through_a_second_name_in_brackets \
+                      run_text_beside_a_box_that_holds_a_locals_address \
+                      run_text_of_a_payload_a_let_else_holds \
+                      run_text_of_a_payload_a_variable_holds_past_the_arm \
+                      run_text_of_a_payload_nobody_holds_in_the_arm \
+                      run_text_of_a_payload_the_caller_holds_returned \
+                      run_text_out_of_a_pair_in_a_variable_past_its_arm \
+                      run_text_out_of_a_pair_of_a_walk_of_a_parameter \
+                      run_text_out_of_a_pair_of_a_walk_past_the_loop \
+                      run_turn_address_compared_after_the_loop \
+                      run_turn_borrow_given_anew_after_the_loop \
+                      run_turn_field_filled_by_a_callee_first_of_all \
+                      run_turn_field_given_anew_after_the_loop \
+                      run_turn_fields_beside_the_kept_one \
+                      run_turn_let_forgotten_before_the_turn_ends \
+                      run_turn_let_in_a_list_of_the_same_turn \
+                      run_turn_let_in_a_struct_of_the_turn_kept_by_a_break \
+                      run_turn_let_in_one_of_many_structs \
+                      run_turn_let_kept_by_a_break \
+                      run_turn_let_kept_by_a_break_in_an_arm \
+                      run_turn_let_or_an_outer_variable_kept_by_a_break \
+                      run_turn_let_read_in_its_turn \
+                      run_turn_outer_let_read_in_an_inner_loop \
+                      run_turn_struct_a_branch_made_used_in_its_turn \
+                      run_turn_struct_kept_by_a_break_and_given_anew_whole \
+                      run_turn_value_copied_out \
+                      run_turn_variable_from_before_the_loop \
+                      run_turn_what_leads_to_the_past_handed_on \
+                      run_types_are_asked_of_the_fields_a_claim_names \
+                      run_types_hold_for_the_parameter_that_was_not_cast \
+                      run_value_of_a_match_whose_arm_ends_a_view \
+                      run_value_param_beside_what_leads_to_a_local \
+                      run_value_param_gives_back_what_is_the_callers \
+                      run_view_kept_in_one_arm_the_other_returns \
+                      run_view_kept_on_a_branch_that_returns \
+                      run_view_made_anew_in_the_arms \
+                      run_view_read_where_the_other_way_frees_its_owner \
+                      run_what_a_break_kept_handed_on_by_an_arm \
+                      run_what_a_callee_wrote_beside_a_locals_address
+.PHONY: selfhost-borrowend
+selfhost-borrowend: $(EXILC_BIN)
+	@$(CAPTURE) check borrowend || exit 1; \
+	nr=0; nf=0; fail=0; \
+	mkdir -p $(C_OUT) $(HOST_OUT); \
+	rm -f $(HOST_OUT)/be_ctl $(C_OUT)/be_ctl.out; \
+	for s in tests/letview/ledger_stub.c tests/letview/ledger_control.c; do test -s $$s || { echo "selfhost-borrowend: MISSING/EMPTY $$s"; exit 1; }; done; \
+	cc -ansi -pedantic -Wall -Werror -o $(HOST_OUT)/be_ctl tests/letview/ledger_control.c tests/letview/ledger_stub.c \
+	  || { echo "selfhost-borrowend: the ledger control does not build"; exit 1; }; \
+	$(HOST_OUT)/be_ctl > $(C_OUT)/be_ctl.out 2>&1; rc=$$?; \
+	{ [ $$rc -eq 3 ] && grep -q '^second free of a block$$' $(C_OUT)/be_ctl.out; } \
+	  || { echo "selfhost-borrowend: the ledger does not see a block released twice, or leaves it readable (rc $$rc) - every row would read clean"; exit 1; }; \
+	for b in $(BORROWEND_FIXTURES); do \
+	  test -f tests/borrowend/$$b.exl || { echo "selfhost-borrowend: MISSING tests/borrowend/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/borrowend/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(BORROWEND_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-borrowend: $$b is not in BORROWEND_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(BORROWEND_FIXTURES); do \
+	  f=tests/borrowend/$$b.exl; exp=tests/borrowend/$$b.expected; ans=tests/borrowend/$$b.reference; \
+	  rm -f $(C_OUT)/be_p.c $(C_OUT)/be_p.err $(C_OUT)/be_p.out $(HOST_OUT)/be_p; \
+	  test -s $$exp || { echo "selfhost-borrowend: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-borrowend: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  case "$$b" in \
+	  run_*) \
+	    test "`head -1 $$ans`" = runs || { echo "selfhost-borrowend: $$b - an answer that does not run"; fail=1; continue; }; \
+	    ( ulimit -v 400000; ulimit -t 60; exec $(EXILC_BIN) --target c --c-out $(C_OUT)/be_p.c $$f >/dev/null 2>$(C_OUT)/be_p.err ) \
+	      || { echo "selfhost-borrowend: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/be_p.err`"; fail=1; continue; }; \
+	    test -s $(C_OUT)/be_p.c || { echo "selfhost-borrowend: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	    test "c `md5sum < $(C_OUT)/be_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-borrowend: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	    cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/be_p $(C_OUT)/be_p.c tests/letview/ledger_stub.c $(SYS_HOST) \
+	      || { echo "selfhost-borrowend: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	    $(HOST_OUT)/be_p > $(C_OUT)/be_p.out 2>&1; rc=$$?; \
+	    if grep -q '^second free of a block$$\|^free of a block never handed out$$' $(C_OUT)/be_p.out; then echo "selfhost-borrowend: $$b - `grep -m1 'free' $(C_OUT)/be_p.out` (exit $$rc)"; fail=1; continue; fi; \
+	    if grep -q make_c_allocator $$f && test "`tail -1 $(C_OUT)/be_p.out`" != "ledger-live 0"; then echo "selfhost-borrowend: $$b - the ledger ends `tail -1 $(C_OUT)/be_p.out`, not ledger-live 0"; fail=1; continue; fi; \
+	    cmp -s $(C_OUT)/be_p.out $$exp || { echo "selfhost-borrowend: $$b - OUTPUT"; diff $$exp $(C_OUT)/be_p.out | head -4; fail=1; continue; }; \
+	    tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-borrowend: $$b - .expected is not the answer's output"; fail=1; continue; }; \
+	    nr=$$((nr+1));; \
+	  refuse_*) \
+	    test "`head -1 $$ans`" = refuses || { echo "selfhost-borrowend: $$b - an answer that does not refuse"; fail=1; continue; }; \
+	    if ( ulimit -v 400000; ulimit -t 60; exec $(EXILC_BIN) --target c --c-out $(C_OUT)/be_p.c $$f >/dev/null 2>$(C_OUT)/be_p.err ); then echo "selfhost-borrowend: $$b - the port ACCEPTED it"; fail=1; continue; fi; \
+	    test ! -s $(C_OUT)/be_p.c || { echo "selfhost-borrowend: $$b - the port refused it and wrote C"; fail=1; continue; }; \
+	    test "`grep -m1 'error:' $(C_OUT)/be_p.err`" = "`sed -n 2p $$ans`" || { echo "selfhost-borrowend: $$b - refused with another line:"; echo "  want: `sed -n 2p $$ans`"; echo "  got:  `grep -m1 'error:' $(C_OUT)/be_p.err`"; fail=1; continue; }; \
+	    tail -n +2 $$ans | cmp -s - $$exp || { echo "selfhost-borrowend: $$b - .expected is not the answer's line"; fail=1; continue; }; \
+	    nf=$$((nf+1));; \
+	  *) echo "selfhost-borrowend: $$b has no class prefix (run_, refuse_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/be_p.c $(C_OUT)/be_p.err $(C_OUT)/be_p.out $(HOST_OUT)/be_p $(HOST_OUT)/be_ctl $(C_OUT)/be_ctl.out; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	test $$nr -ge 247 -a $$nf -ge 541 || { echo "selfhost-borrowend: $$nr run_ rows and $$nf refuse_ rows passed - each way out, each way to a place and each rule needs its row"; exit 1; }; \
+	echo "selfhost-borrowend: clean (the ledger sees a block released twice and a read after it; $$nf refuse_ rows keep an address or a view from being read past the turn, the arm, the block, the owner or the function it points into - by a name, a field, an array, a list, a box lent, a callee, a struct by value, a second name, its own address, a replace, a branch, a loop, a try, a base, a defer, a guard, a condition - and $$nr run_ rows build what is read in time, copied, taken out, given anew or the caller's)"
+
+# ===== the end of a text has a byte of its own (#530, #531) =====
+#
+# `String::build` writes the end of the text after what the builder holds: the
+# builder keeps a byte for it, so one filled to the brim writes nothing past its
+# block, and a `String` remembers what its block took and gives that back. The rows
+# bring allocators of their own - one that hands out blocks side by side, one that
+# prints each size, one that sets a mark behind every block - so no ledger is
+# linked. Each answer is written by hand (tests/README.md): the port's C is the
+# answer's byte for byte, builds as clean C89 at -O2 and runs to its output.
+BUILDER_FIXTURES := run_a_builder_one_short_of_full_keeps_the_block_beside_it \
+                    run_a_built_text_freed_by_hand_gives_its_block_back_whole \
+                    run_a_built_text_gives_its_block_back_whole \
+                    run_a_full_builder_built_keeps_the_block_beside_it \
+                    run_a_text_made_from_a_text_gives_its_block_back_whole \
+                    run_every_length_in_every_room
+.PHONY: selfhost-builder
+selfhost-builder: $(EXILC_BIN)
+	@$(CAPTURE) check builder || exit 1; \
+	n=0; fail=0; mkdir -p $(C_OUT) $(HOST_OUT); \
+	for b in $(BUILDER_FIXTURES); do \
+	  test -f tests/builder/$$b.exl || { echo "selfhost-builder: MISSING tests/builder/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/builder/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(BUILDER_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-builder: $$b is not in BUILDER_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(BUILDER_FIXTURES); do \
+	  f=tests/builder/$$b.exl; exp=tests/builder/$$b.expected; ans=tests/builder/$$b.reference; \
+	  rm -f $(C_OUT)/bd_p.c $(C_OUT)/bd_p.err $(C_OUT)/bd_p.out $(HOST_OUT)/bd_p; \
+	  case "$$b" in run_*) ;; *) echo "selfhost-builder: $$b has no class prefix (run_)"; fail=1; continue;; esac; \
+	  test -s $$exp || { echo "selfhost-builder: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-builder: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  test "`head -1 $$ans`" = runs || { echo "selfhost-builder: $$b - an answer that does not run"; fail=1; continue; }; \
+	  $(EXILC_BIN) --target c --c-out $(C_OUT)/bd_p.c $$f >/dev/null 2>$(C_OUT)/bd_p.err \
+	    || { echo "selfhost-builder: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/bd_p.err`"; fail=1; continue; }; \
+	  test -s $(C_OUT)/bd_p.c || { echo "selfhost-builder: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	  test "c `md5sum < $(C_OUT)/bd_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-builder: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	  cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/bd_p $(C_OUT)/bd_p.c $(SYS_HOST) \
+	    || { echo "selfhost-builder: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	  $(HOST_OUT)/bd_p > $(C_OUT)/bd_p.out 2>&1; \
+	  cmp -s $(C_OUT)/bd_p.out $$exp || { echo "selfhost-builder: $$b - OUTPUT"; diff $$exp $(C_OUT)/bd_p.out | head -4; fail=1; continue; }; \
+	  tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-builder: $$b - .expected is not the answer's output"; fail=1; continue; }; \
+	  n=$$((n+1)); \
+	done; \
+	rm -f $(C_OUT)/bd_p.c $(C_OUT)/bd_p.err $(C_OUT)/bd_p.out $(HOST_OUT)/bd_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	test $$n -ge 6 || { echo "selfhost-builder: $$n rows passed - each size and each way a text is made needs its row"; exit 1; }; \
+	echo "selfhost-builder: clean ($$n rows: a builder filled to the brim, by bytes and by pieces, built beside another block; every length from 0 to 47 in every room from 0 to 47; the size given back is the size taken for a text built short, full, grown, freed by hand, made from a text or empty)"
 
 # ===== `[e; n]` is n copies of one value (#433) =====
 #
@@ -7007,37 +7950,53 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_collect_views_of_a_vec_of_owning_enums \
                        refuse_deref_arm_param \
                        refuse_deref_arm_push \
+                       refuse_deref_arm_return \
                        refuse_deref_fn_param \
                        refuse_deref_fn_push \
+                       refuse_deref_fn_return \
                        refuse_deref_for_param \
                        refuse_deref_for_push \
+                       refuse_deref_for_return \
                        refuse_deref_guard_param \
                        refuse_deref_guard_push \
+                       refuse_deref_guard_return \
                        refuse_deref_if_param \
                        refuse_deref_if_push \
+                       refuse_deref_if_return \
                        refuse_deref_valueif_param \
                        refuse_deref_valueif_push \
+                       refuse_deref_valueif_return \
                        refuse_deref_while_param \
                        refuse_deref_while_push \
+                       refuse_deref_while_return \
                        refuse_deref_with_param \
                        refuse_deref_with_push \
+                       refuse_deref_with_return \
                        refuse_element_arm_moves_the_array_then_reads \
                        refuse_element_arm_param \
                        refuse_element_arm_push \
+                       refuse_element_arm_return \
                        refuse_element_fn_param \
                        refuse_element_fn_push \
+                       refuse_element_fn_return \
                        refuse_element_for_param \
                        refuse_element_for_push \
+                       refuse_element_for_return \
                        refuse_element_guard_param \
                        refuse_element_guard_push \
+                       refuse_element_guard_return \
                        refuse_element_if_param \
                        refuse_element_if_push \
+                       refuse_element_if_return \
                        refuse_element_valueif_param \
                        refuse_element_valueif_push \
+                       refuse_element_valueif_return \
                        refuse_element_while_param \
                        refuse_element_while_push \
+                       refuse_element_while_return \
                        refuse_element_with_param \
                        refuse_element_with_push \
+                       refuse_element_with_return \
                        refuse_enum_binding_of_a_binding_moved_then_root_again \
                        refuse_enum_copied_twice \
                        refuse_enum_foreign_tail_then_its_variable_again \
@@ -7068,21 +8027,29 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        refuse_field_arm_moves_the_struct_then_reads \
                        refuse_field_arm_param \
                        refuse_field_arm_push \
+                       refuse_field_arm_return \
                        refuse_field_fn_param \
                        refuse_field_fn_push \
+                       refuse_field_fn_return \
                        refuse_field_for_param \
                        refuse_field_for_push \
+                       refuse_field_for_return \
                        refuse_field_guard_param \
                        refuse_field_guard_push \
+                       refuse_field_guard_return \
                        refuse_field_if_param \
                        refuse_field_if_push \
+                       refuse_field_if_return \
                        refuse_field_letelse_struct_moved_then_read \
                        refuse_field_valueif_param \
                        refuse_field_valueif_push \
+                       refuse_field_valueif_return \
                        refuse_field_while_param \
                        refuse_field_while_push \
+                       refuse_field_while_return \
                        refuse_field_with_param \
                        refuse_field_with_push \
+                       refuse_field_with_return \
                        refuse_fn_replace \
                        refuse_for_arm_param \
                        refuse_for_arm_push \
@@ -7361,37 +8328,21 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_compound_assign_on_a_field_of_an_owner \
                        run_compound_assign_on_an_owners_field_in_a_loop_that_moves_it_out \
                        run_deref_arm_read \
-                       run_deref_arm_return \
                        run_deref_fn_read \
-                       run_deref_fn_return \
                        run_deref_for_read \
-                       run_deref_for_return \
                        run_deref_guard_read \
-                       run_deref_guard_return \
                        run_deref_if_read \
-                       run_deref_if_return \
                        run_deref_valueif_read \
-                       run_deref_valueif_return \
                        run_deref_while_read \
-                       run_deref_while_return \
                        run_deref_with_read \
-                       run_deref_with_return \
                        run_element_arm_read \
-                       run_element_arm_return \
                        run_element_fn_read \
-                       run_element_fn_return \
                        run_element_for_read \
-                       run_element_for_return \
                        run_element_guard_read \
-                       run_element_guard_return \
                        run_element_if_read \
-                       run_element_if_return \
                        run_element_valueif_read \
-                       run_element_valueif_return \
                        run_element_while_read \
-                       run_element_while_return \
                        run_element_with_read \
-                       run_element_with_return \
                        run_enum_binding_of_a_parameter_returned \
                        run_enum_hand_written_letelse_block_read_twice \
                        run_enum_letelse_binding_moved_once \
@@ -7410,23 +8361,15 @@ VIEWMATRIX_FIXTURES := refuse_arm_binding_named_as_a_letelse_binding_reads_its_o
                        run_enum_view_letelse_binding_on_a_field_read \
                        run_field_arm_read \
                        run_field_arm_reads_then_struct_moved \
-                       run_field_arm_return \
                        run_field_fn_read \
-                       run_field_fn_return \
                        run_field_for_read \
-                       run_field_for_return \
                        run_field_guard_read \
-                       run_field_guard_return \
                        run_field_if_read \
-                       run_field_if_return \
                        run_field_letelse_of_several_only_read \
                        run_field_letelse_read_twice \
                        run_field_valueif_read \
-                       run_field_valueif_return \
                        run_field_while_read \
-                       run_field_while_return \
                        run_field_with_read \
-                       run_field_with_return \
                        run_for_arm_read \
                        run_for_arm_return \
                        run_for_fn_read \
@@ -7587,7 +8530,7 @@ selfhost-viewmatrix: $(EXILC_BIN)
 	  || { echo "selfhost-viewmatrix: the ledger control does not build"; exit 1; }; \
 	$(HOST_OUT)/vm_ctl > $(C_OUT)/vm_ctl.out 2>&1; rc=$$?; \
 	{ [ $$rc -eq 3 ] && grep -q '^second free of a block$$' $(C_OUT)/vm_ctl.out; } \
-	  || { echo "selfhost-viewmatrix: the ledger does not see a block released twice (rc $$rc) - every row would read clean"; exit 1; }; \
+	  || { echo "selfhost-viewmatrix: the ledger does not see a block released twice, or leaves it readable (rc $$rc) - every row would read clean"; exit 1; }; \
 	for b in $(VIEWMATRIX_FIXTURES); do \
 	  test -f tests/viewmatrix/$$b.exl || { echo "selfhost-viewmatrix: MISSING tests/viewmatrix/$$b.exl"; exit 1; }; \
 	done; \
@@ -7627,7 +8570,7 @@ selfhost-viewmatrix: $(EXILC_BIN)
 	done; \
 	rm -f $(C_OUT)/vm_p.c $(C_OUT)/vm_p.err $(C_OUT)/vm_p.out $(HOST_OUT)/vm_p $(HOST_OUT)/vm_ctl $(C_OUT)/vm_ctl.out; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
-	test $$nr -ge 272 -a $$nf -ge 271 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
+	test $$nr -ge 248 -a $$nf -ge 295 || { echo "selfhost-viewmatrix: $$nr run_ rows and $$nf refuse_ rows passed - each scrutinee, scope, use and edge needs its row"; exit 1; }; \
 	echo "selfhost-viewmatrix: clean (the ledger sees a block released twice; $$nr run_ rows release each owner once and no view, $$nf refuse_ rows keep a view out of a parameter and a push)"
 
 # ===== associated types under a bound, read where they are written =====
@@ -9091,6 +10034,8 @@ selfhost-bare: $(EXILC_BIN)
 # example either emits from both compilers byte for byte, or is refused by both
 # with the same first diagnostic line - the project's contract for a diagnostic,
 # the source-line echo being a driver presentation layer the port has never had.
+# An example that builds a `String` has its answer by hand beside its capture: the
+# text carries the bytes its buffer was taken with, and the reference's did not (#531).
 .PHONY: selfhost-freestanding
 selfhost-freestanding: $(EXILC_BIN)
 	@$(CAPTURE) check freestanding || exit 1; \
@@ -9133,7 +10078,7 @@ selfhost-freestanding: $(EXILC_BIN)
 	diff -q examples/freestanding_print.expected $(C_OUT)/fsm/fp.out >/dev/null \
 	  || { echo "selfhost-freestanding: the port's freestanding binary RAN wrong:"; \
 	       diff examples/freestanding_print.expected $(C_OUT)/fsm/fp.out | head -6; exit 1; }; \
-	echo "selfhost-freestanding: clean ($$agree emissions byte-identical to the reference, $$rboth refused by both with the same first line, and the port's own output is nm-clean and RUNS; $$skip dropped:$${dropped:- none})"
+	echo "selfhost-freestanding: clean ($$agree emissions byte-identical to their captures - the reference's, or an answer by hand where a String is built - $$rboth refused by both with the same first line, and the port's own output is nm-clean and RUNS; $$skip dropped:$${dropped:- none})"
 
 # ===== the compiler's own source compiles WARNING-FREE =====
 #
@@ -9522,7 +10467,7 @@ selfhost-blockdefer: $(EXILC_BIN)
 # reference refuses each with the message that names what it lost, or reacts to
 # the unused alias; renaming the user's seven traits, or blanking aliases the
 # program does not use, changes nothing the port emits. The control keeps the
-# reference's C byte for byte.
+# reference's C byte for byte, less what a String counts (STRING_CAP).
 PRELUDEBOUNDARY_DIR := tests/preludeboundary
 selfhost-prelude-boundary: $(EXILC_BIN)
 	@$(CAPTURE) check prelude-boundary || exit 1; \
@@ -9552,9 +10497,10 @@ selfhost-prelude-boundary: $(EXILC_BIN)
 	  $(EXILC_BIN) --target c --c-out $(C_OUT)/pb/$$f.p.c $(PRELUDEBOUNDARY_DIR)/$$f.exl >/dev/null 2>$(C_OUT)/pb/$$f.p.err \
 	    || { echo "selfhost-prelude-boundary: $$f - the port REJECTED it - a user's trait or alias reached the prelude:"; head -2 $(C_OUT)/pb/$$f.p.err; exit 1; }; \
 	  test -s $(C_OUT)/pb/$$f.p.c || { echo "selfhost-prelude-boundary: $$f - EMPTY port C (floor)"; exit 1; }; \
-	  if [ $$f = other_names ] && [ "c `md5sum < $(C_OUT)/pb/$$f.p.c | cut -c1-32`" != "`sed -n 2p $$cap`" ]; then \
-	    echo "selfhost-prelude-boundary: $$f - the control no longer emits the reference's C:"; \
-	    echo "  md5 `md5sum < $(C_OUT)/pb/$$f.p.c | cut -c1-32`, the capture's `sed -n 2p $$cap`"; exit 1; fi; \
+	  sed -E '$(STRING_CAP)' $(C_OUT)/pb/$$f.p.c > $(C_OUT)/pb/$$f.pn.c; \
+	  if [ $$f = other_names ] && [ "c `md5sum < $(C_OUT)/pb/$$f.pn.c | cut -c1-32`" != "`sed -n 2p $$cap`" ]; then \
+	    echo "selfhost-prelude-boundary: $$f - the control no longer emits the reference's C, less what a String counts (#531):"; \
+	    echo "  md5 `md5sum < $(C_OUT)/pb/$$f.pn.c | cut -c1-32`, the capture's `sed -n 2p $$cap`"; exit 1; fi; \
 	  case $$f in alias_unused) \
 	    sed -E 's/^type [A-Za-z]+(<X>)? = .*;$$//' $(PRELUDEBOUNDARY_DIR)/$$f.exl > $(C_OUT)/pb/$$f.twin.exl; \
 	    test `grep -c '^type ' $(C_OUT)/pb/$$f.twin.exl` = 0 || { echo "selfhost-prelude-boundary: $$f - the twin still declares an alias"; exit 1; }; \
@@ -9579,7 +10525,7 @@ selfhost-prelude-boundary: $(EXILC_BIN)
 	    diff $(PRELUDEBOUNDARY_DIR)/$$f.expected $(C_OUT)/pb/$$f.out | head -6; exit 1; fi; \
 	  if [ -n "$$marker" ]; then sig="$$sig $$f=runs/reference-refuses"; \
 	  elif [ $$f = alias_unused ]; then sig="$$sig $$f=runs/reference-reacts"; \
-	  else sig="$$sig $$f=byte-identical"; fi; \
+	  else sig="$$sig $$f=byte-identical-less-#531"; fi; \
 	done; \
 	sed -E 's/\b(trait|impl) (Clone|Debug|Display|Eq|Fn|Hash|Iterator)\b/\1 \2User/' $(PRELUDEBOUNDARY_DIR)/trait_names_untouched.exl > $(C_OUT)/pb/renamed.exl; \
 	test `grep -c User $(C_OUT)/pb/renamed.exl` = 14 || { echo "selfhost-prelude-boundary: the rename did not reach all seven traits and their impls"; exit 1; }; \
@@ -10346,9 +11292,10 @@ selfhost-port-escape: host-selfhost-escape $(EXILC_BIN)
 # byte for byte, and must have the glue - a fixture whose port C has none is
 # red, as is one naming __drop_enum_ anywhere else. Its run prints what the
 # reference's prints, but where the reference's ends at a balance above zero
-# (its stub counts the blocks) the port's ends at `alloc-balance 0`.
-XPROD_RELEASED := pattern_binding_buffers derive_field_dispatch \
-                  derive_clone_enum let_else_one_owner option_of_arena_only_none
+# (its stub counts the blocks) the port's ends at `alloc-balance 0`. One whose
+# answer is written by hand - its `// answer:` lines, the C the port's (#531) -
+# is held to that and is not named here.
+XPROD_RELEASED := option_of_arena_only_none
 XPROD_FIXTURES :=generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is_no_cycle \
                   let_else_head_of_a_module_enum let_else_head_of_a_user_generic_instance \
                   let_else_root_head_beside_a_module_namesake let_else_in_a_generic_fn \

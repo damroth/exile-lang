@@ -1,0 +1,16 @@
+// The same for a field of a struct in a struct. (#614)
+struct Node { v: int, p: *int, n: *Node }
+struct S { h: Node, w: int }
+fn main() {
+    let z = 1;
+    let mut m = Node { v: 5, p: &z, n: null };
+    let mut s = S { h: Node { v: 1, p: &z, n: null }, w: 2 };
+    for i in 0..2 {
+        if s.h.n != null { println(s.h.n.v); }
+        let k = i;
+        m.p = &k;
+        s.h.n = &m;
+    }
+}
+// answer: runs
+// answer: 5

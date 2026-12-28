@@ -1,0 +1,22 @@
+// Nor is what a field of an outer struct is. (#434)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct H { at: *const int }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 9;
+    let y = 8;
+    let h = H { at: &z };
+    let mut g = H { at: &y };
+    if z == 9 { let v = vec(a, 5); g.at = h.at; println(v[0]); }
+    println(*g.at);
+}
+// answer: runs
+// answer: 5
+// answer: 9
+// answer: ledger-live 0

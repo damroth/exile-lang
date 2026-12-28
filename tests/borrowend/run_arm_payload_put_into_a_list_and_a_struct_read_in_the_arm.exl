@@ -1,0 +1,27 @@
+// What a list or a struct holds of an arm may be read in the arm, whatever way it went in. (#551)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct H { at: *const int }
+fn same(h: *H) -> *H { return h; }
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 9;
+    let mut h = H { at: &z };
+    let mut v: Vec<*const int> = Vec::with_capacity(a, 8);
+    let o: Option<int> = Option::Some(5);
+    match o {
+        Option::Some(k) => {
+            let p = same(&h);
+            p.at = &k;
+            println(*h.at);
+            let q: *const int = &k;
+            v.push(q);
+            println(*v.as_slice()[0]);
+        }
+        | Option::None => { }
+    }
+}
+// answer: runs
+// answer: 5
+// answer: 5
+// answer: ledger-live 0

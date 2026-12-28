@@ -1,0 +1,14 @@
+// The list lies two steps from the context, and the allocator is beside the first. (#617)
+struct Sink { out: *Vec<str> }
+struct Env { a: Allocator, sink: *Sink }
+fn emit(e: Env, s: str) { e.sink.out.push(s); }
+fn f(a: Allocator) {
+    let mut out: Vec<str> = Vec::with_capacity(a, 8);
+    let t = String::with_str(a, "abc");
+    let sink = Sink { out: &out };
+    emit(Env { a: a, sink: &sink }, t.as_str());
+    println(out.as_slice()[0]);
+}
+fn main() { f(default_allocator()); }
+// answer: runs
+// answer: abc

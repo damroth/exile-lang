@@ -1,0 +1,13 @@
+// The same place written `&b.n.p`. (#615)
+struct Node { v: int, p: *int, n: *Node }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    let mut b = Node { v: 3, p: &z, n: &a };
+    let o: *int = replace(&b.n.p, &z);
+    println(*o);
+    println(*a.p + *b.p);
+}
+// answer: runs
+// answer: 1
+// answer: 2

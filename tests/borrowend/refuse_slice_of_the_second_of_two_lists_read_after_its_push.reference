@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_slice_of_the_second_of_two_lists_read_after_its_push.exl:17:13: error: use of borrow 's' after it was invalidated by 'Vec::push' at tests/borrowend/refuse_slice_of_the_second_of_two_lists_read_after_its_push.exl:16:6 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

@@ -1,0 +1,21 @@
+// One of the two has the struct in a field, and there the slots are others. (#614)
+struct T3 { a: *int, b: *int, c: *int }
+struct W { n: int, t: T3 }
+fn pick(x: *T3, y: *T3, w: bool) -> *T3 {
+    if w { return x; }
+    return y;
+}
+fn f(q: *int) -> *int {
+    let k = 5;
+    let mut x = T3 { a: q, b: q, c: q };
+    let mut y = W { n: 1, t: T3 { a: q, b: q, c: q } };
+    let r = pick(&x, &y.t, false);
+    r.b = &k;
+    return y.t.b;
+}
+fn main() {
+    let z = 1;
+    println(*f(&z));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_field_of_a_whole_or_of_a_part_stored_through_what_a_callee_gives.exl:14:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

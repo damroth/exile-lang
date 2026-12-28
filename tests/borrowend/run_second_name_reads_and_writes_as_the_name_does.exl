@@ -1,0 +1,51 @@
+// Through its address a struct is read field by field, and as it is now. (#569)
+struct H { at: *const int }
+
+struct X { f: *const int, g: *const int }
+fn field(g: *const int) -> *const int {
+    let t = 5;
+    let x = X { f: &t, g: g };
+    let p = &x;
+    println(*p.f);
+    return p.g;
+}
+fn field_by_a_cast(g: *const int) -> *const int {
+    let t = 6;
+    let x = X { f: &t, g: g };
+    let p = &x as *const X;
+    println(*p.f);
+    return p.g;
+}
+fn given_anew(g: *const int) -> *const int {
+    let t = 7;
+    let mut h = H { at: &t };
+    let p = &h;
+    println(*p.at);
+    h.at = g;
+    let c = *p;
+    return c.at;
+}
+fn given_anew_whole(g: *const int) -> *const int {
+    let t = 8;
+    let mut h = H { at: &t };
+    let p = &h;
+    println(*p.at);
+    *p = H { at: g };
+    return h.at;
+}
+fn main() {
+    let z = 9;
+    println(*field(&z));
+    println(*field_by_a_cast(&z));
+    println(*given_anew(&z));
+    println(*given_anew_whole(&z));
+}
+// answer: runs
+// answer: 5
+// answer: 9
+// answer: 6
+// answer: 9
+// answer: 7
+// answer: 9
+// answer: 8
+// answer: 9

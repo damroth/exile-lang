@@ -1,0 +1,15 @@
+// The elements are the caller's addresses. (#616)
+fn last(v: Vec<*int>, z: *int) -> *int {
+    let mut r = z;
+    for p in v { r = p; }
+    return r;
+}
+fn main() {
+    let z = 1;
+    let k = 5;
+    let mut v: Vec<*int> = Vec::with_capacity(default_allocator(), 8);
+    v.push(&k);
+    println(*last(v, &z));
+}
+// answer: runs
+// answer: 5

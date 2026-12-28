@@ -1,0 +1,13 @@
+// The callee lends the box in a struct it returns, and the caller's owner goes. (#613)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+struct Out { k: *const K }
+fn mk(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn f(g: *const G) -> Out { return Out { k: g.b }; }
+fn e(a: Allocator) -> Out {
+    let g = mk(a, 7);
+    return f(&g);
+}
+fn main() { println(e(default_allocator()).k.a); }
+// answer: refuses
+// answer: tests/borrowend/refuse_box_a_callee_lent_into_a_struct_returned.exl:9:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

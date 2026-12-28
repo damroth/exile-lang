@@ -1,0 +1,31 @@
+// The error looked at where the text lives, or dropped, is no part of what goes back. (#532)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct Fault { what: int, path: str }
+fn read(p: str) -> Result<int, Fault> {
+    if str::length(p) > 3 { return Result::Err(Fault { what: 2, path: p }); }
+    return Result::Ok(1);
+}
+
+fn looked_at(a: Allocator) -> Result<int, Fault> {
+    let st = String::with_str(a, "tests/fixtures");
+    match read(st.as_str()) {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(e) => { println(e.path); }
+    }
+    return Result::Ok(5);
+}
+fn dropped(a: Allocator) -> Result<int, Fault> {
+    let st = String::with_str(a, "tests/fixtures");
+    let Result::Ok(n) = read(st.as_str()) else { return Result::Ok(0); };
+    return Result::Ok(n);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    match looked_at(a) { Result::Ok(n) => { println(n); } | Result::Err(f) => { println(f.path); } }
+    match dropped(a) { Result::Ok(n) => { println(n); } | Result::Err(f) => { println(f.path); } }
+}
+// answer: runs
+// answer: tests/fixtures
+// answer: 5
+// answer: 0
+// answer: ledger-live 0

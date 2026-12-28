@@ -1,0 +1,14 @@
+// The same through an array handed by value. (#617)
+struct Node { v: int, p: *int, n: *Node }
+fn show(a: *const Node) { println(*a.p); }
+fn g(x: [*Node; 2], y: *int) {
+    x[0].p = y;
+}
+fn main() {
+    let z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    for i in 0..2 { g([&a, &a], &i); }
+    show(&a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_counters_address_stored_under_an_array_by_value.exl:10:23: error: this value borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

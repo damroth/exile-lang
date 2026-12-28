@@ -1,0 +1,16 @@
+// The builder's list holds a `let` of the turn before when it is pushed to again, and is taken out in the
+// end. (#616)
+struct B { items: Vec<*int>, n: int }
+fn main() {
+    let a = default_allocator();
+    let v: Vec<*int> = Vec::with_capacity(a, 8);
+    let mut b = B { items: v, n: 1 };
+    for i in 0..2 {
+        let x = i;
+        b.items.push(&x);
+    }
+    let w = replace(&b.items, Vec::with_capacity(a, 8));
+    println(*w.as_slice()[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turns_address_put_into_a_builders_list.exl:10:10: error: 'b' borrows 'x' past its turn - the loop's next turn writes over 'x' (declare it before the loop, or copy what it holds)

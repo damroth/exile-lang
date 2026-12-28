@@ -1,0 +1,13 @@
+// Both the struct and what is stored under it are of the function that hands them over. (#617)
+struct Node { v: int, p: *int, n: *Node }
+struct Ctx { out: *Node, tmp: *int }
+fn show(a: *const Node) { println(*a.p); }
+fn g(x: Ctx, y: *int) { x.out.p = y; }
+fn main() {
+    let z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    g(Ctx { out: &a, tmp: &z }, &z);
+    show(&a);
+}
+// answer: runs
+// answer: 1

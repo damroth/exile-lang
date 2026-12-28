@@ -1,0 +1,17 @@
+// The box taken out with its `Option` is the taker's, to free. (#616)
+struct K { a: int }
+struct B { o: Option<own *K>, alloc: Allocator }
+fn take(b: *B) -> Option<own *K> { return replace(&b.o, Option::None); }
+fn main() {
+    let a = default_allocator();
+    let mut b = B { o: Option::Some(new(a) K { a: 7 }), alloc: a };
+    match take(&b) {
+        Option::Some(k) => {
+            println(k.a);
+            free(a, k);
+        }
+        | Option::None => { }
+    }
+}
+// answer: runs
+// answer: 7

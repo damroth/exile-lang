@@ -1,0 +1,17 @@
+// What `g` gives back is told by what it was handed, and `replace` takes that out. (#616)
+struct Node { v: int, p: *int, n: *Node }
+fn same(x: *Node) -> *Node { return x; }
+fn f(g: fn(*Node) -> *Node, z: *int) -> *int {
+    let k = 5;
+    let mut b = Node { v: 2, p: &k, n: null };
+    let mut a = Node { v: 1, p: z, n: null };
+    a.n = g(&b);
+    let o = replace(&a.n, null);
+    return o.p;
+}
+fn main() {
+    let z = 1;
+    println(*f(same, &z));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_taken_where_a_function_pointer_led.exl:10:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

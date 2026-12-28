@@ -1,0 +1,25 @@
+// The callee calls itself with the context it has. (#617)
+struct Cell { p: *int }
+struct Env { c: *Cell, to: *Cell }
+fn put(e: Env, x: *int, d: int) {
+    if d > 0 {
+        put(e, x, d - 1);
+        return;
+    }
+    e.to.p = x;
+}
+fn f(c: *Cell, z: *int) {
+    let k = 5;
+    c.p = z;
+    let mut s = Cell { p: z };
+    put(Env { c: c, to: &s }, &k, 1);
+}
+fn main() {
+    let z = 1;
+    let y = 5;
+    let mut c = Cell { p: &y };
+    f(&c, &z);
+    println(*c.p);
+}
+// answer: runs
+// answer: 1

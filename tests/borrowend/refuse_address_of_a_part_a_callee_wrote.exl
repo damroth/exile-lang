@@ -1,0 +1,33 @@
+// The address of a field of the maker's local is an address into it. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct K { j: int, k: int }
+struct S { p: *int, n: int }
+struct F { body: Vec<S> }
+struct G { note: *K, names: Vec<str> }
+struct W { a: Allocator, g: *G, k: int }
+impl W {
+    pub fn stmts(*self, out: *Vec<S>) { out.push(S { p: &self.g.note.k, n: 1 }); }
+}
+fn rewrite(a: Allocator, g: *G, f: *F) {
+    let mut w = W { a: a, g: g, k: 0 };
+    let mut body: Vec<S> = Vec::with_capacity(a, 8);
+    w.stmts(&body);
+    let _was = replace(&f.body, body);
+}
+fn turn(a: Allocator, f: *F) {
+    let mut k = K { j: 1, k: 7 };
+    let ns: Vec<str> = Vec::with_capacity(a, 8);
+    let mut g = G { note: &k, names: ns };
+    g.names.push("x");
+    rewrite(a, &g, f);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let b0: Vec<S> = Vec::with_capacity(a, 8);
+    let mut f = F { body: b0 };
+    turn(a, &f);
+    for s in f.body.iter() { println(*s.p); }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_address_of_a_part_a_callee_wrote.exl:23:5: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

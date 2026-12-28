@@ -1,0 +1,17 @@
+// The scrutinee is a variable, which owns the string past the arm. (#551)
+fn main() {
+    let a = default_allocator();
+    let mut x = "none";
+    let o: Option<String> = Option::Some(String::with_str(a, "abc"));
+    match o {
+        Option::Some(s) => {
+            x = s.as_str();
+            println(x);
+        }
+        | Option::None => { }
+    }
+    println(x);
+}
+// answer: runs
+// answer: abc
+// answer: abc

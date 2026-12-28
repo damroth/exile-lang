@@ -1,0 +1,21 @@
+// What is stored by the pointer from then on is not in the struct it pointed at before. (#543)
+struct Z { at: *const int, n: int }
+
+fn main() {
+    let far = 9;
+    let mut z = Z { at: &far, n: 0 };
+    let mut o = Z { at: &far, n: 0 };
+    let mut p = &o;
+    let pp = &p;
+    *pp = &z;
+    for i in 0..2 {
+        println(*o.at + i);
+        let k = i;
+        p.at = &k;
+    }
+    println(*o.at);
+}
+// answer: runs
+// answer: 9
+// answer: 10
+// answer: 9

@@ -1,0 +1,14 @@
+// What `(*t).a` gives back is that field, and the local's address lies in the one beside it. (#615)
+struct Two { a: *int, b: *int, c: *int }
+fn at(t: *const Two) -> *int { return (*t).a; }
+fn f(z: *int) -> *int {
+    let k = 5;
+    let t = Two { a: z, b: &k, c: z };
+    return at(&t);
+}
+fn main() {
+    let z = 1;
+    println(*f(&z));
+}
+// answer: runs
+// answer: 1

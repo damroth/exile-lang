@@ -1,0 +1,24 @@
+// What a callee puts in a payload after the enum was built the payload holds. (#532)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct L { v: Vec<*const int>, n: int }
+fn add(l: *L, p: *const int) { l.v.push(p); }
+fn put(o: *const Option<own *L>, p: *const int) {
+    match *o { Option::Some(l) => { add(l, p); } | Option::None => { } }
+}
+fn f(a: Allocator) -> own *L {
+    let t = 5;
+    let none: Vec<*const int> = Vec::with_capacity(a, 8);
+    let o: Option<own *L> = Option::Some(new(a) L { v: none, n: 1 });
+    put(&o, &t);
+    match o {
+        Option::Some(l) => { return l; }
+        | Option::None => { let no: Vec<*const int> = Vec::with_capacity(a, 8); return new(a) L { v: no, n: 0 }; }
+    }
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    println(*f(a).v.as_slice()[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_payload_a_callee_pushed_a_local_into.exl:15:30: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

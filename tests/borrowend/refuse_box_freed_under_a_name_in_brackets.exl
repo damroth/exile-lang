@@ -1,0 +1,12 @@
+// `&*p` borrows from the box `p` does, and the `free` ends both. (#615)
+struct K { a: int }
+fn main() {
+    let a = default_allocator();
+    let b = new(a) K { a: 7 };
+    let p: *K = b;
+    let k = &*p;
+    free(a, b);
+    println(k.a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_box_freed_under_a_name_in_brackets.exl:9:13: error: use of borrow 'k' after it was invalidated by 'free' at tests/borrowend/refuse_box_freed_under_a_name_in_brackets.exl:8:5 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

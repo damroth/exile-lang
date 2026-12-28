@@ -1,0 +1,16 @@
+// The same with the borrow's type in a cast. (#613)
+struct K { a: int }
+struct G { b: own *K, q: *const K, alloc: Allocator }
+fn mg(a: Allocator, z: *const K) -> G { return G { b: new(a) K { a: 7 }, q: z, alloc: a }; }
+fn f(a: Allocator, z: *const K) -> *const K {
+    let g = mg(a, z);
+    let h = &g.b;
+    return *h as *const K;
+}
+fn main() {
+    let a = default_allocator();
+    let z = K { a: 1 };
+    println(f(a, &z).a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_box_lent_through_the_fields_address_by_a_cast.exl:8:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

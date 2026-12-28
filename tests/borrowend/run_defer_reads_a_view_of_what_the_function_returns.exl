@@ -1,0 +1,32 @@
+// Nor is what the function returns released there, alone or in what it builds. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+struct M { v: Vec<int>, n: int }
+fn alone(v: Vec<int>) -> Vec<int> {
+    let s = v.as_slice();
+    defer { println(s[0]); }
+    return v;
+}
+fn built(a: Allocator, k: int) -> Result<M, int> {
+    let v = vec(a, k);
+    let s = v.as_slice();
+    defer { println(s[0]); }
+    return Result::Ok(M { v: v, n: 1 });
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let r = alone(vec(a, 5));
+    println(r.as_slice()[0]);
+    match built(a, 6) { Result::Ok(m) => { println(m.v.as_slice()[0]); } | Result::Err(e) => { println(e); } }
+}
+// answer: runs
+// answer: 5
+// answer: 5
+// answer: 6
+// answer: 6
+// answer: ledger-live 0

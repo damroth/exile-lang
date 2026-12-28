@@ -73,9 +73,11 @@ Two limits to know before you start:
 - Integer types are 8, 16 and 32 bits wide. There is no 64-bit
   integer.
 - The compiler checks ownership: an `own *T` cannot be used after it
-  was moved or freed, and a function cannot return the address of its
-  own local. A plain pointer `*T` gets no such check. It is an address,
-  as in C, and the program has to keep what it points at alive
+  was moved or freed. The address of a variable it follows: a function
+  cannot return the address of its own local, nor read one after the
+  turn of the loop or the `match` arm that declared the variable. Any
+  other plain pointer `*T` gets no such check. It is an address, as in
+  C, and the program has to keep what it points at alive
   ([section 10](#10-pointers-and-memory)).
 
 ---
@@ -1017,8 +1019,37 @@ fn main() {
 ```
 
 The compiler refuses a function that returns the address of its own
-local. Beyond that it does not check a `*T`: the program keeps alive
-what the pointer points at, as a C program does.
+local. It refuses as well to read the address of a variable a loop's
+body declares once the turn that declared it is over: the next turn
+writes over the variable.
+
+<!-- exile refuse output=next -->
+```rust
+fn main() {
+    let first = 1;
+    let mut last: *const int = &first;
+    for i in 2..5 {
+        let square = i * i;
+        last = &square;
+    }
+    println(*last);
+}
+```
+
+```text
+error: 'last' borrows 'square' past its turn - the loop's next turn writes over 'square' (declare it before the loop, or copy what it holds)
+```
+
+Declared before the loop, or read inside it, `square` is there and the
+program is accepted, as it is when a `break` leaves the loop with the
+address: no other turn follows. What a pattern bound is gone with its arm
+([section 12](#12-enums-and-pattern-matching)) and its address is refused
+after it the same way.
+
+The compiler follows such an address into a struct, an array or a list,
+and out again. Beyond that it does not check a `*T` - one made from a
+number, say, or given by a C function: the program keeps alive what the
+pointer points at, as a C program does.
 
 [examples/pointers.exl](../examples/pointers.exl)
 
@@ -1410,6 +1441,24 @@ let q = make_point(a, 100, 200);   // an owner the call returned
 defer free(a, q);                  // runs on every way out of the block
 ```
 
+The owners a block declared are released where it ends, before its defers
+run. So a defer that reads what one of them holds, through a slice or a
+`str` taken from it earlier, is refused:
+
+<!-- exile refuse output=next -->
+```rust
+fn main() {
+    let name = String::with_str(default_allocator(), "Amiga");
+    let text = name.as_str();
+    defer println(text);
+    println("body");
+}
+```
+
+```text
+error: defer body reads 'text', a view of 'name', but 'name' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads
+```
+
 ---
 
 ## 12. Enums and pattern matching
@@ -1579,6 +1628,9 @@ fn area_v2(s: Shape) -> int {
 - A name declared in one arm can be declared again in another. Inside
   the block where a name is visible, a nested block included, it cannot
   be declared again.
+- What a pattern binds is gone where its arm ends. Its address, kept in
+  a variable from outside the arm or given as the arm's value, is refused
+  after it: `'p' borrows 'n' past its arm`.
 
 [examples/multi_stmt_match.exl](../examples/multi_stmt_match.exl),
 [examples/enums.exl](../examples/enums.exl)
@@ -2777,6 +2829,33 @@ fn main() {
 ```text
 error: cannot move 'first' - it is a view of what a collection or a pointer's target still owns, so moving it would release that owner twice; read it where it is, or take the owner out with a call that hands it over
 ```
+
+Returning one from the function that declared the `Vec` is refused too,
+since the `Vec` is released when that function ends:
+
+<!-- exile refuse output=next -->
+```rust
+fn longest(a: Allocator) -> String {
+    let mut words: Vec<String> = Vec::with_capacity(a, 8 as u32);
+    words.push(String::with_str(a, "one"));
+    words.push(String::with_str(a, "three"));
+    let Option::Some(w) = words.get(1 as u32) else { return String::empty(a); };
+    return w;
+}
+
+fn main() {
+    let s = longest(default_allocator());
+    println(s.as_str());
+}
+```
+
+```text
+error: cannot return a view of what 'words' holds - 'words' is released when the function ends, and the caller would read freed memory; take it out first with 'replace' (let mut o = m; replace(&o.text, Option::None) hands it over), or return a copy
+```
+
+`return w.clone();` gives the caller a `String` of its own. A view of
+what the caller holds, such as an element of a `Vec` that came in through
+a pointer, can be returned.
 
 [examples/vec.exl](../examples/vec.exl)
 

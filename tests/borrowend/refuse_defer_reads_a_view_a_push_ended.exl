@@ -1,0 +1,20 @@
+// A `defer` reads where the function is left: after the pushes. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v = vec(a, 1);
+    if v.length() == 1 {
+        let s = v.as_slice();
+        defer { println(s[0]); }
+        for i in 0..9 { v.push(i); }
+    }
+    println(v.length());
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_defer_reads_a_view_a_push_ended.exl:14:25: error: use of borrow 's' after it was invalidated by 'Vec::push' at tests/borrowend/refuse_defer_reads_a_view_a_push_ended.exl:15:26 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

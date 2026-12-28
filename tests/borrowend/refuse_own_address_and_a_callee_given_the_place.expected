@@ -1,0 +1,1 @@
+tests/borrowend/refuse_own_address_and_a_callee_given_the_place.exl:8:27: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

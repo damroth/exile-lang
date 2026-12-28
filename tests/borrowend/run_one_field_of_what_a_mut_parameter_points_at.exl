@@ -1,0 +1,8 @@
+// A `mut` parameter handed on is the parameter still, and its fields are told apart. (#567)
+struct Two { at: *const int, by: *const int }
+fn first(t: *const Two) -> *const int { return t.at; }
+fn f(mut t: *const Two) -> *const int { return first(t); }
+fn g(c: *const int) -> *const int { let k = 5; let two = Two { at: c, by: &k }; return f(&two); }
+fn main() { let z = 9; println(*g(&z)); }
+// answer: runs
+// answer: 9

@@ -1,0 +1,12 @@
+// The way out the refusal names first: a copy. (#551)
+fn main() {
+    let mut n = 9;
+    let o = Option::Some(5);
+    match o {
+        Option::Some(y) => { let p: *const int = &y; n = *p; }
+        | Option::None => { }
+    }
+    println(n);
+}
+// answer: runs
+// answer: 5

@@ -1,0 +1,18 @@
+// Within the turn the address is good, and a new turn gives it anew. (#543)
+struct K { k: int }
+
+fn main() {
+    let z = K { k: 9 };
+    let mut x: *const K = &z;
+    println(x.k);
+    for i in 0..3 {
+        let t = K { k: i };
+        x = &t;
+        println(x.k);
+    }
+}
+// answer: runs
+// answer: 9
+// answer: 0
+// answer: 1
+// answer: 2

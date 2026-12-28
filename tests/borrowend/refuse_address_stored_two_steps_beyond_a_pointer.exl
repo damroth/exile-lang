@@ -1,0 +1,13 @@
+// The same handed by a pointer, two steps beyond it. (#617)
+struct Node { v: int, p: *int, n: *Node }
+fn f1(n: *Node, y: *int) { (*(*n.n).n).p = y; }
+fn f2(m: *Node, k: int) { f1(m, &k); }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    f2(&a, 5);
+    println(*a.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_address_stored_two_steps_beyond_a_pointer.exl:4:27: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

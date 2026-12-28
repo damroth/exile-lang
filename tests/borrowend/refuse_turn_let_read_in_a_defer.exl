@@ -1,0 +1,14 @@
+// A `defer` runs where the function is left, after the turn. (#543)
+struct K { k: int }
+
+fn main() {
+    let z = K { k: 9 };
+    let mut x: *const K = &z;
+    defer { println(x.k); }
+    for i in 0..3 {
+        let t = K { k: i };
+        if i == 0 { x = &t; }
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_read_in_a_defer.exl:7:21: error: 'x' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

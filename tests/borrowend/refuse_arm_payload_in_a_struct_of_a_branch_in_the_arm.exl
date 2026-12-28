@@ -1,0 +1,22 @@
+// And of a branch inside the arm. (#551)
+struct H { at: *const int }
+
+fn main() {
+    let z = 9;
+    let far = H { at: &z };
+    let mut x: *const H = &far;
+    let o: Option<int> = Option::Some(5);
+    match o {
+        Option::Some(k) => {
+            if k == 5 {
+                let mut s = H { at: &z };
+                x = &s;
+                s.at = &k;
+            }
+        }
+        | Option::None => { }
+    }
+    println(*x.at);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_in_a_struct_of_a_branch_in_the_arm.exl:19:15: error: 'x' borrows 'k' past its arm - 'k' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

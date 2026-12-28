@@ -1,0 +1,12 @@
+// The callee is given the place of `a.n.p`, a field of `a` itself. (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn put(into: **int, x: *int) { *into = x; }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    for i in 0..2 { put(&a.n.p, &i); }
+    println(*a.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_own_address_and_a_callee_given_the_place.exl:8:27: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

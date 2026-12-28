@@ -1,0 +1,15 @@
+// A copy of the payload of a released owner reads the owner's buffer. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct M { text: Option<String>, n: int }
+fn show(m: M) {
+    let Option::Some(t) = m.text else { return; };
+    defer { let r = t; println(r.as_str()); }
+    println("body");
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    show(M { text: Option::Some(String::with_str(a, "gone")), n: 1 });
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_defer_reads_a_copy_of_a_payload.exl:7:21: error: defer body reads 't', a view of 'm', but 'm' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads

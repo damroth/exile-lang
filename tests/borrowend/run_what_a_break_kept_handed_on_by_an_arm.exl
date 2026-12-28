@@ -1,0 +1,17 @@
+// What a `break` kept outlasts the arms that come after it in the same turn. (#543)
+struct H { at: *const int }
+
+fn main() {
+    let z = 9;
+    let h = H { at: &z };
+    let far: *const H = &h;
+    for j in 0..2 {
+        let mut p = far;
+        loop { let near = H { at: &z }; if j == 1 { p = &near; } break; }
+        let r = match j { 0 => p | _ => far };
+        println(*r.at);
+    }
+}
+// answer: runs
+// answer: 9
+// answer: 9

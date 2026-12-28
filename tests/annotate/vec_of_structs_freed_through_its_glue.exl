@@ -13,3 +13,51 @@ fn main() {
     v.push(B { s: String::with_str(a, "x") });
     println(v.length() as int);
 }
+// answer: exit 0
+// answer: /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:10:4 */
+// answer:     /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:11:9 */
+// answer:     /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:12:13 */
+// answer:     /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:13:12 */
+// answer:     /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:13:6 */
+// answer:     /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:14:5 */
+// answer:     /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:12:13 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */

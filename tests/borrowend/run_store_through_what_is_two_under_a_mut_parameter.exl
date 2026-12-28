@@ -1,0 +1,20 @@
+// What is two links under a `mut` parameter is not what is one link under it. (#567)
+struct H { at: *const int }
+struct Y { g: *H, n: int }
+struct Z { f: *Y, n: int }
+fn deep(p: *const Z) -> int { return *p.f.g.at; }
+fn given(p: *Z) -> *Z { return p; }
+
+fn two(mut x: *const Z) -> *H { return x.f.g; }
+fn main() {
+    let z = 9;
+    let mut h = H { at: &z };
+    let mut y = Y { g: &h, n: 1 };
+    let x = Z { f: &y, n: 1 };
+    let mut p = two(&x);
+    for i in 0..2 { let t = i; p.at = &t; }
+    let q = y.g;
+    if q != null { println(z); }
+}
+// answer: runs
+// answer: 9

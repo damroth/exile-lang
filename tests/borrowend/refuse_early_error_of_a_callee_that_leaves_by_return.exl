@@ -1,0 +1,29 @@
+// The same callee, its error given back by a written `return`: the two are refused alike. (#532)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct Fault { what: int, path: str }
+fn read(p: str) -> Result<int, Fault> {
+    if str::length(p) > 3 { return Result::Err(Fault { what: 2, path: p }); }
+    return Result::Ok(1);
+}
+
+fn mid(p: str) -> Result<int, Fault> {
+    match read(p) {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(e) => { return Result::Err(e); }
+    }
+    return Result::Ok(5);
+}
+fn load(a: Allocator) -> Result<int, Fault> {
+    let st = String::with_str(a, "tests/fixtures");
+    return mid(st.as_str());
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    match load(a) {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(f) => { println(f.path); }
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_early_error_of_a_callee_that_leaves_by_return.exl:18:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

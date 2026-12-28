@@ -1,0 +1,18 @@
+// A struct with the address of an element is a borrow of the list. (#562)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct H { at: *const int }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v = vec(a, 5);
+    let h = H { at: &v[0] };
+    v.push(6);
+    println(*h.at);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_field_with_an_element_read_after_a_push.exl:15:14: error: use of borrow 'h' after it was invalidated by 'Vec::push' at tests/borrowend/refuse_field_with_an_element_read_after_a_push.exl:14:6 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

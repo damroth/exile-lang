@@ -1,0 +1,19 @@
+// A callee that fills the field before anything else reads nothing of what the turn before left there.
+// (#543)
+struct K { k: int }
+struct H { p: *const K, n: int }
+
+fn set(h: *H, p: *const K) { h.p = p; h.n = p.k; }
+fn main() {
+    let z = K { k: 9 };
+    let mut h = H { p: &z, n: 0 };
+    for i in 0..3 {
+        let t = K { k: i };
+        set(&h, &t);
+        println(h.p.k + h.n);
+    }
+}
+// answer: runs
+// answer: 0
+// answer: 2
+// answer: 4

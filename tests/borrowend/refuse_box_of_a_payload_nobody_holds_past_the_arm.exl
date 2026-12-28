@@ -1,0 +1,20 @@
+// The box lies in a struct that is the payload of a call's result. (#551)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+fn mg(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn mog(a: Allocator) -> Option<G> { return Option::Some(mg(a, 7)); }
+fn main() {
+    let a = default_allocator();
+    let z = K { a: 9 };
+    let mut x: *const K = &z;
+    match mog(a) {
+        Option::Some(g) => {
+            x = g.b;
+            println(x.a);
+        }
+        | Option::None => { }
+    }
+    println(x.a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_box_of_a_payload_nobody_holds_past_the_arm.exl:17:13: error: 'x' borrows 'g' past its arm - 'g' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

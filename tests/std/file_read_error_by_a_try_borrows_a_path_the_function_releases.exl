@@ -1,0 +1,16 @@
+// A `try` leaves with the error as a `return` does, and the error borrows the path: one
+// built in a `String` of the function is released before the caller reads it (#532).
+// run: $P
+use std::error;
+use std::file;
+fn go(a: Allocator) -> Result<u32, error::Error> {
+    let s = String::with_str(a, "no/such/file");
+    let v = try file::read(a, s.as_str());
+    return Result::Ok(v.length());
+}
+fn main() {
+    match go(default_allocator()) {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(e) => { println(e); }
+    }
+}

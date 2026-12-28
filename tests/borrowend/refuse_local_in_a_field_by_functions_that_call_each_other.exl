@@ -1,0 +1,8 @@
+// And to each field of it. (#569)
+struct H { at: *const int }
+
+fn f(p: *const int, n: int) -> H { let k = 5; if n > 0 { return g(&k, n - 1); } return H { at: p }; }
+fn g(q: *const int, n: int) -> H { return f(q, n); }
+fn main() { let z = 9; println(*f(&z, 1).at); }
+// answer: refuses
+// answer: tests/borrowend/refuse_local_in_a_field_by_functions_that_call_each_other.exl:4:58: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

@@ -1,0 +1,1 @@
+tests/borrowend/refuse_block_owner_in_a_struct_of_the_turn.exl:11:5: error: 'x' borrows 's', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

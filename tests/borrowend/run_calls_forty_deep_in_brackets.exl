@@ -1,0 +1,24 @@
+// `&*p` is `p`, so the call in it is asked once as well. (#583)
+struct K { k: int }
+fn least(a: *const K, b: *const K) -> *const K { if b.k < a.k { return b; } return a; }
+fn f(p: *const K) -> int {
+    let t = K { k: 2 };
+    let q =
+            least(&*least(&*least(&*least(&*least(&*least(&*least(&*least(&*
+            least(&*least(&*least(&*least(&*least(&*least(&*least(&*least(&*
+            least(&*least(&*least(&*least(&*least(&*least(&*least(&*least(&*
+            least(&*least(&*least(&*least(&*least(&*least(&*least(&*least(&*
+            least(&*least(&*least(&*least(&*least(&*least(&*least(&*least(&*
+            p, &t), &t), &t), &t), &t), &t), &t),
+            &t), &t), &t), &t), &t), &t), &t), &t),
+            &t), &t), &t), &t), &t), &t), &t), &t),
+            &t), &t), &t), &t), &t), &t), &t), &t),
+            &t), &t), &t), &t), &t), &t), &t), &t), &t);
+    return q.k;
+}
+fn main() {
+    let z = K { k: 1 };
+    println(f(&z));
+}
+// answer: runs
+// answer: 1

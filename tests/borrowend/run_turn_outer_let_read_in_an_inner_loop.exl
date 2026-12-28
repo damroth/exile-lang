@@ -1,0 +1,19 @@
+// The turn of an inner loop ends nothing of the outer one. (#543)
+struct K { k: int }
+
+fn main() {
+    for i in 0..2 {
+        let z = K { k: 9 };
+        let mut x: *const K = &z;
+        let t = K { k: i };
+        for j in 0..2 {
+            if j == 0 { x = &t; }
+            println(x.k);
+        }
+    }
+}
+// answer: runs
+// answer: 0
+// answer: 0
+// answer: 1
+// answer: 1

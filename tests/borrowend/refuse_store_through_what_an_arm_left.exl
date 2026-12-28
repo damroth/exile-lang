@@ -1,0 +1,14 @@
+// A store through a pointer reads the pointer. (#551)
+struct H { at: *const int }
+
+fn main() {
+    let z = 9;
+    let o: Option<H> = Option::Some(H { at: &z });
+    let mut h = H { at: &z };
+    let mut p: *H = &h;
+    match o { Option::Some(near) => { p = &near; } | Option::None => { } }
+    p.at = &z;
+    println(*h.at);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_store_through_what_an_arm_left.exl:10:5: error: 'p' borrows 'near' past its arm - 'near' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

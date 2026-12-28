@@ -1,0 +1,24 @@
+// The least of forty is `t` or what the caller lent, and all forty calls say so. (#583)
+struct K { k: int }
+fn least(a: *const K, b: *const K) -> *const K { if b.k < a.k { return b; } return a; }
+fn f(p: *const K) -> *const K {
+    let t = K { k: 2 };
+    let q =
+            least(least(least(least(least(least(least(least(
+            least(least(least(least(least(least(least(least(
+            least(least(least(least(least(least(least(least(
+            least(least(least(least(least(least(least(least(
+            least(least(least(least(least(least(least(least(
+            p, &t), &t), &t), &t), &t), &t), &t), &t),
+            &t), &t), &t), &t), &t), &t), &t), &t),
+            &t), &t), &t), &t), &t), &t), &t), &t),
+            &t), &t), &t), &t), &t), &t), &t), &t),
+            &t), &t), &t), &t), &t), &t), &t), &t);
+    return q;
+}
+fn main() {
+    let z = K { k: 1 };
+    println(f(&z).k);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_out_of_calls_forty_deep_returned.exl:17:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

@@ -1,0 +1,10 @@
+// The body of a `seal` is walked as any other block is. (#551)
+fn main() {
+    let z = 9;
+    let o: Option<int> = Option::Some(3);
+    let mut p: *const int = &z;
+    match o { Option::Some(t) => { seal { p = &t; } } | Option::None => { } }
+    println(*p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_kept_by_a_seal.exl:7:14: error: 'p' borrows 't' past its arm - 't' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

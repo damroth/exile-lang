@@ -1,0 +1,17 @@
+// The same through an `Option` in a variable. (#617)
+struct Node { v: int, p: *int, n: *Node }
+fn show(a: *const Node) { println(*a.p); }
+fn g(x: Option<*Node>, y: *int) { match x { Option::Some(n) => { n.p = y; } | _ => { } } }
+fn f(m: *Node, k: int) {
+    let o: Option<*Node> = Option::Some(m);
+    g(o, &k);
+}
+fn main() {
+    let z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    f(&a, 5);
+    show(&a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_address_stored_under_an_option_by_value.exl:7:5: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

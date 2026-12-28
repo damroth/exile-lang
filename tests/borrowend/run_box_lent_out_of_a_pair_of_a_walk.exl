@@ -1,0 +1,15 @@
+// The element in the tuple is a struct that holds the box, and the list lives. (#613)
+struct K { a: int }
+struct H { b: own *K, n: int, alloc: Allocator }
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<H> = Vec::with_capacity(a, 8);
+    v.push(H { b: new(a) K { a: 7 }, n: 1, alloc: a });
+    for p in v.iter().enumerate() {
+        let (i, h) = p;
+        let k: *const K = h.b;
+        println(k.a + i as int + h.n);
+    }
+}
+// answer: runs
+// answer: 8

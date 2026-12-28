@@ -1,0 +1,40 @@
+// An allocator that keeps no record of its blocks lives on the size given back with one: a text built in a
+// builder gives back what the builder took, the byte for the text's end counted in, and needs no second
+// block. (#531)
+fn take(_s: *c_void, n: u32) -> *c_void {
+    print("taken ");
+    println(n);
+    let a = default_allocator();
+    return a.alloc_fn(a.state, n + 8);
+}
+fn give(_s: *c_void, p: *c_void, n: u32) {
+    print("given back ");
+    println(n);
+    let a = default_allocator();
+    a.free_fn(a.state, p, n + 8);
+}
+
+fn brief(a: Allocator) {
+    let mut sb = StringBuilder::with_capacity(a, 40);
+    sb.push_str("hello");
+    let s = String::build(sb);
+    println(s.as_str());
+}
+fn full(a: Allocator) {
+    let mut sb = StringBuilder::with_capacity(a, 24);
+    for _i in 0..24 { sb.push_byte(120 as u8); }
+    let s = String::build(sb);
+    println(s.as_str());
+}
+fn main() {
+    let a = Allocator { state: null, alloc_fn: take, free_fn: give };
+    brief(a);
+    full(a);
+}
+// answer: runs
+// answer: taken 41
+// answer: hello
+// answer: given back 41
+// answer: taken 25
+// answer: xxxxxxxxxxxxxxxxxxxxxxxx
+// answer: given back 25

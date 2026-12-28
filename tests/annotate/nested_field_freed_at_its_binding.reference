@@ -1,5 +1,5 @@
 exit 0
-c ea63c713e94db720db19b32d89e1925c
+c d7f0c3ce47c68e6e616a2698f35e0b98
 /* tests/annotate/nested_field_freed_at_its_binding.exl:9:4 */
     /* tests/annotate/nested_field_freed_at_its_binding.exl:10:9 */
     /* tests/annotate/nested_field_freed_at_its_binding.exl:11:20 */

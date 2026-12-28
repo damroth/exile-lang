@@ -1,0 +1,18 @@
+// The name that had the loan is given another address, and both owners live. (#613)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+fn mk(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn main() {
+    let g = mk(default_allocator(), 7);
+    let z = K { a: 1 };
+    let mut x: *const K = &z;
+    for _i in 0..1 {
+        x = g.b;
+        println(x.a);
+    }
+    x = &z;
+    println(x.a);
+}
+// answer: runs
+// answer: 7
+// answer: 1

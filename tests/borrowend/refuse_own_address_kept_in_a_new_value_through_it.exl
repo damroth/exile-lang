@@ -1,0 +1,12 @@
+// The new value goes in through the variable's own address, and the next one is made of what it left.
+// (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    for i in 0..2 { *a.n = Node { v: 3, p: &i, n: a.n }; }
+    println(*a.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_own_address_kept_in_a_new_value_through_it.exl:8:52: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

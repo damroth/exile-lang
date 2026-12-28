@@ -1,0 +1,16 @@
+// The same out of the caller's list. (#613)
+fn f(v: *const Vec<String>) -> str {
+    for p in v.iter().enumerate() {
+        let (_i, q) = p;
+        return q.as_str();
+    }
+    return "none";
+}
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<String> = Vec::with_capacity(a, 8);
+    v.push(String::with_str(a, "abc"));
+    println(f(&v));
+}
+// answer: runs
+// answer: abc

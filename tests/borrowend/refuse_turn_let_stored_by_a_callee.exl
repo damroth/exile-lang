@@ -1,0 +1,16 @@
+// So does what a callee stores there. (#543)
+struct K { k: int }
+struct H { p: *const K, n: int }
+
+fn set(h: *H, p: *const K) { h.p = p; h.n = 1; }
+fn main() {
+    let z = K { k: 9 };
+    let mut h = H { p: &z, n: 0 };
+    for i in 0..3 {
+        let t = K { k: i };
+        if i == 0 { set(&h, &t); }
+    }
+    println(h.p.k);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_stored_by_a_callee.exl:13:14: error: 'h' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

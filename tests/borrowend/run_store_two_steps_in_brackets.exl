@@ -1,0 +1,12 @@
+// `(*(*c.n).n).p` is a field of `a`. (#615)
+struct Node { v: int, p: *int, n: *Node }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    let mut b = Node { v: 3, p: &z, n: &a };
+    let mut c = Node { v: 4, p: &z, n: &b };
+    (*(*c.n).n).p = &z;
+    println(*a.p + *b.p);
+}
+// answer: runs
+// answer: 2

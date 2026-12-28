@@ -1,0 +1,23 @@
+// Whichever of the two the variable points at when the loop is broken, it lives on. (#543)
+struct K { k: int }
+
+fn last(n: int, c: bool) -> int {
+    let z = K { k: 9 };
+    let mut x: *const K = &z;
+    for i in 0..n {
+        let t = K { k: i };
+        if c { x = &t; }
+        if i == 1 { break; }
+        x = &z;
+    }
+    return x.k;
+}
+fn main() {
+    println(last(3, true));
+    println(last(3, false));
+    println(last(0, true));
+}
+// answer: runs
+// answer: 1
+// answer: 9
+// answer: 9

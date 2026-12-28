@@ -1,0 +1,15 @@
+// The box taken out of a local is no loan of it. (#616)
+struct K { a: int }
+struct G { b: own *K, alloc: Allocator }
+fn f(a: Allocator) -> own *K {
+    let mut g = G { b: new(a) K { a: 7 }, alloc: a };
+    return replace(&g.b, new(a) K { a: 8 });
+}
+fn main() {
+    let a = default_allocator();
+    let p = f(a);
+    println(p.a);
+    free(a, p);
+}
+// answer: runs
+// answer: 7

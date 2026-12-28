@@ -1,0 +1,14 @@
+// The struct is the caller's, and so is the box. (#613)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+fn mk(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn f(g: *const G) -> *const K {
+    let k: *const K = g.b;
+    return k;
+}
+fn main() {
+    let g = mk(default_allocator(), 7);
+    println(f(&g).a);
+}
+// answer: runs
+// answer: 7

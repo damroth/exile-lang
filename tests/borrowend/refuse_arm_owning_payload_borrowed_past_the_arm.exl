@@ -1,0 +1,22 @@
+// A payload that owns is a variable of the arm too, and is released where the arm ends. (#551)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+enum One { Of(Vec<int>) | No }
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = vec(a, 9);
+    let mut x: *const Vec<int> = &z;
+    let o = One::Of(vec(a, 5));
+    match o {
+        One::Of(y) => { x = &y; }
+        | One::No => { }
+    }
+    println(x.length());
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_owning_payload_borrowed_past_the_arm.exl:19:13: error: 'x' borrows 'y' past its arm - 'y' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

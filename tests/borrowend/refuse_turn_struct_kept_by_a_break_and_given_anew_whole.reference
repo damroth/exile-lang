@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_turn_struct_kept_by_a_break_and_given_anew_whole.exl:18:9: error: 'w' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

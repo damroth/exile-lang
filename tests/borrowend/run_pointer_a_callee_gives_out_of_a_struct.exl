@@ -1,0 +1,21 @@
+// A pointer out of a struct is what stands there, not what that leads on to. (#551)
+struct H { at: *const int }
+struct Y { g: *H, n: int }
+struct Z { f: *Y, n: int }
+fn deep(p: *const Z) -> int { return *p.f.g.at; }
+fn given(p: *Z) -> *Z { return p; }
+
+fn of(y: *const Y) -> *H { return y.g; }
+fn main() {
+    let z = 9;
+    let o: Option<int> = Option::Some(3);
+    let mut h = H { at: &z };
+    let mut y = Y { g: &h, n: 1 };
+    let mut q: *H = &h;
+    match o { Option::Some(t) => { h.at = &t; q = of(&y); println(*q.at); } | Option::None => { } }
+    let r = q;
+    if r != null { println(z); }
+}
+// answer: runs
+// answer: 3
+// answer: 9

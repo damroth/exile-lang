@@ -1,0 +1,34 @@
+// A text made from a text, an empty one, and a builder never built give back what they took as before.
+// (#531)
+fn take(_s: *c_void, n: u32) -> *c_void {
+    print("taken ");
+    println(n);
+    let a = default_allocator();
+    return a.alloc_fn(a.state, n + 8);
+}
+fn give(_s: *c_void, p: *c_void, n: u32) {
+    print("given back ");
+    println(n);
+    let a = default_allocator();
+    a.free_fn(a.state, p, n + 8);
+}
+
+fn text(a: Allocator) { let s = String::with_str(a, "hello"); println(s.length()); }
+fn none(a: Allocator) { let s = String::empty(a); println(s.length()); }
+fn never_built(a: Allocator) { let mut sb = StringBuilder::with_capacity(a, 40); sb.push_str("hello"); println(sb.length()); }
+fn main() {
+    let a = Allocator { state: null, alloc_fn: take, free_fn: give };
+    text(a);
+    none(a);
+    never_built(a);
+}
+// answer: runs
+// answer: taken 6
+// answer: 5
+// answer: given back 6
+// answer: taken 1
+// answer: 0
+// answer: given back 1
+// answer: taken 41
+// answer: 5
+// answer: given back 41

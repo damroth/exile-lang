@@ -1,0 +1,25 @@
+// A payload that owns nothing is nobody's view: a text of the program's own, a number. (#541)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+enum P { Name(str) | Num(int) }
+struct Row { p: P, v: Vec<int> }
+fn name(r: Row) -> str {
+    match r.p {
+        P::Name(n) => { let s = n; return s; }
+        | P::Num(_k) => { return "num"; }
+    }
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    println(name(Row { p: P::Name("ala"), v: vec(a, 1) }));
+    println(name(Row { p: P::Num(5), v: vec(a, 2) }));
+}
+// answer: runs
+// answer: ala
+// answer: num
+// answer: ledger-live 0

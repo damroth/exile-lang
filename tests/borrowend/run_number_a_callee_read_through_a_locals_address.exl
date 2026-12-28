@@ -1,0 +1,33 @@
+// A number read through the address of a local is a copy, and the address stays behind. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct S { name: str, n: int }
+struct F { body: Vec<S> }
+struct G { note: *int, names: Vec<str> }
+struct W { a: Allocator, g: *G, k: int }
+impl W {
+    pub fn stmts(*self, out: *Vec<S>) { out.push(S { name: "q", n: *self.g.note }); }
+}
+fn rewrite(a: Allocator, g: *G, f: *F) {
+    let mut w = W { a: a, g: g, k: 0 };
+    let mut body: Vec<S> = Vec::with_capacity(a, 8);
+    w.stmts(&body);
+    let _was = replace(&f.body, body);
+}
+fn turn(a: Allocator, f: *F) {
+    let mut k = 7;
+    let ns: Vec<str> = Vec::with_capacity(a, 8);
+    let mut g = G { note: &k, names: ns };
+    g.names.push("x");
+    rewrite(a, &g, f);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let b0: Vec<S> = Vec::with_capacity(a, 8);
+    let mut f = F { body: b0 };
+    turn(a, &f);
+    for s in f.body.iter() { println(s.n); }
+}
+// answer: runs
+// answer: 7
+// answer: ledger-live 0

@@ -1,0 +1,19 @@
+// A slice one arm took is a borrow of that arm's list. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 9;
+    let mut v = vec(a, 5);
+    let w = vec(a, 6);
+    let s = match z { 9 => v.as_slice() | _ => w.as_slice() };
+    v.push(7);
+    println(s[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_slice_a_match_gave_read_after_a_push.exl:16:13: error: use of borrow 's' after it was invalidated by 'Vec::push' at tests/borrowend/refuse_slice_a_match_gave_read_after_a_push.exl:15:6 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

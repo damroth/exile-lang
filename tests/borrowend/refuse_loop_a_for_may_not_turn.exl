@@ -1,0 +1,13 @@
+// Nor may a `for`, left by a `break` or not. (#568)
+fn f(z: *const int, n: int) -> *const int {
+    let t = 5;
+    let mut x: *const int = &t;
+    for _i in 0..n { x = z; break; }
+    return x;
+}
+fn main() {
+    let z = 9;
+    println(*f(&z, 0));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_loop_a_for_may_not_turn.exl:6:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

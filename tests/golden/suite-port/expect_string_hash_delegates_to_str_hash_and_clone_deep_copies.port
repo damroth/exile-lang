@@ -1,0 +1,6 @@
+exit 0
+c 89a140c26d13c57a186844a6fa01a56b
+has String__hash(
+has str__hash(
+has String__clone(
+has String__with_str(self->alloc

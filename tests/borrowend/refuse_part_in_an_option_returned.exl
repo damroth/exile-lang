@@ -1,0 +1,16 @@
+// Wrapped in an `Option` it is one still. (#541)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct M { text: Option<String>, n: int }
+fn msg(a: Allocator) -> M { return M { text: Option::Some(String::with_str(a, "hej")), n: 1 }; }
+
+fn f(m: M) -> Option<String> {
+    let Option::Some(t) = m.text else { return Option::None; };
+    return Option::Some(t);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let Option::Some(s) = f(msg(a)) else { return; };
+    println(s.as_str());
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_part_in_an_option_returned.exl:8:5: error: cannot return a view of what 'm' holds - 'm' is released when the function ends, and the caller would read freed memory; take it out first with 'replace' (let mut o = m; replace(&o.text, Option::None) hands it over), or return a copy

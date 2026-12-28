@@ -1,0 +1,33 @@
+// The text of a payload the caller holds is the caller's: by an arm, by a `let .. else`, by a second name.
+// (#571)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct M { text: Option<String>, n: int }
+fn by_an_arm(m: *const M) -> str {
+    match m.text {
+        Option::Some(t) => { return t.as_str(); }
+        | Option::None => { return ""; }
+    }
+}
+fn by_a_let_else(m: *const M) -> str {
+    let Option::Some(t) = m.text else { return ""; };
+    return t.as_str();
+}
+fn by_a_second_name(m: *const M) -> str {
+    match m.text {
+        Option::Some(t) => { let r = t; return r.as_str(); }
+        | Option::None => { return ""; }
+    }
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let m = M { text: Option::Some(String::with_str(a, "hej")), n: 1 };
+    println(by_an_arm(&m));
+    println(by_a_let_else(&m));
+    println(by_a_second_name(&m));
+}
+// answer: runs
+// answer: hej
+// answer: hej
+// answer: hej
+// answer: ledger-live 0

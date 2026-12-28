@@ -14,3 +14,24 @@ fn main() {
     b = B { s: String::with_str(a, "yy") };
     println(b.s.length() as int);
 }
+// answer: exit 0
+// answer: /* tests/annotate/old_value_freed_before_an_assignment.exl:11:4 */
+// answer:     /* tests/annotate/old_value_freed_before_an_assignment.exl:12:9 */
+// answer:     /* tests/annotate/old_value_freed_before_an_assignment.exl:13:13 */
+// answer:     /* tests/annotate/old_value_freed_before_an_assignment.exl:14:5 */
+// answer:     /* tests/annotate/old_value_freed_before_an_assignment.exl:13:13 */
+// answer:     /* tests/annotate/old_value_freed_before_an_assignment.exl:14:5 */
+// answer:     /* tests/annotate/old_value_freed_before_an_assignment.exl:15:5 */
+// answer:     /* tests/annotate/old_value_freed_before_an_assignment.exl:13:13 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */

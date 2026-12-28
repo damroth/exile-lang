@@ -15,3 +15,11 @@ fn main() {
     show_twice(2);
     println(set_first(8));
 }
+// answer: exit 0
+// answer: runs
+// answer: 3
+// answer: 6
+// answer: P 1
+// answer: 12
+// answer: P 4
+// answer: 8

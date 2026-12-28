@@ -1,0 +1,20 @@
+// The field stored through leads to a local, and so it does in the variable it is built on. (#617)
+struct Cell { p: *int }
+struct Env { c: *Cell, to: *Cell, n: int }
+fn put(e: Env, x: *int) { e.to.p = x; }
+fn f(c: *Cell, z: *int) {
+    let k = 5;
+    c.p = z;
+    let mut s = Cell { p: z };
+    let b = Env { c: c, to: &s, n: 1 };
+    put(Env { n: 2, ..b }, &k);
+}
+fn main() {
+    let z = 1;
+    let y = 5;
+    let mut c = Cell { p: &y };
+    f(&c, &z);
+    println(*c.p);
+}
+// answer: runs
+// answer: 1

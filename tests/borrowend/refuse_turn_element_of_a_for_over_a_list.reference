@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_turn_element_of_a_for_over_a_list.exl:16:14: error: 'x' borrows 'e' past its turn - the loop's next turn writes over 'e' (copy what it holds)

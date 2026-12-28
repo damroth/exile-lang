@@ -1,6 +1,8 @@
 # The suite's cases whose answer through the port is not the reference's, by
 # decision: each pinned at the port's own answer (tests/golden/suite-port).
 # NAME  [#entry] why. tools/suite_gate.py reads it.
+c_clone_does_not_propagate_owner_ownership  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: `clone()` does NOT propagate owner ownership
+c_defer_s_free_consumes_auto_drop_elided_one_free_path  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: defer s.free() consumes — auto-drop elided (one free path)
 c_generic_decls_without_instantiation_emit_nothing  #217 a decided divergence - port refuses, reference compiles: generic decls without instantiation emit nothing
 c_generic_default_method_synthesises_on_a_bare_impl  #499 the reference's defect - other C: a struct with no fields has a member of its own, so its C is C89: generic default method synthesises on a bare impl
 c_generic_enum_tuple_ctor_infers_payload_match_destructures  #217 a decided divergence - port refuses, reference compiles: generic enum: tuple ctor infers payload + match destructures
@@ -10,14 +12,31 @@ c_map_i_iterator_f_fn1_lazy_adapter  #217 a decided divergence - port refuses, r
 c_option_none_in_match_arm_picks_up_tenumapp_expected  #217 a decided divergence - port refuses, reference compiles: Option::None in match arm picks up TEnumApp expected
 c_option_none_type_ann_pins_t_when_payload_doesn_t  #217 a decided divergence - port refuses, reference compiles: Option::None: type-ann pins T when payload doesn't
 c_prelude_user_declared_option_t_overrides_built_in  #217 a decided divergence - port refuses, reference compiles: prelude: user-declared Option<T> overrides built-in
+c_rebind_after_consume_resurrects_the_binding  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: rebind after consume resurrects the binding
 c_result_t_e_bidirectional_typing_infers_e_from_return_type  #217 a decided divergence - port refuses, reference compiles: Result<T, E>: bidirectional typing infers E from return type
 c_self_f_v_sugar_in_map_i_f_next_adapter_body  #217 a decided divergence - port refuses, reference compiles: self.f(v) sugar in Map<I, F>::next adapter body
+c_tail_position_consume_string_build_as_trailing_expr  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: tail-position consume (String::build as trailing expr)
 expect_actually_called_default_method_retained  #208 after the tag, the user's decision - port refuses, reference compiles: actually called default-method retained
+expect_b8_hashmap_lookups_borrow_the_key_caller_keeps_ownership  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: B8: HashMap lookups borrow the key (caller keeps ownership)
+expect_b8_hashmap_string_v_drops_occupied_keys  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: B8: HashMap<String, V> drops occupied keys
+expect_b8_vec_string_drops_elements_before_the_backing_buffer  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: B8: Vec<String> drops elements before the backing buffer
 expect_bound_on_method_tparam_dispatches_through_the_bound  #499 the reference's defect - other C: a struct with no fields has a member of its own, so its C is C89: bound on method tparam dispatches through the bound
+expect_consuming_fn_elides_caller_drop_callee_drops_its_param  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: consuming fn elides caller drop, callee drops its param
+expect_default_allocator_plugs_the_sys_seam_into_the_allocator_helper  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: default_allocator(): plugs the sys:: seam into the Allocator helper
 expect_derive_hash_on_a_str_field_folds_through_str_hash  #395 the reference's defect - other C: @derive(Hash) on a str field folds through `str::hash`
+expect_derived_debug_closes_with  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: derived Debug closes with ' }'
+expect_hashmap_string_pulls_in_string_hash_str_hash_for_key_dispatch  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: `HashMap<String,_>` pulls in String::hash / str::hash for key dispatch
 expect_methodcall_rhs_on_typed_receiver_infers  #394 after the tag, the user's decision - port refuses, reference compiles: MethodCall RHS on typed receiver infers
-expect_s4_derive_clone_on_an_enum_string_payload_recurses_through  #128 the reference's leak - other C: the enum's `String` payload released by its tag, the clone's and the original's (C2, R3)
+expect_move_into_aggregate_elides_the_source_drop_one_free  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: move-into-aggregate elides the source drop (one free)
+expect_nested_affine_struct_drops_transitively_person_name  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: nested affine struct drops transitively (Person.name)
+expect_println_enum_with_impl_display_dispatches_through_the_writer  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: println(enum) with impl Display dispatches through the writer pattern
+expect_reassign_over_a_live_string_drops_the_old_value_first  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: reassign over a live String drops the old value first
+expect_s4_derive_clone_on_a_string_field_recurses_through_string_clone  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: S4: `@derive(Clone)` on a String field recurses through `String__clone`
+expect_s4_derive_clone_on_an_enum_string_payload_recurses_through  #128 the reference's leak - other C: the enum's `String` payload released by its tag, the clone's and the original's (C2, R3), and the `String` gives back the bytes its buffer was taken with (#531)
+expect_string_eq_delegates_to_str_eq_over_as_str  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: `String::eq` delegates to `str::eq` over `as_str`
+expect_string_hash_delegates_to_str_hash_and_clone_deep_copies  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: `String::hash` delegates to `str::hash` and clone deep-copies
 expect_the_sibling_rename_skips_a_name_the_user_already_took  #171 a decided divergence - port refuses, reference compiles: the sibling rename skips a name the user already took
+expect_w2_s1_s2_on_string_lowers_to_string_eq_s1_s2  #531 the reference's defect - other C, a `String` gives back the bytes its buffer was taken with: W2: `s1 == s2` on String lowers to `String__eq(&s1, &s2)`
 refuse_ambiguous_associated_type_projection_rejected  #112 after the tag: both refuse, another first line - another line: ambiguous associated-type projection rejected
 refuse_b11_stealing_an_own_child_through_a_const_borrow_rejected  after the tag: both refuse, another first line - another line: B11: stealing an own child through a *const borrow rejected
 refuse_capability_words_are_reserved_rune  #9 a decided divergence - another line: capability words are reserved (rune)

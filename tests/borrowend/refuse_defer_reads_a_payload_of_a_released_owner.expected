@@ -1,0 +1,1 @@
+tests/borrowend/refuse_defer_reads_a_payload_of_a_released_owner.exl:9:21: error: defer body reads 't', a view of 'm', but 'm' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads

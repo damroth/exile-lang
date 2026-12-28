@@ -1,0 +1,16 @@
+// A list holds what was pushed into it, and the next turn's push reads the list. (#543)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct K { k: int }
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<*const K> = Vec::with_capacity(a, 8);
+    for i in 0..3 {
+        let t = K { k: i };
+        let p: *const K = &t;
+        v.push(p);
+    }
+    println(v.as_slice()[0].k);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_pushed_into_a_list.exl:11:9: error: 'v' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

@@ -1,0 +1,22 @@
+// A `loop` ends only where it is broken, and here each way out has stored the caller's. (#568)
+fn f(z: *const int, c: bool) -> *const int {
+    let t = 5;
+    let mut x: *const int = &t;
+    loop {
+        println(*x);
+        if c { x = z; break; }
+        x = z;
+        break;
+    }
+    return x;
+}
+fn main() {
+    let z = 9;
+    println(*f(&z, true));
+    println(*f(&z, false));
+}
+// answer: runs
+// answer: 5
+// answer: 9
+// answer: 5
+// answer: 9

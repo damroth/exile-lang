@@ -1,0 +1,17 @@
+// The callee leaves the address of a `let` of the turn in `s`, and the next turn hands `s` over again.
+// (#617)
+struct Cell { p: *int }
+struct Env { c: *Cell, to: *Cell }
+fn same<T>(x: T) -> T { return x; }
+fn put(e: Env, x: *int) { e.to.p = x; }
+fn main() {
+    let z = 1;
+    let mut s = Cell { p: &z };
+    for i in 0..2 {
+        let k = i;
+        put(same(Env { c: &s, to: &s }), &k);
+    }
+    println(*s.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turns_address_stored_through_a_context_a_call_gives_back.exl:12:18: error: this value borrows 'k' past its turn - the loop's next turn writes over 'k' (declare it before the loop, or copy what it holds)

@@ -1,0 +1,17 @@
+// The store lands in `p`, and `n` is the parameter still. (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn pick(t: *Node) -> *Node { return t; }
+fn f(m: *Node) -> *Node {
+    let k = 5;
+    let mut t = Node { v: 1, p: &k, n: m };
+    let r = pick(&t);
+    r.p = &k;
+    return t.n;
+}
+fn main() {
+    let z = 1;
+    let mut b = Node { v: 3, p: &z, n: null };
+    println(f(&b).v);
+}
+// answer: runs
+// answer: 3

@@ -12,3 +12,26 @@ fn main() {
     let p = new(a) B { s: String::with_str(a, "x") };
     println(p.s.length() as int);
 }
+// answer: exit 0
+// answer: /* tests/annotate/own_pointer_to_a_struct_freed_through_its_glue.exl:10:4 */
+// answer:     /* tests/annotate/own_pointer_to_a_struct_freed_through_its_glue.exl:11:9 */
+// answer:     /* tests/annotate/own_pointer_to_a_struct_freed_through_its_glue.exl:12:9 */
+// answer:     /* tests/annotate/own_pointer_to_a_struct_freed_through_its_glue.exl:13:5 */
+// answer:     /* tests/annotate/own_pointer_to_a_struct_freed_through_its_glue.exl:12:9 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */

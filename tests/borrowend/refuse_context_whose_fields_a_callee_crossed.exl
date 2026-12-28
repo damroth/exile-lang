@@ -1,0 +1,26 @@
+// A callee is given the address of the copy and crosses its fields. (#617)
+struct Cell { p: *int }
+struct Env { c: *Cell, to: *Cell }
+fn turn(e: *Env) {
+    let t = e.to;
+    e.to = e.c;
+    e.c = t;
+}
+fn put(mut e: Env, x: *int) {
+    turn(&e);
+    e.to.p = x;
+}
+fn f(c: *Cell, z: *int) {
+    let k = 5;
+    let mut s = Cell { p: z };
+    put(Env { c: c, to: &s }, &k);
+}
+fn main() {
+    let z = 1;
+    let y = 5;
+    let mut c = Cell { p: &y };
+    f(&c, &z);
+    println(*c.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_context_whose_fields_a_callee_crossed.exl:16:5: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

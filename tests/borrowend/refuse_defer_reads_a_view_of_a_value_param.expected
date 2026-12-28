@@ -1,0 +1,1 @@
+tests/borrowend/refuse_defer_reads_a_view_of_a_value_param.exl:11:21: error: defer body reads 's', a view of 'v', but 'v' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads

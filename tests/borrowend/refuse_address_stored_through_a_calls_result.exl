@@ -1,0 +1,15 @@
+// `pick(&n).p = q` is a store in `n`: what the function returns out of it is what it was given. (#614)
+struct Node { v: int, p: *int }
+fn pick(n: *Node) -> *Node { return n; }
+fn f(q: *int) -> *int {
+    let mut n = Node { v: 1, p: null };
+    pick(&n).p = q;
+    return n.p;
+}
+fn g() -> *int {
+    let k = 5;
+    return f(&k);
+}
+fn main() { println(*g()); }
+// answer: refuses
+// answer: tests/borrowend/refuse_address_stored_through_a_calls_result.exl:11:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

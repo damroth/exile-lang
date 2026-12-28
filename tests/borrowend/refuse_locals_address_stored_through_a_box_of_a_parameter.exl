@@ -1,0 +1,17 @@
+// The box in a field of a parameter is the caller's: a store through the loan lands there. (#613)
+struct K { p: *int }
+struct H { b: own *K, alloc: Allocator }
+fn f(h: *H) {
+    let k = 5;
+    let e: *K = h.b;
+    e.p = &k;
+}
+fn main() {
+    let z = 1;
+    let a = default_allocator();
+    let mut h = H { b: new(a) K { p: &z }, alloc: a };
+    f(&h);
+    println(*h.b.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_stored_through_a_box_of_a_parameter.exl:7:6: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

@@ -1,0 +1,13 @@
+// The address of a parameter goes into a local of the same function. (#617)
+struct Node { v: int, p: *int, n: *Node }
+struct Ctx { out: *Node, tmp: *int }
+fn g(x: Ctx, y: *int) { x.out.p = y; }
+fn f(k: int) -> int {
+    let z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    g(Ctx { out: &a, tmp: &z }, &k);
+    return *a.p;
+}
+fn main() { println(f(1)); }
+// answer: runs
+// answer: 1

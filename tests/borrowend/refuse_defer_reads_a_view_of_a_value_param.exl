@@ -1,0 +1,19 @@
+// What came in by value is released here as well. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn f(v: Vec<int>) {
+    let s = v.as_slice();
+    defer { println(s[0]); }
+    println(1);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    f(vec(a, 7));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_defer_reads_a_view_of_a_value_param.exl:11:21: error: defer body reads 's', a view of 'v', but 'v' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads

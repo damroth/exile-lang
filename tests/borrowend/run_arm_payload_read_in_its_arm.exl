@@ -1,0 +1,16 @@
+// In the arm the address is good, wherever it is kept. (#551)
+fn rd(p: *const int) -> int { return *p; }
+fn main() {
+    let z = 9;
+    let mut x: *const int = &z;
+    let o = Option::Some(5);
+    println(*x);
+    match o {
+        Option::Some(y) if rd(&y) == 5 => { x = &y; println(*x); }
+        | Option::Some(_y) => { println(0); }
+        | Option::None => { }
+    }
+}
+// answer: runs
+// answer: 9
+// answer: 5

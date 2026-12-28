@@ -33,3 +33,8 @@ fn main() {
     println(tag(&s2));
     println(tag(&n2));
 }
+// answer: exit 0
+// answer: runs
+// answer: 0
+// answer: 4
+// answer: 18

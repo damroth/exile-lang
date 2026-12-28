@@ -1,0 +1,16 @@
+// A struct of a generic type, or a field past those told apart, is read as a whole. (#539)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct G<T> { a: T, b: str }
+fn gone(a: Allocator) -> String { return String::with_str(a, "gone"); }
+fn go(a: Allocator) -> G<int> {
+    let t = gone(a);
+    let g = G { a: 1, b: t.as_str() };
+    return G { a: 2, ..g };
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    println(go(a).b);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_base_past_the_fields_told_apart.exl:9:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

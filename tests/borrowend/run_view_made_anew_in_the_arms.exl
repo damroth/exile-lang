@@ -1,0 +1,25 @@
+// A view the push ended and an arm made anew is good, in the arm and after it. (#571)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v = vec(a, 1);
+    let mut s = v.as_slice();
+    println(s[0]);
+    v.push(2);
+    match v.length() {
+        0 => { s = v.as_slice(); }
+        | _ => { s = v.as_slice(); println(s[1]); }
+    }
+    println(s[0]);
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: 1
+// answer: ledger-live 0

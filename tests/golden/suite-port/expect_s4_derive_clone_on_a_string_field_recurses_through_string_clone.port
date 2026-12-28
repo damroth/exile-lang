@@ -1,0 +1,3 @@
+exit 0
+c bc84289ef98a5d13fcabc18557b9558b
+has String__clone(&self->name)

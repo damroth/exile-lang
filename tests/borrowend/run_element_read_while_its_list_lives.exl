@@ -1,0 +1,24 @@
+// An address in a list that goes on is good, kept past a block or not. (#562)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn first(v: *const Vec<int>) -> *const int { let p: *const int = &v.as_slice()[0]; return p; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 9;
+    let mut x: *const int = &z;
+    let v = vec(a, 5);
+    let w = vec(a, 6);
+    if z == 9 { x = &v.as_slice()[0]; }
+    println(*x);
+    if z == 9 { x = first(&w); }
+    println(*x);
+}
+// answer: runs
+// answer: 5
+// answer: 6
+// answer: ledger-live 0

@@ -1,0 +1,1 @@
+tests/borrowend/refuse_turn_let_an_inner_loop_moved_on_in_the_next_turn.exl:8:12: error: 'q' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

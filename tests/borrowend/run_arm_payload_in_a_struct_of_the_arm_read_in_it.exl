@@ -1,0 +1,22 @@
+// Read in the arm it is good. (#551)
+struct H { at: *const int }
+
+fn main() {
+    let z = 9;
+    let far = H { at: &z };
+    let mut x: *const H = &far;
+    let o: Option<int> = Option::Some(7);
+    match o {
+        Option::Some(k) => {
+            if k == 7 {
+                let mut s = H { at: &z };
+                x = &s;
+                s.at = &k;
+            }
+            println(*x.at);
+        }
+        | Option::None => { }
+    }
+}
+// answer: runs
+// answer: 7

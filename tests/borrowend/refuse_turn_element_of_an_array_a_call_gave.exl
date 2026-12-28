@@ -1,0 +1,10 @@
+// What a call gives by value is made anew each turn, in one place. (#543)
+fn mk(k: int) -> [int; 2] { return [k, 2]; }
+fn main() {
+    let z = 9;
+    let mut x: *const int = &z;
+    for i in 0..3 { if i == 0 { x = &mk(i)[0]; } }
+    println(*x);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_element_of_an_array_a_call_gave.exl:7:14: error: 'x' borrows a temporary past its turn - the loop's next turn writes over it (give it a name declared before the loop, or copy what it holds)

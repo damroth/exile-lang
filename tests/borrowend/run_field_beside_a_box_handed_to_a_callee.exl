@@ -1,0 +1,18 @@
+// The callee is handed the box: what it stores there leaves the field beside it. (#569)
+struct Node { v: int, p: *int }
+struct G { b: own *Node, q: *int, alloc: Allocator }
+fn mg(a: Allocator, z: *int) -> G { return G { b: new(a) Node { v: 1, p: z }, q: z, alloc: a }; }
+fn put(n: *Node, k: *int) { n.p = k; }
+fn main() {
+    let a = default_allocator();
+    let z = 1;
+    let mut g = mg(a, &z);
+    for i in 0..2 {
+        println(*g.q);
+        let k = i;
+        put(g.b, &k);
+    }
+}
+// answer: runs
+// answer: 1
+// answer: 1

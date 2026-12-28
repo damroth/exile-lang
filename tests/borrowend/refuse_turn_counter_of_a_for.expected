@@ -1,0 +1,1 @@
+tests/borrowend/refuse_turn_counter_of_a_for.exl:6:14: error: 'x' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

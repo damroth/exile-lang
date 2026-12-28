@@ -1,0 +1,10 @@
+// The text goes into a list that outlives the arm. (#551)
+fn ms(a: Allocator) -> Option<String> { return Option::Some(String::with_str(a, "abc")); }
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<str> = Vec::with_capacity(a, 8);
+    match ms(a) { Option::Some(s) => { v.push(s.as_str()); } | Option::None => { } }
+    println(v.as_slice()[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_text_of_a_payload_nobody_holds_in_a_list.exl:7:13: error: 'v' borrows 's' past its arm - 's' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

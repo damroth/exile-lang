@@ -1,0 +1,17 @@
+// Out of the inner loop it lives on as a variable of the outer turn, and is over with that. (#543)
+struct K { k: int }
+
+fn main() {
+    let z = K { k: 9 };
+    let mut x: *const K = &z;
+    for i in 0..2 {
+        println(x.k);
+        for j in 0..3 {
+            let t = K { k: i * 3 + j };
+            if j == 1 { x = &t; break; }
+        }
+        println(x.k);
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_kept_by_a_break_of_an_inner_loop.exl:8:17: error: 'x' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

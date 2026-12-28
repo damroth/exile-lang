@@ -1,0 +1,1 @@
+tests/borrowend/refuse_ring_of_two_and_a_callee_that_stores_beyond.exl:10:27: error: 'b' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

@@ -1,0 +1,22 @@
+// What a function pointer gives is this function's to release, whoever it was handed. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn again(v: *const Vec<int>) -> Vec<int> { return vec(v.alloc, v.as_slice()[0]); }
+fn show(l: *const Vec<int>, mk: fn(*const Vec<int>) -> Vec<int>) {
+    let v = mk(l);
+    let s = v.as_slice();
+    defer { println(s[0]); }
+    println("body");
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let l = vec(a, 5);
+    show(&l, again);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_defer_reads_a_slice_of_what_a_function_pointer_gave.exl:13:21: error: defer body reads 's', a view of 'v', but 'v' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads

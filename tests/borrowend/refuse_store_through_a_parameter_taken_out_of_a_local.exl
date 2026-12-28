@@ -1,0 +1,17 @@
+// `replace` takes the parameter itself out of a local that held it. (#616)
+struct Node { v: int, p: *int, n: *Node }
+fn f(m: *Node, k: int) {
+    let mut t: *Node = m;
+    let q: *Node = replace(&t, null);
+    q.v = 4;
+    q.p = &k;
+}
+fn main() {
+    let z = 1;
+    let mut b = Node { v: 3, p: &z, n: null };
+    let mut a = Node { v: 2, p: &z, n: &b };
+    f(&a, 5);
+    println(*b.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_store_through_a_parameter_taken_out_of_a_local.exl:7:6: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

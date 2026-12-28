@@ -1,0 +1,19 @@
+// Read before the arm ends it is good, and the fields beside it are after. (#551)
+struct H { p: *const int, n: int }
+struct W { h: H, q: *const int }
+fn set(h: *H, p: *const int) { if h.n == 0 { h.p = p; } }
+fn main() {
+    let z = 9;
+    let mut w = W { h: H { p: &z, n: 0 }, q: &z };
+    let o = Option::Some(5);
+    match o {
+        Option::Some(y) => { set(&w.h, &y); println(*w.h.p); }
+        | Option::None => { }
+    }
+    println(*w.q);
+    println(w.h.n);
+}
+// answer: runs
+// answer: 5
+// answer: 9
+// answer: 0

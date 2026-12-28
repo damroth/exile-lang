@@ -1,0 +1,21 @@
+// The node is the caller's arena's and holds the local's address, and `g` may give back either. (#583)
+struct Node { v: int, p: *const int }
+fn mk(ar: *Arena, k: *const int) -> *Node {
+    let n: *Node = ar.alloc_borrowed();
+    if n != null {
+        n.v = 1;
+        n.p = k;
+    }
+    return n;
+}
+fn inner(n: *Node) -> *const int { return n.p; }
+fn f(ar: *Arena, g: fn(*Node) -> *const int) -> *const int {
+    let t = 7;
+    return g(mk(ar, &t));
+}
+fn main() {
+    let mut ar = Arena::with_capacity(default_allocator(), 64);
+    println(*f(&ar, inner));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_in_a_node_handed_to_a_function_pointer.exl:14:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

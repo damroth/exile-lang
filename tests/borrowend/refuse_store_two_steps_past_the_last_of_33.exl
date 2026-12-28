@@ -1,0 +1,22 @@
+// From the 32nd on the parameters share one mark, and what one of them answered says nothing of the next.
+// (#583)
+struct Node { v: int, p: *const int, n: *Node }
+fn same(n: *Node) -> *Node { return n; }
+fn slot(p0: int, p1: int, p2: int, p3: int, p4: int, p5: int, p6: int, p7: int, p8: int, p9: int, p10: int, p11: int, p12: int, p13: int, p14: int, p15: int, p16: int, p17: int, p18: int, p19: int, p20: int, p21: int, p22: int, p23: int, p24: int, p25: int, p26: int, p27: int, p28: int, p29: int, p30: int, x: *Node, y: *Node) -> *Node {
+    if x.v > 1 { return x.n; }
+    return y.n.n;
+}
+fn main() {
+    let z = 1;
+    let mut w = Node { v: 1, p: &z, n: null };
+    let mut m = Node { v: 1, p: &z, n: &w };
+    let mut a = Node { v: 1, p: &z, n: null };
+    let mut b = Node { v: 1, p: &z, n: &m };
+    for i in 0..2 {
+        println(*w.p);
+        let k = i;
+        slot(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, same(&a), &b).p = &k;
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_store_two_steps_past_the_last_of_33.exl:16:19: error: 'w' borrows 'k' past its turn - the loop's next turn writes over 'k' (declare it before the loop, or copy what it holds)

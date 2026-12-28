@@ -1,0 +1,24 @@
+// The struct does begin with a `Hold`, and the address of a local lies in the field beside, which holds no
+// `int`. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct K { a: u16 }
+struct Name { k: *K }
+struct Hold { h: *int }
+struct G { x: Hold, y: Name }
+fn put(g: *G, out: *Vec<*int>) { let q = g as *Hold; out.push(q.h); }
+fn turn(out: *Vec<*int>, keep: *int) {
+    let mut kk = K { a: 7 };
+    let mut g = G { x: Hold { h: keep }, y: Name { k: &kk } };
+    put(&g, out);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut keep = 5;
+    let mut v: Vec<*int> = Vec::with_capacity(a, 8);
+    turn(&v, &keep);
+    println(*v[0]);
+}
+// answer: runs
+// answer: 5
+// answer: ledger-live 0

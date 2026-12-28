@@ -8,3 +8,6 @@ mod m {
     pub fn s(b: B) -> int { let r = match b { Len::Empty => 0 | Len::Some => 1 }; return r; }
 }
 fn main() { let a = default_allocator(); let b = m::B { s: String::with_str(a, "x") }; println(m::s(b)); }
+// answer: exit 0
+// answer: runs
+// answer: 1

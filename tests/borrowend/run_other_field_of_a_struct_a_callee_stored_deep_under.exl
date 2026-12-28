@@ -1,0 +1,17 @@
+// A store two links down is in no field of the struct itself. (#551)
+struct H { at: *const int }
+struct Y { g: *H, by: *const int }
+fn put(y: *Y, p: *const int) { y.g.at = p; }
+fn through(y: *Y, p: *const int) { put(y, p); }
+fn main() {
+    let z = 9;
+    let o: Option<int> = Option::Some(3);
+    let mut h = H { at: &z };
+    let mut y = Y { g: &h, by: &z };
+    let mut q: *Y = &y;
+    match o { Option::Some(t) => { put(&y, &t); through(q, &t); println(*y.g.at); } | Option::None => { } }
+    println(*y.by + *q.by);
+}
+// answer: runs
+// answer: 3
+// answer: 18

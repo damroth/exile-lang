@@ -1,0 +1,15 @@
+// The way out the refusal names: the variable declared before the loop. (#543)
+struct K { k: int }
+
+fn main() {
+    let z = K { k: 9 };
+    let mut x: *const K = &z;
+    let mut t = K { k: 7 };
+    for i in 0..3 {
+        t.k = i;
+        x = &t;
+    }
+    println(x.k);
+}
+// answer: runs
+// answer: 2

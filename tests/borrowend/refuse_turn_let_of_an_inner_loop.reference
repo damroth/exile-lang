@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_turn_let_of_an_inner_loop.exl:12:17: error: 'x' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

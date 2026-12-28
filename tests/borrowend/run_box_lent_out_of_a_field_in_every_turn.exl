@@ -1,0 +1,15 @@
+// The same box is lent anew in every turn. (#613)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+fn mk(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn see(k: *const K) -> int { return k.a; }
+fn main() {
+    let g = mk(default_allocator(), 7);
+    for _i in 0..2 {
+        let k: *const K = g.b;
+        println(see(k));
+    }
+}
+// answer: runs
+// answer: 7
+// answer: 7

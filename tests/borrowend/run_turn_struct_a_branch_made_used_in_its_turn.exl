@@ -1,0 +1,29 @@
+// What a branch declared lasts as long as the turn or the arm around, so what goes into it by a pointer
+// may be of that one too. (#543)
+struct H { at: *const int }
+
+fn main() {
+    let z = 9;
+    let o: Option<int> = Option::Some(5);
+    for i in 0..2 {
+        let mut q: *H = null;
+        if i >= 0 { let mut s = H { at: &z }; q = &s; }
+        let t = i;
+        q.at = &t;
+        println(*q.at);
+        match o {
+            Option::Some(k) => {
+                let mut p: *H = null;
+                if i >= 0 { let mut s = H { at: &z }; p = &s; }
+                p.at = &k;
+                println(*p.at);
+            }
+            | Option::None => { }
+        }
+    }
+}
+// answer: runs
+// answer: 0
+// answer: 5
+// answer: 1
+// answer: 5

@@ -1,0 +1,17 @@
+// The callee stores one parameter under another, and the caller reads it back. (#617)
+struct Node { v: int, p: *int, n: *Node }
+struct Ctx { out: *Node, tmp: *int }
+fn g(c: Ctx) { c.out.p = c.tmp; }
+fn f(m: *Node, z: *int) -> int {
+    let k = 5;
+    let c = Ctx { out: m, tmp: z };
+    g(c);
+    return *m.p + k - 5;
+}
+fn main() {
+    let z = 1;
+    let mut b = Node { v: 3, p: &z, n: null };
+    println(f(&b, &z));
+}
+// answer: runs
+// answer: 1

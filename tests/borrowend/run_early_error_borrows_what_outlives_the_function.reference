@@ -1,0 +1,8 @@
+runs
+c b345efcdd4e002daaa28294506d3c9a2
+tests/literal
+tests/caller
+tests/arena
+2
+tests/other
+ledger-live 0

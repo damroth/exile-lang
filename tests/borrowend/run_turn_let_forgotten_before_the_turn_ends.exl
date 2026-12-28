@@ -1,0 +1,23 @@
+// What gave the address up before the turn ended may be read in the next one and after the loop. (#543)
+struct K { k: int }
+
+fn main() {
+    let z = K { k: 9 };
+    let mut x: *const K = &z;
+    for i in 0..3 {
+        println(x.k);
+        let t = K { k: i };
+        x = &t;
+        println(x.k);
+        x = &z;
+    }
+    println(x.k);
+}
+// answer: runs
+// answer: 9
+// answer: 0
+// answer: 9
+// answer: 1
+// answer: 9
+// answer: 2
+// answer: 9

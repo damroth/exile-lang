@@ -1,0 +1,11 @@
+// What a callee stores under a null pointer it stores nowhere. (#551)
+struct N { v: int, first: *N, last: *N, next: *N }
+fn attach(p: *N, c: *N) { if p.last != null { p.last.next = c; } else { p.first = c; } p.last = c; }
+fn walk(p: *const N) { let mut c = p.first; while c != null { println(c.v); c = c.next; } }
+fn main() {
+    let o: Option<int> = Option::Some(3);
+    let mut root = N { v: 0, first: null, last: null, next: null };
+    match o { Option::Some(t) => { let mut kid = N { v: t, first: null, last: null, next: null }; attach(&root, &kid); walk(&root); } | Option::None => { } }
+}
+// answer: runs
+// answer: 3

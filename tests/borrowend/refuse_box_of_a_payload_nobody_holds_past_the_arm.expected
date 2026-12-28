@@ -1,0 +1,1 @@
+tests/borrowend/refuse_box_of_a_payload_nobody_holds_past_the_arm.exl:17:13: error: 'x' borrows 'g' past its arm - 'g' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

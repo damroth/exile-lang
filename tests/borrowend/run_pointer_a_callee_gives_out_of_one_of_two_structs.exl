@@ -1,0 +1,24 @@
+// The same for a pointer that leads to one struct or another. (#551)
+struct H { at: *const int }
+struct Y { g: *H, n: int }
+struct Z { f: *Y, n: int }
+fn deep(p: *const Z) -> int { return *p.f.g.at; }
+fn given(p: *Z) -> *Z { return p; }
+
+fn of(y: *const Y) -> *H { return y.g; }
+fn main() {
+    let z = 9;
+    let o: Option<int> = Option::Some(3);
+    let mut h = H { at: &z };
+    let y = Y { g: &h, n: 1 };
+    let w = Y { g: &h, n: 2 };
+    let mut p: *const Y = &w;
+    if z == 9 { p = &y; }
+    let mut q: *H = &h;
+    match o { Option::Some(t) => { h.at = &t; q = of(p); println(*q.at); } | Option::None => { } }
+    let r = q;
+    if r != null { println(z); }
+}
+// answer: runs
+// answer: 3
+// answer: 9

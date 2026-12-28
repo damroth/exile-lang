@@ -1,0 +1,25 @@
+// `free` gives back a box's shell and none of what it holds, so what was taken out of it is this
+// function's to hand over. (#541)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct K { k: int }
+enum L { Cons(own *K, int) | Nil }
+
+fn f(a: Allocator, q: own *L, z: own *K) -> own *K {
+    let mut out: own *K = z;
+    match *q {
+        L::Cons(s, n) => { println(n); free(a, out); out = s; }
+        | L::Nil => { }
+    }
+    free(a, q);
+    return out;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let r = f(a, new(a) L::Cons(new(a) K { k: 5 }, 3), new(a) K { k: 1 });
+    println(r.k);
+    free(a, r);
+}
+// answer: runs
+// answer: 3
+// answer: 5
+// answer: ledger-live 0

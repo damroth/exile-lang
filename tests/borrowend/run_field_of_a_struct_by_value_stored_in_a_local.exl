@@ -1,0 +1,11 @@
+// The callee stores a field of the struct in a local of its caller, where what it points at lives. (#617)
+struct Pair { a: *int, b: *int }
+fn g(x: Pair, o: **int) { *o = x.a; }
+fn f(k: int) -> int {
+    let mut t: *int = &k;
+    g(Pair { a: &k, b: &k }, &t);
+    return *t;
+}
+fn main() { println(f(1)); }
+// answer: runs
+// answer: 1

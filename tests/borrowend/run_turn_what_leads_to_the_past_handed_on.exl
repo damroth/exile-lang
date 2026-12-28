@@ -1,0 +1,20 @@
+// A value that leads to what is over is no read of it: it may be copied and picked by a `match`, and the
+// fields beside are good. (#543)
+struct H { at: *const int }
+
+struct X { f: *const H, n: int }
+fn main() {
+    let z = 0;
+    let mut s = H { at: &z };
+    let x = X { f: &s, n: 4 };
+    let y = X { f: &s, n: 1 };
+    for i in 0..2 { let t = i; s.at = &t; }
+    let o: Option<int> = Option::Some(1);
+    let r = match o { Option::Some(_k) => x | Option::None => y };
+    println(r.n);
+    let q = x;
+    println(q.n);
+}
+// answer: runs
+// answer: 4
+// answer: 4

@@ -1,0 +1,4 @@
+exit 0
+c 0e5ac1a8626977f0a329af0ba72df6bb
+has (n.name.alloc.free_fn)
+lacks (s.alloc.free_fn)

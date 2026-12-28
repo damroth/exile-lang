@@ -1,0 +1,21 @@
+// The condition of a `while` is read again after every turn. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v = vec(a, 7);
+    let s = v.as_slice();
+    let mut n = 0;
+    while s[0] == 7 && n < 9 {
+        v.push(n);
+        n = n + 1;
+    }
+    println(n);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_condition_reads_a_view_the_body_ends.exl:14:11: error: use of borrow 's' after it was invalidated by 'Vec::push' at tests/borrowend/refuse_condition_reads_a_view_the_body_ends.exl:15:10 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

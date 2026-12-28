@@ -1,0 +1,24 @@
+// One byte short of full was always right. (#530)
+struct Side { buf: [u8; 256], off: u32 }
+fn take(s: *c_void, n: u32) -> *c_void {
+    let b = s as *Side;
+    let at = b.off;
+    b.off = at + n;
+    return &b.buf[at] as *c_void;
+}
+fn give(_s: *c_void, _p: *c_void, _n: u32) {}
+
+fn main() {
+    let mut m = Side { buf: [0 as u8; 256], off: 0 };
+    let a = Allocator { state: &m as *c_void, alloc_fn: take, free_fn: give };
+    let mut sb = StringBuilder::with_capacity(a, 24);
+    let next = take(&m as *c_void, 1) as *u8;
+    *next = 7 as u8;
+    for _i in 0..23 { sb.push_byte(120 as u8); }
+    let s = String::build(sb);
+    println(s.length());
+    println(*next as int);
+}
+// answer: runs
+// answer: 23
+// answer: 7

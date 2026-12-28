@@ -1,0 +1,20 @@
+// The list pushed to is a field of `b`, given by a callee. (#614)
+struct K { p: *int }
+struct B { v: Vec<K> }
+fn list(b: *B) -> *Vec<K> { return &b.v; }
+fn f(a: Allocator, q: *int) -> B {
+    let v: Vec<K> = Vec::with_capacity(a, 8);
+    let mut b = B { v: v };
+    list(&b).push(K { p: q });
+    return b;
+}
+fn g(a: Allocator) -> B {
+    let k = 5;
+    return f(a, &k);
+}
+fn main() {
+    let b = g(default_allocator());
+    println(*b.v.as_slice()[0].p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_address_put_into_a_list_a_call_gives.exl:13:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

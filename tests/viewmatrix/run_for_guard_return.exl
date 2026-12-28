@@ -21,7 +21,7 @@ fn main() {
     let mut w: Vec<Item> = Vec::with_capacity(a, 8);
     w.push(mk(1));
     let t = run(&w);
-    println(t.ms.length() as int);
+    println(t.ms.as_slice()[0]);
 }
 // answer: runs
 // answer: 1

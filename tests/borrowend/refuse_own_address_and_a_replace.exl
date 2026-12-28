@@ -1,0 +1,13 @@
+// `replace` puts the counter's address into `a` through its own, and the next turn takes it out. (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    for i in 0..2 {
+        let o = replace(&a.n.p, &i);
+        println(*o);
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_own_address_and_a_replace.exl:8:25: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

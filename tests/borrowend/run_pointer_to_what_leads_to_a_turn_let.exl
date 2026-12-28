@@ -1,0 +1,18 @@
+// The pointer is there still, and what is under what it leads to is not read. (#543)
+struct H { at: *const int }
+struct Y { g: *H, n: int }
+struct Z { f: *Y, n: int }
+fn deep(p: *const Z) -> int { return *p.f.g.at; }
+fn given(p: *Z) -> *Z { return p; }
+
+fn main() {
+    let z = 9;
+    let mut h = H { at: &z };
+    let mut y = Y { g: &h, n: 1 };
+    let mut x = Z { f: &y, n: 1 };
+    let p = given(&x);
+    for i in 0..2 { let t = i; h.at = &t; }
+    if p.f != null { println(z); }
+}
+// answer: runs
+// answer: 9

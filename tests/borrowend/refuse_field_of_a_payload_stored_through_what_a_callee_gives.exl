@@ -1,0 +1,22 @@
+// The variable stored in is a payload. (#614)
+struct T3 { a: *int, b: *int, c: *int }
+enum E { A(T3) | B }
+fn pick(x: *T3) -> *T3 { return x; }
+fn f(e: E, q: *int) -> *int {
+    let k = 5;
+    match e {
+        E::A(x) => {
+            let r = pick(&x);
+            r.b = &k;
+            return x.b;
+        }
+        | E::B => { }
+    }
+    return q;
+}
+fn main() {
+    let z = 1;
+    println(*f(E::A(T3 { a: &z, b: &z, c: &z }), &z));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_field_of_a_payload_stored_through_what_a_callee_gives.exl:11:13: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

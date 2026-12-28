@@ -52,3 +52,11 @@ fn main() {
     let n = String::with_str(a, "none");
     println(by_string(&s, &n));
 }
+// answer: exit 0
+// answer: runs
+// answer: 5
+// answer: 4
+// answer: 5
+// answer: 6
+// answer: 7
+// answer: eight

@@ -1,5 +1,5 @@
 exit 0
-c 42b634a77ca2aac57db26da0cc871365
+c 78bb6d728a01d325847dd87df6ab751c
 /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:10:4 */
     /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:11:9 */
     /* tests/annotate/vec_of_structs_freed_through_its_glue.exl:12:13 */

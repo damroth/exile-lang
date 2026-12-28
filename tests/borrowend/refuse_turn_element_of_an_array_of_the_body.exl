@@ -1,0 +1,12 @@
+// The address of an element of an array is an address in the variable. (#543)
+fn main() {
+    let z = 9;
+    let mut x: *const int = &z;
+    for i in 0..3 {
+        let t = [i, 7];
+        if i == 0 { x = &t[0]; }
+    }
+    println(*x);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_element_of_an_array_of_the_body.exl:9:14: error: 'x' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

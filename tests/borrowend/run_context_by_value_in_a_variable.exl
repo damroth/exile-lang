@@ -1,0 +1,14 @@
+// One context handed over twice. (#617)
+struct Env { a: Allocator, out: *Vec<str> }
+fn emit(e: Env, s: str) { e.out.push(s); }
+fn f(a: Allocator) {
+    let mut out: Vec<str> = Vec::with_capacity(a, 8);
+    let t = String::with_str(a, "abc");
+    let env = Env { a: a, out: &out };
+    emit(env, t.as_str());
+    emit(env, "x");
+    println(out.as_slice()[0]);
+}
+fn main() { f(default_allocator()); }
+// answer: runs
+// answer: abc

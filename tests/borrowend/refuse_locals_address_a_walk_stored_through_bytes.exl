@@ -1,0 +1,24 @@
+// A walk that holds the struct puts the address through a field that points at bytes. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct G { note: *int, names: Vec<str> }
+struct Cell { c: *int }
+struct Any { at: *u8, n: int }
+struct W { g: *G, n: int }
+fn put(w: *W, f: *Any) { let c = f.at as *Cell; c.c = w.g.note; }
+fn rewrite(g: *G, f: *Any) { let mut w = W { g: g, n: 1 }; put(&w, f); }
+fn turn(a: Allocator, f: *Any) {
+    let mut k = 7;
+    let ns: Vec<str> = Vec::with_capacity(a, 8);
+    let mut g = G { note: &k, names: ns };
+    rewrite(&g, f);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 1;
+    let mut c = Cell { c: &z };
+    let mut y = Any { at: &c as *u8, n: 1 }; turn(a, &y);
+    println(*c.c);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_a_walk_stored_through_bytes.exl:14:5: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

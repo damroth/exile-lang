@@ -1,0 +1,15 @@
+// A builder gives its list up with `replace`, and the pointer beside it to a local stays behind. (#616)
+struct B { items: Vec<int>, name: *int }
+fn f(a: Allocator) -> Vec<int> {
+    let k = 5;
+    let v: Vec<int> = Vec::with_capacity(a, 8);
+    let mut b = B { items: v, name: &k };
+    b.items.push(*b.name + 2);
+    return replace(&b.items, Vec::with_capacity(a, 8));
+}
+fn main() {
+    let v = f(default_allocator());
+    println(v.as_slice()[0]);
+}
+// answer: runs
+// answer: 7

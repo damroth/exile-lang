@@ -1,0 +1,15 @@
+// `&*t` is `t`, so the field `at` reads is told through `on` as well. (#615)
+struct Two { a: *int, b: *int, c: *int }
+fn at(t: *const Two) -> *int { return t.a; }
+fn on(t: *const Two) -> *int { return at(&*t); }
+fn f(z: *int) -> *int {
+    let k = 5;
+    let t = Two { a: z, b: &k, c: z };
+    return on(&t);
+}
+fn main() {
+    let z = 1;
+    println(*f(&z));
+}
+// answer: runs
+// answer: 1

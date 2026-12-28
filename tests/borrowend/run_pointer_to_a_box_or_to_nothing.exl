@@ -1,0 +1,22 @@
+// `null` says nothing of where `r` leads: into the box, and `g.h` beside it stays as it was. (#614)
+struct Node { v: int, p: *int, n: *Node }
+struct G { b: own *Node, h: Node, q: *int, alloc: Allocator }
+fn mg(a: Allocator, z: *int) -> G {
+    return G { b: new(a) Node { v: 1, p: z, n: null }, h: Node { v: 2, p: z, n: null }, q: z, alloc: a };
+}
+fn main() {
+    let a = default_allocator();
+    let z = 1;
+    let mut g = mg(a, &z);
+    let mut r: *Node = null;
+    if z > 0 { r = g.b; }
+    if r == null { return; }
+    for i in 0..2 {
+        let k = i;
+        r.p = &k;
+        println(*g.h.p);
+    }
+}
+// answer: runs
+// answer: 1
+// answer: 1

@@ -1,0 +1,11 @@
+// What is read through `(*a.n)` is a field of `a` itself: the address of a local. (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn f() -> *int {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    return (*a.n).p;
+}
+fn main() { println(*f()); }
+// answer: refuses
+// answer: tests/borrowend/refuse_own_address_read_back_and_returned.exl:7:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

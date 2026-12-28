@@ -1,0 +1,13 @@
+// A payload read out of a field is a view of the struct that owns it. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct M { text: Option<String>, n: int }
+fn main() {
+    let a = raw::make_c_allocator();
+    let m = M { text: Option::Some(String::with_str(a, "hej")), n: 1 };
+    let Option::Some(t) = m.text else { return; };
+    defer { println(t.as_str()); }
+    println(m.n);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_defer_reads_a_payload_of_a_released_owner.exl:9:21: error: defer body reads 't', a view of 'm', but 'm' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads

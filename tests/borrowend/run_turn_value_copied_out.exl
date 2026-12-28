@@ -1,0 +1,18 @@
+// The other way out: a copy of what the address reads. (#543)
+struct K { k: int }
+
+fn main() {
+    let mut x = K { k: 9 };
+    let mut n = 7;
+    for i in 0..3 {
+        let t = K { k: i };
+        let q: *const K = &t;
+        if i == 0 { x = *q; }
+        if i == 1 { n = q.k; }
+    }
+    println(x.k);
+    println(n);
+}
+// answer: runs
+// answer: 0
+// answer: 1

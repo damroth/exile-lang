@@ -1,0 +1,1 @@
+tests/borrowend/refuse_arm_payload_held_by_a_field.exl:11:15: error: 'h' borrows 'y' past its arm - 'y' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

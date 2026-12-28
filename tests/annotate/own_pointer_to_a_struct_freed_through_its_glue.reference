@@ -1,5 +1,5 @@
 exit 0
-c f7d64fc36a8995b02cad6be28cb4949a
+c 160bb6ef254cb16b0a7d06bd1e453c1f
 /* tests/annotate/own_pointer_to_a_struct_freed_through_its_glue.exl:10:4 */
     /* tests/annotate/own_pointer_to_a_struct_freed_through_its_glue.exl:11:9 */
     /* tests/annotate/own_pointer_to_a_struct_freed_through_its_glue.exl:12:9 */

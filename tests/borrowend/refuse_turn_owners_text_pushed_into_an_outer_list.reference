@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_turn_owners_text_pushed_into_an_outer_list.exl:9:9: error: 'views' borrows 's' past its turn - the loop's next turn writes over 's' (declare it before the loop, or copy what it holds)

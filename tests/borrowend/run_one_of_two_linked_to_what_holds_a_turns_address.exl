@@ -1,0 +1,17 @@
+// The field takes the address of `m`: the turn's address lies in `m`, and is no part of the field. (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn main() {
+    let z = 1;
+    let mut m = Node { v: 5, p: &z, n: null };
+    let mut a = Node { v: 1, p: &z, n: null };
+    let mut b = Node { v: 2, p: &z, n: null };
+    for i in 0..2 {
+        if a.n != null { println(a.n.v); }
+        let k = i;
+        m.p = &k;
+        let r = if i < 5 { &a } else { &b };
+        r.n = &m;
+    }
+}
+// answer: runs
+// answer: 5

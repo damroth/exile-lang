@@ -1,0 +1,22 @@
+// The cast says the struct begins with a `Hold`, and it does not: what is read as its field is the address
+// beside. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct K { a: u16 }
+struct Name { k: *K }
+struct Hold { h: *int }
+struct G { x: Name, y: Hold }
+fn put(g: *G, out: *Vec<*int>) { let q = g as *Hold; out.push(q.h); }
+fn turn(out: *Vec<*int>) {
+    let mut kk = K { a: 7 };
+    let mut g = G { x: Name { k: &kk }, y: Hold { h: null } };
+    put(&g, out);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<*int> = Vec::with_capacity(a, 8);
+    turn(&v);
+    println(*v[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_read_as_a_part_that_stands_later.exl:13:5: error: inserting into a non-local container an argument that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

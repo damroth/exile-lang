@@ -1,0 +1,22 @@
+// The struct that holds the address is handed over as bytes. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct G { note: *int, names: Vec<str> }
+struct Cell { c: *int }
+struct Any { at: *u8, n: int }
+fn rewrite(g: *u8, f: *Cell) { let q = g as *G; f.c = q.note; }
+fn turn(a: Allocator, f: *Cell) {
+    let mut k = 7;
+    let ns: Vec<str> = Vec::with_capacity(a, 8);
+    let mut g = G { note: &k, names: ns };
+    rewrite(&g as *u8, f);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 1;
+    let mut c = Cell { c: &z };
+    turn(a, &c);
+    println(*c.c);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_read_out_of_bytes.exl:12:5: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

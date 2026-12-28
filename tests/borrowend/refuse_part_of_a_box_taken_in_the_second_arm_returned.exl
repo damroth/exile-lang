@@ -1,0 +1,21 @@
+// Whichever arm took it. (#541)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct K { k: int }
+enum L { Cons(own *K, int) | Nil }
+
+fn f(a: Allocator, q: own *L, z: own *K) -> own *K {
+    let mut out: own *K = z;
+    match *q {
+        L::Nil => { }
+        | L::Cons(s, n) => { println(n); free(a, out); out = s; }
+    }
+    return out;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let r = f(a, new(a) L::Cons(new(a) K { k: 5 }, 3), new(a) K { k: 1 });
+    println(r.k);
+    free(a, r);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_part_of_a_box_taken_in_the_second_arm_returned.exl:12:5: error: cannot return a view of what 'q' holds - 'q' is released when the function ends, and the caller would read freed memory; take it out first with 'replace' (let mut o = m; replace(&o.text, Option::None) hands it over), or return a copy

@@ -16,3 +16,7 @@ fn main() {
     println(n + st2.length() as int);
     st.free(); st2.free();
 }
+// answer: exit 0
+// answer: runs
+// answer: 52
+// answer: alloc-balance 0

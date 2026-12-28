@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_pointer_to_a_box_then_to_the_struct_beside_it.exl:14:21: error: 'g' borrows 'k' past its turn - the loop's next turn writes over 'k' (declare it before the loop, or copy what it holds)

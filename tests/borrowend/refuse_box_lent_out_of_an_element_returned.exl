@@ -1,0 +1,11 @@
+// A list of boxes: the element lent is released with the list. (#613)
+struct K { a: int }
+fn f(a: Allocator) -> *const K {
+    let mut v: Vec<own *K> = Vec::with_capacity(a, 8);
+    v.push(new(a) K { a: 7 });
+    let k: *const K = v.as_slice()[0];
+    return k;
+}
+fn main() { println(f(default_allocator()).a); }
+// answer: refuses
+// answer: tests/borrowend/refuse_box_lent_out_of_an_element_returned.exl:7:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

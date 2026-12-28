@@ -1,0 +1,36 @@
+// A walk writes texts and lists of texts out of a struct that also holds the addresses of a list of pairs
+// and of an error, both its maker's. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct E { m: str }
+struct Pair { a: str, b: str }
+struct S { name: str, of: Vec<str>, n: int }
+struct F { body: Vec<S> }
+struct G { err: *Option<*const E>, src: *Vec<Pair>, names: Vec<str> }
+struct W { a: Allocator, g: *G, k: int }
+impl W {
+    pub fn stmts(*self, out: *Vec<S>) { let mut of: Vec<str> = Vec::with_capacity(self.a, 8); of.push(self.g.names[0]); out.push(S { name: self.g.names[0], of: of, n: 1 }); self.g.src.push(Pair { a: "b", b: "c" }); }
+}
+fn rewrite(a: Allocator, g: *G, f: *F) {
+    let mut w = W { a: a, g: g, k: 0 };
+    let mut body: Vec<S> = Vec::with_capacity(a, 8);
+    w.stmts(&body);
+    let _was = replace(&f.body, body);
+}
+fn turn(a: Allocator, f: *F) {
+    let mut err: Option<*const E> = Option::None; let mut src: Vec<Pair> = Vec::with_capacity(a, 8);
+    let ns: Vec<str> = Vec::with_capacity(a, 8);
+    let mut g = G { err: &err, src: &src, names: ns };
+    g.names.push("x");
+    rewrite(a, &g, f);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let b0: Vec<S> = Vec::with_capacity(a, 8);
+    let mut f = F { body: b0 };
+    turn(a, &f);
+    for s in f.body.iter() { println(s.of[0]); }
+}
+// answer: runs
+// answer: x
+// answer: ledger-live 0

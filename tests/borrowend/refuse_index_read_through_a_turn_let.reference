@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_index_read_through_a_turn_let.exl:9:18: error: 'h' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

@@ -1,0 +1,16 @@
+// A store through a pointer to the struct lands in the struct. (#543)
+struct K { k: int }
+struct H { p: *const K, n: int }
+
+fn main() {
+    let z = K { k: 9 };
+    let mut h = H { p: &z, n: 0 };
+    let ph: *H = &h;
+    for i in 0..3 {
+        let t = K { k: i };
+        if i == 0 { ph.p = &t; }
+    }
+    println(h.p.k);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_stored_through_a_second_name.exl:13:14: error: 'h' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

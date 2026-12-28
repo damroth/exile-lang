@@ -1,0 +1,17 @@
+// The other: a copy. (#541)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct M { text: Option<String>, n: int }
+fn msg(a: Allocator) -> M { return M { text: Option::Some(String::with_str(a, "hej")), n: 1 }; }
+
+fn f(a: Allocator, m: M) -> String {
+    let Option::Some(t) = m.text else { return String::with_str(a, ""); };
+    return String::with_str(a, t.as_str());
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    println(f(a, msg(a)).as_str());
+}
+// answer: runs
+// answer: hej
+// answer: ledger-live 0

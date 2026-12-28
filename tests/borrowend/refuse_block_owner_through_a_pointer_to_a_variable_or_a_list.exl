@@ -1,0 +1,27 @@
+// A pointer to a variable from outside or to what the block releases leads outside. (#434)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct H { at: *const int }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+fn first(v: *Vec<H>) -> *H { let mut p: *H = null; with e in v[0] { p = e; } return p; }
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 9;
+    let mut h = H { at: &z };
+    if z == 9 {
+        let v = vec(a, 5);
+        let mut hv: Vec<H> = Vec::with_capacity(a, 8);
+        hv.push(H { at: &z });
+        let mut p = &h;
+        if v.length() == 1 { p = first(&hv); }
+        p.at = &v.as_slice()[0];
+        println(*p.at);
+    }
+    println(*h.at);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_block_owner_through_a_pointer_to_a_variable_or_a_list.exl:15:10: error: 'h' borrows 'v', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

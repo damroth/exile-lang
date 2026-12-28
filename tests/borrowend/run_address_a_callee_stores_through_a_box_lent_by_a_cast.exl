@@ -1,0 +1,17 @@
+// The box's owner and what goes in are of the same function. (#613)
+struct K { p: *int }
+struct H { b: own *K, alloc: Allocator }
+fn g(h: *H, y: *int) {
+    let e = h.b as *K;
+    e.p = y;
+}
+fn main() {
+    let z = 1;
+    let a = default_allocator();
+    let mut h = H { b: new(a) K { p: &z }, alloc: a };
+    let k = 5;
+    g(&h, &k);
+    println(*h.b.p);
+}
+// answer: runs
+// answer: 5

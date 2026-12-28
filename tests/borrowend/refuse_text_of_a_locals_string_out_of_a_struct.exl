@@ -1,0 +1,18 @@
+// A text points at bytes, and those are the `String`'s that ends here. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct G { s: str, n: int }
+fn put(g: *G, out: *Vec<str>) { out.push(g.s); }
+fn turn(a: Allocator, out: *Vec<str>) {
+    let ss = String::with_str(a, "text");
+    let mut g = G { s: ss.as_str(), n: 1 };
+    put(&g, out);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<str> = Vec::with_capacity(a, 8);
+    turn(a, &v);
+    println(v[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_text_of_a_locals_string_out_of_a_struct.exl:9:5: error: inserting into a non-local container an argument that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

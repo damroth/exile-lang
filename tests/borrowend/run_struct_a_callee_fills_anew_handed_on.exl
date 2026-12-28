@@ -1,0 +1,16 @@
+// And a field filled anew holds nothing of what it was filled with before. (#571)
+struct Two { at: *const int, by: *const int }
+fn init(h: *Two, p: *const int) { h.at = p; }
+
+fn show(h: *const Two) { println(*h.at + *h.by); }
+fn main() {
+    let z = 9;
+    let o: Option<int> = Option::Some(3);
+    let mut h = Two { at: &z, by: &z };
+    match o { Option::Some(t) => { init(&h, &t); show(&h); } | Option::None => { } }
+    init(&h, &z);
+    show(&h);
+}
+// answer: runs
+// answer: 12
+// answer: 18

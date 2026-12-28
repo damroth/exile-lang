@@ -1,0 +1,16 @@
+// And in what came in by value. (#569)
+struct H { at: *const int }
+fn same(h: *H) -> *H { return h; }
+
+struct W { h: *H, n: int }
+fn whole(w: *W) -> *W { return w; }
+fn f(mut w: W) -> *const int {
+    let t = 5;
+    let mut x = H { at: &t };
+    let p = whole(&w);
+    p.h = &x;
+    return w.h.at;
+}
+fn main() { let z = 9; let mut h = H { at: &z }; println(*f(W { h: &h, n: 1 })); }
+// answer: refuses
+// answer: tests/borrowend/refuse_second_name_a_local_stored_in_a_value_param_returned.exl:12:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

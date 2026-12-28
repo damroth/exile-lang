@@ -1,0 +1,16 @@
+// A field that is this function's takes a local's address, whatever the one beside it is. (#569)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct Cx { sc: *const int, out: *Vec<*const int>, n: int }
+fn add(c: *Cx, p: *const int) { c.out.push(p); }
+fn f(a: Allocator, sc: *const int) {
+    let k = 5;
+    let mut out: Vec<*const int> = Vec::with_capacity(a, 8);
+    let mut cx = Cx { sc: sc, out: &out, n: 0 };
+    add(&cx, &k);
+    println(*out.as_slice()[0]);
+}
+fn main() { let z = 9; f(raw::make_c_allocator(), &z); }
+// answer: runs
+// answer: 5
+// answer: ledger-live 0

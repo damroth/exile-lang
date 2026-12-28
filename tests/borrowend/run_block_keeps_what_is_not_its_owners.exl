@@ -1,0 +1,40 @@
+// What a block with an owner of its own leaves behind may read an outer owner or a payload of one. (#434)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+enum E { Many(Vec<int>) | None }
+struct B { e: E, n: int }
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 9;
+    let mut x: *const int = &z;
+    let v = vec(a, 5);
+    let b = B { e: E::Many(vec(a, 6)), n: 1 };
+    if z == 9 {
+        let s = String::with_str(a, "one");
+        println(s.as_str());
+        x = &v.as_slice()[0];
+    }
+    println(*x);
+    match b.e {
+        E::Many(w) => {
+            if z == 9 {
+                let s = String::with_str(a, "two");
+                println(s.as_str());
+                x = &w.as_slice()[0];
+            }
+        }
+        | E::None => { }
+    }
+    println(*x);
+}
+// answer: runs
+// answer: one
+// answer: 5
+// answer: two
+// answer: 6
+// answer: ledger-live 0

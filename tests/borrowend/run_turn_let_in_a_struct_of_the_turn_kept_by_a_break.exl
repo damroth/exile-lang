@@ -1,0 +1,18 @@
+// What a turn left by a `break` declared is there after it, a struct and what the struct points to. (#543)
+struct H { at: *const int }
+
+fn main() {
+    let z = 1;
+    let far = H { at: &z };
+    let mut x: *const H = &far;
+    loop {
+        let s = 5;
+        let mut inner = H { at: &z };
+        x = &inner;
+        inner.at = &s;
+        break;
+    }
+    println(*x.at);
+}
+// answer: runs
+// answer: 5

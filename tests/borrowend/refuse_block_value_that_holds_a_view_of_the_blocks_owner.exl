@@ -1,0 +1,19 @@
+// A list that is a block's value goes out with the texts it holds. (#434)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 9;
+    let l: Vec<str> = match z {
+        9 => {
+            let s = String::with_str(a, "abc");
+            let mut w: Vec<str> = Vec::with_capacity(a, 8);
+            w.push(s.as_str());
+            w
+        }
+        | _ => Vec::with_capacity(a, 8)
+    };
+    println(l.as_slice()[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_block_value_that_holds_a_view_of_the_blocks_owner.exl:12:13: error: the value of this block borrows 's', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

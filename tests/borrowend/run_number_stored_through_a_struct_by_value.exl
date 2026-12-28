@@ -1,0 +1,14 @@
+// The callee stores a number it read through the field: no address goes anywhere. (#617)
+struct Node { v: int, p: *int, n: *Node }
+struct Ctx { out: *Node, tmp: *int }
+fn show(a: *const Node) { println(*a.p); }
+fn g(x: Ctx) { x.out.v = *x.tmp; }
+fn f(m: *Node, k: int) { g(Ctx { out: m, tmp: &k }); }
+fn main() {
+    let z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    f(&a, 5);
+    show(&a);
+}
+// answer: runs
+// answer: 1

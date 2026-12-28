@@ -1,0 +1,12 @@
+// What a `let ... else` takes out of a call's result is the function's, and lives as long. (#551)
+fn ms(a: Allocator) -> Option<String> { return Option::Some(String::with_str(a, "abc")); }
+fn main() {
+    let a = default_allocator();
+    let Option::Some(s) = ms(a) else {
+        return;
+    };
+    let x = s.as_str();
+    println(x);
+}
+// answer: runs
+// answer: abc

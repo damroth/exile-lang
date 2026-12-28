@@ -1,0 +1,18 @@
+// The inner loop is come to again with more than the first time: now `q` is an element of the list it
+// pushes into. (#583)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+fn walk(a: Allocator) {
+    let mut k = 2;
+    let mut q: *int = &k;
+    let mut l: Vec<int> = Vec::with_capacity(a, 8);
+    for _i in 0..3 {
+        while *q < 3 {
+            l.push(6);
+        }
+        q = &l[0];
+    }
+}
+fn main() { walk(raw::make_c_allocator()); }
+// answer: refuses
+// answer: tests/borrowend/refuse_element_an_inner_loop_reads_in_the_outer_ones_next_turn.exl:10:16: error: use of borrow 'q' after it was invalidated by 'Vec::push' at tests/borrowend/refuse_element_an_inner_loop_reads_in_the_outer_ones_next_turn.exl:11:14 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

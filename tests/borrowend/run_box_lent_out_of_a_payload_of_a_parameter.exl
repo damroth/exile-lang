@@ -1,0 +1,21 @@
+// The callee gives the box in a payload, and the caller's variable still owns it. (#613)
+struct K { a: int }
+enum T { Leaf | Node(own *K) }
+struct H { t: T, alloc: Allocator }
+fn hh(a: Allocator, v: int) -> H { return H { t: T::Node(new(a) K { a: v }), alloc: a }; }
+fn f(h: *const H, z: *const K) -> *const K {
+    match h.t {
+        T::Node(b) => {
+            let k: *const K = b;
+            return k;
+        }
+        | T::Leaf => { return z; }
+    }
+}
+fn main() {
+    let z = K { a: 1 };
+    let h = hh(default_allocator(), 7);
+    println(f(&h, &z).a);
+}
+// answer: runs
+// answer: 7

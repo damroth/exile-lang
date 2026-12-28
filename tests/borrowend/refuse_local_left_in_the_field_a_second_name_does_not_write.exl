@@ -1,0 +1,12 @@
+// A store through a second name replaces the field it writes, and the other one keeps what it held. (#569)
+struct T { a: *const int, b: *const int }
+fn f(z: *const int) -> *const int {
+    let k = 5;
+    let mut h = T { a: z, b: &k };
+    let mut p = &h;
+    p.a = z;
+    return h.b;
+}
+fn main() { let z = 9; println(*f(&z)); }
+// answer: refuses
+// answer: tests/borrowend/refuse_local_left_in_the_field_a_second_name_does_not_write.exl:8:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

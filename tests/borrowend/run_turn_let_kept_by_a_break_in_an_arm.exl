@@ -1,0 +1,21 @@
+// The loop in an arm of a `match`: its variables are the function's, not the arm's, and outlive it. (#543)
+struct K { k: int }
+
+fn main() {
+    let z = K { k: 9 };
+    let mut x: *const K = &z;
+    match z.k {
+        9 => {
+            for i in 0..3 {
+                let t = K { k: i };
+                if i == 1 { x = &t; break; }
+            }
+            println(x.k);
+        }
+        | _ => { }
+    }
+    println(x.k);
+}
+// answer: runs
+// answer: 1
+// answer: 1

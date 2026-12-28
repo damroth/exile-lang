@@ -1,0 +1,22 @@
+// The box is lent through a pointer to the struct that holds it: a store in the box leaves the field
+// beside it. (#614)
+struct Node { v: int, p: *int, n: *Node }
+struct G { b: own *Node, h: Node, q: *int, alloc: Allocator }
+fn mg(a: Allocator, z: *int) -> G {
+    return G { b: new(a) Node { v: 1, p: z, n: null }, h: Node { v: 2, p: z, n: null }, q: z, alloc: a };
+}
+fn main() {
+    let a = default_allocator();
+    let z = 1;
+    let mut g = mg(a, &z);
+    let p = &g;
+    let r: *Node = p.b;
+    for i in 0..2 {
+        let k = i;
+        r.p = &k;
+        println(*g.q);
+    }
+}
+// answer: runs
+// answer: 1
+// answer: 1

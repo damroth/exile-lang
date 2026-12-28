@@ -10,3 +10,24 @@ fn main() {
     let arr = [B { s: String::with_str(a, "x") }, B { s: String::with_str(a, "y") }];
     println(arr[0].s.length() as int);
 }
+// answer: exit 0
+// answer: /* tests/annotate/array_of_structs_freed_element_by_element.exl:8:4 */
+// answer:     /* tests/annotate/array_of_structs_freed_element_by_element.exl:9:9 */
+// answer:     /* tests/annotate/array_of_structs_freed_element_by_element.exl:10:16 */
+// answer:     /* tests/annotate/array_of_structs_freed_element_by_element.exl:10:51 */
+// answer:     /* tests/annotate/array_of_structs_freed_element_by_element.exl:10:9 */
+// answer:     /* tests/annotate/array_of_structs_freed_element_by_element.exl:11:5 */
+// answer:     /* tests/annotate/array_of_structs_freed_element_by_element.exl:10:9 */
+// answer:     /* tests/annotate/array_of_structs_freed_element_by_element.exl:10:9 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */

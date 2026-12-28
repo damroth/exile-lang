@@ -1,0 +1,26 @@
+// From the inner loop's second turn on `r` leads to `g.h`, and only its second look at the turn says so.
+// (#614)
+struct Node { v: int, p: *int, n: *Node }
+struct G { b: own *Node, h: Node, q: *int, alloc: Allocator }
+fn mg(a: Allocator, z: *int) -> G {
+    return G { b: new(a) Node { v: 1, p: z, n: null }, h: Node { v: 2, p: z, n: null }, q: z, alloc: a };
+}
+fn main() {
+    let a = default_allocator();
+    let z = 1;
+    let mut g = mg(a, &z);
+    for o in 0..2 {
+        println(*g.h.p);
+        let j = o;
+        let w = &g;
+        let mut r: *Node = w.b;
+        if o > 5 { r = w.b; }
+        r.p = &j;
+        for i in 0..2 {
+            r.p = &j;
+            r = &g.h;
+        }
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_pointer_to_a_box_then_to_the_struct_in_an_inner_loop.exl:13:21: error: 'g' borrows 'j' past its turn - the loop's next turn writes over 'j' (declare it before the loop, or copy what it holds)

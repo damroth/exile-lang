@@ -1,0 +1,19 @@
+// A `try` over the field reads the payload out as well. (#541)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct R { r: Result<String, int>, n: int }
+fn f(m: R) -> Result<String, int> {
+    let t = try m.r;
+    println(m.n);
+    return Result::Ok(t);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let r: Result<String, int> = Result::Ok(String::with_str(a, "hej"));
+    match f(R { r: r, n: 1 }) {
+        Result::Ok(s) => { println(s.as_str()); }
+        | Result::Err(e) => { println(e); }
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_part_by_a_try_returned.exl:8:5: error: cannot return a view of what 'm' holds - 'm' is released when the function ends, and the caller would read freed memory; take it out first with 'replace' (let mut o = m; replace(&o.text, Option::None) hands it over), or return a copy

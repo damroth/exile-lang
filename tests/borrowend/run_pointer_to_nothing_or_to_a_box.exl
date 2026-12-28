@@ -1,0 +1,24 @@
+// The same with the ways the other way round. (#614)
+struct Node { v: int, p: *int, n: *Node }
+struct G { b: own *Node, h: Node, q: *int, alloc: Allocator }
+fn mg(a: Allocator, z: *int) -> G {
+    return G { b: new(a) Node { v: 1, p: z, n: null }, h: Node { v: 2, p: z, n: null }, q: z, alloc: a };
+}
+fn main() {
+    let a = default_allocator();
+    let z = 1;
+    let mut g = mg(a, &z);
+    let bx: *Node = g.b;
+    let hx: *Node = &g.h;
+    let none: *Node = null;
+    let r = if z > 1 { none } else { bx };
+    if r == null { return; }
+    for i in 0..2 {
+        let k = i;
+        r.p = &k;
+        println(*g.h.p);
+    }
+}
+// answer: runs
+// answer: 1
+// answer: 1

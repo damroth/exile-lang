@@ -15,3 +15,28 @@ fn size(b: B) -> int {
     return 1;
 }
 fn main() { let a = default_allocator(); let b = B { s: String::with_str(a, "x") }; println(size(b)); }
+// answer: exit 0
+// answer: /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:13:4 */
+// answer:     /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:14:21 */
+// answer:         /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:14:35 */
+// answer:         /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:13:4 */
+// answer:         /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:14:35 */
+// answer:     /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:15:5 */
+// answer:     /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:13:4 */
+// answer:     /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:15:5 */
+// answer: /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:17:4 */
+// answer:     /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:17:17 */
+// answer:     /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:17:46 */
+// answer:     /* tests/annotate/fn_parameter_freed_at_each_exit_at_the_fn.exl:17:85 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:         /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */
+// answer: /* <prelude>:1:1 */
+// answer:     /* <prelude>:1:1 */

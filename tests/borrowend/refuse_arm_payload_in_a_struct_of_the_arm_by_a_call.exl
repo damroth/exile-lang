@@ -1,0 +1,21 @@
+// By a pointer a call gave. (#551)
+struct H { at: *const int }
+fn same(h: *H) -> *H { return h; }
+
+fn main() {
+    let z = 9;
+    let mut far = H { at: &z };
+    let mut x = &far;
+    let o: Option<int> = Option::Some(5);
+    match o {
+        Option::Some(k) => {
+            let mut s = H { at: &z };
+            x = same(&s);
+            s.at = &k;
+        }
+        | Option::None => { }
+    }
+    println(*x.at);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_in_a_struct_of_the_arm_by_a_call.exl:18:15: error: 'x' borrows 'k' past its arm - 'k' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

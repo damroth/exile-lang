@@ -1,0 +1,1 @@
+tests/borrowend/refuse_box_lent_through_the_fields_address_past_the_block.exl:9:12: error: 'x' borrows 'g', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

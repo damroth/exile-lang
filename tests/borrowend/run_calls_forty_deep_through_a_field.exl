@@ -1,0 +1,36 @@
+// The same through a field of what each call gives. (#583)
+struct K { k: int }
+struct W { q: *const K, w: int }
+fn wrap(p: *const K) -> W { return W { q: p, w: 1 }; }
+fn least(a: *const K, b: *const K) -> *const K { if b.k < a.k { return b; } return a; }
+fn f(p: *const K) -> int {
+    let t = K { k: 2 };
+    let q =
+            least(wrap(least(wrap(least(wrap(least(wrap(
+            least(wrap(least(wrap(least(wrap(least(wrap(
+            least(wrap(least(wrap(least(wrap(least(wrap(
+            least(wrap(least(wrap(least(wrap(least(wrap(
+            least(wrap(least(wrap(least(wrap(least(wrap(
+            least(wrap(least(wrap(least(wrap(least(wrap(
+            least(wrap(least(wrap(least(wrap(least(wrap(
+            least(wrap(least(wrap(least(wrap(least(wrap(
+            least(wrap(least(wrap(least(wrap(least(wrap(
+            least(wrap(least(wrap(least(wrap(least(wrap(
+            p).q, &t)).q, &t)).q, &t)).q,
+            &t)).q, &t)).q, &t)).q, &t)).q,
+            &t)).q, &t)).q, &t)).q, &t)).q,
+            &t)).q, &t)).q, &t)).q, &t)).q,
+            &t)).q, &t)).q, &t)).q, &t)).q,
+            &t)).q, &t)).q, &t)).q, &t)).q,
+            &t)).q, &t)).q, &t)).q, &t)).q,
+            &t)).q, &t)).q, &t)).q, &t)).q,
+            &t)).q, &t)).q, &t)).q, &t)).q,
+            &t)).q, &t)).q, &t)).q, &t)).q, &t);
+    return q.k;
+}
+fn main() {
+    let z = K { k: 1 };
+    println(f(&z));
+}
+// answer: runs
+// answer: 1

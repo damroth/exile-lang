@@ -1,0 +1,19 @@
+// The struct with the box lies in the one the parameter points at. (#613)
+struct K { p: *int }
+struct H { b: own *K, alloc: Allocator }
+struct L { h: H, m: int }
+fn f(l: *L) {
+    let k = 5;
+    let e: *K = l.h.b;
+    e.p = &k;
+}
+fn main() {
+    let z = 1;
+    let a = default_allocator();
+    let mut h = H { b: new(a) K { p: &z }, alloc: a };
+    let mut l = L { h: h, m: 1 };
+    f(&l);
+    println(*l.h.b.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_stored_through_a_box_in_a_field_of_a_field.exl:8:6: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

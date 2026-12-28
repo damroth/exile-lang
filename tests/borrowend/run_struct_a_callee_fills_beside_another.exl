@@ -1,0 +1,15 @@
+// The first struct a callee fills is filled, whatever it does to a second. (#571)
+struct Two { at: *const int, by: *const int }
+fn init(h: *Two, g: *Two, p: *const int) { h.at = p; g.by = p; }
+fn main() {
+    let z = 9;
+    let o: Option<int> = Option::Some(3);
+    let mut h = Two { at: &z, by: &z };
+    let mut g = Two { at: &z, by: &z };
+    match o { Option::Some(t) => { h.at = &t; println(*h.at); } | Option::None => { } }
+    init(&h, &g, &z);
+    println(*h.at + *g.by);
+}
+// answer: runs
+// answer: 3
+// answer: 18

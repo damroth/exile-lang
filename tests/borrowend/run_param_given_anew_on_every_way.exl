@@ -1,0 +1,21 @@
+// Given something else on every way, it is what it was given and no more what came in. (#567)
+fn pick(mut x: *const int, c: bool, z: *const int, w: *const int) -> *const int {
+    println(*x);
+    if c { x = z; } else { x = w; }
+    return x;
+}
+fn f(z: *const int, w: *const int, c: bool) -> *const int {
+    let t = 5;
+    return pick(&t, c, z, w);
+}
+fn main() {
+    let z = 9;
+    let w = 8;
+    println(*f(&z, &w, true));
+    println(*f(&z, &w, false));
+}
+// answer: runs
+// answer: 5
+// answer: 9
+// answer: 5
+// answer: 8

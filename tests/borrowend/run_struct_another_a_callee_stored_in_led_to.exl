@@ -1,0 +1,19 @@
+// What a callee puts in a field is not in what the field pointed at before. (#551)
+struct H { at: *const int }
+struct Y { g: *H, n: int }
+struct Z { f: *Y, n: int }
+fn deep(p: *const Z) -> int { return *p.f.g.at; }
+fn given(p: *Z) -> *Z { return p; }
+
+fn put(y: *Y, p: *H) { if y.n > 0 { y.g = p; } }
+fn main() {
+    let z = 9;
+    let o: Option<int> = Option::Some(3);
+    let mut h = H { at: &z };
+    let mut y = Y { g: &h, n: 1 };
+    match o { Option::Some(t) => { let mut near = H { at: &t }; put(&y, &near); println(*y.g.at); } | Option::None => { } }
+    println(*h.at);
+}
+// answer: runs
+// answer: 3
+// answer: 9

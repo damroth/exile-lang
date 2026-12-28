@@ -1,0 +1,20 @@
+// A list declared in an arm is the arm's, and what goes into it stays there. (#571)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct K { k: int }
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = K { k: 5 };
+    let p: *const K = &z;
+    match z.k {
+        5 => {
+            let mut w: Vec<*const K> = Vec::with_capacity(a, 8);
+            w.push(p);
+            println(w.as_slice()[0].k);
+        }
+        | _ => { }
+    }
+}
+// answer: runs
+// answer: 5
+// answer: ledger-live 0

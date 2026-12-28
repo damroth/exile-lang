@@ -3578,7 +3578,7 @@ fn is_named_prelude_name(nm: str) -> bool {
 fn named_prelude_fields(a: Allocator, ar: *Arena, nm: str) -> Vec<FieldTy> {
     let mut out: Vec<FieldTy> = Vec::with_capacity(a, 8 as u32);
     if str::eq(nm, "String") {
-        pf(a, &out, "ptr", pf_u8ptr(ar)); pf(a, &out, "len", pf_u32(ar)); pf(a, &out, "alloc", pf_alloc(a, ar));
+        pf(a, &out, "ptr", pf_u8ptr(ar)); pf(a, &out, "len", pf_u32(ar)); pf(a, &out, "cap", pf_u32(ar)); pf(a, &out, "alloc", pf_alloc(a, ar));
     }
     if str::eq(nm, "StringBuilder") {
         pf(a, &out, "buf", pf_u8ptr(ar)); pf(a, &out, "len", pf_u32(ar));
@@ -22845,7 +22845,7 @@ fn prelude_source(a: Allocator, ar: *Arena) -> str {
     sb.push_str("struct StringBuilder { buf: own *u8, len: u32, cap: u32, alloc: Allocator }\n");
     sb.push_str("impl StringBuilder {\n");
     sb.push_str("    pub fn with_capacity(a: Allocator, hint: u32) -> StringBuilder {\n");
-    sb.push_str("        let cap: u32 = if hint < 16 as u32 { 16 as u32 } else { hint };\n");
+    sb.push_str("        let cap: u32 = if hint < 16 as u32 { 16 as u32 } else { hint + 1 };\n");
     sb.push_str("        let buf: own *u8 = a.alloc_fn(a.state, cap) as own *u8;\n");
     sb.push_str("        return StringBuilder { buf: buf, len: 0 as u32, cap: cap, alloc: a };\n");
     sb.push_str("    }\n");
@@ -22859,13 +22859,13 @@ fn prelude_source(a: Allocator, ar: *Arena) -> str {
     sb.push_str("        self.cap = new_cap;\n");
     sb.push_str("    }\n");
     sb.push_str("    pub fn push_byte(*self, b: u8) {\n");
-    sb.push_str("        if self.len + 1 as u32 > self.cap { self.grow(self.cap * 2 as u32); }\n");
+    sb.push_str("        if self.len + 1 as u32 >= self.cap { self.grow(self.cap * 2 as u32); }\n");
     sb.push_str("        self.buf[self.len] = b;\n");
     sb.push_str("        self.len = self.len + 1 as u32;\n");
     sb.push_str("    }\n");
     sb.push_str("    pub fn push_str(*self, s: str) {\n");
     sb.push_str("        let n: u32 = cstr_len(s);\n");
-    sb.push_str("        let need: u32 = self.len + n;\n");
+    sb.push_str("        let need: u32 = self.len + n + 1;\n");
     sb.push_str("        if need > self.cap {\n");
     sb.push_str("            let mut new_cap: u32 = self.cap;\n");
     sb.push_str("            while new_cap < need { new_cap = new_cap * 2 as u32; }\n");
@@ -22905,7 +22905,7 @@ fn prelude_source(a: Allocator, ar: *Arena) -> str {
     sb.push_str("        return Slice { ptr: self.buf as *const u8, len: self.len };\n");
     sb.push_str("    }\n");
     sb.push_str("}\n");
-    sb.push_str("struct String { ptr: own *u8, len: u32, alloc: Allocator }\n");
+    sb.push_str("struct String { ptr: own *u8, len: u32, cap: u32, alloc: Allocator }\n");
     sb.push_str("impl String {\n");
     sb.push_str("    pub fn with_str(a: Allocator, s: str) -> String {\n");
     sb.push_str("        let n: u32 = cstr_len(s);\n");
@@ -22914,16 +22914,16 @@ fn prelude_source(a: Allocator, ar: *Arena) -> str {
     sb.push_str("        let mut i: u32 = 0 as u32;\n");
     sb.push_str("        while i < n { buf[i] = src[i]; i = i + 1 as u32; }\n");
     sb.push_str("        buf[n] = 0 as u8;\n");
-    sb.push_str("        return String { ptr: buf, len: n, alloc: a };\n");
+    sb.push_str("        return String { ptr: buf, len: n, cap: n + 1, alloc: a };\n");
     sb.push_str("    }\n");
     sb.push_str("    pub fn empty(a: Allocator) -> String {\n");
     sb.push_str("        let buf: own *u8 = a.alloc_fn(a.state, 1 as u32) as own *u8;\n");
     sb.push_str("        buf[0 as u32] = 0 as u8;\n");
-    sb.push_str("        return String { ptr: buf, len: 0 as u32, alloc: a };\n");
+    sb.push_str("        return String { ptr: buf, len: 0 as u32, cap: 1, alloc: a };\n");
     sb.push_str("    }\n");
     sb.push_str("    pub fn build(sb: StringBuilder) -> String {\n");
     sb.push_str("        sb.buf[sb.len] = 0 as u8;\n");
-    sb.push_str("        return String { ptr: sb.buf as own *u8, len: sb.len, alloc: sb.alloc };\n");
+    sb.push_str("        return String { ptr: sb.buf as own *u8, len: sb.len, cap: sb.cap, alloc: sb.alloc };\n");
     sb.push_str("    }\n");
     sb.push_str("    pub fn length(*const self) -> u32 { return self.len; }\n");
     sb.push_str("    pub fn as_slice(*const self) -> Slice<u8> {\n");
@@ -22931,7 +22931,7 @@ fn prelude_source(a: Allocator, ar: *Arena) -> str {
     sb.push_str("    }\n");
     sb.push_str("    pub fn as_str(*const self) -> str { return self.ptr as str; }\n");
     sb.push_str("    pub fn free(self) {\n");
-    sb.push_str("        self.alloc.free_fn(self.alloc.state, self.ptr as *c_void, self.len + 1 as u32);\n");
+    sb.push_str("        self.alloc.free_fn(self.alloc.state, self.ptr as *c_void, self.cap);\n");
     sb.push_str("    }\n");
     sb.push_str("}\n");
     sb.push_str("impl Eq for String {\n");

@@ -1,0 +1,15 @@
+// A list holds it as well, and is read after the arm. (#551)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<*const int> = Vec::with_capacity(a, 8);
+    let o = Option::Some(5);
+    match o {
+        Option::Some(y) => { let p: *const int = &y; v.push(p); }
+        | Option::None => { }
+    }
+    println(*v.as_slice()[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_pushed_into_a_list.exl:12:14: error: 'v' borrows 'y' past its arm - 'y' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

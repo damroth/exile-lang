@@ -1,0 +1,27 @@
+// The same through an element of what each call points at. (#583)
+struct K { k: int, row: *const [*const K; 1] }
+fn at(p: *const K) -> *const [*const K; 1] { return p.row; }
+fn least(a: *const K, b: *const K) -> *const K { if b.k < a.k { return b; } return a; }
+fn f(p: *const K) -> int {
+    let t = K { k: 2, row: p.row };
+    let q =
+            least(at(least(at(least(at(least(at(least(at(least(at(least(at(least(at(
+            least(at(least(at(least(at(least(at(least(at(least(at(least(at(least(at(
+            least(at(least(at(least(at(least(at(least(at(least(at(least(at(least(at(
+            least(at(least(at(least(at(least(at(least(at(least(at(least(at(least(at(
+            least(at(least(at(least(at(least(at(least(at(least(at(least(at(least(at(
+            p)[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0],
+            &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0],
+            &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0],
+            &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0],
+            &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t))[0], &t);
+    return q.k;
+}
+fn main() {
+    let mut z = K { k: 1, row: null };
+    let row = [&z as *const K];
+    z.row = &row;
+    println(f(&z));
+}
+// answer: runs
+// answer: 1

@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_arm_payload_pushed_into_a_list_nobody_here_knows.exl:6:61: error: 'l' borrows 'y' past its arm - 'y' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

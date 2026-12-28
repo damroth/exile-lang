@@ -1,0 +1,16 @@
+// What is handed by value is a copy, but its pointers lead where the caller's do: the callee stores one
+// field's address under the other. (#617)
+struct Node { v: int, p: *int, n: *Node }
+struct Ctx { out: *Node, tmp: *int }
+fn show(a: *const Node) { println(*a.p); }
+fn g(x: Ctx) { x.out.p = x.tmp; }
+fn f(m: *Node, k: int) { g(Ctx { out: m, tmp: &k }); }
+fn main() {
+    let z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    f(&a, 5);
+    show(&a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_one_field_of_a_struct_by_value_stored_under_another.exl:7:26: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

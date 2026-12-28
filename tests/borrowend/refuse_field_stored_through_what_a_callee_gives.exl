@@ -1,0 +1,17 @@
+// The callee gives its parameter back, and the store through it lands in the field that is returned.
+// (#614)
+struct Two { p: *int, q: *int }
+fn pick(t: *Two) -> *Two { return t; }
+fn f(q: *int) -> *int {
+    let k = 5;
+    let mut t = Two { p: q, q: q };
+    let r = pick(&t);
+    r.p = &k;
+    return t.p;
+}
+fn main() {
+    let z = 1;
+    println(*f(&z));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_field_stored_through_what_a_callee_gives.exl:10:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

@@ -1,0 +1,22 @@
+// And may be stored beside the list it lies in. (#562)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+struct C { p: *const int, v: Vec<int> }
+fn f(c: *C) { c.p = &c.v.as_slice()[0]; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 9;
+    let mut c = C { p: &z, v: vec(a, 5) };
+    println(*c.p);
+    f(&c);
+    println(*c.p);
+}
+// answer: runs
+// answer: 9
+// answer: 5
+// answer: ledger-live 0

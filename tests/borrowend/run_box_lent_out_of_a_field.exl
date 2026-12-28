@@ -1,0 +1,11 @@
+// The box is read while its owner lives. (#613)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+fn mk(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn main() {
+    let g = mk(default_allocator(), 7);
+    let k: *const K = g.b;
+    println(k.a);
+}
+// answer: runs
+// answer: 7

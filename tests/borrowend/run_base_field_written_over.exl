@@ -1,0 +1,39 @@
+// A field the literal writes takes nothing from the base, whatever the base held there. (#539)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct Spec { program: str, args: Slice<str>, cwd: str }
+impl Spec { pub fn of(program: str, args: Slice<str>) -> Spec { return Spec { program: program, args: args, cwd: "" }; } }
+fn gone(a: Allocator) -> String { return String::with_str(a, "gone"); }
+
+fn over_a_call(a: Allocator, r: Slice<str>) -> Spec {
+    let t = gone(a);
+    return Spec { program: "x", ..Spec::of(t.as_str(), r) };
+}
+fn over_a_base_of_a_base(a: Allocator, r: Slice<str>) -> Spec {
+    let t = gone(a);
+    return Spec { program: "y", ..Spec { cwd: "d", ..Spec::of(t.as_str(), r) } };
+}
+fn read_back(a: Allocator, r: Slice<str>) -> str {
+    let t = gone(a);
+    let s = Spec { cwd: "d", ..Spec::of(t.as_str(), r) };
+    return s.cwd;
+}
+fn fill(p: str, q: str, r: Slice<str>) -> Spec { return Spec { program: q, ..Spec::of(p, r) }; }
+fn by_a_callee(a: Allocator, r: Slice<str>) -> str {
+    let t = gone(a);
+    let s = fill(t.as_str(), "w", r);
+    return s.program;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let r = ["z"];
+    println(over_a_call(a, r[0..1]).program);
+    println(over_a_base_of_a_base(a, r[0..1]).program);
+    println(read_back(a, r[0..1]));
+    println(by_a_callee(a, r[0..1]));
+}
+// answer: runs
+// answer: x
+// answer: y
+// answer: d
+// answer: w
+// answer: ledger-live 0

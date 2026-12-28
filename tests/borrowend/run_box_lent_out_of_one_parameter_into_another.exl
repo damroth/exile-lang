@@ -1,0 +1,15 @@
+// The box is the caller's, and its owner lives as long as what keeps the loan. (#613)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+struct Out { k: *const K }
+fn mk(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn f(g: *const G, out: *Out) { out.k = g.b; }
+fn main() {
+    let g = mk(default_allocator(), 7);
+    let z = K { a: 1 };
+    let mut o = Out { k: &z };
+    f(&g, &o);
+    println(o.k.a);
+}
+// answer: runs
+// answer: 7

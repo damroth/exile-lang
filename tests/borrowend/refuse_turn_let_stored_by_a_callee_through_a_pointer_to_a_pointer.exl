@@ -1,0 +1,16 @@
+// A callee given the address of a pointer stores in what the pointer points at. (#543)
+struct Z { at: *const int, n: int }
+fn put(pp: **Z, v: *const int) { (*pp).at = v; }
+
+fn main() {
+    let far = 9;
+    let mut z = Z { at: &far, n: 0 };
+    for i in 0..2 {
+        println(*z.at);
+        let k = i;
+        let p = &z;
+        put(&p, &k);
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_stored_by_a_callee_through_a_pointer_to_a_pointer.exl:9:19: error: 'z' borrows 'k' past its turn - the loop's next turn writes over 'k' (declare it before the loop, or copy what it holds)

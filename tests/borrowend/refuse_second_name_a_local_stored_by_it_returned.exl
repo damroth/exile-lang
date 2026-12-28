@@ -1,0 +1,14 @@
+// What is stored through a pointer a call gave is read by the local's own name. (#569)
+struct H { at: *const int }
+fn same(h: *H) -> *H { return h; }
+
+fn f(g: *const int) -> *const int {
+    let t = 5;
+    let mut h = H { at: g };
+    let p = same(&h);
+    p.at = &t;
+    return h.at;
+}
+fn main() { let z = 9; println(*f(&z)); }
+// answer: refuses
+// answer: tests/borrowend/refuse_second_name_a_local_stored_by_it_returned.exl:10:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

@@ -1,0 +1,1 @@
+tests/borrowend/refuse_store_in_brackets_read_back_in_brackets.exl:8:20: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

@@ -1,0 +1,16 @@
+// In a part of a struct as well as in the whole of one. (#551)
+struct H { p: *const int, n: int }
+struct W { h: H, m: int }
+fn set(h: *H, p: *const int) { if h.n == 0 { h.p = p; } }
+fn main() {
+    let z = 9;
+    let mut w = W { h: H { p: &z, n: 0 }, m: 1 };
+    let o = Option::Some(5);
+    match o {
+        Option::Some(y) => { set(&w.h, &y); }
+        | Option::None => { }
+    }
+    println(*w.h.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_stored_by_a_callee_in_a_part.exl:13:17: error: 'w' borrows 'y' past its arm - 'y' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

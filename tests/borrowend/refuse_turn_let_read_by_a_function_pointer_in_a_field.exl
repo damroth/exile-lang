@@ -1,0 +1,14 @@
+// And it may read all it is handed. (#543)
+struct H { at: *const int }
+
+struct V { rd: fn(*const H) -> int }
+fn rd(h: *const H) -> int { return *h.at; }
+fn main() {
+    let z = 9;
+    let mut h = H { at: &z };
+    let v = V { rd: rd };
+    for i in 0..2 { let t = i; h.at = &t; }
+    println(v.rd(&h));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_read_by_a_function_pointer_in_a_field.exl:11:18: error: 'h' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

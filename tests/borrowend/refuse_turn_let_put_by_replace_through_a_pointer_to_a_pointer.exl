@@ -1,0 +1,17 @@
+// What `replace` puts there is stored there. (#543)
+struct Z { at: *const int, n: int }
+
+fn main() {
+    let far = 9;
+    let mut z = Z { at: &far, n: 0 };
+    for i in 0..2 {
+        println(*z.at);
+        let k = i;
+        let p = &z;
+        let pp = &p;
+        let was = replace(&(*pp).at, &k);
+        println(*was - *was);
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_put_by_replace_through_a_pointer_to_a_pointer.exl:8:19: error: 'z' borrows 'k' past its turn - the loop's next turn writes over 'k' (declare it before the loop, or copy what it holds)

@@ -1,0 +1,19 @@
+// The same through a function pointer, of which nothing is known: any argument may come back. (#583)
+struct K { k: int }
+fn same(p: *const K) -> *const K { return p; }
+fn f(g: fn(*const K) -> *const K, p: *const K) -> int {
+    let q =
+            g(g(g(g(g(g(g(g(
+            g(g(g(g(g(g(g(g(
+            g(g(g(g(g(g(g(g(
+            g(g(g(g(g(g(g(g(
+            g(g(g(g(g(g(g(g(
+            p))))))))))))))))))))))))))))))))))))))));
+    return q.k;
+}
+fn main() {
+    let z = K { k: 1 };
+    println(f(same, &z));
+}
+// answer: runs
+// answer: 1

@@ -1,0 +1,15 @@
+// A view of one of two owners is gone with either: here the `defer` consumes the one and reads what may be
+// the other's. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn show(k: int) {
+    let a = raw::make_c_allocator();
+    let u = String::with_str(a, "one");
+    let v = String::with_str(a, "two");
+    let mut s = u.as_str();
+    if k == 1 { s = v.as_str(); }
+    defer { println(s); v.free(); }
+    println("body");
+}
+fn main() { show(0); }
+// answer: refuses
+// answer: tests/borrowend/refuse_defer_reads_a_view_of_the_first_of_two_owners.exl:10:21: error: defer body reads 's', a view of 'u', but 'u' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads

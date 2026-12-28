@@ -1,0 +1,17 @@
+// The box is lent and read where its owner still lives. (#613)
+struct K { a: int }
+enum T { Leaf | Node(own *K) }
+struct H { t: T, alloc: Allocator }
+fn hh(a: Allocator, v: int) -> H { return H { t: T::Node(new(a) K { a: v }), alloc: a }; }
+fn main() {
+    let h = hh(default_allocator(), 7);
+    match h.t {
+        T::Node(b) => {
+            let k: *const K = b;
+            println(k.a);
+        }
+        | T::Leaf => { }
+    }
+}
+// answer: runs
+// answer: 7

@@ -1,0 +1,19 @@
+// A pointer to what a `break` kept may be the one to a struct whose name is gone, and that lasts longer.
+// (#543)
+struct H { at: *const int }
+
+fn main() {
+    let z = 9;
+    let mut p: *H = null;
+    let mut q: *H = null;
+    if z == 9 { let mut far = H { at: &z }; p = &far; q = &far; }
+    for j in 0..2 {
+        println(*q.at);
+        p = q;
+        loop { let mut near = H { at: &z }; if j == 7 { p = &near; } break; }
+        let s = j;
+        p.at = &s;
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_stored_through_what_a_break_kept_or_a_name_that_is_gone.exl:15:10: error: 'p' borrows 's' past its turn - the loop's next turn writes over 's' (declare it before the loop, or copy what it holds)

@@ -1,0 +1,21 @@
+// The payload of `Node` is a box, though that of `Plain` is not. (#613)
+struct K { a: int }
+enum T { Plain(*const K) | Node(own *K) }
+struct H { t: T, alloc: Allocator }
+fn hh(a: Allocator, v: int) -> H { return H { t: T::Node(new(a) K { a: v }), alloc: a }; }
+fn f(a: Allocator, z: *const K) -> *const K {
+    let h = hh(a, 7);
+    match h.t {
+        T::Node(b) => {
+            let k: *const K = b;
+            return k;
+        }
+        | T::Plain(p) => { return z; }
+    }
+}
+fn main() {
+    let z = K { a: 1 };
+    println(f(default_allocator(), &z).a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_box_payload_of_an_enum_with_a_plain_one_returned.exl:11:13: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

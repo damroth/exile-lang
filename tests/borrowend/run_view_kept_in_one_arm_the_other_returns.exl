@@ -1,0 +1,29 @@
+// Nor what one arm did in the other. (#571)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn f(a: Allocator, o: Option<int>, zs: Slice<int>) -> Slice<int> {
+    let v = vec(a, 5);
+    let mut s = zs;
+    match o {
+        Option::Some(_k) => { s = v.as_slice(); println(s[0]); }
+        | Option::None => { return s; }
+    }
+    return zs;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = [9, 0];
+    let no: Option<int> = Option::None;
+    println(f(a, no, z[0..1])[0]);
+    println(f(a, Option::Some(1), z[0..1])[0]);
+}
+// answer: runs
+// answer: 9
+// answer: 5
+// answer: 9
+// answer: ledger-live 0

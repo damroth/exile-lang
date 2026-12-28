@@ -1,0 +1,19 @@
+// What is stored in the struct a field points at is not in the one that has the field. (#543)
+struct H { at: *const int }
+struct Y { g: *H, n: int }
+struct Z { f: *Y, n: int }
+fn deep(p: *const Z) -> int { return *p.f.g.at; }
+fn given(p: *Z) -> *Z { return p; }
+
+fn same_y(p: *Y) -> *Y { return p; }
+fn main() {
+    let z = 9;
+    let mut h = H { at: &z };
+    let mut y = Y { g: &h, n: 1 };
+    let p = same_y(&y);
+    let mut q = p.g;
+    for i in 0..2 { let t = i; q.at = &t; }
+    if p.g != null { println(z); }
+}
+// answer: runs
+// answer: 9

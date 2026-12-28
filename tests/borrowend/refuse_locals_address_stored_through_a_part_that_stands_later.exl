@@ -1,0 +1,21 @@
+// What is written as the `Hold` it does not begin with lands in the field beside, of another type. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct K { a: u16 }
+struct Name { k: *K }
+struct Hold { h: *int }
+struct Two { x: Name, y: Hold }
+struct G { n: *int, m: int }
+fn put(g: *G, out: *Two) { let q = out as *Hold; q.h = g.n; }
+fn turn(t: *Two) {
+    let mut kk = 7;
+    let mut g = G { n: &kk, m: 1 };
+    put(&g, t);
+}
+fn main() {
+    let mut t = Two { x: Name { k: null }, y: Hold { h: null } };
+    turn(&t);
+    println(t.x.k.a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_stored_through_a_part_that_stands_later.exl:13:5: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

@@ -1,0 +1,12 @@
+// The value of the `match` outlives its arms. (#551)
+fn main() {
+    let z = 9;
+    let o = Option::Some(5);
+    let x: *const int = match o {
+        Option::Some(y) => &y
+        | Option::None => &z
+    };
+    println(*x);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_as_the_matchs_value.exl:6:28: error: this value borrows 'y' past its arm - 'y' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

@@ -1,0 +1,16 @@
+// What a box holds is released with the box. (#541)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+fn f(a: Allocator) -> String {
+    let b: own *Option<String> = new(a) Option::Some(String::with_str(a, "hej"));
+    match *b {
+        Option::Some(t) => { return t; }
+        | Option::None => { return String::with_str(a, ""); }
+    }
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    println(f(a).as_str());
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_part_of_what_a_box_holds_returned.exl:7:30: error: cannot return a view of what 'b' holds - 'b' is released when the function ends, and the caller would read freed memory; take it out first with 'replace' (let mut o = m; replace(&o.text, Option::None) hands it over), or return a copy

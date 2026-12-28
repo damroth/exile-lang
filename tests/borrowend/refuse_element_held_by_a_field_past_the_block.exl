@@ -1,0 +1,21 @@
+// A field keeps it as a variable does. (#562)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+struct H { p: *const int, n: int }
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 9;
+    let mut h = H { p: &z, n: 1 };
+    if z == 9 {
+        let v = vec(a, 5);
+        h.p = &v.as_slice()[0];
+    }
+    println(*h.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_element_held_by_a_field_past_the_block.exl:14:10: error: 'h' borrows 'v', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

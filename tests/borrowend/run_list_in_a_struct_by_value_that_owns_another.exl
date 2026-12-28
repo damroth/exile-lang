@@ -1,0 +1,13 @@
+// The struct owns a list of numbers beside the address of the one pushed to. (#617)
+struct Env { v: Vec<int>, out: *Vec<str> }
+fn emit(e: Env, s: str) { e.out.push(s); }
+fn f(a: Allocator) {
+    let mut out: Vec<str> = Vec::with_capacity(a, 8);
+    let t = String::with_str(a, "abc");
+    let w: Vec<int> = Vec::with_capacity(a, 8);
+    emit(Env { v: w, out: &out }, t.as_str());
+    println(out.as_slice()[0]);
+}
+fn main() { f(default_allocator()); }
+// answer: runs
+// answer: abc

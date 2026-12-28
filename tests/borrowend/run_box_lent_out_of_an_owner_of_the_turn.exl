@@ -1,0 +1,15 @@
+// The owner, the box and the loan are all of one turn. (#613)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+fn mk(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn main() {
+    let a = default_allocator();
+    for i in 7..9 {
+        let g = mk(a, i);
+        let k: *const K = g.b;
+        println(k.a);
+    }
+}
+// answer: runs
+// answer: 7
+// answer: 8

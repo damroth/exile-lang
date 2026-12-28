@@ -1,0 +1,11 @@
+// `a` is given a new value that keeps its own address and holds a counter's. (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    for i in 0..2 { a = Node { v: 3, p: &i, n: a.n }; }
+    println(*a.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_own_address_kept_in_a_new_value_by_name.exl:8:15: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

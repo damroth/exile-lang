@@ -1,0 +1,26 @@
+// What the structs of a closed block led to is there still, and a pointer to the first of them leads to
+// it. (#551)
+struct H { at: *const int }
+struct Y { g: *H, n: int }
+struct Z { f: *Y, n: int }
+fn deep(p: *const Z) -> int { return *p.f.g.at; }
+fn given(p: *Z) -> *Z { return p; }
+
+fn at_of(p: *const Y) -> int { return *p.g.at; }
+fn main() {
+    let z = 9;
+    let o: Option<int> = Option::Some(3);
+    let mut g = H { at: &z };
+    let w = Y { g: &g, n: 1 };
+    let mut p = &w;
+    if z == 9 {
+        let mut h = H { at: &z };
+        let mut y = Y { g: &g, n: 1 };
+        p = &y;
+        y.g = &h;
+        match o { Option::Some(t) => { h.at = &t; } | Option::None => { } }
+    }
+    println(at_of(p));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_two_links_down_in_a_closed_block.exl:23:19: error: 'p' borrows 't' past its arm - 't' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

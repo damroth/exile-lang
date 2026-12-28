@@ -1,0 +1,13 @@
+// What a payload holds is told apart by the payload, and is there. (#551)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+enum E { L(Vec<*const int>, int) | N }
+fn main() {
+    let a = raw::make_c_allocator();
+    let o: Option<int> = Option::Some(3);
+    let mut e = E::N;
+    match o { Option::Some(t) => { let mut l: Vec<*const int> = Vec::with_capacity(a, 8); let r: *const int = &t; l.push(r); e = E::L(l, 1); } | Option::None => { } }
+    match e { E::L(l, n) => { println(*l.as_slice()[0] + n); } | E::N => { } }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_in_a_list_in_an_enum_of_two.exl:10:40: error: 'l' borrows 't' past its arm - 't' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

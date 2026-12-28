@@ -1,0 +1,16 @@
+// Whichever of the two it is, its fields lead to locals. (#617)
+struct Cell { p: *int }
+struct Env { c: *Cell, to: *Cell }
+fn put(e: Env, x: *int) { e.to.p = x; }
+fn main() {
+    let z = 1;
+    let k = 5;
+    let mut s = Cell { p: &z };
+    let mut u = Cell { p: &z };
+    put(if z > 0 { Env { c: &u, to: &s } } else { Env { c: &s, to: &u } }, &k);
+    println(*u.p);
+    println(*s.p);
+}
+// answer: runs
+// answer: 1
+// answer: 5

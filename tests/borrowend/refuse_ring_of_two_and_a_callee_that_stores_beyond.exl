@@ -1,0 +1,14 @@
+// From `b.n`, which is `a`, one step more is `b`. (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn puts(n: *Node, x: *int) { n.n.p = x; }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    let mut b = Node { v: 3, p: &z, n: &a };
+    a.n = &b;
+    for i in 0..2 { puts(b.n, &i); }
+    println(*b.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_ring_of_two_and_a_callee_that_stores_beyond.exl:10:27: error: 'b' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

@@ -1,0 +1,16 @@
+// A callee handed the struct may read what the struct holds. (#543)
+struct K { k: int }
+struct H { p: *const K, n: int }
+
+fn rd(h: *const H) -> int { return h.p.k; }
+fn main() {
+    let z = K { k: 9 };
+    let mut h = H { p: &z, n: 0 };
+    for i in 0..3 {
+        let t = K { k: i };
+        if i == 0 { h.p = &t; }
+    }
+    println(rd(&h));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_read_by_a_callee.exl:13:16: error: 'h' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

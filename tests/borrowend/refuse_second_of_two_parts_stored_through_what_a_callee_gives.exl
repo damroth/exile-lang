@@ -1,0 +1,18 @@
+// The first of the two parts is no more likely than the second. (#614)
+struct In { p: *int, q: *int }
+struct Two { a: In, b: In }
+fn pick(t: *Two) -> *In { return &t.b; }
+fn f(q: *int) -> *int {
+    let k = 5;
+    let i = In { p: q, q: q };
+    let mut t = Two { a: i, b: i };
+    let r = pick(&t);
+    r.p = &k;
+    return t.b.p;
+}
+fn main() {
+    let z = 1;
+    println(*f(&z));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_second_of_two_parts_stored_through_what_a_callee_gives.exl:11:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

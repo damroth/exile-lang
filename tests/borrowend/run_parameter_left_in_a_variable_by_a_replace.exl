@@ -1,0 +1,15 @@
+// What `replace` puts in is what the variable holds from then on. (#616)
+fn f(z: *int) -> *int {
+    let k = 5;
+    let mut p = &k;
+    let q = replace(&p, z);
+    println(*q);
+    return p;
+}
+fn main() {
+    let z = 1;
+    println(*f(&z));
+}
+// answer: runs
+// answer: 5
+// answer: 1

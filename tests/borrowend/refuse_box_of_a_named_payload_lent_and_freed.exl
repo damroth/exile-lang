@@ -1,0 +1,17 @@
+// The box is a payload with a name. (#613)
+struct K { a: int }
+enum S { Boxed { b: own *K, n: int } | Empty }
+fn main() {
+    let a = default_allocator();
+    let s = S::Boxed { b: new(a) K { a: 7 }, n: 1 };
+    match s {
+        S::Boxed { b, n } => {
+            let k: *const K = b;
+            free(a, b);
+            println(k.a + n);
+        }
+        | S::Empty => { }
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_box_of_a_named_payload_lent_and_freed.exl:11:21: error: use of borrow 'k' after it was invalidated by 'free' at tests/borrowend/refuse_box_of_a_named_payload_lent_and_freed.exl:10:13 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

@@ -1,0 +1,20 @@
+// The callee takes the pointer out with `replace` and returns it: it is what lay under its parameter.
+// (#616)
+struct Node { v: int, p: *int, n: *Node }
+fn g(m: *Node) -> *Node {
+    let q: *Node = replace(&m.n, null);
+    return q;
+}
+fn f(m: *Node, k: int) {
+    let q = g(m);
+    q.p = &k;
+}
+fn main() {
+    let z = 1;
+    let mut b = Node { v: 3, p: &z, n: null };
+    let mut a = Node { v: 2, p: &z, n: &b };
+    f(&a, 5);
+    println(*b.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_store_through_a_pointer_a_callee_took_out.exl:10:6: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

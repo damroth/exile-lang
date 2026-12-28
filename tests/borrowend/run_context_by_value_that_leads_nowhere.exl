@@ -1,0 +1,16 @@
+// `out` is null: what the callee stores through it lands in nothing of the caller's. (#617)
+struct Env { out: *Node, n: int }
+struct Node { v: int, p: *int }
+fn put(e: Env, k: *int) {
+    if e.out != null { e.out.p = k; }
+    println(*k);
+}
+fn main() {
+    for i in 0..2 {
+        let k = i;
+        put(Env { out: null, n: 1 }, &k);
+    }
+}
+// answer: runs
+// answer: 0
+// answer: 1

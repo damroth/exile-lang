@@ -1,0 +1,14 @@
+// The two steps end in what the caller's own struct points at. (#583)
+struct C { p: *int }
+struct D { c: *C }
+fn last(d: *D) -> *int { return d.c.p; }
+fn keep(d: *D) -> *D { return d; }
+fn f(d: *D) -> *int { return last(keep(d)); }
+fn main() {
+    let z = 1;
+    let mut c = C { p: &z };
+    let mut d = D { c: &c };
+    println(*f(&d));
+}
+// answer: runs
+// answer: 1

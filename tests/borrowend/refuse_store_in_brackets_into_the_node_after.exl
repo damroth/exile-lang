@@ -1,0 +1,11 @@
+// The store through `(*a.n)` lands in `b`, which `a` points at. (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn main() {
+    let mut z = 1;
+    let mut b = Node { v: 3, p: &z, n: null };
+    let mut a = Node { v: 2, p: &z, n: &b };
+    for i in 0..2 { (*a.n).p = &i; }
+    println(*b.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_store_in_brackets_into_the_node_after.exl:8:15: error: 'b' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

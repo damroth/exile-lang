@@ -1,0 +1,1 @@
+tests/borrowend/refuse_counters_address_stored_by_a_method_by_value.exl:10:21: error: 'c' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

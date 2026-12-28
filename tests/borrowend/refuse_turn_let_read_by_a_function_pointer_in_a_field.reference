@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_turn_let_read_by_a_function_pointer_in_a_field.exl:11:18: error: 'h' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

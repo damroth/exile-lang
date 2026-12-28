@@ -1,0 +1,1 @@
+tests/borrowend/refuse_arm_payload_in_a_struct_of_the_arm.exl:17:15: error: 'x' borrows 'k' past its arm - 'k' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

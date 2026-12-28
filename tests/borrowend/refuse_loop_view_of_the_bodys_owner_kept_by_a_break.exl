@@ -1,0 +1,22 @@
+// So does one left by `break`. (#568)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let o = vec(a, 9);
+    let mut s = o.as_slice();
+    for i in 0..3 {
+        let v = vec(a, i);
+        s = v.as_slice();
+        if i == 1 { break; }
+        s = o.as_slice();
+    }
+    println(s[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_loop_view_of_the_bodys_owner_kept_by_a_break.exl:13:5: error: 's' borrows 'v', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

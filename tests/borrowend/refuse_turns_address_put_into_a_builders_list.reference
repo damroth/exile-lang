@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_turns_address_put_into_a_builders_list.exl:10:10: error: 'b' borrows 'x' past its turn - the loop's next turn writes over 'x' (declare it before the loop, or copy what it holds)

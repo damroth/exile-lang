@@ -111,6 +111,8 @@ SETS = {
     'moditem':           tests('moditem', 'pcv', cc='fixed'),
     'leaving':           tests('leaving', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
     'blockscope':        tests('blockscope', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
+    'borrowend':         tests('borrowend', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
+    'builder':           tests('builder', 'pcv', cc='fixed'),
     'arrayrepeat':       tests('arrayrepeat', 'pcv', cc='fixed'),
     'viewmatrix':        tests('viewmatrix', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),
     'owner-divergence':  tests('ownerdiv', 'ownerdiv', balance='tests/ownerdiv/alloc_balance_stub.c'),

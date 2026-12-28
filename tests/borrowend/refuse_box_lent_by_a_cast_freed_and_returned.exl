@@ -1,0 +1,13 @@
+// `p as *const K` lends the box in a variable, and the `free` ends the loan. (#613)
+struct K { a: int }
+fn f(a: Allocator) -> *const K {
+    let p = new(a) K { a: 7 };
+    let k = p as *const K;
+    let v = k.a;
+    free(a, p);
+    if v > 0 { return k; }
+    return k;
+}
+fn main() { println(f(default_allocator()).a); }
+// answer: refuses
+// answer: tests/borrowend/refuse_box_lent_by_a_cast_freed_and_returned.exl:8:23: error: use of borrow 'k' after it was invalidated by 'free' at tests/borrowend/refuse_box_lent_by_a_cast_freed_and_returned.exl:7:5 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

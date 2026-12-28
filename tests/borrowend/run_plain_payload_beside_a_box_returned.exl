@@ -1,0 +1,18 @@
+// Of the two payloads `p` is the caller's pointer. (#613)
+struct K { a: int }
+enum T { Leaf | Both { b: own *K, p: *const K } }
+struct H { t: T, alloc: Allocator }
+fn hh(a: Allocator, z: *const K) -> H { return H { t: T::Both { b: new(a) K { a: 7 }, p: z }, alloc: a }; }
+fn f(a: Allocator, z: *const K) -> *const K {
+    let h = hh(a, z);
+    match h.t {
+        T::Both { b, p } => { return p; }
+        | T::Leaf => { return z; }
+    }
+}
+fn main() {
+    let z = K { a: 1 };
+    println(f(default_allocator(), &z).a);
+}
+// answer: runs
+// answer: 1

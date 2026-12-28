@@ -1,0 +1,17 @@
+// The other fields of the struct that kept the address read as they did. (#543)
+struct K { k: int }
+
+struct Two { p: *const K, q: *const K, n: int }
+fn main() {
+    let z = K { k: 9 };
+    let mut h = Two { p: &z, q: &z, n: 4 };
+    for i in 0..3 {
+        let t = K { k: i };
+        h.p = &t;
+    }
+    println(h.q.k);
+    println(h.n);
+}
+// answer: runs
+// answer: 9
+// answer: 4

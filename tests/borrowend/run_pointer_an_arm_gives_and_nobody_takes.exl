@@ -1,0 +1,11 @@
+// A `match` that stands as a statement gives its value to nobody, so an arm may give anything. (#551)
+fn same(p: *const int) -> *const int { println(*p); return p; }
+fn main() {
+    let z = 9;
+    let o: Option<int> = Option::Some(3);
+    match o { Option::Some(t) => same(&t) | Option::None => same(&z) }
+    println(z);
+}
+// answer: runs
+// answer: 3
+// answer: 9

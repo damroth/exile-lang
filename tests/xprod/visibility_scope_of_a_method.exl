@@ -50,3 +50,14 @@ fn main() {
     println(m::n::build());
     println(m::val(m::E::B(8)));
 }
+// answer: exit 0
+// answer: runs
+// answer: 2
+// answer: 5
+// answer: 15
+// answer: 19
+// answer: 10
+// answer: 7
+// answer: 6
+// answer: 4
+// answer: 8

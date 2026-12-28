@@ -1,0 +1,21 @@
+// A pointer that is one local or another, or the caller's, may store in the caller's. (#569)
+struct H { at: *const int }
+
+fn f(c: *H, x: bool, y: bool) {
+    let k = 5;
+    let z = 9;
+    let mut h = H { at: &z };
+    let mut g = H { at: &z };
+    let mut p = &h;
+    if x { p = c; }
+    if y { println(*p.at); } else { p = &g; }
+    p.at = &k;
+}
+fn main() {
+    let z = 9;
+    let mut h = H { at: &z };
+    f(&h, true, true);
+    println(*h.at);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_store_through_one_of_two_locals_or_the_callers.exl:12:6: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

@@ -1,0 +1,20 @@
+// Whichever it landed in, `a` is what it was. (#614)
+struct T3 { a: *int, b: *int, c: *int }
+fn pick(x: *T3, y: *T3, w: bool) -> *T3 {
+    if w { return x; }
+    return y;
+}
+fn f(q: *int) -> *int {
+    let k = 5;
+    let mut x = T3 { a: q, b: q, c: q };
+    let mut y = T3 { a: q, b: q, c: q };
+    let r = pick(&x, &y, false);
+    r.b = &k;
+    return y.a;
+}
+fn main() {
+    let z = 1;
+    println(*f(&z));
+}
+// answer: runs
+// answer: 1

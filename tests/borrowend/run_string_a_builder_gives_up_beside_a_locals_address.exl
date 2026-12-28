@@ -1,0 +1,13 @@
+// The string given up owns its bytes. (#616)
+struct B { name: String, q: *int }
+fn f(a: Allocator) -> String {
+    let k = 5;
+    let mut b = B { name: String::with_str(a, "abc"), q: &k };
+    return replace(&b.name, String::empty(a));
+}
+fn main() {
+    let s = f(default_allocator());
+    println(s.as_str());
+}
+// answer: runs
+// answer: abc

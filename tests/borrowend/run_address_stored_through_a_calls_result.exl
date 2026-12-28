@@ -1,0 +1,14 @@
+// What went in is the caller's. (#614)
+struct Node { v: int, p: *int }
+fn pick(n: *Node) -> *Node { return n; }
+fn f(q: *int) -> *int {
+    let mut n = Node { v: 1, p: null };
+    pick(&n).p = q;
+    return n.p;
+}
+fn main() {
+    let k = 5;
+    println(*f(&k));
+}
+// answer: runs
+// answer: 5

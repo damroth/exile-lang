@@ -1,0 +1,13 @@
+// What stands on the right of `&&` may not have run. (#543)
+struct H { at: *const int }
+fn reset(h: *H) -> bool { h.at = null; return true; }
+
+fn main() {
+    let z = 9;
+    let mut h = H { at: &z };
+    for i in 0..2 { let t = i; h.at = &t; }
+    if z == 8 && reset(&h) { println(0); }
+    println(*h.at);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_let_go_by_what_an_and_may_not_run.exl:10:15: error: 'h' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

@@ -1,0 +1,21 @@
+// Through a slice with a name the element is the list's still. (#562)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 9;
+    let mut x: *const int = &z;
+    if z == 9 {
+        let v = vec(a, 5);
+        let s = v.as_slice();
+        x = &s[0];
+    }
+    println(*x);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_element_through_a_named_slice_kept_past_the_block.exl:13:10: error: 'x' borrows 'v', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

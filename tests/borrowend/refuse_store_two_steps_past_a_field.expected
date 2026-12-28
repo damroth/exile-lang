@@ -1,0 +1,1 @@
+tests/borrowend/refuse_store_two_steps_past_a_field.exl:16:19: error: 'w' borrows 'k' past its turn - the loop's next turn writes over 'k' (declare it before the loop, or copy what it holds)

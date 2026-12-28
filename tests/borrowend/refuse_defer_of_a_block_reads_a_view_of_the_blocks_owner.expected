@@ -1,0 +1,1 @@
+tests/borrowend/refuse_defer_of_a_block_reads_a_view_of_the_blocks_owner.exl:15:25: error: defer body reads 's', a view of 'v', but 'v' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads

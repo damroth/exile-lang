@@ -1,0 +1,12 @@
+// The name a `with` gives is the place itself, which goes on after the `with`. (#551)
+struct K { k: int }
+
+fn main() {
+    let mut x: *int = null;
+    let mut k = K { k: 5 };
+    let h: *K = &k;
+    with b in h.k { x = b; }
+    println(*x);
+}
+// answer: runs
+// answer: 5

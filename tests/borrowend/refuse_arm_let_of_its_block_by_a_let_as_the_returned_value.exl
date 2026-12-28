@@ -1,0 +1,13 @@
+// The same of a variable of the arm's own block. (#551)
+fn f(i: int, z: *const int) -> *const int {
+    return match i {
+        1 => { let t = 5; let q: *const int = &t; q }
+        | _ => z
+    };
+}
+fn main() {
+    let z = 9;
+    println(*f(1, &z));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_let_of_its_block_by_a_let_as_the_returned_value.exl:3:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

@@ -1,0 +1,19 @@
+// The arm lends the box it took out of `t` and frees it: what was lent is gone. (#613)
+struct K { a: int }
+enum T { Leaf | Node(own *K) }
+fn main() {
+    let a = default_allocator();
+    let z = K { a: 1 };
+    let mut x: *const K = &z;
+    let t = T::Node(new(a) K { a: 7 });
+    match t {
+        T::Node(b) => {
+            x = b;
+            free(a, b);
+        }
+        | T::Leaf => { }
+    }
+    println(x.a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_payload_lent_and_freed_in_the_arm.exl:16:13: error: use of borrow 'x' after it was invalidated by 'free' at tests/borrowend/refuse_payload_lent_and_freed_in_the_arm.exl:12:13 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

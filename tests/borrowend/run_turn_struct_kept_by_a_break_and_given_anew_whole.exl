@@ -1,0 +1,21 @@
+// Of the function's own variables such a store may give it any. (#543)
+struct H { at: *const int }
+
+fn main() {
+    let z = 9;
+    let y = 8;
+    let mut other = H { at: &z };
+    let mut w: *H = &other;
+    loop {
+        let mut h = H { at: &z };
+        w = &h;
+        break;
+    }
+    let v = w;
+    println(*v.at);
+    *w = H { at: &y };
+    println(*v.at);
+}
+// answer: runs
+// answer: 9
+// answer: 8

@@ -1,0 +1,11 @@
+// The payloads of one variant are told apart too. (#532)
+enum E { Two(*const int, *const int) }
+fn f(g: *const int) -> *const int {
+    let t = 5;
+    let q: *const int = &t;
+    match E::Two(q, g) { E::Two(x, y) => { println(*x); return y; } }
+}
+fn main() { let z = 9; println(*f(&z)); }
+// answer: runs
+// answer: 5
+// answer: 9

@@ -1,5 +1,5 @@
 exit 0
-c c3a34767e11a3b2845735b149103106b
+c 7389eab159c561b781ffc32a97c66d2c
 /* tests/annotate/old_value_freed_before_an_assignment.exl:11:4 */
     /* tests/annotate/old_value_freed_before_an_assignment.exl:12:9 */
     /* tests/annotate/old_value_freed_before_an_assignment.exl:13:13 */

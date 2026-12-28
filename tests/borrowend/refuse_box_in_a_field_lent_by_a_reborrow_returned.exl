@@ -1,0 +1,12 @@
+// `&*g.b` is the box lent. (#613)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+fn mk(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn f(a: Allocator) -> *const K {
+    let g = mk(a, 7);
+    let k: *const K = &*g.b;
+    return k;
+}
+fn main() { println(f(default_allocator()).a); }
+// answer: refuses
+// answer: tests/borrowend/refuse_box_in_a_field_lent_by_a_reborrow_returned.exl:8:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

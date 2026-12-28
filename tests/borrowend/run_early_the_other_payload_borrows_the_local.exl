@@ -1,0 +1,35 @@
+// The payloads of a `Result` are told apart: the error borrows the caller's text though the value borrowed
+// the local. (#532)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+fn pick(p: str, q: str) -> Result<str, str> {
+    if str::length(p) > 3 { return Result::Err(q); }
+    return Result::Ok(p);
+}
+fn by_try(a: Allocator, q: str) -> Result<int, str> {
+    let st = String::with_str(a, "ab");
+    let p = try pick(st.as_str(), q);
+    return Result::Ok(str::length(p) as int);
+}
+fn by_return(a: Allocator, q: str) -> Result<int, str> {
+    let st = String::with_str(a, "tests/fixtures");
+    match pick(st.as_str(), q) {
+        Result::Ok(p) => { return Result::Ok(str::length(p) as int); }
+        | Result::Err(e) => { return Result::Err(e); }
+    }
+}
+fn say(r: Result<int, str>) {
+    match r {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(e) => { println(e); }
+    }
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    say(by_try(a, "mine"));
+    say(by_return(a, "mine"));
+}
+// answer: runs
+// answer: 2
+// answer: mine
+// answer: ledger-live 0

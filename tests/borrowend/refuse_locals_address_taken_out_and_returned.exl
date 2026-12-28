@@ -1,0 +1,15 @@
+// `replace` takes the address of a local out of a struct, and it is returned. (#616)
+struct Node { v: int, p: *int, n: *Node }
+fn f(_m: *Node, _k: int) { }
+fn g() -> *int {
+    let k = 5;
+    let mut b = Node { v: 3, p: &k, n: null };
+    let p: *int = replace(&b.p, null);
+    return p;
+}
+fn main() {
+    println(*g());
+    f(null, 1);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_taken_out_and_returned.exl:8:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

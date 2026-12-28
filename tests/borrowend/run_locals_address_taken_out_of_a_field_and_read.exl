@@ -1,0 +1,17 @@
+// `replace` puts the caller's address where the local's was: the field is the caller's from there on.
+// (#616)
+struct Node { v: int, p: *int, n: *Node }
+fn f(z: *int) -> *int {
+    let k = 5;
+    let mut b = Node { v: 3, p: &k, n: null };
+    let o = replace(&b.p, z);
+    println(*o);
+    return b.p;
+}
+fn main() {
+    let z = 1;
+    println(*f(&z));
+}
+// answer: runs
+// answer: 5
+// answer: 1

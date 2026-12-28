@@ -1,3 +1,8 @@
 fn eat(s: String) { println(s.length() as int); }
 enum Two { P(String, String) | N }
 fn main() { let t = Two::P(String::with_str(default_allocator(), "ab"), String::with_str(default_allocator(), "ab")); let Two::P(a, b) = t else { return; }; eat(a); eat(b); }
+// answer: exit 0
+// answer: runs
+// answer: 2
+// answer: 2
+// answer: alloc-balance 0

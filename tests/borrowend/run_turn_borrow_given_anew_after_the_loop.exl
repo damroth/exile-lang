@@ -1,0 +1,20 @@
+// It is the read that is refused, not the address left behind: given something else first, the variable
+// may be read. (#543)
+struct K { k: int }
+
+fn main() {
+    let z = K { k: 9 };
+    let mut x: *const K = &z;
+    for i in 0..3 {
+        let t = K { k: i };
+        x = &t;
+        println(x.k);
+    }
+    x = &z;
+    println(x.k);
+}
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 2
+// answer: 9

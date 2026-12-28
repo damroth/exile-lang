@@ -1,0 +1,34 @@
+// One argument is read as another type, the other is not: what lies under the other is told by its types
+// still. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct K { a: u16 }
+struct Cell { c: *int }
+
+struct H { keep: *int, k: *K }
+struct G { c: *int, n: int }
+struct W { h: *H, n: int }
+fn put(w: *W, g: *G, out: *Vec<*int>) {
+    out.push(w.h.keep);
+    let q = g as *Cell;
+    let r = &q.c as **int;
+    out.push(*r);
+}
+fn over(h: *H, g: *G, out: *Vec<*int>) { let mut w = W { h: h, n: 1 }; put(&w, g, out); }
+fn turn(out: *Vec<*int>, keep: *int) {
+    let mut kk = K { a: 7 };
+    let mut h = H { keep: keep, k: &kk };
+    let mut g = G { c: keep, n: 1 };
+    over(&h, &g, out);
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut keep = 5;
+    let mut v: Vec<*int> = Vec::with_capacity(a, 8);
+    turn(&v, &keep);
+    println(*v[0]);
+}
+// answer: runs
+// answer: 5
+// answer: ledger-live 0

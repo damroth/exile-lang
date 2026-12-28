@@ -1,0 +1,18 @@
+// The callee pushes to the list in the context and to one it is handed beside it. (#617)
+struct Env { a: Allocator, out: *Vec<str> }
+fn emit(e: Env, v: *Vec<str>, s: str) {
+    e.out.push(s);
+    v.push(s);
+}
+fn f(a: Allocator) {
+    let mut out: Vec<str> = Vec::with_capacity(a, 8);
+    let t = String::with_str(a, "abc");
+    let mut w: Vec<str> = Vec::with_capacity(a, 8);
+    emit(Env { a: a, out: &out }, &w, t.as_str());
+    println(out.as_slice()[0]);
+    println(w.as_slice()[0]);
+}
+fn main() { f(default_allocator()); }
+// answer: runs
+// answer: abc
+// answer: abc

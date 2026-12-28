@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_payload_lent_freed_and_read_in_the_arm.exl:13:21: error: use of borrow 'k' after it was invalidated by 'free' at tests/borrowend/refuse_payload_lent_freed_and_read_in_the_arm.exl:12:13 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

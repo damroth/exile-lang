@@ -1,0 +1,14 @@
+// The other way round. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn show(k: int) {
+    let a = raw::make_c_allocator();
+    let u = String::with_str(a, "one");
+    let v = String::with_str(a, "two");
+    let mut s = u.as_str();
+    if k == 1 { s = v.as_str(); }
+    defer { println(s); u.free(); }
+    println("body");
+}
+fn main() { show(1); }
+// answer: refuses
+// answer: tests/borrowend/refuse_defer_reads_a_view_of_the_second_of_two_owners.exl:9:21: error: defer body reads 's', a view of 'v', but 'v' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads

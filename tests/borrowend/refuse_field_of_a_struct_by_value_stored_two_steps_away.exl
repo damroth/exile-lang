@@ -1,0 +1,13 @@
+// One field of the struct goes two steps under another. (#617)
+struct Node { v: int, p: *int, n: *Node }
+fn f1(x: Node) { (*(*x.n).n).p = x.p; }
+fn f2(m: *Node, k: int) { f1(Node { v: 1, p: &k, n: m }); }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    f2(&a, 5);
+    println(*a.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_field_of_a_struct_by_value_stored_two_steps_away.exl:4:27: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

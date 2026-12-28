@@ -1,0 +1,18 @@
+// What the callee is handed is an array, not a struct: its elements are what lies there. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+fn put(g: *[*int; 2], out: *Vec<*int>) { out.push((*g)[1]); }
+fn turn(out: *Vec<*int>) {
+    let mut k = 7;
+    let mut g = [&k, &k];
+    put(&g, out);
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<*int> = Vec::with_capacity(a, 8);
+    turn(&v);
+    println(*v[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_out_of_an_array_handed_over.exl:8:5: error: inserting into a non-local container an argument that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

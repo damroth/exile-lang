@@ -4,3 +4,7 @@ fn f() -> String {
     return a;
 }
 fn main() { let r = f(); println(r.length() as int); }
+// answer: exit 0
+// answer: runs
+// answer: 5
+// answer: alloc-balance 0

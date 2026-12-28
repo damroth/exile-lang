@@ -1,0 +1,16 @@
+// The context is handed on by value, and the push is made one call down. (#617)
+struct Env { a: Allocator, out: *Vec<str> }
+fn emit(e: Env, s: str) { e.out.push(s); }
+fn twice(e: Env, s: str) {
+    emit(e, s);
+    emit(e, "x");
+}
+fn f(a: Allocator) {
+    let mut out: Vec<str> = Vec::with_capacity(a, 8);
+    let t = String::with_str(a, "abc");
+    twice(Env { a: a, out: &out }, t.as_str());
+    println(out.as_slice()[0]);
+}
+fn main() { f(default_allocator()); }
+// answer: runs
+// answer: abc

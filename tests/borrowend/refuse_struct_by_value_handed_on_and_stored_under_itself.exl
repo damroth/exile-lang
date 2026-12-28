@@ -1,0 +1,17 @@
+// The struct is handed on whole, and one field goes under the other a call down. (#617)
+struct Node { v: int, p: *int, n: *Node }
+struct Ctx { out: *Node, tmp: *int }
+fn g(c: Ctx) { c.out.p = c.tmp; }
+fn h(c: Ctx) { g(c); }
+fn f(m: *Node) {
+    let k = 5;
+    h(Ctx { out: m, tmp: &k });
+}
+fn main() {
+    let z = 1;
+    let mut b = Node { v: 3, p: &z, n: null };
+    f(&b);
+    println(*b.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_struct_by_value_handed_on_and_stored_under_itself.exl:8:5: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

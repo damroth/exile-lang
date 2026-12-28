@@ -1,0 +1,15 @@
+// So is what a box in a field holds. (#562)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct K { k: int }
+
+struct C { b: own *K, n: int, alloc: Allocator }
+fn f(a: Allocator) -> *int {
+    let c = C { b: new(a) K { k: 5 }, n: 1, alloc: a };
+    return &c.b.k;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    println(*f(a));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_element_field_of_a_box_in_a_struct_returned.exl:8:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

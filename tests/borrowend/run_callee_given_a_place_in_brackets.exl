@@ -1,0 +1,12 @@
+// A callee stores in the place `&(*b.n).p`, in a variable of the same function. (#615)
+struct Node { v: int, p: *int, n: *Node }
+fn put(into: **int, x: *int) { *into = x; }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    let mut b = Node { v: 3, p: &z, n: &a };
+    put(&(*b.n).p, &z);
+    println(*a.p + *b.p);
+}
+// answer: runs
+// answer: 2

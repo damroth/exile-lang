@@ -1,0 +1,19 @@
+// `a.n` is the address of `b`; what `b` holds is asked of `b`, and the number is no part of it. (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn main() {
+    let z = 1;
+    let mut b = Node { v: 7, p: &z, n: null };
+    let mut a = Node { v: 1, p: &z, n: null };
+    let q = &a;
+    for i in 0..2 {
+        let k = i;
+        b.p = &k;
+        q.n = &b;
+        println(*b.p);
+    }
+    println(a.n.v);
+}
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 7

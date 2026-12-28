@@ -1,0 +1,18 @@
+// In either order. (#543)
+struct H { at: *const int }
+
+fn main() {
+    let z = 9;
+    let mut q: *H = null;
+    if z == 9 { let mut far = H { at: &z }; q = &far; }
+    for i in 0..2 {
+        let mut near: *H = null;
+        if i >= 0 { let mut s = H { at: &z }; near = &s; }
+        if i == 1 { near = q; }
+        let t = i;
+        near.at = &t;
+    }
+    println(*q.at);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_through_a_pointer_to_near_or_far.exl:13:13: error: 'near' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

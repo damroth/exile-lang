@@ -1,0 +1,13 @@
+// A `let` of the arm's block is a variable of the function outside every loop, and nothing writes over it.
+// (#551)
+fn main() {
+    let z = 9;
+    let mut x: *const int = &z;
+    match z {
+        9 => { let y = z - 4; x = &y; }
+        | _ => { }
+    }
+    println(*x);
+}
+// answer: runs
+// answer: 5

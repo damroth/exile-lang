@@ -1,0 +1,18 @@
+// The builder holds the address of a local list of local texts, and gives up only its own. (#616)
+struct B { out: Vec<str>, names: *Vec<str> }
+fn fill(b: *B) { b.out.push("abc"); }
+fn f(a: Allocator) -> Vec<str> {
+    let t = String::with_str(a, "xyz");
+    let mut names: Vec<str> = Vec::with_capacity(a, 8);
+    names.push(t.as_str());
+    let v: Vec<str> = Vec::with_capacity(a, 8);
+    let mut b = B { out: v, names: &names };
+    fill(&b);
+    return replace(&b.out, Vec::with_capacity(a, 8));
+}
+fn main() {
+    let v = f(default_allocator());
+    println(v.as_slice()[0]);
+}
+// answer: runs
+// answer: abc

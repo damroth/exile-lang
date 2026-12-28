@@ -1,0 +1,18 @@
+// A function pointer handed two addresses may put the one under the other, and nobody sees it: a variable
+// whose address went there holds nothing that ends sooner than it. (#543)
+struct H { at: *const int }
+
+struct X { f: *const H, n: int }
+fn link(x: *X, h: *const H) { x.f = h; }
+fn show(f: fn(*X, *const H)) {
+    let z = 9;
+    let mut far = H { at: &z };
+    let mut x = X { f: &far, n: 1 };
+    let mut h = H { at: &z };
+    f(&x, &h);
+    for i in 0..2 { let t = i; h.at = &t; }
+    println(*x.f.at);
+}
+fn main() { show(link); }
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_handed_to_a_callee_the_walk_does_not_see.exl:13:5: error: 'h' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

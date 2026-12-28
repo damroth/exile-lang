@@ -1,0 +1,17 @@
+// But not what an inner loop's turn put into it. (#543)
+struct H { at: *const int }
+
+fn main() {
+    let z = 1;
+    let far = H { at: &z };
+    let mut x: *const H = &far;
+    loop {
+        let mut inner = H { at: &z };
+        x = &inner;
+        for i in 0..2 { let s = i; inner.at = &s; }
+        break;
+    }
+    println(*x.at);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_of_an_inner_loop_in_a_struct_kept_by_a_break.exl:14:15: error: 'x' borrows 's' past its turn - the loop's next turn writes over 's' (declare it before the loop, or copy what it holds)

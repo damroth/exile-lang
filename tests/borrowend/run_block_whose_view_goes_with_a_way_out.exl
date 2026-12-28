@@ -1,0 +1,26 @@
+// A branch that points an outer name at its own owner and leaves the function leaves the name nowhere.
+// (#434)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+fn f(a: Allocator, k: int) -> int {
+    let mut x = "far";
+    if k == 1 {
+        let s = String::with_str(a, "near");
+        x = s.as_str();
+        println(x);
+        return 1;
+    }
+    println(x);
+    return 0;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    println(f(a, 1));
+    println(f(a, 2));
+}
+// answer: runs
+// answer: near
+// answer: 1
+// answer: far
+// answer: 0
+// answer: ledger-live 0

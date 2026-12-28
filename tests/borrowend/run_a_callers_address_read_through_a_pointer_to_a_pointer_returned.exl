@@ -1,0 +1,16 @@
+// What a function reads out of its own struct so, and returns, is the caller's where the caller gave it.
+// (#569)
+struct Z { at: *const int, n: int }
+
+fn there(far: *const int) -> *const int {
+    let z = Z { at: far, n: 0 };
+    let p = &z;
+    let pp = &p;
+    return (*pp).at;
+}
+fn main() {
+    let far = 9;
+    println(*there(&far));
+}
+// answer: runs
+// answer: 9

@@ -1,0 +1,19 @@
+// A literal over a base takes the fields it does not write from the base, and what they borrow. (#539)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct Spec { program: str, args: Slice<str>, cwd: str }
+impl Spec { pub fn of(program: str, args: Slice<str>) -> Spec { return Spec { program: program, args: args, cwd: "" }; } }
+fn gone(a: Allocator) -> String { return String::with_str(a, "gone"); }
+
+fn go(a: Allocator, r: Slice<str>) -> Spec {
+    let t = gone(a);
+    let s = Spec::of(t.as_str(), r);
+    return Spec { cwd: "d", ..s };
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let r = ["z"];
+    println(go(a, r[0..1]).program);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_base_holds_a_local_text.exl:10:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

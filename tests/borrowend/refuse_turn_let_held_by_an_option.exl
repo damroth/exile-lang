@@ -1,0 +1,17 @@
+// What is taken out of a kept `Option` is the address it kept. (#543)
+struct K { k: int }
+
+fn main() {
+    let mut x: Option<*const K> = Option::None;
+    for i in 0..3 {
+        let t = K { k: i };
+        let p: *const K = &t;
+        if i == 0 { x = Option::Some(p); }
+    }
+    match x {
+        Option::Some(q) => { println(q.k); }
+        | Option::None => { println(9); }
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_held_by_an_option.exl:12:38: error: 'q' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

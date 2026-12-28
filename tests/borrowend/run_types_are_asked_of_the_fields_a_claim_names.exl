@@ -1,0 +1,31 @@
+// The callee puts `keep` and `k` into its own list and hands on the first: `h`, of the same type as
+// `keep`, it never read. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct K { a: u16 }
+struct Cell { c: *int }
+
+struct G { keep: *int, k: *K, h: *int }
+struct Both { a: *int, b: *K }
+fn put(a: Allocator, g: *G, out: *Vec<*int>) {
+    let mut l: Vec<Both> = Vec::with_capacity(a, 8);
+    l.push(Both { a: g.keep, b: g.k });
+    out.push(l[0].a);
+}
+fn turn(a: Allocator, out: *Vec<*int>, keep: *int) {
+    let mut kk = K { a: 7 };
+    let mut h = 3;
+    let mut g = G { keep: keep, k: &kk, h: &h };
+    put(a, &g, out);
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut keep = 5;
+    let mut v: Vec<*int> = Vec::with_capacity(a, 8);
+    turn(a, &v, &keep);
+    println(*v[0]);
+}
+// answer: runs
+// answer: 5
+// answer: ledger-live 0

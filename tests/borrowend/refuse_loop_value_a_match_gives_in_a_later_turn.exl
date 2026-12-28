@@ -1,0 +1,15 @@
+// What a `match` gives in a loop is what it gives in any turn, not in the first. (#568)
+fn f(z: *const int) -> *const int {
+    let k = 5;
+    let mut p = z;
+    let mut out = z;
+    for i in 0..3 {
+        let r = match i { 0 => z | _ => p };
+        out = r;
+        p = &k;
+    }
+    return out;
+}
+fn main() { let z = 9; println(*f(&z)); }
+// answer: refuses
+// answer: tests/borrowend/refuse_loop_value_a_match_gives_in_a_later_turn.exl:11:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

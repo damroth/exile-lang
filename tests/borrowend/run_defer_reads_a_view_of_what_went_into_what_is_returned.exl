@@ -1,0 +1,24 @@
+// What went into what the function returns is not released either. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+struct M { v: Vec<int>, n: int }
+fn f(v: Vec<int>) -> M {
+    let s = v.as_slice();
+    defer { println(s[0]); }
+    let w = v;
+    let m = M { v: w, n: 1 };
+    return m;
+}
+fn main() {
+    let r = f(vec(raw::make_c_allocator(), 5));
+    println(r.v.as_slice()[0]);
+}
+// answer: runs
+// answer: 5
+// answer: 5
+// answer: ledger-live 0

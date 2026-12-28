@@ -1,0 +1,22 @@
+// The arm binds a pair the list still owns, and the list lives past the arm. (#613)
+fn ms(a: Allocator) -> Vec<String> {
+    let mut v: Vec<String> = Vec::with_capacity(a, 2);
+    v.push(String::with_str(a, "abc"));
+    return v;
+}
+fn main() {
+    let v = ms(default_allocator());
+    let mut x = "none";
+    let mut it = v.iter().enumerate();
+    let o = it.next();
+    match o {
+        Option::Some(p) => {
+            let (i, s) = p;
+            x = s.as_str();
+        }
+        | Option::None => { }
+    }
+    println(x);
+}
+// answer: runs
+// answer: abc

@@ -1,0 +1,14 @@
+// The struct handed by value is one variable for every turn. (#617)
+struct Node { v: int, p: *int, n: *Node }
+struct Ctx { out: *Node, tmp: *int }
+fn show(a: *const Node) { println(*a.p); }
+fn g(x: Ctx, y: *int) { x.out.p = y; }
+fn main() {
+    let z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    let c = Ctx { out: &a, tmp: &z };
+    for i in 0..2 { g(c, &i); }
+    show(&a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_counters_address_stored_under_a_variable_by_value.exl:10:23: error: 'c' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

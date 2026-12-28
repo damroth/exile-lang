@@ -1,0 +1,14 @@
+// An arm may give the address of what outlives it. (#551)
+fn main() {
+    let z = 9;
+    let w = 4;
+    let o = Option::Some(5);
+    let x: *const int = match o {
+        Option::Some(y) => { println(y); &w }
+        | Option::None => &z
+    };
+    println(*x);
+}
+// answer: runs
+// answer: 5
+// answer: 4

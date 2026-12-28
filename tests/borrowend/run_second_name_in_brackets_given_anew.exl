@@ -1,0 +1,20 @@
+// `&*p` is `p`, a second name of `a`: the field given anew through it no longer holds the turn's address.
+// (#615)
+struct Node { v: int, p: *int, n: *Node }
+fn main() {
+    let z = 1;
+    let mut a = Node { v: 1, p: &z, n: null };
+    let p = &a;
+    let q = &*p;
+    for i in 0..2 {
+        let k = i;
+        q.p = &k;
+        println(*a.p);
+        q.p = &z;
+    }
+    println(*a.p);
+}
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 1

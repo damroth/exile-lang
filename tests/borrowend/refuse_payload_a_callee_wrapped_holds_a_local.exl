@@ -1,0 +1,21 @@
+// And out of the one a callee built of it. (#532)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+fn wrap(l: Vec<*const int>) -> Result<Vec<*const int>, int> { return Result::Ok(l); }
+fn f(a: Allocator) -> Vec<*const int> {
+    let t = 5;
+    let q: *const int = &t;
+    let mut l: Vec<*const int> = Vec::with_capacity(a, 8);
+    l.push(q);
+    match wrap(l) {
+        Result::Ok(v) => { return v; }
+        | Result::Err(_e) => { return Vec::with_capacity(a, 8); }
+    }
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    println(*f(a).as_slice()[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_payload_a_callee_wrapped_holds_a_local.exl:11:28: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

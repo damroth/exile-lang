@@ -1,0 +1,17 @@
+// A view of what the caller holds may go back to the caller, who keeps the owner. (#541)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct L { v: Vec<int>, n: int }
+fn pick(w: *const Vec<L>) -> L { return w.as_slice()[0]; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(5);
+    let mut w: Vec<L> = Vec::with_capacity(a, 8);
+    w.push(L { v: v, n: 1 });
+    let l = pick(&w);
+    println(l.v.as_slice()[0] + l.n);
+}
+// answer: runs
+// answer: 6
+// answer: ledger-live 0

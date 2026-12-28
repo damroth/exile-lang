@@ -1,0 +1,19 @@
+// The same with the caller's own in the node. (#583)
+struct Node { v: int, p: *const int }
+fn mk(ar: *Arena, k: *const int) -> *Node {
+    let n: *Node = ar.alloc_borrowed();
+    if n != null {
+        n.v = 1;
+        n.p = k;
+    }
+    return n;
+}
+fn inner(n: *Node) -> *const int { return n.p; }
+fn f(ar: *Arena, g: fn(*Node) -> *const int, z: *const int) -> *const int { return g(mk(ar, z)); }
+fn main() {
+    let mut ar = Arena::with_capacity(default_allocator(), 64);
+    let z = 7;
+    println(*f(&ar, inner, &z));
+}
+// answer: runs
+// answer: 7

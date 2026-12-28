@@ -1,0 +1,22 @@
+// The other: a `let .. else` binds the payload for the rest of the function, in a block as well. (#551)
+fn f(o: Option<int>, deep: bool) -> int {
+    let z = 9;
+    let mut x: *const int = &z;
+    if deep {
+        let Option::Some(y) = o else { return 0; };
+        x = &y;
+    }
+    println(*x);
+    let Option::Some(w) = o else { return 0; };
+    x = &w;
+    return *x + 1;
+}
+fn main() {
+    println(f(Option::Some(5), true));
+    println(f(Option::Some(6), false));
+}
+// answer: runs
+// answer: 5
+// answer: 6
+// answer: 9
+// answer: 7

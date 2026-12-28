@@ -1,0 +1,14 @@
+// A `while` may not turn at all, so what stood before it may come out of it. (#568)
+fn f(z: *const int, n: int) -> *const int {
+    let t = 5;
+    let mut x: *const int = &t;
+    let mut i = 0;
+    while i < n { x = z; i = i + 1; }
+    return x;
+}
+fn main() {
+    let z = 9;
+    println(*f(&z, 0));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_loop_a_while_may_not_turn.exl:7:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

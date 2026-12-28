@@ -1,0 +1,18 @@
+// A second name of a local struct stores in the local, and one of the caller's stores what the caller
+// brought. (#569)
+struct H { p: *const int, n: int }
+fn f(c: *H, p: *const int) { let q = c; q.p = p; }
+fn main() {
+    let z = 9;
+    let k = 5;
+    let w = 4;
+    let mut h = H { p: &z, n: 0 };
+    let q: *H = &h;
+    q.p = &k;
+    println(*h.p);
+    f(&h, &w);
+    println(*h.p);
+}
+// answer: runs
+// answer: 5
+// answer: 4

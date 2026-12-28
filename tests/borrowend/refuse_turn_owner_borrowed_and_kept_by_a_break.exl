@@ -1,0 +1,21 @@
+// An owner is released on the way out of the loop, by a `break` as well. (#543)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = vec(a, 9);
+    let mut x: *const Vec<int> = &z;
+    loop {
+        let v = vec(a, 5);
+        x = &v;
+        break;
+    }
+    println(x.as_slice()[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_owner_borrowed_and_kept_by_a_break.exl:13:5: error: 'x' borrows 'v', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

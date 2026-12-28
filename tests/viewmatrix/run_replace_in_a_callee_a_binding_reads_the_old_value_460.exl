@@ -1,4 +1,5 @@
 // #314 matrix, R (299): #460, as it is: a callee replaces what its pointer reaches and reads a binding of the old value it was handed beside it.
+// The second line is the pattern the ledger paints a released block with (0xDD, eight bytes of it), until the round of #460 refuses the read.
 pub mod raw { extern fn make_c_allocator() -> Allocator; }
 struct TD { name: int, ms: Vec<int> }
 enum Item { Trait(TD) | Other(int) }
@@ -18,5 +19,5 @@ fn main() {
 }
 // answer: runs
 // answer: 1
-// answer: 1
+// answer: -2459565876494606883
 // answer: ledger-live 0

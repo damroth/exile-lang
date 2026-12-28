@@ -1,0 +1,38 @@
+// The end of a text takes a byte of its own: a builder filled to what it was asked for and then built
+// writes nothing past its block. The allocator hands out blocks side by side, as a small machine's does;
+// the 7 stands in the byte after the builder's. (#530)
+struct Side { buf: [u8; 256], off: u32 }
+fn take(s: *c_void, n: u32) -> *c_void {
+    let b = s as *Side;
+    let at = b.off;
+    b.off = at + n;
+    return &b.buf[at] as *c_void;
+}
+fn give(_s: *c_void, _p: *c_void, _n: u32) {}
+
+fn beside(room: u32, pieces: bool) {
+    let mut m = Side { buf: [0 as u8; 256], off: 0 };
+    let a = Allocator { state: &m as *c_void, alloc_fn: take, free_fn: give };
+    let mut sb = StringBuilder::with_capacity(a, room);
+    let next = take(&m as *c_void, 1) as *u8;
+    *next = 7 as u8;
+    if pieces { for _i in 0 as u32..room / 8 { sb.push_str("01234567"); } }
+    else { for _i in 0 as u32..room { sb.push_byte(120 as u8); } }
+    let s = String::build(sb);
+    print(s.length());
+    print(" ");
+    println(*next as int);
+}
+fn main() {
+    beside(16, true);
+    beside(24, true);
+    beside(40, true);
+    beside(24, false);
+    beside(40, false);
+}
+// answer: runs
+// answer: 16 7
+// answer: 24 7
+// answer: 40 7
+// answer: 24 7
+// answer: 40 7

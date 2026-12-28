@@ -1,0 +1,19 @@
+// A callee may store past what its parameter points at, and it is there still. (#551)
+struct H { at: *const int }
+struct Y { g: *H, n: int }
+struct Z { f: *Y, n: int }
+fn deep(p: *const Z) -> int { return *p.f.g.at; }
+fn given(p: *Z) -> *Z { return p; }
+fn put(x: *Z, p: *const int) { x.f.g.at = p; }
+
+fn main() {
+    let z = 9;
+    let o: Option<int> = Option::Some(3);
+    let mut h = H { at: &z };
+    let mut y = Y { g: &h, n: 1 };
+    let mut x = Z { f: &y, n: 1 };
+    match o { Option::Some(t) => { put(&x, &t); } | Option::None => { } }
+    println(*h.at);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_a_callee_stored_two_links_down.exl:16:15: error: 'h' borrows 't' past its arm - 't' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

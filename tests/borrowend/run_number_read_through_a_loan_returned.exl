@@ -1,0 +1,12 @@
+// What is returned is a number read through the loan. (#613)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+fn mk(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn f(a: Allocator) -> int {
+    let g = mk(a, 7);
+    let k: *const K = g.b;
+    return k.a;
+}
+fn main() { println(f(default_allocator())); }
+// answer: runs
+// answer: 7

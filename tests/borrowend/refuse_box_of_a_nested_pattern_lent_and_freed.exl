@@ -1,0 +1,19 @@
+// The box is taken out of an enum in an enum, lent and freed. (#613)
+struct K { a: int }
+enum T { Leaf | Node(own *K) }
+enum O { A(T) | B }
+fn main() {
+    let a = default_allocator();
+    let o = O::A(T::Node(new(a) K { a: 7 }));
+    match o {
+        O::A(T::Node(b)) => {
+            let k: *const K = b;
+            free(a, b);
+            println(k.a);
+        }
+        | O::A(T::Leaf) => { }
+        | O::B => { }
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_box_of_a_nested_pattern_lent_and_freed.exl:12:21: error: use of borrow 'k' after it was invalidated by 'free' at tests/borrowend/refuse_box_of_a_nested_pattern_lent_and_freed.exl:11:13 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

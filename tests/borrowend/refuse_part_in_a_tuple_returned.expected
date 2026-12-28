@@ -1,0 +1,1 @@
+tests/borrowend/refuse_part_in_a_tuple_returned.exl:6:4: error: a tuple cannot carry an owner - use a struct

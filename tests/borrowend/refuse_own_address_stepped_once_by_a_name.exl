@@ -1,0 +1,15 @@
+// `q` takes the step from `a` to itself in the same turn it stores in. (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    for i in 0..2 {
+        let mut q = &a;
+        q = q.n;
+        q.p = &i;
+    }
+    println(*a.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_own_address_stepped_once_by_a_name.exl:12:15: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

@@ -1,0 +1,17 @@
+// What the callee left in `s` that way is read by its name and returned. (#617)
+struct Cell { p: *int }
+struct Env { c: *Cell, to: *Cell }
+fn same<T>(x: T) -> T { return x; }
+fn put(e: Env, x: *int) { e.to.p = x; }
+fn f(z: *int) -> *int {
+    let k = 5;
+    let mut s = Cell { p: z };
+    put(same(Env { c: &s, to: &s }), &k);
+    return s.p;
+}
+fn main() {
+    let z = 1;
+    println(*f(&z));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_stored_through_a_context_a_call_gives_back.exl:10:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

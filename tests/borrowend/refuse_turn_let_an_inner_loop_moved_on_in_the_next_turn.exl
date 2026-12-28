@@ -1,0 +1,19 @@
+// The inner loop is come to again with more: `p` is by then the address of what the outer turn declared.
+// (#583)
+fn ask(n: int) -> bool { return n > 4; }
+fn walk() {
+    let mut k = 1;
+    let mut p: *int = &k;
+    let mut q: *int = &k;
+    while *q < 3 {
+        loop {
+            if ask(5) { break; }
+            q = p;
+        }
+        let mut t = 1;
+        p = &t;
+    }
+}
+fn main() { walk(); }
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_an_inner_loop_moved_on_in_the_next_turn.exl:8:12: error: 'q' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

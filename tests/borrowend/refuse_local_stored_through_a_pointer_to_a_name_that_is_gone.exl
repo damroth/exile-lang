@@ -1,0 +1,13 @@
+// What is stored through a pointer is under it, where the name it leads to is gone too. (#566)
+struct H { at: *const int }
+
+fn f(z: *const int) -> *const int {
+    let k = 5;
+    let mut p: *H = null;
+    if *z == 9 { let mut far = H { at: z }; p = &far; }
+    p.at = &k;
+    return p.at;
+}
+fn main() { let z = 9; println(*f(&z)); }
+// answer: refuses
+// answer: tests/borrowend/refuse_local_stored_through_a_pointer_to_a_name_that_is_gone.exl:9:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

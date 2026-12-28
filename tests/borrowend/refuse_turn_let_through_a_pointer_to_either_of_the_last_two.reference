@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_turn_let_through_a_pointer_to_either_of_the_last_two.exl:402:18: error: 'h129' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

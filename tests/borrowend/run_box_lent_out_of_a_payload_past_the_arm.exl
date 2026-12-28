@@ -1,0 +1,21 @@
+// `h` owns the box in its payload past the arm that lent it. (#613)
+struct K { a: int }
+enum T { Leaf | Node(own *K) }
+struct H { t: T, alloc: Allocator }
+fn hh(a: Allocator, v: int) -> H { return H { t: T::Node(new(a) K { a: v }), alloc: a }; }
+fn main() {
+    let h = hh(default_allocator(), 7);
+    let z = K { a: 1 };
+    let mut x: *const K = &z;
+    match h.t {
+        T::Node(b) => {
+            x = b;
+            println(x.a);
+        }
+        | T::Leaf => { }
+    }
+    println(x.a);
+}
+// answer: runs
+// answer: 7
+// answer: 7

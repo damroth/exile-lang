@@ -1,0 +1,20 @@
+// A text of an owner in a struct a block declared: the owner is released before the `defer` reads it.
+// (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct T { s: str }
+fn main() {
+    let a = raw::make_c_allocator();
+    let far = T { s: "far" };
+    let mut x: *const T = &far;
+    let v = String::with_str(a, "abc");
+    defer { println(x.s); }
+    if v.length() == 3 {
+        let mut t = T { s: "near" };
+        x = &t;
+        t.s = v.as_str();
+    }
+    println("body");
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_defer_reads_a_part_through_a_struct_of_the_block.exl:11:22: error: defer body reads 'x', a view of 'v', but 'v' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads

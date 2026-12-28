@@ -1,0 +1,9 @@
+// The counter of a `for` is written by every step; there is no declaring it before the loop. (#543)
+fn main() {
+    let z = 9;
+    let mut x: *const int = &z;
+    for i in 0..3 { if i == 0 { x = &i; } }
+    println(*x);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_counter_of_a_for.exl:6:14: error: 'x' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

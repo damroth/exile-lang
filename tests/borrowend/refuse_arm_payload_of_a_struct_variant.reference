@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_arm_payload_of_a_struct_variant.exl:11:14: error: 'x' borrows 'p' past its arm - 'p' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

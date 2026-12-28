@@ -1,0 +1,1 @@
+tests/borrowend/refuse_struct_a_callee_fills_and_reads.exl:9:10: error: 'h' borrows 't' past its arm - 't' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

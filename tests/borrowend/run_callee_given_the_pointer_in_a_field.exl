@@ -1,0 +1,12 @@
+// The callee stores through the pointer in `b.n`, and it leads to `a`. (#615)
+struct Node { v: int, p: *int, n: *Node }
+fn putn(n: *Node, x: *int) { n.p = x; }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    let mut b = Node { v: 3, p: &z, n: &a };
+    putn(b.n, &z);
+    println(*a.p + *b.p);
+}
+// answer: runs
+// answer: 2

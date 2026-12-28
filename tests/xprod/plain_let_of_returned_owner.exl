@@ -3,3 +3,7 @@ fn main() {
     let s = mk();
     println(s.length() as int + 5);
 }
+// answer: exit 0
+// answer: runs
+// answer: 10
+// answer: alloc-balance 0

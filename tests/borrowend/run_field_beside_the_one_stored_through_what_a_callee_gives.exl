@@ -1,0 +1,16 @@
+// The store lands in `p`, and `q` is what it was. (#614)
+struct Two { p: *int, q: *int }
+fn pick(t: *Two) -> *Two { return t; }
+fn f(q: *int) -> *int {
+    let k = 5;
+    let mut t = Two { p: q, q: q };
+    let r = pick(&t);
+    r.p = &k;
+    return t.q;
+}
+fn main() {
+    let z = 1;
+    println(*f(&z));
+}
+// answer: runs
+// answer: 1

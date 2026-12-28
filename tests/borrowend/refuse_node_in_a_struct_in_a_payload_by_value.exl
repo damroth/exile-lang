@@ -1,0 +1,17 @@
+// The pointer lies in a struct that is an enum's payload. (#617)
+struct Node { v: int, p: *int, n: *Node }
+struct C { m: *Node, w: int }
+enum E { A(C) | B }
+fn g(e: E, y: *int) { match e { E::A(c) => { c.m.p = y; } | E::B => { } } }
+fn f(m: *Node) {
+    let k = 5;
+    g(E::A(C { m: m, w: 1 }), &k);
+}
+fn main() {
+    let z = 1;
+    let mut b = Node { v: 3, p: &z, n: null };
+    f(&b);
+    println(*b.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_node_in_a_struct_in_a_payload_by_value.exl:8:5: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

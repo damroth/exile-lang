@@ -1,0 +1,21 @@
+// A pointer that takes three turns to lead to `h` stores in it from then on. (#543)
+struct H { at: *const int }
+
+fn main() {
+    let z = 9;
+    let mut g = H { at: &z };
+    let mut h = H { at: &z };
+    let mut p1 = &g;
+    let mut p2 = &g;
+    let mut p3 = &g;
+    for i in 0..5 {
+        let t = i;
+        p3.at = &t;
+        p3 = p2;
+        p2 = p1;
+        p1 = &h;
+    }
+    println(*h.at);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_a_third_turn_brings_into_reach.exl:18:15: error: 'h' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

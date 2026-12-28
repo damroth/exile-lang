@@ -1,0 +1,13 @@
+// The same, each box lent under a name. (#613)
+struct K { a: int }
+struct P { x: own *K, alloc: Allocator }
+struct Q { p: own *P, alloc: Allocator }
+fn g(a: Allocator) -> *const K {
+    let q = Q { p: new(a) P { x: new(a) K { a: 7 }, alloc: a }, alloc: a };
+    let p: *const P = q.p;
+    let k: *const K = p.x;
+    return k;
+}
+fn main() { println(g(default_allocator()).a); }
+// answer: refuses
+// answer: tests/borrowend/refuse_box_lent_out_of_a_box_in_two_steps_returned.exl:9:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

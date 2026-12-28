@@ -1,0 +1,1 @@
+tests/borrowend/refuse_turn_let_pushed_into_a_list.exl:11:9: error: 'v' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

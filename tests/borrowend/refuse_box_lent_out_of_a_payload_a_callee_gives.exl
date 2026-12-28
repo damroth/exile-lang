@@ -1,0 +1,25 @@
+// The callee lends the box in a payload of what its parameter points at, and the caller's variable is
+// released. (#613)
+struct K { a: int }
+enum T { Leaf | Node(own *K) }
+struct H { t: T, alloc: Allocator }
+fn hh(a: Allocator, v: int) -> H { return H { t: T::Node(new(a) K { a: v }), alloc: a }; }
+fn f(h: *const H, z: *const K) -> *const K {
+    match h.t {
+        T::Node(b) => {
+            let k: *const K = b;
+            return k;
+        }
+        | T::Leaf => { return z; }
+    }
+}
+fn g(a: Allocator, z: *const K) -> *const K {
+    let h = hh(a, 7);
+    return f(&h, z);
+}
+fn main() {
+    let z = K { a: 1 };
+    println(g(default_allocator(), &z).a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_box_lent_out_of_a_payload_a_callee_gives.exl:18:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

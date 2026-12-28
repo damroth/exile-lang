@@ -1,0 +1,12 @@
+// The next turn reads a text of a string the arm released. (#551)
+fn ms(a: Allocator) -> Option<String> { return Option::Some(String::with_str(a, "abc")); }
+fn main() {
+    let a = default_allocator();
+    let mut x = "none";
+    for _i in 0..2 {
+        println(x);
+        match ms(a) { Option::Some(s) => { x = s.as_str(); } | Option::None => { } }
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_text_of_a_payload_nobody_holds_in_the_next_turn.exl:7:17: error: 'x' borrows 's' past its arm - 's' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

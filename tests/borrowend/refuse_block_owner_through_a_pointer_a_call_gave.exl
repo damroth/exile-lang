@@ -1,0 +1,19 @@
+// A block's owner stored in an outer struct by a pointer a call gave outlives the block as well. (#434)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct H { at: *const String }
+fn same(h: *H) -> *H { return h; }
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let zs = String::with_str(a, "zz");
+    let mut far = H { at: &zs };
+    if zs.length() == 2 {
+        let s = String::with_str(a, "abc");
+        let w = same(&far);
+        w.at = &s;
+        println(s.as_str());
+    }
+    println(far.at.as_str());
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_block_owner_through_a_pointer_a_call_gave.exl:10:20: error: 'far' borrows 's', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

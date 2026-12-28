@@ -1,0 +1,20 @@
+// A slice of either of two lists ends with a push into the first. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 9;
+    let mut v = vec(a, 5);
+    let mut w = vec(a, 6);
+    let mut s = v.as_slice();
+    if z == 9 { s = w.as_slice(); }
+    v.push(7);
+    println(s[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_slice_of_the_first_of_two_lists_read_after_its_push.exl:17:13: error: use of borrow 's' after it was invalidated by 'Vec::push' at tests/borrowend/refuse_slice_of_the_first_of_two_lists_read_after_its_push.exl:16:6 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

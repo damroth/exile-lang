@@ -1,0 +1,15 @@
+// The next turn reads what the one before kept: the address of a variable this turn is about to write.
+// (#543)
+struct K { k: int }
+
+fn main() {
+    let z = K { k: 9 };
+    let mut x: *const K = &z;
+    for i in 0..3 {
+        println(x.k);
+        let t = K { k: i };
+        x = &t;
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_read_in_the_next_turn.exl:9:17: error: 'x' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

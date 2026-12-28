@@ -1,0 +1,15 @@
+// The next turn's push reads a list that holds the text of a `String` the last turn released. (#543)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut views: Vec<str> = Vec::with_capacity(a, 8);
+    for i in 0..2 {
+        let s = String::with_str(a, "abc");
+        views.push(s.as_str());
+        println(i);
+    }
+    println(views.as_slice()[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_owners_text_pushed_into_an_outer_list.exl:9:9: error: 'views' borrows 's' past its turn - the loop's next turn writes over 's' (declare it before the loop, or copy what it holds)

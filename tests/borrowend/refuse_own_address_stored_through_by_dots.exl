@@ -1,0 +1,11 @@
+// The same store as `(*a.n).p`, written `a.n.p`. (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    for i in 0..2 { a.n.p = &i; }
+    println(*a.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_own_address_stored_through_by_dots.exl:8:15: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

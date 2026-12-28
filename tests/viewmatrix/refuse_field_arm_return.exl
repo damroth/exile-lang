@@ -1,0 +1,27 @@
+// #314 matrix: field taken apart in arm scope, its binding returned: a view of what `run` releases (#541).
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct TD { name: int, ms: Vec<int> }
+enum Item { Trait(TD) | Other(int) }
+struct H { it: Item }
+fn mkv(n: int) -> Vec<int> { let a = raw::make_c_allocator(); let mut v: Vec<int> = Vec::with_capacity(a, 8); v.push(n); return v; }
+fn mk(n: int) -> Item { return Item::Trait(TD { name: n, ms: mkv(n) }); }
+fn take(t: TD) -> int { return t.ms.length() as int; }
+fn run() -> TD {
+    let h = H { it: mk(1) };
+    let sel = 1;
+    match sel {
+        1 => {
+            let Item::Trait(td) = h.it else { return TD { name: 0, ms: mkv(0) }; };
+            return td;
+        }
+        | _o => { }
+    }
+    return TD { name: 0, ms: mkv(0) };
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let t = run();
+    println(t.ms.as_slice()[0]);
+}
+// answer: refuses
+// answer: tests/viewmatrix/refuse_field_arm_return.exl:15:13: error: cannot return a view of what 'h' holds - 'h' is released when the function ends, and the caller would read freed memory; take it out first with 'replace' (let mut o = m; replace(&o.text, Option::None) hands it over), or return a copy

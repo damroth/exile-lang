@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_store_through_a_second_name_in_brackets.exl:8:15: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

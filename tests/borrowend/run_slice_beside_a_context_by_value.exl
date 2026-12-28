@@ -1,0 +1,25 @@
+// The callee stores through both, and the slice holds nothing of the caller's caller. (#617)
+struct Env { out: *Node, far: *Node }
+struct Node { v: int, p: *int }
+struct At { n: *Node }
+fn f(e: Env, xs: Slice<At>, k: *int) {
+    e.out.p = k;
+    xs[0].n.p = k;
+}
+fn g(n: *Node) {
+    let x = 1;
+    let z = 2;
+    let mut m = Node { v: 1, p: &z };
+    let mut v: Vec<At> = Vec::with_capacity(default_allocator(), 8);
+    v.push(At { n: &m });
+    let s = v.as_slice();
+    f(Env { out: &m, far: n }, s, &x);
+    println(*m.p);
+}
+fn main() {
+    let z = 4;
+    let mut n = Node { v: 1, p: &z };
+    g(&n);
+}
+// answer: runs
+// answer: 1

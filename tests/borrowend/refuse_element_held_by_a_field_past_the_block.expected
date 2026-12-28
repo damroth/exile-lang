@@ -1,0 +1,1 @@
+tests/borrowend/refuse_element_held_by_a_field_past_the_block.exl:14:10: error: 'h' borrows 'v', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

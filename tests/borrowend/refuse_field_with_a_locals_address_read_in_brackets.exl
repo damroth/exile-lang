@@ -1,0 +1,14 @@
+// The field `(*t).b` gives back holds the local's address. (#615)
+struct Two { a: *int, b: *int, c: *int }
+fn at(t: *const Two) -> *int { return (*t).b; }
+fn f(z: *int) -> *int {
+    let k = 5;
+    let t = Two { a: z, b: &k, c: z };
+    return at(&t);
+}
+fn main() {
+    let z = 1;
+    println(*f(&z));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_field_with_a_locals_address_read_in_brackets.exl:7:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

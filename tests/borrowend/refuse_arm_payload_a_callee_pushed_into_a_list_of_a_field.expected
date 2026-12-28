@@ -1,0 +1,1 @@
+tests/borrowend/refuse_arm_payload_a_callee_pushed_into_a_list_of_a_field.exl:12:14: error: 'v' borrows 't' past its arm - 't' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

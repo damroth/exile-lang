@@ -1,0 +1,29 @@
+// A pointer or a slice that came by value points at the caller's, the whole of an owner is handed on, and
+// a number is a copy. (#566)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+struct H { p: *const int, n: int }
+fn brought(h: H) -> *const int { return h.p; }
+fn part(s: Slice<int>) -> Slice<int> { return s[0..1]; }
+fn whole(v: Vec<int>) -> Vec<int> { return v; }
+fn count(v: Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = 5;
+    let r = [6, 7];
+    println(*brought(H { p: &z, n: 1 }));
+    println(part(r[0..2])[0]);
+    println(whole(vec(a, 8)).as_slice()[0]);
+    println(count(vec(a, 9)));
+}
+// answer: runs
+// answer: 5
+// answer: 6
+// answer: 8
+// answer: 1
+// answer: ledger-live 0

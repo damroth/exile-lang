@@ -1,0 +1,17 @@
+// In a tuple no owner goes at all. (#541)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct M { text: Option<String>, n: int }
+fn msg(a: Allocator) -> M { return M { text: Option::Some(String::with_str(a, "hej")), n: 1 }; }
+
+fn f(a: Allocator, m: M) -> (String, int) {
+    let Option::Some(t) = m.text else { return (String::with_str(a, ""), 0); };
+    return (t, m.n);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let (s, n) = f(a, msg(a));
+    println(s.as_str());
+    println(n);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_part_in_a_tuple_returned.exl:6:4: error: a tuple cannot carry an owner - use a struct

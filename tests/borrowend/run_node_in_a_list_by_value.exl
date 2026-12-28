@@ -1,0 +1,19 @@
+// The addresses in the list are of the same function as what goes under them. (#617)
+struct Node { v: int, p: *int, n: *Node }
+fn g(v: Vec<*Node>, y: *int) {
+    with e in v[0] {
+        let n: *Node = *e;
+        n.p = y;
+    }
+}
+fn main() {
+    let z = 1;
+    let mut b = Node { v: 3, p: &z, n: null };
+    let k = 5;
+    let mut v: Vec<*Node> = Vec::with_capacity(default_allocator(), 8);
+    v.push(&b);
+    g(v, &k);
+    println(*b.p);
+}
+// answer: runs
+// answer: 5

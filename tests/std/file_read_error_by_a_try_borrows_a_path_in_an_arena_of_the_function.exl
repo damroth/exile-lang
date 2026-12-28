@@ -1,0 +1,17 @@
+// A path joined in an arena of the function's own goes with the arena (#532).
+// run: $P
+use std::error;
+use std::file;
+use std::path;
+fn go(a: Allocator) -> Result<u32, error::Error> {
+    let mut ar = Arena::with_capacity(a, 256);
+    let p = try path::join(&ar, "no/such", "file");
+    let v = try file::read(a, p);
+    return Result::Ok(v.length());
+}
+fn main() {
+    match go(default_allocator()) {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(e) => { println(e); }
+    }
+}

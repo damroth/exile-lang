@@ -1,0 +1,16 @@
+// The owner is returned whole, and the loan stays behind. (#613)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+fn mk(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn f(a: Allocator) -> G {
+    let g = mk(a, 7);
+    let k: *const K = g.b;
+    if k.a > 9 { return mk(a, 1); }
+    return g;
+}
+fn main() {
+    let g = f(default_allocator());
+    println(g.b.a);
+}
+// answer: runs
+// answer: 7

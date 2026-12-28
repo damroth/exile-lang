@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_defer_reads_a_view_of_the_first_of_two_owners.exl:10:21: error: defer body reads 's', a view of 'u', but 'u' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads

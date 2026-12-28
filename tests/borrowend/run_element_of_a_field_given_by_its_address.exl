@@ -1,0 +1,14 @@
+// `*&s.xs[0]` is `s.xs[0]`: the store lies in that field, and `s.q` stays as it was. (#615)
+struct S { xs: [*int; 2], q: *int }
+fn main() {
+    let z = 1;
+    let mut s = S { xs: [&z, &z], q: &z };
+    for i in 0..2 {
+        println(*s.q);
+        let k = i;
+        *&s.xs[0] = &k;
+    }
+}
+// answer: runs
+// answer: 1
+// answer: 1

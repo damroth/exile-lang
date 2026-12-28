@@ -1,0 +1,32 @@
+// What one arm of a value releases or empties the other may read. (#571)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+struct K { k: int }
+
+fn freed(a: Allocator, c: bool) -> int {
+    let q = new(a) K { k: 5 };
+    let p: *const K = q;
+    return match c { true => { free(a, q); 1 } | _ => { let r = p.k; free(a, q); r } };
+}
+fn emptied(a: Allocator, c: bool) -> int {
+    let mut v = vec(a, 6);
+    let s = v.as_slice();
+    return match c { true => { v.push(1); 2 } | _ => s[0] };
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    println(freed(a, true));
+    println(freed(a, false));
+    println(emptied(a, true));
+    println(emptied(a, false));
+}
+// answer: runs
+// answer: 1
+// answer: 5
+// answer: 2
+// answer: 6
+// answer: ledger-live 0

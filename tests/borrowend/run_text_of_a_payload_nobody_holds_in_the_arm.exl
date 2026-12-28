@@ -1,0 +1,14 @@
+// The text is read where the string still is. (#551)
+fn ms(a: Allocator) -> Option<String> { return Option::Some(String::with_str(a, "abc")); }
+fn main() {
+    let a = default_allocator();
+    match ms(a) {
+        Option::Some(s) => {
+            let x = s.as_str();
+            println(x);
+        }
+        | Option::None => { }
+    }
+}
+// answer: runs
+// answer: abc

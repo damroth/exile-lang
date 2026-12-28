@@ -1,0 +1,1 @@
+tests/borrowend/refuse_turn_let_stored_through_what_a_break_kept_or_a_name_that_is_gone.exl:15:10: error: 'p' borrows 's' past its turn - the loop's next turn writes over 's' (declare it before the loop, or copy what it holds)

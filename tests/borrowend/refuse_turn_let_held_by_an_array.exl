@@ -1,0 +1,16 @@
+// So does an element of an array: every turn stored the same address. (#543)
+struct K { k: int }
+
+fn main() {
+    let z = K { k: 9 };
+    let q: *const K = &z;
+    let mut r = [q, q, q];
+    for i in 0..3 {
+        let t = K { k: i };
+        let p: *const K = &t;
+        r[i] = p;
+    }
+    println(r[0].k);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_held_by_an_array.exl:13:14: error: 'r' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

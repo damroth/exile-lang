@@ -1,0 +1,16 @@
+// The box went with the copy, and `n` in it is the address of `m`. (#617)
+struct Node { v: int, p: *int, n: *Node }
+struct E { b: own *Node, alloc: Allocator }
+fn put(e: E, k: *int) { e.b.n.p = k; }
+fn main() {
+    let a = default_allocator();
+    let z = 1;
+    let mut m = Node { v: 1, p: &z, n: null };
+    for i in 0..2 {
+        println(*m.p);
+        let k = i;
+        put(E { b: new(a) Node { v: 1, p: &z, n: &m }, alloc: a }, &k);
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_address_stored_past_a_box_of_a_struct_by_value.exl:10:19: error: 'm' borrows 'k' past its turn - the loop's next turn writes over 'k' (declare it before the loop, or copy what it holds)

@@ -1,0 +1,1 @@
+tests/borrowend/refuse_turn_address_stored_in_a_node_of_the_callers_arena_by_a_copy.exl:12:9: error: this value borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

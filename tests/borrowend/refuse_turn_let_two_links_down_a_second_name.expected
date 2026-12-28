@@ -1,0 +1,1 @@
+tests/borrowend/refuse_turn_let_two_links_down_a_second_name.exl:15:18: error: 'p' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

@@ -1,0 +1,19 @@
+// So is a slice of a list the caller's enum holds. (#571)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+enum E { Many(Vec<int>) | None }
+struct B { e: E }
+fn whole(b: *const B) -> Slice<int> {
+    let E::Many(x) = b.e else { return Slice { ptr: null as *const int, len: 0 }; };
+    return x.as_slice();
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(7);
+    let b = B { e: E::Many(v) };
+    println(whole(&b)[0]);
+}
+// answer: runs
+// answer: 7
+// answer: ledger-live 0

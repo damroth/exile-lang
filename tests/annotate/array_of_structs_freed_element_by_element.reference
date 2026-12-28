@@ -1,5 +1,5 @@
 exit 0
-c 2abd2b48a8d93703d24fbc0141b4cf74
+c 899daae2226ba47dea703be38b41950c
 /* tests/annotate/array_of_structs_freed_element_by_element.exl:8:4 */
     /* tests/annotate/array_of_structs_freed_element_by_element.exl:9:9 */
     /* tests/annotate/array_of_structs_freed_element_by_element.exl:10:16 */

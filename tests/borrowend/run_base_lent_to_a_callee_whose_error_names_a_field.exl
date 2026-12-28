@@ -1,0 +1,44 @@
+// A literal over a base handed to a callee that names one of its texts in the error: the error borrows
+// that text and no other field. (#539)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct E { k: int, path: str }
+struct Spec { program: str, args: Slice<str>, cwd: str }
+impl Spec { pub fn of(program: str, args: Slice<str>) -> Spec { return Spec { program: program, args: args, cwd: "" }; } }
+fn start(s: *const Spec) -> Result<int, E> {
+    if s.args.length() == 1 { return Result::Err(E { k: 1, path: s.program }); }
+    if s.args.length() > 5 { return Result::Ok(1); }
+    return Result::Err(E { k: 2, path: s.cwd });
+}
+fn by_try(a: Allocator) -> Result<int, E> {
+    let t = ["a"];
+    let n = try start(&Spec { cwd: "d", ..Spec::of("x", t[0..1]) });
+    let v: Vec<int> = Vec::with_capacity(a, 8);
+    return Result::Ok(n + v.length() as int);
+}
+fn by_return() -> Result<int, E> {
+    let t = ["a", "b"];
+    return start(&Spec { cwd: "d", ..Spec::of("x", t[0..2]) });
+}
+fn text_written_over(a: Allocator) -> Result<int, E> {
+    let t = ["a"];
+    let s = String::with_str(a, "gone");
+    return start(&Spec { program: "y", ..Spec::of(s.as_str(), t[0..1]) });
+}
+fn say(r: Result<int, E>) {
+    match r {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(e) => { print(e.k); print(" "); println(e.path); }
+    }
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    say(by_try(a));
+    say(by_return());
+    say(text_written_over(a));
+}
+// answer: runs
+// answer: 1 x
+// answer: 2 d
+// answer: 1 y
+// answer: ledger-live 0

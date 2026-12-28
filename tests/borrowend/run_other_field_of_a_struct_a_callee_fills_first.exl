@@ -1,0 +1,14 @@
+// A callee that fills one field first of all leaves the others as they were. (#571)
+struct Two { at: *const int, by: *const int }
+fn init(h: *Two, p: *const int) { h.at = p; }
+
+fn main() {
+    let z = 9;
+    let o: Option<int> = Option::Some(3);
+    let mut h = Two { at: &z, by: &z };
+    match o { Option::Some(t) => { init(&h, &t); println(*h.at); } | Option::None => { } }
+    println(*h.by);
+}
+// answer: runs
+// answer: 3
+// answer: 9

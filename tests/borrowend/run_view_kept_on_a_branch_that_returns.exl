@@ -1,0 +1,25 @@
+// What a branch that returns did does not come after it. (#571)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn f(a: Allocator, c: bool, zs: Slice<int>) -> Slice<int> {
+    let v = vec(a, 5);
+    let mut s = zs;
+    if c { s = v.as_slice(); println(s[0]); return zs; }
+    return s;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let z = [9, 0];
+    println(f(a, false, z[0..1])[0]);
+    println(f(a, true, z[0..1])[0]);
+}
+// answer: runs
+// answer: 9
+// answer: 5
+// answer: 9
+// answer: ledger-live 0

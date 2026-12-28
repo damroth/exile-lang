@@ -1,0 +1,1 @@
+tests/borrowend/refuse_turn_let_let_go_by_what_an_and_may_not_run.exl:10:15: error: 'h' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

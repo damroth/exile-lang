@@ -1,0 +1,49 @@
+// An error that borrows a literal, the caller's text or a text in the caller's arena goes out, by a `try`
+// and by a `return`, owners of the function beside it or not. (#532)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct Fault { what: int, path: str }
+fn read(p: str) -> Result<int, Fault> {
+    if str::length(p) > 3 { return Result::Err(Fault { what: 2, path: p }); }
+    return Result::Ok(1);
+}
+
+fn literal() -> Result<int, Fault> { let n = try read("tests/literal"); return Result::Ok(n); }
+fn callers(p: str) -> Result<int, Fault> { let n = try read(p); return Result::Ok(n); }
+fn in_an_arena(ar: *Arena) -> Result<int, Fault> {
+    let n = try read(str::from_slice(ar, str::as_bytes("tests/arena")));
+    return Result::Ok(n);
+}
+fn beside_an_owner(a: Allocator, p: str) -> Result<int, Fault> {
+    let st = String::with_str(a, "x");
+    let n = try read(p);
+    return Result::Ok(n + st.length() as int);
+}
+fn by_a_return(a: Allocator, p: str) -> Result<int, Fault> {
+    let st = String::with_str(a, "x");
+    match read(p) {
+        Result::Ok(n) => { return Result::Ok(n + st.length() as int); }
+        | Result::Err(e) => { return Result::Err(e); }
+    }
+}
+fn say(r: Result<int, Fault>) {
+    match r {
+        Result::Ok(n) => { println(n); }
+        | Result::Err(f) => { println(f.path); }
+    }
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut ar = Arena::with_capacity(a, 64);
+    say(literal());
+    say(callers("tests/caller"));
+    say(in_an_arena(&ar));
+    say(beside_an_owner(a, "ab"));
+    say(by_a_return(a, "tests/other"));
+}
+// answer: runs
+// answer: tests/literal
+// answer: tests/caller
+// answer: tests/arena
+// answer: 2
+// answer: tests/other
+// answer: ledger-live 0

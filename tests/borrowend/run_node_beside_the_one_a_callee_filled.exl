@@ -1,0 +1,19 @@
+// What the callee stores lands in `a`, where `q` leads, and not in `w`, though `g` holds both. (#569)
+struct Node { v: int, p: *int, n: *Node }
+struct Two { a: *Node, w: *Node }
+fn put(n: *Node, x: *int) { n.p = x; }
+fn main() {
+    let z = 1;
+    let mut a = Node { v: 1, p: &z, n: null };
+    let mut w = Node { v: 2, p: &z, n: null };
+    let g = Two { a: &a, w: &w };
+    let q = g.a;
+    for i in 0..2 {
+        let k = i;
+        println(*w.p);
+        put(q, &k);
+    }
+}
+// answer: runs
+// answer: 1
+// answer: 1

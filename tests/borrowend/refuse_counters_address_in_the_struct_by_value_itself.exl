@@ -1,0 +1,13 @@
+// The counter's address lies in the struct handed over and goes under its other field. (#617)
+struct Node { v: int, p: *int, n: *Node }
+struct Ctx { out: *Node, tmp: *int }
+fn show(a: *const Node) { println(*a.p); }
+fn g(x: Ctx) { x.out.p = x.tmp; }
+fn main() {
+    let z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    for i in 0..2 { g(Ctx { out: &a, tmp: &i }); }
+    show(&a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_counters_address_in_the_struct_by_value_itself.exl:9:23: error: this value borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

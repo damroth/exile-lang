@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_box_lent_by_a_reborrow_and_freed.exl:8:13: error: use of borrow 'r' after it was invalidated by 'free' at tests/borrowend/refuse_box_lent_by_a_reborrow_and_freed.exl:7:5 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)

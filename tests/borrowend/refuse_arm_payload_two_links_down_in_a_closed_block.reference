@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_arm_payload_two_links_down_in_a_closed_block.exl:23:19: error: 'p' borrows 't' past its arm - 't' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

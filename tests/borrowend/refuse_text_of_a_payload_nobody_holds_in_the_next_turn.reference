@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_text_of_a_payload_nobody_holds_in_the_next_turn.exl:7:17: error: 'x' borrows 's' past its arm - 's' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

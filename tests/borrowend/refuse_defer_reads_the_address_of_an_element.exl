@@ -1,0 +1,17 @@
+// The address of an element is a view of the list too. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let v = vec(a, 7);
+    let x: *const int = &v.as_slice()[0];
+    defer { println(*x); }
+    println(1);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_defer_reads_the_address_of_an_element.exl:13:22: error: defer body reads 'x', a view of 'v', but 'v' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads

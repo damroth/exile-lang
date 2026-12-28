@@ -1,0 +1,14 @@
+// The `defer` frees the box after the borrow of it was made to be returned. (#613)
+struct K { a: int }
+fn f(a: Allocator, z: *const K) -> *const K {
+    let p = new(a) K { a: 7 };
+    defer { free(a, p); }
+    return p as *const K;
+}
+fn main() {
+    let a = default_allocator();
+    let z = K { a: 1 };
+    println(f(a, &z).a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_box_lent_by_a_cast_a_defer_frees.exl:6:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

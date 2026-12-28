@@ -1,0 +1,14 @@
+// `r` is a name of `b` for one turn, and two steps from it is `a`. (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    let mut b = Node { v: 2, p: &z, n: &a };
+    for i in 0..2 {
+        let r = &b;
+        (*(*r).n).p = &i;
+    }
+    println(*a.p);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_store_two_steps_from_a_name_of_the_turn.exl:11:15: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

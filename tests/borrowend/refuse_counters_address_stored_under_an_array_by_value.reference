@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_counters_address_stored_under_an_array_by_value.exl:10:23: error: this value borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

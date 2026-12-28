@@ -1,0 +1,12 @@
+// The field is copied after a counter's address went in through the variable's own. (#614)
+struct Node { v: int, p: *int, n: *Node }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    for i in 0..2 { (*a.n).p = &i; }
+    let c = a.p;
+    println(*c);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_own_address_and_a_copy_of_the_field.exl:8:14: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

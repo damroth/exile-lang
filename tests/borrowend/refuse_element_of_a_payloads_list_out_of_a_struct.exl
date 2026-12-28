@@ -1,0 +1,25 @@
+// The list lies in the payload of an enum the struct points at: its element is a part of what is released
+// here. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+enum E { L { v: Vec<int> } | N }
+struct G { e: *E, n: int }
+struct W { g: *G, n: int }
+fn put(w: *W, out: *Vec<*int>) { match *w.g.e { E::L { v } => { out.push(&v[0]); } | E::N => { } } }
+fn over(g: *G, out: *Vec<*int>) { let mut w = W { g: g, n: 1 }; put(&w, out); }
+fn turn(a: Allocator, out: *Vec<*int>) {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(7);
+    let mut e = E::L { v: v };
+    let mut g = G { e: &e, n: 1 };
+    over(&g, out);
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<*int> = Vec::with_capacity(a, 8);
+    turn(a, &v);
+    println(*v[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_element_of_a_payloads_list_out_of_a_struct.exl:15:5: error: inserting into a non-local container an argument that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

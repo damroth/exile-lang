@@ -1,0 +1,1 @@
+tests/borrowend/refuse_turn_let_a_third_turn_brings_into_reach.exl:18:15: error: 'h' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

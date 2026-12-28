@@ -1,0 +1,18 @@
+// Of the two boxes the arm took out it frees one and reads the other. (#613)
+struct K { a: int }
+enum S { Pair(own *K, own *K) | Empty }
+fn main() {
+    let a = default_allocator();
+    let s = S::Pair(new(a) K { a: 7 }, new(a) K { a: 8 });
+    match s {
+        S::Pair(b, c) => {
+            let k: *const K = c;
+            free(a, b);
+            println(k.a);
+            free(a, c);
+        }
+        | S::Empty => { }
+    }
+}
+// answer: runs
+// answer: 8

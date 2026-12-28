@@ -1,0 +1,20 @@
+// The end of an arm releases no box: the arm gave it to the list, which is there past it. (#551)
+struct K { a: int }
+enum T { Leaf | Node(own *K) }
+fn mk(a: Allocator) -> T { return T::Node(new(a) K { a: 7 }); }
+fn main() {
+    let a = default_allocator();
+    let z = K { a: 1 };
+    let mut p: *const K = &z;
+    let mut v: Vec<own *K> = Vec::with_capacity(a, 8);
+    match mk(a) {
+        T::Node(b) => {
+            p = b;
+            v.push(b);
+        }
+        | T::Leaf => { }
+    }
+    println(p.a);
+}
+// answer: runs
+// answer: 7

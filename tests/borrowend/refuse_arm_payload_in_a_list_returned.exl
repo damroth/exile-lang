@@ -1,0 +1,19 @@
+// A list that holds what an arm's end took is no better given back than read. (#551)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+fn f(a: Allocator) -> Vec<*const int> {
+    let mut l: Vec<*const int> = Vec::with_capacity(a, 8);
+    let o: Option<int> = Option::Some(5);
+    match o {
+        Option::Some(k) => { let q: *const int = &k; l.push(q); }
+        | Option::None => { }
+    }
+    return l;
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    println(*f(a).as_slice()[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_in_a_list_returned.exl:11:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

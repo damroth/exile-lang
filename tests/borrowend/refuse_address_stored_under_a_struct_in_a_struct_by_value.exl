@@ -1,0 +1,16 @@
+// The pointer lies in a struct that lies in the one handed over. (#617)
+struct Node { v: int, p: *int, n: *Node }
+struct Ctx { out: *Node, tmp: *int }
+struct Deep { c: Ctx, k: int }
+fn show(a: *const Node) { println(*a.p); }
+fn g(x: Deep, y: *int) { x.c.out.p = y; }
+fn f(m: *Node, k: int) { g(Deep { c: Ctx { out: m, tmp: m.p }, k: 1 }, &k); }
+fn main() {
+    let z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    f(&a, 5);
+    show(&a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_address_stored_under_a_struct_in_a_struct_by_value.exl:7:26: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

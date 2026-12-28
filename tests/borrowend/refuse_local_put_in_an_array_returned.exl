@@ -1,0 +1,10 @@
+// What is put into an element of an array is the array's own value. (#569)
+fn f(c: *const int) -> *const int {
+    let k = 5;
+    let mut l: [*const int; 2] = [c; 2];
+    l[0] = &k;
+    return l[0];
+}
+fn main() { let z = 9; println(*f(&z)); }
+// answer: refuses
+// answer: tests/borrowend/refuse_local_put_in_an_array_returned.exl:6:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

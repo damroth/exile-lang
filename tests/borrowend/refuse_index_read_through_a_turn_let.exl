@@ -1,0 +1,12 @@
+// An index is read before the element is. (#543)
+struct H { at: *const int }
+
+fn main() {
+    let z = 0;
+    let xs = [5, 6, 7];
+    let mut h = H { at: &z };
+    for i in 0..2 { let t = i; h.at = &t; }
+    println(xs[*h.at]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_index_read_through_a_turn_let.exl:9:18: error: 'h' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

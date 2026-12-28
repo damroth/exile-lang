@@ -1,0 +1,15 @@
+// A node of the caller's arena is the function's own while nobody else has it. (#613)
+struct H { at: *const int }
+fn f(ar: *Arena) -> int {
+    let k = 5;
+    let mut n: *H = ar.alloc_borrowed();
+    if n == null { return 0; }
+    n.at = &k;
+    return *n.at;
+}
+fn main() {
+    let mut ar = Arena::with_capacity(default_allocator(), 64);
+    println(f(&ar));
+}
+// answer: runs
+// answer: 5

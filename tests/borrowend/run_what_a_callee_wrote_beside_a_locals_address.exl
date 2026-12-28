@@ -1,0 +1,34 @@
+// A walk writes texts out of a struct that also holds the address of its maker's local: no address of an
+// `int` fits among what it writes. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct S { name: str, n: int }
+struct F { body: Vec<S> }
+struct G { note: *int, names: Vec<str> }
+struct W { a: Allocator, g: *G, k: int }
+impl W {
+    pub fn stmts(*self, out: *Vec<S>) { out.push(S { name: self.g.names[0], n: 1 }); }
+}
+fn rewrite(a: Allocator, g: *G, f: *F) {
+    let mut w = W { a: a, g: g, k: 0 };
+    let mut body: Vec<S> = Vec::with_capacity(a, 8);
+    w.stmts(&body);
+    let _was = replace(&f.body, body);
+}
+fn turn(a: Allocator, f: *F) {
+    let mut k = 7;
+    let ns: Vec<str> = Vec::with_capacity(a, 8);
+    let mut g = G { note: &k, names: ns };
+    g.names.push("x");
+    rewrite(a, &g, f);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let b0: Vec<S> = Vec::with_capacity(a, 8);
+    let mut f = F { body: b0 };
+    turn(a, &f);
+    for s in f.body.iter() { println(s.name); }
+}
+// answer: runs
+// answer: x
+// answer: ledger-live 0

@@ -1,0 +1,18 @@
+// `last` reads two steps from what `keep` gave back: the call in the call is asked for just that. (#583)
+struct C { p: *int }
+struct D { c: *C }
+fn last(d: *D) -> *int { return d.c.p; }
+fn keep(d: *D) -> *D { return d; }
+fn f(z: *int) -> *int {
+    let k = 5;
+    let mut c = C { p: z };
+    let mut d = D { c: &c };
+    c.p = &k;
+    return last(keep(&d));
+}
+fn main() {
+    let z = 1;
+    println(*f(&z));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_address_two_steps_from_a_call_in_a_call.exl:11:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

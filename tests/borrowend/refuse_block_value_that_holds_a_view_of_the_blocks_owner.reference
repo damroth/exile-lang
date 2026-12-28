@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_block_value_that_holds_a_view_of_the_blocks_owner.exl:12:13: error: the value of this block borrows 's', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

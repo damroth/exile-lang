@@ -1,0 +1,33 @@
+// What the caller brought goes back out of a struct whose other fields lead to a local: a text, a number,
+// a field read by a second name. (#571)
+struct H { at: *const int }
+
+struct R { name: str, n: int, h: *const H }
+struct Out { name: str, n: int }
+fn name(n: str) -> str {
+    let t = 5;
+    let h = H { at: &t };
+    let r = R { name: n, n: 1, h: &h };
+    println(*r.h.at);
+    let x = r.name;
+    return x;
+}
+fn both(n: str) -> Out {
+    let t = 6;
+    let h = H { at: &t };
+    let r = R { name: n, n: 2, h: &h };
+    println(*r.h.at);
+    return Out { name: r.name, n: r.n };
+}
+fn main() {
+    println(name("ala"));
+    let o = both("ola");
+    println(o.name);
+    println(o.n);
+}
+// answer: runs
+// answer: 5
+// answer: ala
+// answer: 6
+// answer: ola
+// answer: 2

@@ -1,0 +1,20 @@
+// A pointer into memory the chip shares keeps its mark on every part: the address of the field is of the
+// same memory. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct K { a: u16, b: int }
+struct G { c: *chip K, m: int }
+fn put(g: *G, out: *Vec<*chip int>) { out.push(&g.c.b); }
+fn turn(out: *Vec<*chip int>) {
+    let mut kk = K { a: 7, b: 8 };
+    let mut g = G { c: &kk as *chip K, m: 1 };
+    put(&g, out);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<*chip int> = Vec::with_capacity(a, 8);
+    turn(&v);
+    println(*v[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_part_of_a_local_through_a_chip_pointer.exl:11:5: error: inserting into a non-local container an argument that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

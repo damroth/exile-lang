@@ -1,0 +1,16 @@
+// A list a struct leads to gives what was pushed into it later. (#551)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct L { l: *const Vec<*const int>, n: int }
+fn led(l: *const Vec<*const int>) -> L { return L { l: l, n: 1 }; }
+fn last(k: L) -> int { return *k.l.as_slice()[k.l.length() - 1]; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let o: Option<int> = Option::Some(9);
+    let mut l: Vec<*const int> = Vec::with_capacity(a, 8);
+    let k = led(&l);
+    match o { Option::Some(y) => { let r: *const int = &y; l.push(r); } | Option::None => {} }
+    println(last(k));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_in_a_list_a_struct_leads_to.exl:13:18: error: 'k' borrows 'y' past its arm - 'y' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

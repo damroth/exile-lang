@@ -1,0 +1,15 @@
+// What a payload holds is told apart too: a list put in an `Option` keeps what was pushed into it. (#532)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+fn f(a: Allocator, z: *const int) -> *const int {
+    let k = 5;
+    let r: *const int = &k;
+    let mut v: Vec<*const int> = Vec::with_capacity(a, 8);
+    v.push(r);
+    let o: Option<Vec<*const int>> = Option::Some(v);
+    match o { Option::Some(w) => { return w.as_slice()[0]; } | Option::None => {} }
+    return z;
+}
+fn main() { let z = 9; println(*f(raw::make_c_allocator(), &z)); }
+// answer: refuses
+// answer: tests/borrowend/refuse_pointer_out_of_a_list_an_enum_literal_took.exl:10:36: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

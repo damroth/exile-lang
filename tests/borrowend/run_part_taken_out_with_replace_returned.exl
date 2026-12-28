@@ -1,0 +1,24 @@
+// The way out the refusal names: `replace` takes the payload out and leaves nothing behind, so the caller
+// owns it. (#541)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct M { text: Option<String>, n: int }
+fn msg(a: Allocator) -> M { return M { text: Option::Some(String::with_str(a, "hej")), n: 1 }; }
+
+fn by_a_let_else(a: Allocator, m: M) -> String {
+    let mut o = m;
+    let Option::Some(t) = replace(&o.text, Option::None) else { return String::with_str(a, ""); };
+    return t;
+}
+fn by_a_match(a: Allocator, m: M) -> String {
+    let mut o = m;
+    return match replace(&o.text, Option::None) { Option::Some(t) => t | Option::None => String::with_str(a, "") };
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    println(by_a_let_else(a, msg(a)).as_str());
+    println(by_a_match(a, msg(a)).as_str());
+}
+// answer: runs
+// answer: hej
+// answer: hej
+// answer: ledger-live 0

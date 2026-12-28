@@ -1,0 +1,19 @@
+// A list of the turn ends with it, so it may hold the turn's addresses. (#543)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct K { k: int }
+
+fn main() {
+    let a = raw::make_c_allocator();
+    for i in 0..3 {
+        let mut v: Vec<*const K> = Vec::with_capacity(a, 8);
+        let t = K { k: i };
+        let p: *const K = &t;
+        v.push(p);
+        println(v.as_slice()[0].k);
+    }
+}
+// answer: runs
+// answer: 0
+// answer: 1
+// answer: 2
+// answer: ledger-live 0

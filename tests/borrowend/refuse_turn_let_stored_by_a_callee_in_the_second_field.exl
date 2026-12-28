@@ -1,0 +1,14 @@
+// What a callee stores may be any field's. (#543)
+struct X { f: *const int, g: *const int }
+fn put(x: *X, p: *const int, k: int) { if k == 0 { x.g = p; } }
+fn main() {
+    let z = 9;
+    let mut x = X { f: &z, g: &z };
+    for i in 0..2 {
+        println(*x.g);
+        let t = i;
+        put(&x, &t, i);
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_stored_by_a_callee_in_the_second_field.exl:8:19: error: 'x' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

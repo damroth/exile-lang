@@ -1,0 +1,18 @@
+// The payload of `Plain` is the caller's pointer, though that of `Node` is a box. (#613)
+struct K { a: int }
+enum T { Node(own *K) | Plain(*const K) }
+struct H { t: T, alloc: Allocator }
+fn hh(a: Allocator, z: *const K) -> H { return H { t: T::Plain(z), alloc: a }; }
+fn f(a: Allocator, z: *const K) -> *const K {
+    let h = hh(a, z);
+    match h.t {
+        T::Plain(p) => { return p; }
+        | T::Node(b) => { return z; }
+    }
+}
+fn main() {
+    let z = K { a: 1 };
+    println(f(default_allocator(), &z).a);
+}
+// answer: runs
+// answer: 1

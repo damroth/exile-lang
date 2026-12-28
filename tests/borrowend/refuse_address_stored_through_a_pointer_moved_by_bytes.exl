@@ -1,0 +1,14 @@
+// `r` stands a field further than `t`: its `a` is the `b` of `t`, so no field is told from another. (#614)
+struct Two { a: *int, b: *int, c: *int }
+fn main() {
+    let z = 1;
+    let mut t = Two { a: &z, b: &z, c: &z };
+    let r = ptr_offset(&t as *u8, size_of(*int) as int) as *Two;
+    for i in 0..2 {
+        println(*t.b);
+        let k = i;
+        r.a = &k;
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_address_stored_through_a_pointer_moved_by_bytes.exl:8:19: error: 't' borrows 'k' past its turn - the loop's next turn writes over 'k' (declare it before the loop, or copy what it holds)

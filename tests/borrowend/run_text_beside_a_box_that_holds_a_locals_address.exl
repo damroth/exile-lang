@@ -1,0 +1,19 @@
+// The callee stores through the box, and the text beside it is the caller's still. (#613)
+struct K { p: *int }
+struct S { b: own *K, name: str, alloc: Allocator }
+fn set(h: *S, y: *int) {
+    let e: *K = h.b;
+    e.p = y;
+}
+fn f(a: Allocator, z: *int, n: str) -> str {
+    let k = 5;
+    let h = S { b: new(a) K { p: z }, name: n, alloc: a };
+    set(&h, &k);
+    return h.name;
+}
+fn main() {
+    let z = 1;
+    println(f(default_allocator(), &z, "abc"));
+}
+// answer: runs
+// answer: abc

@@ -1,0 +1,19 @@
+// A read through it finds what the new target holds. (#543)
+struct Z { at: *const int, n: int }
+
+fn main() {
+    let far = 9;
+    let z = Z { at: &far, n: 0 };
+    let mut keep: *const int = &far;
+    for i in 0..2 {
+        println(*keep);
+        let k = i;
+        let near = Z { at: &k, n: 0 };
+        let mut p = &z;
+        let pp = &p;
+        *pp = &near;
+        keep = p.at;
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_read_by_a_pointer_aimed_anew_through_its_address.exl:9:18: error: 'keep' borrows 'k' past its turn - the loop's next turn writes over 'k' (declare it before the loop, or copy what it holds)

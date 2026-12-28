@@ -1,0 +1,16 @@
+// A field given something else is read as what it was given. (#543)
+struct K { k: int }
+struct H { p: *const K, n: int }
+
+fn main() {
+    let z = K { k: 9 };
+    let mut h = H { p: &z, n: 4 };
+    for i in 0..3 {
+        let t = K { k: i };
+        h.p = &t;
+    }
+    h.p = &z;
+    println(h.p.k);
+}
+// answer: runs
+// answer: 9

@@ -1,0 +1,23 @@
+// A struct the arm declared holds nothing the arm's end takes, once its address went there. (#551)
+struct H { at: *const int }
+struct X { f: *const H, n: int }
+fn link(x: *X, h: *const H) { x.f = h; }
+
+fn show(f: fn(*X, *const H)) {
+    let z = 9;
+    let mut far = H { at: &z };
+    let mut x = X { f: &far, n: 1 };
+    let o: Option<int> = Option::Some(5);
+    match o {
+        Option::Some(k) => {
+            let mut s = H { at: &z };
+            f(&x, &s);
+            s.at = &k;
+        }
+        | Option::None => { }
+    }
+    println(*x.f.at);
+}
+fn main() { show(link); }
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_in_a_struct_handed_to_a_function_pointer.exl:12:28: error: 's' borrows 'k' past its arm - 'k' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

@@ -1,0 +1,15 @@
+// `q` walks the nodes and stores the address of a variable that outlives them all. (#615)
+struct Node { v: int, p: *int, n: *Node }
+fn main() {
+    let mut z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    let mut b = Node { v: 3, p: &z, n: &a };
+    let mut q: *Node = &b;
+    while q != null {
+        q.p = &z;
+        q = q.n;
+    }
+    println(*a.p + *b.p);
+}
+// answer: runs
+// answer: 2

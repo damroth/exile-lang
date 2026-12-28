@@ -1,0 +1,24 @@
+// The callee writes the address into a field of another type first: from then on no type tells what is
+// read out of there. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct K { a: u16 }
+struct Cell { c: *int }
+
+struct G { note: *int, hid: *K }
+struct W { g: *G, n: int }
+fn hand(out: *Vec<*K>, w: *W) { let q = &w.g.hid as *Cell; q.c = w.g.note; out.push(w.g.hid); }
+fn over(out: *Vec<*K>, g: *G) { let mut w = W { g: g, n: 1 }; hand(out, &w); }
+fn turn(out: *Vec<*K>) {
+    let mut k = 7;
+    let mut g = G { note: &k, hid: null };
+    over(out, &g);
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<*K> = Vec::with_capacity(a, 8);
+    turn(&v);
+    println(v[0].a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_hidden_as_another_type_and_handed_on.exl:15:5: error: inserting into a non-local container an argument that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

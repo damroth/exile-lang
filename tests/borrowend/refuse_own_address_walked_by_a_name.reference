@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_own_address_walked_by_a_name.exl:9:9: error: 'q' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

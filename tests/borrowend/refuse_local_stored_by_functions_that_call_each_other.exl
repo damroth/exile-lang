@@ -1,0 +1,13 @@
+// Two functions that call each other are held to what they store as any others are. (#569)
+struct H { at: *const int }
+
+fn f(h: *H, p: *const int, n: int) { let k = 5; h.at = p; if n > 0 { g(h, &k, n - 1); } }
+fn g(h: *H, q: *const int, n: int) { f(h, q, n); }
+fn main() {
+    let z = 9;
+    let mut h = H { at: &z };
+    f(&h, &z, 1);
+    println(*h.at);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_local_stored_by_functions_that_call_each_other.exl:4:70: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

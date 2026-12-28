@@ -1,0 +1,21 @@
+// What lasts as long as the struct does may be in it. (#543)
+struct H { at: *const int }
+struct X { f: *const H, n: int }
+fn link(x: *X, h: *const H) { x.f = h; }
+
+fn show(f: fn(*X, *const H)) {
+    let z = 9;
+    let mut far = H { at: &z };
+    for i in 0..2 {
+        let mut x = X { f: &far, n: 1 };
+        let t = i;
+        let mut h = H { at: &z };
+        f(&x, &h);
+        h.at = &t;
+        println(*x.f.at);
+    }
+}
+fn main() { show(link); }
+// answer: runs
+// answer: 0
+// answer: 1

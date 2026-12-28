@@ -1,0 +1,19 @@
+// The caller gets an address in a list the function releases. (#562)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn f(a: Allocator) -> *const int {
+    let v = vec(a, 5);
+    let p: *const int = &v.as_slice()[0];
+    return p;
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    println(*f(a));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_element_returned.exl:12:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

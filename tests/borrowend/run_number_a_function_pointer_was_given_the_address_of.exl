@@ -1,0 +1,13 @@
+// A number is a copy, whatever it was read beside. (#543)
+struct E { at: *const int, n: int }
+fn same(e: *const E) -> *const E { return e; }
+fn bump(n: *int) { *n += 1; }
+fn main() {
+    let mut n = 0;
+    let f: fn(*int) = bump;
+    f(&n);
+    for i in 0..2 { let t = i; let e = E { at: &t, n: 7 }; n = same(&e).n + *e.at; }
+    println(n);
+}
+// answer: runs
+// answer: 8

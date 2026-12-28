@@ -1,0 +1,18 @@
+// A struct in this function's own box is its own, whatever allocator made it. (#569)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct H { at: *const int }
+
+fn set(h: *H, p: *const int) { h.at = p; }
+fn put(o: *const Option<own *H>, p: *const int) {
+    match *o { Option::Some(h) => { set(h, p); println(*h.at); } | Option::None => { } }
+}
+fn f(a: Allocator, z: *const int) {
+    let t = 5;
+    let o: Option<own *H> = Option::Some(new(a) H { at: z });
+    put(&o, &t);
+    match o { Option::Some(h) => { free(a, h); } | Option::None => { } }
+}
+fn main() { let z = 9; f(raw::make_c_allocator(), &z); }
+// answer: runs
+// answer: 5
+// answer: ledger-live 0

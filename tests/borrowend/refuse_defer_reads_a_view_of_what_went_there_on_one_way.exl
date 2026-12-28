@@ -1,0 +1,23 @@
+// What went into it on one way only is released on the other. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn f(a: Allocator, k: int) -> Vec<int> {
+    let v = vec(a, 5);
+    let u = vec(a, 6);
+    let s = v.as_slice();
+    defer { println(s[0]); }
+    let mut w = vec(a, 7);
+    if k == 0 { w = u; } else { w = v; }
+    return w;
+}
+fn main() {
+    let r = f(raw::make_c_allocator(), 0);
+    println(r.as_slice()[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_defer_reads_a_view_of_what_went_there_on_one_way.exl:13:21: error: defer body reads 's', a view of 'v', but 'v' is auto-dropped before deferred code runs - read it before the defer, or copy what it reads

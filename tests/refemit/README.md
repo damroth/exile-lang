@@ -37,6 +37,12 @@ missing), and one whose reference C has glue of its own (the leak is gone on
 that side, so the release is not the port's alone). A `named_` file whose port
 emits glue is red too, and the gate says the file belongs here.
 
+The port's C names one thing more: its `String` carries how many bytes its buffer
+was taken with (#531), where the reference's gives back one byte fewer than
+`build` took. In `named_` and `released_` alike the gate strikes that field from
+the declaration of `String` before it reads the diff, and a declaration without
+it is red - the strike has then outlived its reason.
+
 The output still builds and runs against `.expected`, as in every class. The
 gate refuses to run with fewer than two `released_` fixtures: one reaches the
 glue through a binding, the other through a payload nested in another enum's

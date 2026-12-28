@@ -1,0 +1,17 @@
+// The callee stores through `to`; `c` beside it is a parameter. (#617)
+struct Env { c: *const int, to: *Cell }
+struct Cell { p: *int }
+fn put(e: Env, x: *int) { e.to.p = x; }
+fn f(c: *const int) {
+    let k = 5;
+    let z = 1;
+    let mut s = Cell { p: &z };
+    put(Env { c: c, to: &s }, &k);
+    println(*s.p);
+}
+fn main() {
+    let c = 1;
+    f(&c);
+}
+// answer: runs
+// answer: 5

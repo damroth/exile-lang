@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_turn_struct_written_in_place.exl:8:13: error: 'x' borrows a temporary past its turn - the loop's next turn writes over it (give it a name declared before the loop, or copy what it holds)

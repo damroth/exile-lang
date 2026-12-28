@@ -1,0 +1,1 @@
+tests/borrowend/refuse_own_address_stored_through_by_dots.exl:8:15: error: 'a' borrows 'i' past its turn - the loop's next turn writes over 'i' (copy what it holds)

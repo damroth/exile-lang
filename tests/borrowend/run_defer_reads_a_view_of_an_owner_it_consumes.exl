@@ -1,0 +1,21 @@
+// An owner a `defer` consumes is released there, after the view was read. (#570)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+fn vec(a: Allocator, k: int) -> Vec<int> {
+    let mut v: Vec<int> = Vec::with_capacity(a, 8);
+    v.push(k);
+    return v;
+}
+
+fn eat(v: Vec<int>) -> int { return v.length() as int; }
+fn main() {
+    let a = raw::make_c_allocator();
+    let v = vec(a, 7);
+    let s = v.as_slice();
+    defer { println(s[0]); println(eat(v)); }
+    println(3);
+}
+// answer: runs
+// answer: 3
+// answer: 7
+// answer: 1
+// answer: ledger-live 0

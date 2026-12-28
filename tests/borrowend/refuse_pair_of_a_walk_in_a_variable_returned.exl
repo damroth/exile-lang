@@ -1,0 +1,22 @@
+// The text in the pair is of a string the list owns, and the function releases the list. (#613)
+fn ms(a: Allocator) -> Vec<String> {
+    let mut v: Vec<String> = Vec::with_capacity(a, 2);
+    v.push(String::with_str(a, "abc"));
+    return v;
+}
+fn f(v: Vec<String>) -> Option<(u32, String)> {
+    let mut it = v.iter().enumerate();
+    let o = it.next();
+    return o;
+}
+fn main() {
+    match f(ms(default_allocator())) {
+        Option::Some(p) => {
+            let (i, s) = p;
+            println(s.as_str());
+        }
+        | Option::None => { }
+    }
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_pair_of_a_walk_in_a_variable_returned.exl:10:5: error: cannot return a view of what 'v' holds - 'v' is released when the function ends, and the caller would read freed memory; take it out first with 'replace' (let mut o = m; replace(&o.text, Option::None) hands it over), or return a copy

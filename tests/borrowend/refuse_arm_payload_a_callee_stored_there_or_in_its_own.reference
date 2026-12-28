@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_arm_payload_a_callee_stored_there_or_in_its_own.exl:21:15: error: 'h' borrows 't' past its arm - 't' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

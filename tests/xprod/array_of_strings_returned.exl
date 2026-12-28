@@ -1,2 +1,6 @@
 fn mk() -> [String; 2] { let a: [String; 2] = [String::with_str(default_allocator(), "ab"), String::with_str(default_allocator(), "cde")]; return a; }
 fn main() { let b = mk(); println(b[0].length() as int + b[1].length() as int); }
+// answer: exit 0
+// answer: runs
+// answer: 5
+// answer: alloc-balance 0

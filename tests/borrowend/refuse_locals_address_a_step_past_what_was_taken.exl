@@ -1,0 +1,18 @@
+// `o` is what stood in `t.n`, and the local's address lies in the node it points at. (#616)
+struct Node { v: int, p: *int, n: *Node }
+fn last(t: *Node) -> *int {
+    let o = replace(&t.n, null);
+    return o.p;
+}
+fn f(z: *int) -> *int {
+    let k = 5;
+    let mut b = Node { v: 2, p: &k, n: null };
+    let mut a = Node { v: 1, p: z, n: &b };
+    return last(&a);
+}
+fn main() {
+    let z = 1;
+    println(*f(&z));
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_a_step_past_what_was_taken.exl:11:5: error: returning a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

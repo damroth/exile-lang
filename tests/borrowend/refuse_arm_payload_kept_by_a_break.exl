@@ -1,0 +1,15 @@
+// A `break` out of the arm ends the arm, and what its pattern bound. (#551)
+fn main() {
+    let z = 9;
+    let mut x: *const int = &z;
+    let o = Option::Some(5);
+    loop {
+        match o {
+            Option::Some(y) => { x = &y; break; }
+            | Option::None => { break; }
+        }
+    }
+    println(*x);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_payload_kept_by_a_break.exl:12:14: error: 'x' borrows 'y' past its arm - 'y' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

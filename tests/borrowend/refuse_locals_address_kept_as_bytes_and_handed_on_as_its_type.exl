@@ -1,0 +1,19 @@
+// The field points at bytes, and bytes may be of anything. (#608)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct G { u: *u8, n: int }
+fn put(g: *G, out: *Vec<*int>) { out.push(g.u as *int); }
+fn turn(out: *Vec<*int>) {
+    let mut k = 7;
+    let mut g = G { u: &k as *u8, n: 1 };
+    put(&g, out);
+}
+
+fn main() {
+    let a = raw::make_c_allocator();
+    let mut v: Vec<*int> = Vec::with_capacity(a, 8);
+    turn(&v);
+    println(*v[0]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_locals_address_kept_as_bytes_and_handed_on_as_its_type.exl:9:5: error: inserting into a non-local container an argument that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_loop_view_of_the_bodys_owner_kept_by_a_break.exl:13:5: error: 's' borrows 'v', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

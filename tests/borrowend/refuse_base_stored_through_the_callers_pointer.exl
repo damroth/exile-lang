@@ -1,0 +1,19 @@
+// A store into the caller's struct is held to the same. (#539)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+struct Spec { program: str, args: Slice<str>, cwd: str }
+impl Spec { pub fn of(program: str, args: Slice<str>) -> Spec { return Spec { program: program, args: args, cwd: "" }; } }
+fn gone(a: Allocator) -> String { return String::with_str(a, "gone"); }
+
+fn go(a: Allocator, r: Slice<str>, out: *Spec) {
+    let t = gone(a);
+    *out = Spec { cwd: "d", ..Spec::of(t.as_str(), r) };
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let r = ["z"];
+    let mut s = Spec::of("x", r[0..1]);
+    go(a, r[0..1], &s);
+    println(s.program);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_base_stored_through_the_callers_pointer.exl:9:5: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

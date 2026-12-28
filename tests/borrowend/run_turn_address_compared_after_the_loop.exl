@@ -1,0 +1,13 @@
+// Two addresses told apart are not read through. (#543)
+struct K { k: int }
+
+fn main() {
+    let mut x: *const K = null;
+    for i in 0..3 {
+        let t = K { k: i };
+        if i == 1 { x = &t; }
+    }
+    println(if x == null { 0 } else { 1 });
+}
+// answer: runs
+// answer: 1

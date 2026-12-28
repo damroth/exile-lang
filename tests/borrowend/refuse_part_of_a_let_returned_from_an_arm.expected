@@ -1,0 +1,1 @@
+tests/borrowend/refuse_part_of_a_let_returned_from_an_arm.exl:9:30: error: cannot return a view of what 'h' holds - 'h' is released when the function ends, and the caller would read freed memory; take it out first with 'replace' (let mut o = m; replace(&o.text, Option::None) hands it over), or return a copy

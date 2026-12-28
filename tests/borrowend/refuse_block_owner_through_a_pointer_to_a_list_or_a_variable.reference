@@ -1,0 +1,2 @@
+refuses
+tests/borrowend/refuse_block_owner_through_a_pointer_to_a_list_or_a_variable.exl:15:10: error: 'h' borrows 'v', which the block releases at its end, and outlives the block - a view does not outlive its owner (declare the owner outside the block, or copy what the view reads)

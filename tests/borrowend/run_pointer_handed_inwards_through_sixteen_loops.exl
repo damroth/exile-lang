@@ -1,0 +1,81 @@
+// Sixteen loops, each handing a pointer inwards by one a turn: a loop come to again with what it was come
+// to before is not settled anew. (#583)
+struct K { k: int }
+struct H { p: *const K, n: int }
+fn rd(p: *const K) -> int { return p.k; }
+fn keep(h: *H, p: *const K) { h.p = p; }
+fn f(n: int) -> int {
+    let z = K { k: 1 };
+    let mut s = 0;
+    let mut p0: *const K = &z;
+    let mut p1: *const K = &z;
+    let mut p2: *const K = &z;
+    let mut p3: *const K = &z;
+    let mut p4: *const K = &z;
+    let mut p5: *const K = &z;
+    let mut p6: *const K = &z;
+    let mut p7: *const K = &z;
+    let mut p8: *const K = &z;
+    let mut p9: *const K = &z;
+    let mut p10: *const K = &z;
+    let mut p11: *const K = &z;
+    let mut p12: *const K = &z;
+    let mut p13: *const K = &z;
+    let mut p14: *const K = &z;
+    let mut p15: *const K = &z;
+    let mut p16: *const K = &z;
+    let t = K { k: 2 };
+    for i0 in 0..n {
+        p0 = p1;
+        for i1 in 0..n {
+            p1 = p2;
+            for i2 in 0..n {
+                p2 = p3;
+                for i3 in 0..n {
+                    p3 = p4;
+                    for i4 in 0..n {
+                        p4 = p5;
+                        for i5 in 0..n {
+                            p5 = p6;
+                            for i6 in 0..n {
+                                p6 = p7;
+                                for i7 in 0..n {
+                                    p7 = p8;
+                                    for i8 in 0..n {
+                                        p8 = p9;
+                                        for i9 in 0..n {
+                                            p9 = p10;
+                                            for i10 in 0..n {
+                                                p10 = p11;
+                                                for i11 in 0..n {
+                                                    p11 = p12;
+                                                    for i12 in 0..n {
+                                                        p12 = p13;
+                                                        for i13 in 0..n {
+                                                            p13 = p14;
+                                                            for i14 in 0..n {
+                                                                p14 = p15;
+                                                                for i15 in 0..n {
+                                                                    p15 = p16;
+                                                                    p16 = &t; s = s + p0.k; if s > 40 { return s; }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return s;
+}
+fn main() { println(f(2)); }
+// answer: runs
+// answer: 41

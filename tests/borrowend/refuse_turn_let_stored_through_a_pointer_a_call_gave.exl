@@ -1,0 +1,17 @@
+// What is stored through a pointer a call gave lands in the local that leads to, and is read there. (#543)
+struct K { k: int }
+struct H { p: *const K, n: int }
+
+fn id(h: *H) -> *H { return h; }
+fn main() {
+    let z = K { k: 9 };
+    let mut h = H { p: &z, n: 0 };
+    let q = id(&h);
+    for i in 0..3 {
+        let t = K { k: i };
+        if i == 0 { q.p = &t; }
+    }
+    println(h.p.k);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_turn_let_stored_through_a_pointer_a_call_gave.exl:14:14: error: 'h' borrows 't' past its turn - the loop's next turn writes over 't' (declare it before the loop, or copy what it holds)

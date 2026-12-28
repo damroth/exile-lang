@@ -1,0 +1,5 @@
+exit 0
+c 0fb7ea874ed55c7290e70ca88b64847d
+has String__hash
+has str__hash
+has String__eq

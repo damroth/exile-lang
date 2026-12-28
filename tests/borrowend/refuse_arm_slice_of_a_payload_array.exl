@@ -1,0 +1,13 @@
+// A slice of an array the arm holds reads the arm's storage. (#551)
+fn main() {
+    let z = [9];
+    let mut x: Slice<int> = z[0..1];
+    let o: Option<[int; 2]> = Option::Some([5, 6]);
+    match o {
+        Option::Some(y) => { x = y[0..2]; }
+        | Option::None => { }
+    }
+    println(x[1]);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_arm_slice_of_a_payload_array.exl:10:13: error: 'x' borrows 'y' past its arm - 'y' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

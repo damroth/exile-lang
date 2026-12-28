@@ -1,0 +1,1 @@
+tests/borrowend/refuse_arm_payload_a_loops_condition_kept_read_there_next_turn.exl:9:13: error: 'h' borrows 't' past its arm - 't' is gone where the arm ends (copy what it holds, or take it out with a `let ... else`)

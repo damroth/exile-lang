@@ -1,0 +1,16 @@
+// Both structs come by value: a field of the second is stored under the first. (#617)
+struct Node { v: int, p: *int, n: *Node }
+struct Pair { a: *int, b: *int }
+struct Ctx { out: *Node, tmp: *int }
+fn show(a: *const Node) { println(*a.p); }
+fn g(x: Ctx, y: Pair) { x.out.p = y.a; }
+fn f(m: *Node, k: int) { g(Ctx { out: m, tmp: m.p }, Pair { a: &k, b: &k }); }
+fn main() {
+    let z = 1;
+    let mut a = Node { v: 2, p: &z, n: null };
+    a.n = &a;
+    f(&a, 5);
+    show(&a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_field_of_one_struct_by_value_stored_under_another.exl:7:26: error: storing through a non-local pointer a value that embeds the address of a local binding — the local goes out of scope at the end of its enclosing block, leaving the caller with a dangling borrow.  Wrap the storage in a caller-owned region, return a copy / `String::with_str(...)` instead of a borrow, or — for arena/region-allocated returns — mark the fn `@escapes` (forward-compat hatch)

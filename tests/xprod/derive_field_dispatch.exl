@@ -37,3 +37,14 @@ fn main() {
     if n.clone().hash() == n.hash() { println(1); } else { println(0); }
     if n.ne(&k) { println(1); } else { println(0); }
 }
+// answer: exit 0
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 5
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 1

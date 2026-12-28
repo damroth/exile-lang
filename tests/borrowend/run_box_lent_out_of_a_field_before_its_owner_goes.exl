@@ -1,0 +1,15 @@
+// The loan is read, and then its owner handed over. (#613)
+struct K { a: int }
+struct G { b: own *K, n: int, alloc: Allocator }
+fn mk(a: Allocator, v: int) -> G { return G { b: new(a) K { a: v }, n: 1, alloc: a }; }
+fn eat(g: G) -> int { return g.n; }
+fn main() {
+    let g = mk(default_allocator(), 7);
+    let k: *const K = g.b;
+    let v = k.a;
+    println(v);
+    println(eat(g));
+}
+// answer: runs
+// answer: 7
+// answer: 1

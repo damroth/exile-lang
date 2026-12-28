@@ -16,7 +16,7 @@ fn run() -> TD {
 fn main() {
     let a = raw::make_c_allocator();
     let t = run();
-    println(t.ms.length() as int);
+    println(t.ms.as_slice()[0]);
 }
 // answer: runs
 // answer: 1

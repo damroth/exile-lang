@@ -1,0 +1,18 @@
+// The context leads to a parameter the callee only reads, and to the list it pushes to. (#617)
+struct Cfg { w: int }
+struct Env { c: *const Cfg, out: *Vec<str> }
+fn emit(e: Env, s: str) { if e.c.w > 0 { e.out.push(s); } }
+fn f(c: *const Cfg) {
+    let a = default_allocator();
+    let mut out: Vec<str> = Vec::with_capacity(a, 8);
+    let t = String::with_str(a, "abc");
+    let env = Env { c: c, out: &out };
+    emit(env, t.as_str());
+    println(out.as_slice()[0]);
+}
+fn main() {
+    let c = Cfg { w: 1 };
+    f(&c);
+}
+// answer: runs
+// answer: abc

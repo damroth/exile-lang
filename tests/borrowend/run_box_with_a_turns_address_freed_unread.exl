@@ -1,0 +1,16 @@
+// `free` reads nothing of what it releases: what a turn that is over left in the box is never followed.
+// (#543)
+struct Q { q: *int }
+fn main() {
+    let a = default_allocator();
+    let z = 1;
+    let p = new(a) Q { q: &z };
+    for i in 0..2 {
+        let x = i;
+        p.q = &x;
+    }
+    free(a, p);
+    println(9);
+}
+// answer: runs
+// answer: 9

@@ -1,0 +1,17 @@
+// The fields a literal takes from its base are the base's still. (#541)
+pub mod raw { extern fn make_c_allocator() -> Allocator; }
+
+struct M { text: Option<String>, n: int }
+struct P { m: Option<M>, k: int }
+fn f(a: Allocator, p: P) -> M {
+    let none: Option<String> = Option::None;
+    let Option::Some(m) = p.m else { return M { text: none, n: 0 }; };
+    return M { n: 2, ..m };
+}
+fn main() {
+    let a = raw::make_c_allocator();
+    let m = M { text: Option::Some(String::with_str(a, "hej")), n: 1 };
+    println(f(a, P { m: Option::Some(m), k: 1 }).n);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_part_by_a_literals_base_returned.exl:9:5: error: cannot return a view of what 'p' holds - 'p' is released when the function ends, and the caller would read freed memory; take it out first with 'replace' (let mut o = m; replace(&o.text, Option::None) hands it over), or return a copy

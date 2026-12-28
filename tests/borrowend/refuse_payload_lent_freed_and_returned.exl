@@ -1,0 +1,22 @@
+// The arm lends the box, frees it and returns what it lent. (#613)
+struct K { a: int }
+enum T { Leaf | Node(own *K) }
+fn g(a: Allocator, z: *const K) -> *const K {
+    let t = T::Node(new(a) K { a: 7 });
+    match t {
+        T::Node(b) => {
+            let k: *const K = b;
+            let v = k.a;
+            free(a, b);
+            if v > 0 { return k; }
+        }
+        | T::Leaf => { }
+    }
+    return z;
+}
+fn main() {
+    let z = K { a: 1 };
+    println(g(default_allocator(), &z).a);
+}
+// answer: refuses
+// answer: tests/borrowend/refuse_payload_lent_freed_and_returned.exl:11:31: error: use of borrow 'k' after it was invalidated by 'free' at tests/borrowend/refuse_payload_lent_freed_and_returned.exl:10:13 — growing / freeing the owner reallocates the buffer the borrow pointed into, so subsequent reads dangle (rebuild the borrow after the mutation, or use a copy that doesn't share the buffer)
