@@ -1,8 +1,8 @@
 #!/bin/sh
 # toolchain_sources.sh AMIGA_GCC_DIR [PINS] - each project of tools/toolchain-pins
 # present under AMIGA_GCC_DIR/projects at its pinned commit: cloned there when it
-# is missing, refused when it stands at another commit. Run before
-# `make -C AMIGA_GCC_DIR min`, which clones the head of a branch for whatever is
+# is missing, refused when it stands at another commit. tools/toolchain.sh runs it
+# before AMIGA_GCC_DIR's Makefile, which clones the head of a branch for whatever is
 # not there.
 dir=$1
 pins=${2:-`dirname "$0"`/toolchain-pins}

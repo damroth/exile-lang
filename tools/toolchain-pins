@@ -1,16 +1,18 @@
 # The sources of the m68k-amigaos cross toolchain, each at one commit.
 # tools/amiga-gcc's Makefile clones the head of a branch when a project is
 # missing; tools/toolchain_sources.sh puts these commits there first, so every
-# build of the toolchain - `make toolchain` and the CI image - compiles the same
-# sources. To move a pin: the new commit, and a date on or before its own.
+# build of the toolchain - `make toolchain` and the CI image, both by
+# tools/toolchain.sh - compiles the same sources. To move a pin: the new commit,
+# and a date on or before its own.
+# They stand together with the commit of tools/amiga-gcc itself: newlib comes ready
+# made in its lib/ and sys-include/, so that commit is newlib's pin.
 #
-# project           branch   since       commit                                    url
-binutils            amiga    2026-03-23  a981b28ff237c537dc7c510ad8f9d714b79df051  https://franke.ms/git/bebbo/binutils-gdb
-gcc                 amiga6   2026-03-02  c583b4c2669503f687f2348f762fac22319a0ef3  https://franke.ms/git/bebbo/gcc
-libnix              master   2026-03-02  97fecdbd4236cd70c3ecdb4c3040597a14eee587  https://franke.ms/git/bebbo/libnix
-newlib-cygwin       amiga    2025-09-22  a0d1af217e02eb1a496578488e744065b49f0588  https://franke.ms/git/bebbo/newlib-cygwin
-amiga-netinclude    master   2025-05-23  b9a8d2cdd410dbb896a93bc9c64b253be436dd89  https://franke.ms/git/bebbo/amiga-netinclude
-sfdc                master   2024-06-27  0e9fa28272aab30f72f34b2d71c178d6ca88d9dd  https://franke.ms/git/bebbo/sfdc
-fd2sfd              master   2017-01-09  bd7e6dd24a87676fe48fcabdcacffb901cb5577c  https://github.com/adtools/fd2sfd
-fd2pragma           master   2019-06-03  8c0f352c348a3252f84170eab737919372562e82  https://github.com/adtools/fd2pragma
-aros-stuff          master   2023-04-25  c0a06b4ccd13f52d1518540aa88a450d70581458  https://franke.ms/git/bebbo/aros-stuff
+# project           branch      since       commit                                    url
+binutils            amiga-2.47  2026-12-15  80e240c86780ce6ebdefafc5fe6321dd50e68a72  https://franke.ms/git/bebbo/binutils-gdb
+gcc                 amiga6      2026-12-23  850ebd2bb9b64f1e57f5439b89ff0d8e0c4fab98  https://franke.ms/git/bebbo/gcc
+libnix              master      2026-12-15  f4d6b51a3b5bfe1f9630804c99232ce2dc5b0b4f  https://franke.ms/git/bebbo/libnix
+amiga-netinclude    master      2026-12-10  d35115bcc26af172e50f7d7be7c08bb52cce0b0e  https://franke.ms/git/bebbo/amiga-netinclude
+sfdc                master      2026-11-30  691a24306a3d1cdbe2e3358871baadbd53fe3ada  https://franke.ms/git/bebbo/sfdc
+fd2sfd              master      2026-08-18  7b73220f99b9bbb94152e8bd673f0f134ad90e11  https://franke.ms/git/bebbo/fd2sfd
+fd2pragma           master      2019-06-03  8c0f352c348a3252f84170eab737919372562e82  https://github.com/adtools/fd2pragma
+lha                 master      2026-11-24  a1df017f297c4092dfab1deaf76340d014b765c7  https://github.com/jca02266/lha

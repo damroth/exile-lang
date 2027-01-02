@@ -1,0 +1,17 @@
+// A struct taken by value and stored at two places is whole at both.  Under the
+// m68k compiler of 2026-03 the second store read past the parameter, from -O1 up.
+struct Rect { left: int, top: int, right: int }
+
+fn give(r: Rect, a: *Rect, b: *Rect) {
+    *a = r;
+    *b = r;
+}
+
+fn main() {
+    let none = Rect { left: 0, top: 0, right: 0 };
+    let mut old = none;
+    let mut new_one = none;
+    give(Rect { left: 1, top: 2, right: 3 }, &old, &new_one);
+    println(old.left * 100 + old.top * 10 + old.right);
+    println(new_one.left * 100 + new_one.top * 10 + new_one.right);
+}

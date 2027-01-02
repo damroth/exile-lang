@@ -9,15 +9,13 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends \
         ca-certificates make wget git xz-utils gcc g++ patch \
         libgmp-dev libmpfr-dev libmpc-dev \
-        flex bison gettext texinfo libncurses-dev autoconf rsync \
-        lhasa \
+        flex bison gettext texinfo libncurses-dev autoconf automake rsync \
  && rm -rf /var/lib/apt/lists/*
 COPY tools/amiga-gcc /src/amiga-gcc
 # The toolchain's sources at the commits tools/toolchain-pins names: amiga-gcc's
 # own Makefile would clone the head of each branch, whatever it is that day.
-COPY tools/toolchain-pins tools/toolchain_sources.sh /src/
-RUN sh /src/toolchain_sources.sh /src/amiga-gcc /src/toolchain-pins \
- && cd /src/amiga-gcc && make min PREFIX=/opt/amiga-gcc
+COPY tools/toolchain-pins tools/toolchain_sources.sh tools/toolchain.sh /src/
+RUN sh /src/toolchain.sh /src/amiga-gcc /opt/amiga-gcc
 
 # ---------- Stage 2: vamos (amitools and machine68k, each at one commit) ----------
 # PyPI's releases of the two do not fit each other, so both come from git, at

@@ -92,8 +92,7 @@ toolchain:
 		echo "tools/amiga-gcc submodule missing — run: git submodule update --init"; \
 		exit 1; \
 	fi
-	sh tools/toolchain_sources.sh tools/amiga-gcc
-	$(MAKE) -C tools/amiga-gcc min PREFIX=$(TOOLCHAIN_PREFIX)
+	+MAKE="$(MAKE)" sh tools/toolchain.sh tools/amiga-gcc $(TOOLCHAIN_PREFIX)
 	@echo "toolchain ready: $(AMIGA_GCC)"
 
 toolchain-clean:
@@ -311,7 +310,7 @@ verify: verify-host verify-amiga
 AMIGA_GATE := amiga_hello enums floats freestanding_print generics pattern_guards
 
 .PHONY: selfhost-amiga
-selfhost-amiga: $(EXILC_BIN) selfhost-runtime-amiga
+selfhost-amiga: $(EXILC_BIN) selfhost-runtime-amiga selfhost-amiga-opt
 	@if [ ! -x $(AMIGA_GCC) ]; then echo "selfhost-amiga: MISSING cross toolchain ($(AMIGA_GCC)) — run 'make toolchain'"; exit 1; fi
 	@command -v vamos >/dev/null 2>&1 || { echo "selfhost-amiga: vamos not on PATH"; exit 1; }
 	@mkdir -p $(C_OUT) $(AMIGA_OUT)
@@ -4796,6 +4795,35 @@ selfhost-runtime-amiga: $(EXILC_BIN)
 	test $$n -ge 1 || { echo "selfhost-runtime-amiga: no case walked"; fail=1; }; \
 	test $$fail -eq 0 || exit 1; \
 	echo "selfhost-runtime-amiga: clean ($$n cases - runtime/sys_amiga.c linked by the driver where the C calls the seam, once beside a --link of it, a named line where the variable holds none, nothing looked for without a seam; each binary run under vamos)"
+# The C of a program under every -O the m68k compiler has, run under vamos: whoever
+# gives our C to m68k-amigaos-gcc gives it an -O of their own.  Three programs, each a
+# fault the compiler of 2026-03 had and the driver, which passes no -O, never showed.
+# -fno-inline because the faults need the call to stay one.  The files of a run bear
+# its process number, so none of an earlier one is read.  A prerequisite of
+# selfhost-amiga, which needs the cross toolchain.
+AMIGA_OPT_ROWS   := run_a_parameter_stored_twice run_a_step_after_a_match run_counters_set_back
+AMIGA_OPT_LEVELS := -O0 -O1 -O2 -O3 -Os
+.PHONY: selfhost-amiga-opt
+selfhost-amiga-opt: $(EXILC_BIN)
+	@if [ ! -x $(AMIGA_GCC) ]; then echo "selfhost-amiga-opt: MISSING cross toolchain ($(AMIGA_GCC)) - run 'make toolchain'"; exit 1; fi; \
+	command -v vamos >/dev/null 2>&1 || { echo "selfhost-amiga-opt: vamos not on PATH"; exit 1; }; \
+	mkdir -p $(C_OUT) $(AMIGA_OUT); n=0; fail=0; w=$(C_OUT)/amopt.$$$$; \
+	for f in tests/amigaopt/*.exl; do \
+	  case " $(AMIGA_OPT_ROWS) " in *" `basename $$f .exl` "*) ;; *) echo "selfhost-amiga-opt: $$f is not in AMIGA_OPT_ROWS - nothing would walk it"; fail=1;; esac; \
+	done; \
+	for c in $(AMIGA_OPT_ROWS); do \
+	  f=tests/amigaopt/$$c.exl; exp=tests/amigaopt/$$c.expected; \
+	  test -s $$f && test -s $$exp || { echo "selfhost-amiga-opt: MISSING/EMPTY $$f or $$exp"; fail=1; continue; }; \
+	  $(EXILC_BIN) --target c --c-out $$w.$$c.c $$f >/dev/null && test -s $$w.$$c.c || { echo "selfhost-amiga-opt: $$c - no C"; fail=1; continue; }; \
+	  for o in $(AMIGA_OPT_LEVELS); do for i in "" -fno-inline; do \
+	    $(AMIGA_GCC) $$o $$i -noixemul -w -o $$w.$$c$$o$$i $$w.$$c.c || { echo "selfhost-amiga-opt: $$c $$o $$i does not build"; fail=1; continue; }; \
+	    out="`vamos -s 64 $$w.$$c$$o$$i </dev/null 2>&1 | tr -d '\r'`"; n=$$((n+1)); \
+	    if [ "$$out" != "`cat $$exp`" ]; then echo "selfhost-amiga-opt: $$c $$o $$i printed [`echo $$out`], and it should [`echo \`cat $$exp\``]"; fail=1; fi; \
+	  done; done; \
+	done; \
+	test $$n -ge 1 || { echo "selfhost-amiga-opt: no program run"; fail=1; }; \
+	test $$fail -eq 0 || exit 1; \
+	echo "selfhost-amiga-opt: clean ($$n runs - $(words $(AMIGA_OPT_ROWS)) programs under each of $(AMIGA_OPT_LEVELS), with and without -fno-inline, print under vamos what they should)"
 .PHONY: selfhost-runtime
 selfhost-runtime: $(EXILC_BIN)
 	@mkdir -p $(C_OUT); \

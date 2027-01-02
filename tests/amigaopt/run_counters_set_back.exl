@@ -1,0 +1,24 @@
+// Two fields side by side set back to nothing are both nothing, and the one after
+// them is as it was.  Under the m68k compiler of 2026-03 one clear, as wide as the
+// first field alone, stood for both from -O2 up: half of `count` stayed, and `last`
+// went with `seen`.
+struct Reader { at: int, flags: u16, count: int, turns: u16, seen: u8, last: u8 }
+impl Reader {
+    pub fn reset(*self) {
+        self.flags = 0;
+        self.count = 0;
+    }
+    pub fn again(*self) {
+        self.turns = 0;
+        self.seen = 0;
+    }
+}
+
+fn main() {
+    let mut r = Reader { at: 3, flags: 7, count: 70001, turns: 9, seen: 8, last: 5 };
+    r.reset();
+    r.again();
+    println(r.at);
+    println(r.count);
+    println(r.last);
+}

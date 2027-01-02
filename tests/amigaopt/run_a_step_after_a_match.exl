@@ -1,0 +1,10 @@
+// What a match gives, and a step after it: each value has its own answer.  Under the
+// m68k compiler of 2026-03 both came out as the second's, where the call stays one.
+fn slot(key: int) -> i16 {
+    return ((match key { 1 => 0 | _ => 2 }) + 1) as i16;
+}
+
+fn main() {
+    println(slot(1));
+    println(slot(5));
+}
