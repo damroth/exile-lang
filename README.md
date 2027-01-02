@@ -1,8 +1,4 @@
 <p align="center">
-  <img src="docs/assets/christmas-banner.png" width="100%" alt="A pixel-art Amiga in a Santa hat beneath Christmas lights" />
-</p>
-
-<p align="center">
   <img src="https://github.com/damroth/exile-lang/actions/workflows/ci.yml/badge.svg?branch=master" />
   <img src="https://img.shields.io/badge/License-MIT-yellow.svg" />
   <img src="https://img.shields.io/badge/status-experimental-blueviolet" />
@@ -10,7 +6,7 @@
 
 </p>
 
-# <img src="docs/assets/holly.svg" height="24" alt="" /> exile-lang
+# exile-lang
 
 A systems language for the Amiga - Rust-inspired syntax, compiled to C89.
 
