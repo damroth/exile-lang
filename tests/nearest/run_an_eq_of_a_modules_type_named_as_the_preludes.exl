@@ -1,0 +1,18 @@
+// The `!=` a type gets with its `==` is of the module's `Range`, for an impl
+// written beside it and for one written at the root by the type's path.
+pub mod m {
+    pub struct Range { x: int }
+    impl Eq for Range { fn eq(*const self, o: *const Range) -> bool { return self.x == o.x; } }
+    pub fn unlike(a: Range, b: Range) -> bool { return a != b; }
+}
+pub mod n { pub struct Slice { x: int } }
+impl Eq for n::Slice { fn eq(*const self, o: *const n::Slice) -> bool { return self.x == o.x; } }
+fn main() {
+    println(m::unlike(m::Range { x: 1 }, m::Range { x: 2 })); println((m::Range { x: 1 }) != (m::Range { x: 1 }));
+    println((n::Slice { x: 1 }) != (n::Slice { x: 2 })); println((n::Slice { x: 1 }) == (n::Slice { x: 1 }));
+}
+// answer: runs
+// answer: 1
+// answer: 0
+// answer: 1
+// answer: 1

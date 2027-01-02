@@ -1,5 +1,6 @@
-// A bound written as a module path names ONE trait, by its last segment.
+// A bound written as a module's path names one trait, by the path as written.
 mod m { pub trait Tr { fn key(*const self) -> int; } }
 struct Q { y: int }
 fn go<T: m::Tr>(t: T) -> int { return 1; }
 fn main() { let q = Q { y: 1 }; println(go(q)); }
+// answer: src/tc_errors/bound_qualified_trait_path.exl:5:41: error: type 'Q' does not implement trait 'm::Tr' (required by bound 'T: m::Tr' on 'go')

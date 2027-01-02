@@ -1,0 +1,2 @@
+refuses
+tests/declscope/refuse_impl_of_a_root_struct_beside_the_modules_alias_of_an_enum.exl:5:23: error: 'impl T' names the root's 'T', but 'T' in module 'b' is an alias of 'a::T'; write the impl beside the type it is for

@@ -1,0 +1,8 @@
+// An impl in a module of the root's struct `T`, the module aliasing the enum
+// `a::T`, the nearer of the two: the header is refused, naming both (#626).
+mod a { pub enum T { A | B } }
+struct T { v: int }
+mod b { pub use a::T; impl T { pub fn n(*const self) -> int { return self.v; } } }
+fn main() { let t = T { v: 5 }; println(t.n()); }
+// answer: refuses
+// answer: tests/declscope/refuse_impl_of_a_root_struct_beside_the_modules_alias_of_an_enum.exl:5:23: error: 'impl T' names the root's 'T', but 'T' in module 'b' is an alias of 'a::T'; write the impl beside the type it is for

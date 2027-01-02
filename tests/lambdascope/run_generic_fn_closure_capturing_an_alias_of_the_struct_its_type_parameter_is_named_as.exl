@@ -1,0 +1,10 @@
+// A generic fn's closure captures a `p: Pt`, `type Pt = *const T;`: a pointer to
+// the struct `T`, which names no parameter of the fn, so it is captured (#638).
+struct T { x: int }
+type Bag = T;
+type Pt = *const T;
+fn made() -> Bag { return T { x: 4 }; }
+fn f<T>(_a: *const T) -> int { let z: Bag = made(); let p: Pt = &z; let g = |j: int| -> int p.x + j; return g(5); }
+fn main() { let a = true; println(f(&a)); }
+// answer: runs
+// answer: 9

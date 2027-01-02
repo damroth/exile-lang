@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_equal_by_a_modules_trait_named_eq.exl:9:35: error: `==` asks for the prelude's 'Eq', but type 'P' implements the program's own 'm::Eq': remove the program's declaration of it, or give that trait another name

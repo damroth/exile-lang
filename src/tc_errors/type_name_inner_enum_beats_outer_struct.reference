@@ -1,0 +1,1 @@
+src/tc_errors/type_name_inner_enum_beats_outer_struct.exl:9:13: error: variable 'e' declared as m::P but initializer has type P

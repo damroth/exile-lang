@@ -1,0 +1,13 @@
+// What C declares in a module names the module's struct `Grid`, not the root's
+// alias of a list, which nothing of C's can hold: a constant's type, a variable's
+// and a field's.
+type Grid = Vec<int>;
+mod raw {
+    pub struct Grid { n: int }
+    extern const HOME: *Grid;
+    extern var CUR: *Grid;
+    extern struct tm { tm_sec: c_int, own_grid: *Grid }
+}
+fn main() { let g = raw::Grid { n: 4 }; println(g.n); }
+// answer: runs
+// answer: 4

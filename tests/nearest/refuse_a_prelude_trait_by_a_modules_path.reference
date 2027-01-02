@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_a_prelude_trait_by_a_modules_path.exl:4:1: error: unknown trait 'm::Eq'

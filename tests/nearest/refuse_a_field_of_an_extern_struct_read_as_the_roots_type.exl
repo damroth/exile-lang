@@ -1,0 +1,13 @@
+// The field `i` of `raw`'s `Row` is of the module's `Item`, which has no `x`.
+struct Item { x: int }
+pub mod m {
+    pub struct Item { y: u8 }
+    pub mod raw {
+        extern struct Row { i: *Item }
+    }
+
+    pub fn x(r: *const raw::Row) -> int { let i = r.i; return i.x; }
+}
+fn main() { println(m::x(null)); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_field_of_an_extern_struct_read_as_the_roots_type.exl:9:64: error: struct 'm::Item' has no field 'x'

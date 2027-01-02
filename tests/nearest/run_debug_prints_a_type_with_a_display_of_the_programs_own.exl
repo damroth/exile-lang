@@ -1,0 +1,8 @@
+// `@debug` prints the type, whatever trait of the program's own it has.
+trait Display { fn show(*const self) -> int; }
+@debug struct P { x: int }
+impl Display for P { fn show(*const self) -> int { return self.x + 1; } }
+fn main() { let p = P { x: 1 }; println(p); println(p.show()); }
+// answer: runs
+// answer: P { x: 1 }
+// answer: 2

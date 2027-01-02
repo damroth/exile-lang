@@ -1,0 +1,9 @@
+// A generic fn's lambda names an alias `Pt = *const T`, a struct `T` beside it:
+// the alias is read where it is written, so its `T` is the struct and the lambda
+// names no parameter of the fn (#638).
+struct T { x: int }
+type Pt = *const T;
+fn f<T>(a: *const T) -> int { let g = |p: Pt| -> int p.x; let z = T { x: 4 }; return g(&z); }
+fn main() { let a = true; println(f(&a)); }
+// answer: runs
+// answer: 4

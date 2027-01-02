@@ -1,0 +1,13 @@
+// `T<int>` and `m::T` in `fn f<T>` are the declared types, not its parameter,
+// which has no arguments and no path: a closure captures both.
+struct T<Q> { q: Q }
+pub mod m { pub struct T { q: int } }
+fn f<T>(_a: T) -> int {
+    let p: T<int> = T { q: 4 };
+    let r: m::T = m::T { q: 30 };
+    let g = |j: int| -> int p.q + r.q + j;
+    return g(200);
+}
+fn main() { println(f(true)); }
+// answer: runs
+// answer: 234

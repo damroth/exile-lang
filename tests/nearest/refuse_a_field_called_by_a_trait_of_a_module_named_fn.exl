@@ -1,0 +1,11 @@
+// The trait is named `Say`; that its module's name begins with `Fn` makes
+// nothing callable.
+pub mod Fns { pub trait Say { fn call(*const self, x: int); } }
+struct Logger { by: int }
+impl Fns::Say for Logger { fn call(*const self, x: int) { println(x * self.by); } }
+struct S { cb: Logger }
+fn main() {
+    let s = S { cb: Logger { by: 2 } }; s.cb.call(7); s.cb(7);
+}
+// answer: refuses
+// answer: tests/nearest/refuse_a_field_called_by_a_trait_of_a_module_named_fn.exl:8:56: error: no method 'cb' on type 'S'

@@ -1,0 +1,11 @@
+// `Eq` is the outer module's in the inner one too: it has no `ne` to give.
+mod outer {
+    pub trait Eq { fn same(*const self, other: *const int) -> bool; }
+    pub mod inner {
+        pub struct P { x: int }
+        impl Eq for P { fn same(*const self, other: *const int) -> bool { return self.x == *other; } }
+    }
+}
+fn main() { let a = outer::inner::P { x: 1 }; let two = 2; println(a.same(&two)); }
+// answer: runs
+// answer: 0

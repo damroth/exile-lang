@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_an_impl_for_a_modules_alias_beside_a_root_type.exl:5:5: error: unknown type 'Item' in 'impl' block

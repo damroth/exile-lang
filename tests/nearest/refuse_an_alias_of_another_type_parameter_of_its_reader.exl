@@ -1,0 +1,7 @@
+// The alias has a parameter of its own and names one more: at the root, where it
+// stands, there is no `U`.
+type Half<X> = (X, U);
+fn f<T, U>(t: T, u: U) -> int { let p: Half<T> = (t, u); return 1; }
+fn main() { println(f(1, true)); }
+// answer: refuses
+// answer: tests/nearest/refuse_an_alias_of_another_type_parameter_of_its_reader.exl:4:37: error: unknown type 'U'

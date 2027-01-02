@@ -1,0 +1,2 @@
+refuses
+tests/lambdascope/refuse_generic_fn_local_of_an_alias_of_a_struct_given_a_pointer_to_its_type_parameter.exl:5:35: error: variable 'p' declared as *const T but initializer has type *const bool

@@ -1,0 +1,8 @@
+// `p: Pt`, `type Pt = *const T;`, is a pointer to the struct `T` in `fn f<T>` too,
+// and `a` points to what `f` is called with (#638).
+struct T { x: int }
+type Pt = *const T;
+fn f<T>(a: *const T) -> int { let p: Pt = a; let g = |j: int| -> int if p == null { 0 } else { j }; return g(5); }
+fn main() { let a = true; println(f(&a)); }
+// answer: refuses
+// answer: tests/lambdascope/refuse_generic_fn_local_of_an_alias_of_a_struct_given_a_pointer_to_its_type_parameter.exl:5:35: error: variable 'p' declared as *const T but initializer has type *const bool

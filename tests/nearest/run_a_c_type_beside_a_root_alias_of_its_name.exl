@@ -1,0 +1,22 @@
+// `size_t` and `FILE` in `raw` are `raw`'s own C types, and at the root the
+// root's aliases of a generic: in a constant, an extern's constant and variable
+// and an extern struct's field, none of which may hold a generic.
+type size_t = Vec<int>;
+type FILE = Vec<int>;
+pub mod raw {
+    extern type size_t;
+    extern type FILE;
+    extern const most: size_t;
+    extern var stdin: *FILE;
+    extern struct tally { n: size_t }
+    pub const BIG: size_t = 300;
+}
+fn held(v: size_t) -> u32 { return v.length(); }
+fn main() {
+    let mut l: size_t = Vec::with_capacity(default_allocator(), 8); l.push(1); l.push(2);
+    println(raw::BIG as int); println(raw::stdin != null); println(held(l));
+}
+// answer: runs
+// answer: 300
+// answer: 1
+// answer: 2

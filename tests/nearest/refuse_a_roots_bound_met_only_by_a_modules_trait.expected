@@ -1,0 +1,1 @@
+tests/nearest/refuse_a_roots_bound_met_only_by_a_modules_trait.exl:8:21: error: the bound 'T: Tag' on 'g' asks for the program's own 'Tag', but type 'S' implements the program's own 'm::Tag'

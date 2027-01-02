@@ -129,9 +129,19 @@ pub struct SigilRange {
     sg_hi: *const Expr,
 }
 
+// The path of the prelude's own trait, whatever traits the program declares: a
+// derive and the sugar `|int| -> int` write it, the program's text cannot.
+pub fn preludes_own(a: Allocator, name: str) -> Vec<str> {
+    let mut path: Vec<str> = Vec::with_capacity(a, 8);
+    path.push("<prelude>");
+    path.push(name);
+    return path;
+}
+pub fn is_preludes_own(path: *const Vec<str>) -> bool { return path.length() == 2 && str::eq(path.as_slice()[0], "<prelude>"); }
+
 // A single trait bound: `<T: A + B>` is one entry with `traits = [A, B]`.
 // `assoc` carries the function-type sugar's associated-type bindings (`<F:
-// |int|->int>` lowers to traits=[Fn1], assoc=[Arg, Output]); plain
+// |int|->int>` lowers to the prelude's Fn1, assoc=[Arg, Output]); plain
 // trait-path bounds leave it empty.
 pub struct TraitBound {
     tparam: str,

@@ -1,0 +1,37 @@
+// A module's enum `Item` beside a root struct `Item`: a parameter, a result, a
+// `let`, a field, a pointer's, a payload, a tuple, an element, a fn pointer and
+// a lambda's parameter name the module's.
+struct Item { x: int }
+impl Item { pub fn who(self) -> int { return 9; } }
+pub mod m {
+    pub enum Item { A(int) | B }
+    impl Item { pub fn who(self) -> int { return match self { Item::A(n) => n | Item::B => 0 }; } }
+    pub struct Hold { i: Item, p: *const Item }
+    pub enum Load { In(Item) | Out }
+    pub fn result() -> Item { return Item::A(2); }
+    pub fn param(a: Item) -> int { return a.who(); }
+    pub fn pair() -> (Item, int) { return (Item::A(4), 1); }
+    pub fn f() -> int {
+        let a: Item = Item::A(1);
+        let h = Hold { i: Item::A(3), p: &a };
+        let (t, n) = pair();
+        let l: [Item; 2] = [Item::A(5), Item::B];
+        let k: fn(Item) -> int = param;
+        let g = |b: Item| -> int b.who();
+        let load = match Load::In(Item::A(8)) { Load::In(b) => b.who() | Load::Out => 0 };
+        println(a.who()); println(param(result())); println(h.i.who() * 10 + (*h.p).who());
+        println(t.who() + n); println(l[0].who()); println(k(Item::A(6))); println(g(Item::A(7)));
+        return load;
+    }
+}
+fn main() { println(m::f()); println((Item { x: 1 }).who()); }
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: 31
+// answer: 5
+// answer: 5
+// answer: 6
+// answer: 7
+// answer: 8
+// answer: 9

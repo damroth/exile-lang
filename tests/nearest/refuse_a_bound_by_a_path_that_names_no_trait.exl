@@ -1,0 +1,8 @@
+// `m` has no `Eq`, so `m::Eq` is no trait, and the prelude's does not stand for it.
+pub mod m { pub struct Q { y: int } }
+@derive(Eq)
+struct P { x: int }
+fn f<T: m::Eq>(_t: T) -> int { return 1; }
+fn main() { println(f(P { x: 1 })); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_bound_by_a_path_that_names_no_trait.exl:6:21: error: type 'P' does not implement trait 'm::Eq' (required by bound 'T: m::Eq' on 'f')

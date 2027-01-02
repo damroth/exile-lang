@@ -1,0 +1,6 @@
+// The same by its bare name.
+pub mod raw { extern type size_t; }
+fn f(n: size_t<int>) -> int { return n as int; }
+fn main() { println(f(1)); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_c_types_bare_name_given_an_argument.exl:3:4: error: unknown generic type 'size_t'

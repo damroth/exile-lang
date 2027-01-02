@@ -1,0 +1,21 @@
+// Two modules each with a trait `Say` and none at the root: neither impl is
+// ambiguous.  A generic fn's bound and a trait's bound read the module's too.
+pub mod m {
+    pub trait Base { fn b(self) -> int { return 4; } }
+    pub trait Say: Base { fn say(self) -> int { return self.b() + 1; } }
+    pub struct A { x: int }
+    impl Base for A { }
+    impl Say for A { }
+    pub fn g<T: Say>(a: T) -> int { return a.say(); }
+}
+pub mod n {
+    pub trait Base { fn b(self) -> int { return 7; } }
+    pub trait Say { fn cry(self) -> int; }
+    pub struct A { x: int }
+    impl Base for A { }
+    impl Say for A { fn cry(self) -> int { return self.b(); } }
+}
+fn main() { println(m::g(m::A { x: 0 })); println((n::A { x: 0 }).cry()); }
+// answer: runs
+// answer: 5
+// answer: 7

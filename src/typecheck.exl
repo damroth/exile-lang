@@ -206,11 +206,9 @@ struct MethodInfo {
     // A non-pub method is the impl's own business: callable only where the
     // current `self` IS the target.  Prelude and derived methods are pub.
     mi_pub: bool,
-    // The trait this method came FROM ("" for a bare `impl T { ... }`).  `==` on
-    // a struct lowers to `T__eq` only when T actually implements Eq — a method
-    // merely NAMED `eq` in a bare impl is not an Eq impl, and the reference
-    // rejects the operator for it.
-    mi_trait: str,
+    // The Fn trait a closure's `call` implements; "" for every other method, whose
+    // impl block says what it implements.
+    mi_fntrait: str,
     mi_name: str,
     mi_mangled: str,
     mi_ret: Option<*const Typ>,
@@ -254,20 +252,20 @@ struct MethodInfo {
     mi_privmask: u32,
 }
 
-// One entry of the (trait, target) registry — "type `irg_target` implements
-// trait `irg_trait`".  Built once per program from the finalized method table
-// (which already carries every method-bearing impl's trait via `mi_trait`:
-// user impls, closures, derives) unioned with a walk over impl BLOCKS (which
-// adds the marker traits that have no method to be found through).  Duplicates
-// are harmless — the lookups are boolean scans — and match the reference's own
-// non-deduped `trait_impl_table`.
+// One entry of the registry of implementations - "type `irg_target` implements
+// trait `irg_trait`": an impl block's, a closure's or the prelude's.  An entry
+// twice is harmless, the lookups are boolean scans.
 struct ImplReg {
+    // The trait's key (`trait_key`), not its bare name: `m::Eq` is not the
+    // prelude's `Eq`, and `==`, `for` and `println` ask the prelude's (#641).
     irg_trait: str,
     irg_target: Vec<str>,
-    // False for a prelude row whose trait the program declares again at its top
-    // level: the bound then names the program's trait, which the prelude's impl
-    // is not, while `for` and `==` still ask the prelude's (#393).
-    irg_bound: bool,
+}
+// The registry, and the program's items, among which a bound finds the trait it
+// names.
+struct Impls {
+    im_rows: Vec<ImplReg>,
+    im_items: *const Vec<Item>,
 }
 
 // Top-level fn name -> its return ANNOTATION, for the capture pre-pass's
@@ -556,7 +554,7 @@ struct TyScope {
     // fact on, and answering "implements?" off method presence is the proxy
     // round CXXVIII retired.  This is the single authority the trait predicates
     // read.
-    sc_impls: *const Vec<ImplReg>,
+    sc_impls: *const Impls,
     // Mutable accumulators for generated monomorphic instances (footer).
     sc_mono_structs: *Vec<Vec<str>>,
     // Instance ARGS parallel to sc_mono_structs (empty for non-generic entries):
@@ -700,7 +698,7 @@ struct ProgIdx {
     pi_etags: *const Vec<EnumVariantTag>,
     pi_efields: *const Vec<EnumFieldE>,
     pi_methods: *const Vec<MethodInfo>,
-    pi_impls: *const Vec<ImplReg>,
+    pi_impls: *const Impls,
     pi_mono_structs: *Vec<Vec<str>>,
     pi_mono_sargs: *Vec<Vec<*const Typ>>,
     pi_mono_enums: *Vec<Vec<str>>,
@@ -1178,16 +1176,13 @@ fn fn_instance_mangled(a: Allocator, ar: *Arena, base: str, args: *const Vec<*co
 // its struct table holds them and ours does not.  Name them, or `unknown type`
 // would reject every `StringBuilder`.  Closure environments are synthesised
 // during lowering and never registered, so they go by their reserved prefix.
-fn tc_starts_with(s: str, pre: str) -> bool {
-    let n = str::length(pre);
-    if str::length(s) < n { return false; }
+fn tc_starts_with(s: str, pre: str) -> bool { return holds_at(s, 0, pre); }
+fn holds_at(s: str, at: u32, part: str) -> bool {
+    let n = str::length(part);
+    if str::length(s) < at + n { return false; }
     let sb = str::as_bytes(s);
-    let pb = str::as_bytes(pre);
-    let mut i = 0 as u32;
-    while i < n {
-        if sb[i] != pb[i] { return false; }
-        i = i + 1 as u32;
-    }
+    let pb = str::as_bytes(part);
+    for i in 0 as u32..n { if sb[at + i] != pb[i] { return false; } }
     return true;
 }
 // Every name `prelude_struct_index` seeds must appear here, and the two lists
@@ -1210,7 +1205,7 @@ fn is_builtin_struct(name: str) -> bool {
 // "Is this name known at all" - it accepts enums too, and it matches on the LAST
 // SEGMENT, so it cannot say WHICH declaration answered.  That is enough for the
 // one caller left (a name-exists check); the kind-and-path question goes through
-// `scope_lookup_ty`, which walks scopes and compares whole paths.
+// `ty_decl`, which walks scopes and compares whole paths.
 fn struct_known(sc: *const TyScope, last: str) -> bool {
     return name_in(sc.sc_structs, last) || name_in(sc.sc_enums, last)
         || is_prelude_enum(last) || builtin_struct_seen(sc, last);
@@ -1235,34 +1230,28 @@ fn name_in_tail(xs: *const Vec<str>, name: str, depth: u32) -> bool {
     return false;
 }
 
-fn collect_type_defs(a: Allocator, items: *const Vec<Item>, out: *Vec<TypeAliasDecl>) {
-    let sl = items.as_slice();
-    let mut i = 0 as u32;
-    while i < items.length() {
-        collect_one_type_def(a, &sl[i], out);
-        i = i + 1 as u32;
-    }
-    return;
+// Every alias under its declaration's path, as the declared types are kept: the
+// root's by its bare name.
+fn collect_type_defs(a: Allocator, ar: *Arena, modpath: *const Vec<str>, items: *const Vec<Item>, out: *Vec<TypeAliasDecl>) {
+    for it in items.iter() { collect_one_type_def(a, ar, modpath, &it, out); }
 }
 // The alias is the AST's: what is kept is a copy, whose parameter list is its own.
-fn collect_one_type_def(a: Allocator, it: *const Item, out: *Vec<TypeAliasDecl>) {
+fn collect_one_type_def(a: Allocator, ar: *Arena, modpath: *const Vec<str>, it: *const Item, out: *Vec<TypeAliasDecl>) {
     match *it {
         Item::TypeAlias(ta) => {
-            out.push(TypeAliasDecl { taname: ta.taname, tatparams: copy_strs(a, &ta.tatparams), tatarget: ta.tatarget,
-                                     tais_pub: ta.tais_pub, tapos: ta.tapos });
+            out.push(TypeAliasDecl { taname: mu_joined(a, ar, &path_push(a, modpath, ta.taname)), tatparams: copy_strs(a, &ta.tatparams),
+                                     tatarget: ta.tatarget, tais_pub: ta.tais_pub, tapos: ta.tapos });
         }
+        | Item::Module(md) => { collect_type_defs(a, ar, &path_push(a, modpath, md.mname), &md.mitems, out); }
         | _o => { }
     }
-    return;
 }
 fn tydef_idx(sc: *const TyScope, name: str) -> int {
     let sl = sc.sc_tydefs.as_slice();
-    let mut i = 0 as u32;
-    while i < sc.sc_tydefs.length() {
+    for i in 0 as u32..sc.sc_tydefs.length() {
         if str::eq(sl[i].taname, name) { return i as int; }
-        i = i + 1 as u32;
     }
-    return 0 as int - 1 as int;
+    return -1;
 }
 // Expand `Name<args>` through its alias: check the count, resolve the body with
 // the alias's own parameters in scope, then substitute the arguments into it.
@@ -1281,13 +1270,12 @@ fn expand_type_alias(a: Allocator, ar: *Arena, sc: *const TyScope, ti: u32, name
     if expected != args.length() { return alias_arity(a, ar, sc, name, expected, args.length(), p); }
     sc.sc_tyvisited.push(name);
     *sc.sc_tydepth = *sc.sc_tydepth + 1 as u32;
-    // An alias is substituted where it is named, its body read in the reader's
-    // scope with its own parameters abstract: a reader's binding of a type
-    // parameter of the same name does not answer for the alias's.  What is
-    // hidden from a lambda naming it stays hidden.
-    let kept = binds_without(a, sc.sc_tbinds, &sl[ti].tatparams);
-    let mut inner = scope_with_tbinds(sc, &sl[ti].tatparams, &kept);
-    inner.sc_hidden = sc.sc_hidden;
+    // The body is read where it is written, at the root, whoever names the alias:
+    // it knows no type parameter but the alias's own, abstract here, and no `Self`.
+    let root = empty_strs(a);
+    let nobinds: Vec<TVarBind> = Vec::with_capacity(a, 8);
+    let mut inner = scope_with_tparams_binds(&scope_with_modpath(sc, &root), &sl[ti].tatparams, &nobinds);
+    inner.sc_self = none_ty();
     let body = resolve_sig_ty(a, ar, &inner, sl[ti].tatarget, p);
     *sc.sc_tydepth = *sc.sc_tydepth - 1 as u32;
     let mut binds: Vec<TVarBind> = Vec::with_capacity(a, 8 as u32);
@@ -1297,15 +1285,6 @@ fn expand_type_alias(a: Allocator, ar: *Arena, sc: *const TyScope, ti: u32, name
     // instance the arguments name. The plain substitution leaves the application
     // abstract, and everything downstream then reads `c_void`.
     return subst_typ_reg(a, ar, sc, &binds, body);
-}
-// The bindings less those of the names an alias declares as its parameters.
-fn binds_without(a: Allocator, binds: *const Vec<TVarBind>, names: *const Vec<str>) -> Vec<TVarBind> {
-    let mut out: Vec<TVarBind> = Vec::with_capacity(a, 8);
-    let sl = binds.as_slice();
-    for i in 0 as u32..binds.length() {
-        if !name_in(names, sl[i].tvb_name) { out.push(sl[i]); }
-    }
-    return out;
 }
 fn bind_alias_params(tparams: *const Vec<str>, args: *const Vec<*const Typ>, out: *Vec<TVarBind>) {
     let asl = args.as_slice();
@@ -1875,30 +1854,85 @@ fn check_generic_arity(a: Allocator, ar: *Arena, sc: *const TyScope,
     return;
 }
 
-// The reference resolves a type NAME by walking the scope chain outward and
-// asking, at each level, whether a type exists at that ABSOLUTE path
-// (`walk_scope_up` + `lookup_struct` / `lookup_enum`).  An empty result means
-// no level answered; a resolved path is never empty, so it doubles as "miss".
-//
-// It matters that this asks the canonical registry.  Asking `sc_structs` for
-// the LAST SEGMENT - what the port did - let a module type answer to a bare
-// name written in another scope, because that registry stores `m::P` under
-// `P` as well.  Where the two scopes held different KINDS the annotation then
-// bound a struct the initializer was never going to be.
-fn scope_lookup_ty(a: Allocator, ar: *Arena, names: *const Vec<str>,
-                   modpath: *const Vec<str>, path: *const Vec<str>) -> Vec<str> {
-    let n = modpath.length();
-    for up in 0 as u32..=n {
-        let q = path_concat(a, &path_prefix(a, modpath, n - up), path);
-        if name_in(names, mu_joined(a, ar, &q)) { return q; }
-    }
-    return Vec::with_capacity(a, 8);
+// What a type's name names.  A scope holds one thing of a name, so a name is read
+// as the nearest thing of that name a type can be, whatever its kind, from the
+// scope it stands in outward: a declared struct or enum, by its declaration's
+// path, an extern type, an alias of the root, by its row, or an alias a module
+// declares, which is read nowhere.  `Nothing` where no scope on the way has one.
+enum TyDecl {
+    Struct(Vec<str>) | Enum(Vec<str>) | Extern(*const Typ) | Alias(u32) | ModuleAlias | Nothing
 }
-// The walk `scope_lookup_ty` makes, each prefix asked of its own types and then of
-// the `use` alias it declares to a type of the kind `names` holds - the
-// reference's `walk_scope_up` with `try_alias`, for a bare name.
+impl TyScope {
+    // The canonical registries are asked, by whole paths: a name asked of the
+    // last segments would let a module's type answer in another scope.
+    pub fn ty_decl(*const self, a: Allocator, ar: *Arena, path: *const Vec<str>) -> TyDecl {
+        if self.names_its_own(path) { return TyDecl::Nothing; }
+        let n = self.sc_modpath.length();
+        for up in 0 as u32..=n {
+            let pre = path_prefix(a, self.sc_modpath, n - up);
+            let here = self.ty_declared_at(a, ar, path_concat(a, &pre, path));
+            if !here.is_nothing() { return here; }
+            let used = if path.length() == 1 { self.ty_used_at(a, ar, &pre, path_last(path)) } else { TyDecl::Nothing };
+            if !used.is_nothing() { return used; }
+        }
+        return TyDecl::Nothing;
+    }
+    // Whether the prelude's own text names a type of its own by `path`.  It is read
+    // at the root, where a program has a type of such a name by a `use` alone; what
+    // the compiler gives an impl under the prelude's position - an `ne` - is read in
+    // the impl's module and names the impl's type, whatever its name.
+    pub fn names_its_own(*const self, path: *const Vec<str>) -> bool {
+        if !self.sc_prelude || self.sc_modpath.length() > 0 || path.length() > 1 { return false; }
+        return is_prelude_enum(path_last(path)) || builtin_struct_seen(self, path_last(path));
+    }
+    // The type whose declaration's path is `q`.
+    fn ty_declared_at(*const self, a: Allocator, ar: *Arena, q: Vec<str>) -> TyDecl {
+        let key = mu_joined(a, ar, &q);
+        if name_in(self.sc_fstructs, key) { return TyDecl::Struct(q); }
+        if name_in(self.sc_fenums, key) { return TyDecl::Enum(q); }
+        if name_in(self.sc_xstructs, key) { return TyDecl::Extern(ty_node(ar, Typ::TExtStruct(path_last(&q)))); }
+        if name_in(self.sc_xaliases, key) { return TyDecl::Extern(ty_node(ar, Typ::TExtAlias(path_last(&q)))); }
+        let ti = tydef_idx(self, key);
+        if ti < 0 { return TyDecl::Nothing; }
+        return if q.length() == 1 { TyDecl::Alias(ti as u32) } else { TyDecl::ModuleAlias };
+    }
+    // The type scope `pre` brings in under `name` by a `use`.
+    fn ty_used_at(*const self, a: Allocator, ar: *Arena, pre: *const Vec<str>, name: str) -> TyDecl {
+        let si = talias_at(a, ar, self, self.sc_fstructs, pre, name);
+        let i = if si >= 0 { si } else { talias_at(a, ar, self, self.sc_fenums, pre, name) };
+        if i < 0 { return TyDecl::Nothing; }
+        let named = copy_strs(a, &self.sc_taliases.as_slice()[i as u32].ta_path);
+        return if si >= 0 { TyDecl::Struct(named) } else { TyDecl::Enum(named) };
+    }
+    // A C type known by its bare name wherever it stands: the extern type some
+    // module declares, where no scope on the way and no prelude type has the name.
+    pub fn extern_named(*const self, ar: *Arena, name: str) -> Option<*const Typ> {
+        if last_named(self.sc_xstructs, name) { return Option::Some(ty_node(ar, Typ::TExtStruct(name))); }
+        if last_named(self.sc_xaliases, name) { return Option::Some(ty_node(ar, Typ::TExtAlias(name))); }
+        return Option::None;
+    }
+}
+impl TyDecl {
+    pub fn is_nothing(*const self) -> bool { return match *self { TyDecl::Nothing => true | _o => false }; }
+    pub fn is_struct(*const self) -> bool { return match *self { TyDecl::Struct(_p) => true | _o => false }; }
+    pub fn is_enum(*const self) -> bool { return match *self { TyDecl::Enum(_p) => true | _o => false }; }
+}
+// Some path of `paths`, joined, ends in the name `name`.
+fn last_named(paths: *const Vec<str>, name: str) -> bool {
+    for p in paths.iter() { if last_is(p, name) { return true; } }
+    return false;
+}
+fn last_is(joined: str, name: str) -> bool {
+    let n = str::length(joined);
+    let k = str::length(name);
+    return ends_with(joined, name) && (n == k || str::as_bytes(joined)[n - k - 1] == ':' as u8);
+}
+// The walk for one kind of type, which a struct's literal and a variant's head
+// ask for, each prefix asked of its own types and then of the `use` alias it
+// declares to a type of the kind `names` holds.
 fn scope_lookup_ty_in(a: Allocator, ar: *Arena, sc: *const TyScope, names: *const Vec<str>,
                       path: *const Vec<str>) -> Vec<str> {
+    if sc.names_its_own(path) { return Vec::with_capacity(a, 8); }
     let n = sc.sc_modpath.length();
     for up in 0 as u32..=n {
         let pre = path_prefix(a, sc.sc_modpath, n - up);
@@ -1926,43 +1960,27 @@ fn resolve_named_ty(a: Allocator, ar: *Arena, sc: *const TyScope,
     let psl = path.as_slice();
     let last = psl[plen - 1 as u32];
     let nargs = args.length();
-    if plen == 1 as u32 {
-        // An alias wins over everything else that could answer to this name, a
-        // type parameter included: `type X = Y;` is substitution, not a
-        // fallback, so it is asked first.
-        let adx = if sc.sc_prelude { 0 as int - 1 as int } else { tydef_idx(sc, last) };
-        if adx >= 0 as int { return expand_type_alias(a, ar, sc, adx as u32, last, args, p); }
-        // A type parameter is a type only when written bare; `T<int>` is an
-        // application, asked of the declared types like any other.  Inside a
-        // generic-fn instance a bound tparam resolves to its concrete type;
-        // otherwise it is the abstract `TVar` (skeleton).
-        if nargs == 0 as u32 {
-            if has_tbind(sc, last) { return get_tbind(ar, sc, last); }
-            if name_in(sc.sc_tparams, last) { return ty_node(ar, Typ::TVar(last)); }
-            if sc.hides(last) { return sc.hidden_ty(a, ar, path, args, p); }
-        }
+    // A type parameter is nearer than any declaration, and a type only when
+    // written bare; `T<int>` is an application, asked of the declared types like
+    // any other.  Inside a generic-fn instance a bound tparam resolves to its
+    // concrete type; otherwise it is the abstract `TVar` (skeleton).
+    if plen == 1 as u32 && nargs == 0 as u32 {
+        if has_tbind(sc, last) { return get_tbind(ar, sc, last); }
+        if name_in(sc.sc_tparams, last) { return ty_node(ar, Typ::TVar(last)); }
+        if sc.hides(last) { return sc.hidden_ty(a, ar, path, args, p); }
     }
-    if nargs == 0 as u32 {
-        // An extern struct / type resolves by its last path segment (the raw C
-        // symbol), whether named bare or module-qualified (`raw::Library`).
-        if name_in(sc.sc_xstructs, last) { return ty_node(ar, Typ::TExtStruct(last)); }
-        if name_in(sc.sc_xaliases, last) { return ty_node(ar, Typ::TExtAlias(last)); }
+    let decl = sc.ty_decl(a, ar, path);
+    match decl {
+        TyDecl::Alias(i) => { return expand_type_alias(a, ar, sc, i, last, args, p); }
+        | TyDecl::Extern(t) if nargs == 0 => { return t; }
+        | _o => { }
     }
-    // ONE scope walk decides both the KIND and the DECLARATION path, mirroring
-    // `lookup_struct ctx path` followed by `lookup_enum ctx path`: structs are
-    // asked at EVERY level before enums are asked at any, so a struct in an
-    // enclosing scope beats an enum in the current one.  The walk also answers
-    // the module-relative case it replaces - the innermost level is simply the
-    // first one tried - and it answers it for a generic application too, which
-    // the old branch did not.
-    let spath = scope_lookup_ty_in(a, ar, sc, sc.sc_fstructs, path);
-    let epath = scope_lookup_ty_in(a, ar, sc, sc.sc_fenums, path);
     // `Head::Assoc` where Head is a type parameter (or a bound one) is an
     // associated-type projection, asked only once no declared type answers to
     // the path - the reference asks it last.  In an instance the head is
     // concrete and the projection resolves through the impl's `type Assoc = ..`;
     // in a skeleton it stays a `TAssocProj` marker, projected at instance time.
-    if plen == 2 as u32 && nargs == 0 as u32 && spath.length() == 0 as u32 && epath.length() == 0 as u32 {
+    if plen == 2 as u32 && nargs == 0 as u32 && decl.is_nothing() {
         let head = psl[0 as u32];
         // `Self::Assoc` inside a trait default projects through the implementing
         // type the instance pinned (`Iterator::collect`'s `Vec<Self::Item>`).
@@ -1981,32 +1999,28 @@ fn resolve_named_ty(a: Allocator, ar: *Arena, sc: *const TyScope,
         if has_tbind(sc, head) { return project_assoc(a, ar, sc, get_tbind(ar, sc, head), last, p); }
         if name_in(sc.sc_tparams, head) { return ty_node(ar, Typ::TAssocProj { head: ty_node(ar, Typ::TVar(head)), assoc: last }); }
     }
-    // The STRUCT phase is the whole struct phase: the walk over declared types
-    // AND the prelude structs, which have no declaration to walk to but are
-    // structs all the same.  A user `enum Allocator` does not remove the prelude
-    // STRUCT of that name, and the reference finds that struct before it asks
-    // about enums anywhere - so the prelude belongs INSIDE this phase, not in a
-    // fallback after it.
-    //
-    // A prelude type lives at a bare path at the root, so the WHOLE written path
-    // is asked: `m::Range` names the module's type or nothing, never the prelude's.
+    // The prelude's types stand around the root: a program's own of the name, in
+    // a module, is nearer.  They live at bare paths, so the WHOLE written path is
+    // asked: `m::Range` names the module's type or nothing, never the prelude's.
+    // Farther than they is a C type known by its bare name.
     let whole = mu_joined(a, ar, path);
-    let hit_struct = spath.length() > 0 as u32;
-    let builtin_struct = !hit_struct && builtin_struct_seen(sc, whole);
-    let hit_enum = !hit_struct && !builtin_struct && epath.length() > 0 as u32;
-    let hit_prelude_enum = !hit_struct && !builtin_struct && !hit_enum && is_prelude_enum(whole);
-    let is_enum = hit_enum || hit_prelude_enum;
+    let builtin_struct = decl.is_nothing() && builtin_struct_seen(sc, whole);
+    let hit_prelude_enum = decl.is_nothing() && is_prelude_enum(whole);
+    if plen == 1 && nargs == 0 && decl.is_nothing() && !builtin_struct && !hit_prelude_enum {
+        match sc.extern_named(ar, last) { Option::Some(t) => { return t; } | Option::None => { } }
+    }
+    let is_enum = hit_prelude_enum || decl.is_enum();
     // The arguments first, then the head, then the count: the reference's
     // order, so an application wrong in two ways is refused for the same one.
     // A name written without arguments gives none, and is asked for its count
     // like any other: `v: Vec` names no type (#579).
     let resolved = resolve_sig_args(a, ar, sc, args, p);
-    if !hit_struct && !builtin_struct && !is_enum { unknown_type(a, ar, sc, path, nargs > 0, p); }
+    if !is_enum && !builtin_struct && !decl.is_struct() { unknown_type(a, ar, sc, path, nargs > 0, p); }
     // The DECLARATION's path, for a mono instance too: `Box<i32>` written inside
     // `mod inner` is `inner::Box_i32`, not a bare `Box_i32` that every module's
     // `Box` shares.  The reference gets this for free by resolving through the
     // declaration (lookup_struct / lookup_enum hand back sname_path / ename_path).
-    let gpath = if hit_struct { copy_strs(a, &spath) } else if hit_enum { copy_strs(a, &epath) } else { copy_strs(a, path) };
+    let gpath = match decl { TyDecl::Struct(d) => d | TyDecl::Enum(d) => d | _o => copy_strs(a, path) };
     check_generic_arity(a, ar, sc, &gpath, is_enum, nargs, p);
     if nargs == 0 {
         if is_enum { return ty_node(ar, Typ::TEnum(gpath)); }
@@ -2542,20 +2556,19 @@ fn var_global_node(a: Allocator, ar: *Arena, sc: *const TyScope, gf: GlobalFn, p
 // type holds has no C type. The reference stops on it with an internal error
 // when its codegen names that type; the port refuses it after its own checks,
 // from this site, as a parameter nothing infers - the first of the fn's its
-// type holds (#351).
+// type holds (#351), or the first of them where it holds none: no value of the
+// fn has an instance to be then, and its skeleton has no body to run (#361).
 fn note_generic_value(ar: *Arena, sc: *const TyScope, mangled: str, t: *const Typ, p: Pos) {
-    if !ty_has_tvar(t) { return; }
     let gs = sc.sc_genfns.as_slice();
     for i in 0..sc.sc_genfns.length() as int {
         if str::eq(gs[i as u32].gn_mangled, mangled) {
-            sc.sc_tuples.push(TupleSite { ts_ty: ty_node(ar, Typ::TVar(first_tparam_held(&gs[i as u32].gn_tparams, t))), ts_pos: p });
+            sc.sc_tuples.push(TupleSite { ts_ty: ty_node(ar, Typ::TVar(tparam_not_inferred(&gs[i as u32].gn_tparams, t))), ts_pos: p });
         }
     }
 }
-fn first_tparam_held(tps: *const Vec<str>, t: *const Typ) -> str {
-    let mut out = "";
-    for n in tps.iter() { out = if str::eq(out, "") && names_tvar(t, n) { n } else { out }; }
-    return out;
+fn tparam_not_inferred(tps: *const Vec<str>, t: *const Typ) -> str {
+    for n in tps.iter() { if names_tvar(t, n) { return n; } }
+    return tps.get(0) orelse "";
 }
 
 fn check_neg_operand(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, p: Pos) {
@@ -2909,76 +2922,57 @@ fn report_div_zero(_a: Allocator, ar: *Arena, sc: *const TyScope, op: BinOp, p: 
     tc_fail(ar, sc, p, "division by zero");
     return;
 }
-// Does `path` have an `impl <trait_name> for <path>` registered?  The reference
-// keeps a dedicated `trait_impl_table`; the port's substrate for the same fact
-// is `MethodInfo.mi_trait`, which names the impl block a method came from ("" for
-// a bare `impl T`).
-//
-// Asking by METHOD NAME instead — "does it have `fmt`?" — is a DIFFERENT
-// question, and the difference is observable: a struct with an inherent
-// `pub fn fmt` and no `impl Display for` compiled and ran under the port while
-// the reference refused it.  Every consumer that means "implements the trait"
-// goes through here.
-// Build the (trait, target) registry.  Two sources, unioned:
-//   1. the finalized method table — every method with a non-empty `mi_trait` is
-//      an impl of that trait on `mi_path` (user impls, closures, derives all
-//      register their trait there), and
-//   2. a walk over impl BLOCKS — which adds the marker traits (`impl Marker for
-//      P {}`) that source 1 misses because they carry no method.
-// Source 1 alone was the CXXVIII proxy's blind spot; source 2 alone would miss
-// the synthesised impls.  Together they are the reference's `trait_impl_table`.
+// Whether a type implements a trait is asked of the impls, never of a method's
+// name: a struct with a `fmt` of its own and no `impl Display for` does not print
+// itself.  The registry holds every impl block of the program, a derive's
+// included, with a marker trait's that has no method; the closures, which have no
+// block; and the prelude's impls.
 // Owns the ImplReg for its own frame: building it inline in a loop body moves an
 // owned Vec on every iteration, which the port's Move pass rejects.
-fn mk_impl_reg(trait_name: str, target: Vec<str>, bound: bool) -> ImplReg {
-    return ImplReg { irg_trait: trait_name, irg_target: target, irg_bound: bound };
+fn mk_impl_reg(key: str, target: Vec<str>) -> ImplReg { return ImplReg { irg_trait: key, irg_target: target }; }
+fn no_impls(a: Allocator, items: *const Vec<Item>) -> Impls {
+    let rows: Vec<ImplReg> = Vec::with_capacity(a, 8);
+    return Impls { im_rows: rows, im_items: items };
 }
 fn build_impl_regs(a: Allocator, ar: *Arena, fstructs: *const Vec<str>, fenums: *const Vec<str>,
                    methods: *const Vec<MethodInfo>, items: *const Vec<Item>, prelude_items: *const Vec<Item>, out: *Vec<ImplReg>) {
     let sl = methods.as_slice();
     for i in 0 as u32..methods.length() {
-        if !str::eq(sl[i].mi_trait, "") { out.push(mk_impl_reg(sl[i].mi_trait, copy_strs(a, &sl[i].mi_path), true)); }
+        if !str::eq(sl[i].mi_fntrait, "") { out.push(mk_impl_reg(sl[i].mi_fntrait, copy_strs(a, &sl[i].mi_path))); }
     }
     let empty = empty_strs(a);
-    collect_impl_regs_blocks(a, ar, fstructs, fenums, items, &empty, out);
-    prelude_impl_regs(a, items, prelude_items, out);
+    collect_impl_regs_blocks(a, ar, fstructs, fenums, items, items, &empty, out);
+    prelude_impl_regs(a, prelude_items, out);
 }
 // The prelude's trait impls, which the reference prepends to the program and so
 // holds in this table (#393), from the impl blocks of the prelude's text: `Eq`,
 // `Hash` and `Clone` for `String` and the `Iterator` of each prelude iterator -
 // nine, as the reference's `prelude_items` has them.
-fn prelude_impl_regs(a: Allocator, items: *const Vec<Item>, prelude_items: *const Vec<Item>, out: *Vec<ImplReg>) {
+fn prelude_impl_regs(a: Allocator, prelude_items: *const Vec<Item>, out: *Vec<ImplReg>) {
     let pl = prelude_items.as_slice();
     for i in 0 as u32..prelude_items.length() {
         match pl[i] {
-            Item::Impl(ib) => { push_prelude_reg(a, items, impl_trait_name(&ib), path_last(&ib.itarget), out); }
+            Item::Impl(ib) => { push_prelude_reg(a, impl_trait_name(&ib), path_last(&ib.itarget), out); }
             | _e => { }
         }
     }
 }
-// A program's top-level trait of the trait's name is the program's: a bound naming
-// it is not met by the prelude's impl, as the reference, which drops that impl,
-// refuses it. `for` and `==` still ask the prelude's trait - the prelude boundary
-// the port keeps where the reference loses it (`tests/preludeboundary`). A struct
-// of a prelude struct's name is refused, so no target is shadowed.
-fn push_prelude_reg(a: Allocator, items: *const Vec<Item>, tn: str, target: str, out: *Vec<ImplReg>) {
-    if str::eq(tn, "") { return; }
-    out.push(mk_impl_reg(tn, one_path(a, target), find_trait_idx(items, tn) < 0));
+fn push_prelude_reg(a: Allocator, tn: str, target: str, out: *Vec<ImplReg>) {
+    if !str::eq(tn, "") { out.push(mk_impl_reg(tn, one_path(a, target))); }
 }
-fn push_block_impl_reg(a: Allocator, ar: *Arena, fstructs: *const Vec<str>, fenums: *const Vec<str>,
+fn push_block_impl_reg(a: Allocator, ar: *Arena, fstructs: *const Vec<str>, fenums: *const Vec<str>, root: *const Vec<Item>,
                        ib: *const ImplBlock, modpath: *const Vec<str>, out: *Vec<ImplReg>) {
-    let tn = impl_trait_name(ib);
-    if !str::eq(tn, "") {
-        out.push(mk_impl_reg(tn, impl_target_in(a, ar, fstructs, fenums, modpath, &ib.itarget), true));
-    }
-    return;
+    if str::eq(impl_trait_name(ib), "") { return; }
+    out.push(mk_impl_reg(impl_trait_key(a, ar, root, modpath, ib), impl_target_in(a, ar, fstructs, fenums, modpath, &ib.itarget)));
 }
-fn collect_impl_regs_blocks(a: Allocator, ar: *Arena, fstructs: *const Vec<str>, fenums: *const Vec<str>,
+// The impls of `items`, which stand in the module `modpath` of the program `root`.
+fn collect_impl_regs_blocks(a: Allocator, ar: *Arena, fstructs: *const Vec<str>, fenums: *const Vec<str>, root: *const Vec<Item>,
                             items: *const Vec<Item>, modpath: *const Vec<str>, out: *Vec<ImplReg>) {
     let sl = items.as_slice();
     for i in 0 as u32..items.length() {
         match sl[i] {
-            Item::Impl(ib) => { push_block_impl_reg(a, ar, fstructs, fenums, &ib, modpath, out); }
-            | Item::Module(md) => { collect_impl_regs_blocks(a, ar, fstructs, fenums, &md.mitems, &path_push(a, modpath, md.mname), out); }
+            Item::Impl(ib) => { push_block_impl_reg(a, ar, fstructs, fenums, root, &ib, modpath, out); }
+            | Item::Module(md) => { collect_impl_regs_blocks(a, ar, fstructs, fenums, root, &md.mitems, &path_push(a, modpath, md.mname), out); }
             | _e => { }
         }
     }
@@ -2993,26 +2987,65 @@ fn trait_target_matches(a: Allocator, ar: *Arena, sc: *const TyScope, skel: *con
     if skel.length() == 0 as u32 || ty.length() == 0 as u32 { return false; }
     return made_from(a, ar, sc, ty, skel);
 }
-// `bound`: asked by a bound, which names the program's trait where the program
-// declares one of the name (`irg_bound`).
-fn type_impls_trait(a: Allocator, ar: *Arena, sc: *const TyScope, trait_name: str, path: *const Vec<str>, bound: bool) -> bool {
-    let sl = sc.sc_impls.as_slice();
-    for i in 0 as u32..sc.sc_impls.length() {
-        if str::eq(sl[i].irg_trait, trait_name) && (sl[i].irg_bound || !bound) && trait_target_matches(a, ar, sc, &sl[i].irg_target, path) { return true; }
+// `key` is the trait's (`trait_key`): `Eq` alone is the prelude's.
+fn type_impls_trait(a: Allocator, ar: *Arena, sc: *const TyScope, key: str, path: *const Vec<str>) -> bool {
+    let sl = sc.sc_impls.im_rows.as_slice();
+    for i in 0 as u32..sl.len {
+        if str::eq(sl[i].irg_trait, key) && trait_target_matches(a, ar, sc, &sl[i].irg_target, path) { return true; }
     }
     return false;
 }
-// The reference matches Fn-traits by NAME PREFIX, not against an enumerated
-// list, so a new arity needs no new case here.
+// A trait makes its type's values callable by its own name's first letters,
+// `Fn`, whichever module it stands in, so a new arity needs no new case here.
 fn type_impls_fn_trait(a: Allocator, ar: *Arena, sc: *const TyScope, path: *const Vec<str>) -> bool {
-    let n = sc.sc_impls.length();
-    let sl = sc.sc_impls.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
-        if tc_starts_with(sl[i].irg_trait, "Fn") && trait_target_matches(a, ar, sc, &sl[i].irg_target, path) { return true; }
-        i = i + 1 as u32;
+    let sl = sc.sc_impls.im_rows.as_slice();
+    for i in 0 as u32..sl.len {
+        if holds_at(sl[i].irg_trait, key_name_start(sl[i].irg_trait), "Fn") && trait_target_matches(a, ar, sc, &sl[i].irg_target, path) { return true; }
     }
     return false;
+}
+// Where a trait's own name stands in its key: behind the last `::`.
+fn key_name_start(key: str) -> u32 {
+    let kb = str::as_bytes(key);
+    let mut at = 0 as u32;
+    for i in 0 as u32..kb.len { if kb[i] == ':' as u8 { at = i + 1 as u32; } }
+    return at;
+}
+// A type that lacks the trait asked for may have another of the same name, the
+// program's own beside the prelude's, and then "write the impl" is what its author
+// has done.  So the refusal names both, and says which of them can go; `who` is
+// what asks, of a type found without that trait.  False where it has no other of
+// the name either: the caller's words stand.
+fn other_trait_said(a: Allocator, ar: *Arena, sc: *const TyScope, who: str, key: str, t: *const Typ, p: Pos) -> bool {
+    let head = typ_head_path_of(a, t);
+    let Option::Some(says) = other_trait_words(a, ar, sc, &sc.sc_impls.im_rows, who, key, &head, typ_name(a, ar, t)) else { return false; };
+    tc_fail(ar, sc, p, says);
+    return true;
+}
+fn other_trait_words(a: Allocator, ar: *Arena, sc: *const TyScope, rows: *const Vec<ImplReg>, who: str, key: str,
+                     path: *const Vec<str>, tn: str) -> Option<str> {
+    let Option::Some(has) = other_trait_of_the_name(a, ar, sc, rows, key, path) else { return Option::None; };
+    let mut sb = StringBuilder::with_capacity(a, 200);
+    sb.push_str(who); sb.push_str(" asks for "); sb.push_str(trait_by_owner(a, ar, key));
+    sb.push_str(", but type '"); sb.push_str(tn); sb.push_str("' implements "); sb.push_str(trait_by_owner(a, ar, has));
+    if is_preludes_key(key) || is_preludes_key(has) { sb.push_str(": remove the program's declaration of it, or give that trait another name"); }
+    return Option::Some(str::from_slice(ar, sb.as_slice()));
+}
+fn other_trait_of_the_name(a: Allocator, ar: *Arena, sc: *const TyScope, rows: *const Vec<ImplReg>, key: str, path: *const Vec<str>) -> Option<str> {
+    for r in rows.iter() {
+        let has = r.irg_trait;
+        if str::eq(key_name(ar, has), key_name(ar, key)) && trait_target_matches(a, ar, sc, &r.irg_target, path) { return Option::Some(has); }
+    }
+    return Option::None;
+}
+fn key_name(ar: *Arena, key: str) -> str {
+    let kb = str::as_bytes(key);
+    return str::from_slice(ar, kb[key_name_start(key)..kb.len]);
+}
+fn is_preludes_key(key: str) -> bool { return key_name_start(key) == 0; }
+fn trait_by_owner(a: Allocator, ar: *Arena, key: str) -> str {
+    let kb = str::as_bytes(key);
+    return if is_preludes_key(key) { msg2(a, ar, "the prelude's '", key, "'") } else { msg2(a, ar, "the program's own '", str::from_slice(ar, kb[2 as u32..kb.len]), "'") };
 }
 // The reference's `typ_head_path`: the declaration path a type is headed by, and
 // NOTHING for anything else.  Deliberately not `recv_base_path` — that one
@@ -3032,7 +3065,7 @@ fn typ_head_path_of(a: Allocator, t: *const Typ) -> Vec<str> {
 // cc rejects.  It lowers to the `Eq` impl (`T__eq(&l, &r)`), and only when T has
 // one: a method merely NAMED `eq` in a bare impl is not an Eq impl.
 fn impls_eq(a: Allocator, ar: *Arena, sc: *const TyScope, path: *const Vec<str>) -> bool {
-    return type_impls_trait(a, ar, sc, "Eq", path, false);
+    return type_impls_trait(a, ar, sc, "Eq", path);
 }
 fn paths_eq(x: *const Vec<str>, y: *const Vec<str>) -> bool {
     if x.length() != y.length() { return false; }
@@ -3085,6 +3118,7 @@ fn eq_through_generic_impl(a: Allocator, ar: *Arena, sc: *const TyScope, op: Bin
 }
 fn is_not_eq(op: BinOp) -> bool { return match op { BinOp::NotEq => true | _o => false }; }
 fn no_eq_impl(a: Allocator, ar: *Arena, sc: *const TyScope, op: BinOp, t: *const Typ, p: Pos) -> *const Texpr {
+    if other_trait_said(a, ar, sc, msg2(a, ar, "`", binop_sym(op), "`"), "Eq", t, p) { return defer_expr(ar, p); }
     let tn = typ_name(a, ar, t);
     let mut sb = StringBuilder::with_capacity(a, 160 as u32);
     sb.push_str("type '"); sb.push_str(tn);
@@ -4100,7 +4134,8 @@ fn check_tparams_bound(a: Allocator, ar: *Arena, sc: *const TyScope, tparams: *c
 // somewhere inside the callee.
 //
 // `<T: A + B>` is two entries, one per trait, each holding the trait's written
-// path - `m::Tr` is one trait, named by its last segment as in the reference.
+// path - `m::Tr` is one trait, and the words name it as it is written, for a
+// trait of its last name is another.
 // The entries are walked in order: the first failing bound is the one that
 // speaks, on both sides.
 fn check_bound_conformance(a: Allocator, ar: *Arena, sc: *const TyScope, tbounds: *const Vec<TraitBound>,
@@ -4115,7 +4150,10 @@ fn check_bound_conformance(a: Allocator, ar: *Arena, sc: *const TyScope, tbounds
 fn check_one_bound(a: Allocator, ar: *Arena, sc: *const TyScope, b: *const TraitBound,
                    binds: *const Vec<TVarBind>, dsc: *const TyScope, tparams: *const Vec<str>, fname: str, p: Pos) -> bool {
     return match bind_of(binds, b.tparam) {
-        Option::Some(t) => bound_fails(a, ar, sc, b, t, fname, p) || bound_assoc_fails(a, ar, sc, b, t, dsc, tparams, binds, fname, p)
+        Option::Some(t) => {
+            let key = trait_key_in(a, ar, sc.sc_impls.im_items, dsc, &b.traits);
+            bound_fails(a, ar, sc, b, key, t, fname, p) || bound_assoc_fails(a, ar, sc, b, key, t, dsc, tparams, binds, fname, p)
+        }
         | Option::None => false
     };
 }
@@ -4124,30 +4162,30 @@ fn check_one_bound(a: Allocator, ar: *Arena, sc: *const TyScope, b: *const Trait
 // order (#390). An impl that binds no associated type is trusted, as the
 // reference's table holds no row for it. The bound's text names types where it
 // is written, `dsc`, never where the call is (#418).
-fn bound_assoc_fails(a: Allocator, ar: *Arena, sc: *const TyScope, b: *const TraitBound, t: *const Typ,
+fn bound_assoc_fails(a: Allocator, ar: *Arena, sc: *const TyScope, b: *const TraitBound, key: str, t: *const Typ,
                      dsc: *const TyScope, tparams: *const Vec<str>, binds: *const Vec<TVarBind>, fname: str, p: Pos) -> bool {
-    let tname = path_last(&b.traits);
     let head = typ_head_path_of(a, t);
-    if b.assoc.length() == 0 || head.length() == 0 || !impl_binds_assoc(a, ar, sc, tname, &head) { return false; }
+    if b.assoc.length() == 0 || head.length() == 0 || !impl_binds_assoc(a, ar, sc, key, &head) { return false; }
     let esc = scope_with_tbinds(dsc, tparams, binds);
     let mut said = false;
-    for fd in b.assoc.iter() { said = said || assoc_differs(a, ar, sc, &esc, b, t, tname, &head, fd, fname, p); }
+    for fd in b.assoc.iter() { said = said || assoc_differs(a, ar, sc, &esc, b, t, key, &head, fd, fname, p); }
     return said;
 }
-fn impl_binds_assoc(a: Allocator, ar: *Arena, sc: *const TyScope, tname: str, head: *const Vec<str>) -> bool {
+fn impl_binds_assoc(a: Allocator, ar: *Arena, sc: *const TyScope, key: str, head: *const Vec<str>) -> bool {
     let sl = sc.sc_assoc.as_slice();
     for i in 0 as u32..sc.sc_assoc.length() {
-        if str::eq(sl[i].ab_trait, tname) && trait_target_matches(a, ar, sc, &sl[i].ab_target, head) { return true; }
+        if str::eq(sl[i].ab_trait, key) && trait_target_matches(a, ar, sc, &sl[i].ab_target, head) { return true; }
     }
     return false;
 }
 // The bound's side is resolved before the impl's is looked up, as the reference
 // resolves it.
 fn assoc_differs(a: Allocator, ar: *Arena, sc: *const TyScope, esc: *const TyScope, b: *const TraitBound, t: *const Typ,
-                 tname: str, head: *const Vec<str>, fd: FieldDef, fname: str, p: Pos) -> bool {
+                 key: str, head: *const Vec<str>, fd: FieldDef, fname: str, p: Pos) -> bool {
     let want = resolve_sig_ty(a, ar, esc, fd.ty, p);
-    let Option::Some(have) = impl_assoc_of(a, ar, sc, tname, head, fd.name, p) else { return false; };
+    let Option::Some(have) = impl_assoc_of(a, ar, sc, key, head, fd.name, p) else { return false; };
     if typ_eq(have, want) { return false; }
+    let tname = path_last(&b.traits);
     let mut sb = StringBuilder::with_capacity(a, 160);
     sb.push_str("bound '"); sb.push_str(b.tparam); sb.push_str(": "); sb.push_str(tname);
     sb.push_str("' on '"); sb.push_str(fname); sb.push_str("' requires '"); sb.push_str(b.tparam);
@@ -4160,10 +4198,10 @@ fn assoc_differs(a: Allocator, ar: *Arena, sc: *const TyScope, esc: *const TySco
 // What the impl found for the type binds `an` to, for this instance: the impl's
 // parameters are the instance's arguments (#417), and its text names types in
 // the impl's own module.
-fn impl_assoc_of(a: Allocator, ar: *Arena, sc: *const TyScope, tname: str, head: *const Vec<str>, an: str, p: Pos) -> Option<*const Typ> {
+fn impl_assoc_of(a: Allocator, ar: *Arena, sc: *const TyScope, key: str, head: *const Vec<str>, an: str, p: Pos) -> Option<*const Typ> {
     let sl = sc.sc_assoc.as_slice();
     for i in 0 as u32..sc.sc_assoc.length() {
-        if str::eq(sl[i].ab_name, an) && str::eq(sl[i].ab_trait, tname) && trait_target_matches(a, ar, sc, &sl[i].ab_target, head) {
+        if str::eq(sl[i].ab_name, an) && str::eq(sl[i].ab_trait, key) && trait_target_matches(a, ar, sc, &sl[i].ab_target, head) {
             let mut binds: Vec<TVarBind> = Vec::with_capacity(a, 8);
             if sl[i].ab_tparams.length() > 0 { bind_recv_tparams(a, ar, sc, &sl[i].ab_target, head, &sl[i].ab_tparams, &binds); }
             let isc = scope_with_tbinds(&decl_scope(sc, &sl[i].ab_modpath, sl[i].ab_prelude), &sl[i].ab_tparams, &binds);
@@ -4172,18 +4210,22 @@ fn impl_assoc_of(a: Allocator, ar: *Arena, sc: *const TyScope, tname: str, head:
     }
     return Option::None;
 }
-fn bound_fails(a: Allocator, ar: *Arena, sc: *const TyScope, b: *const TraitBound, t: *const Typ, fname: str, p: Pos) -> bool {
-    let tname = path_last(&b.traits);
-    if ty_impls_named(a, ar, sc, t, tname) { return false; }
-    bound_not_implemented(a, ar, sc, t, tname, b.tparam, fname, p);
+fn bound_fails(a: Allocator, ar: *Arena, sc: *const TyScope, b: *const TraitBound, key: str, t: *const Typ, fname: str, p: Pos) -> bool {
+    if ty_impls(a, ar, sc, t, key) { return false; }
+    if b.traits.length() == 1 && other_trait_said(a, ar, sc, bound_words(a, ar, b, fname), key, t, p) { return true; }
+    let written = if is_preludes_own(&b.traits) { path_last(&b.traits) } else { path_display(a, ar, &b.traits) };
+    bound_not_implemented(a, ar, sc, t, written, b.tparam, fname, p);
     return true;
+}
+fn bound_words(a: Allocator, ar: *Arena, b: *const TraitBound, fname: str) -> str {
+    return msg2(a, ar, msg3(a, ar, "the bound '", b.tparam, ": ", path_last(&b.traits), "' on '"), fname, "'");
 }
 // Owns the head path for exactly its own frame: holding it across the bound
 // loop would move an owned Vec on every iteration.
-fn ty_impls_named(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, trait_name: str) -> bool {
+fn ty_impls(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, key: str) -> bool {
     let head = typ_head_path_of(a, t);
     if head.length() == 0 { return false; }
-    return type_impls_trait(a, ar, sc, trait_name, &head, true);
+    return type_impls_trait(a, ar, sc, key, &head);
 }
 fn bound_not_implemented(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ,
                          trait_name: str, tparam: str, fname: str, p: Pos) {
@@ -4442,19 +4484,14 @@ fn register_vec_slice_views(a: Allocator, ar: *Arena, sc: *const TyScope,
     }
     return;
 }
-fn register_iter_footprints(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const Vec<Item>, assoc: *const Vec<AssocBind>, fields_only: bool) {
-    // Only the prelude Iterator carries combinator defaults.  A user-declared
-    // `trait Iterator` shadows it (associated_types declares its own with no
-    // defaults), so its impls get no footprint.
-    if find_trait_idx(items, "Iterator") >= 0 as int { return; }
-    let n = assoc.length();
+fn register_iter_footprints(a: Allocator, ar: *Arena, sc: *const TyScope, assoc: *const Vec<AssocBind>, fields_only: bool) {
+    // Only the prelude's Iterator carries combinator defaults, so an impl of a
+    // trait of that name the program declares gets no footprint.
     let sl = assoc.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
+    for i in 0 as u32..sl.len {
         if str::eq(sl[i].ab_trait, "Iterator") && sl[i].ab_tparams.length() == 0 as u32 {
             register_iter_footprint(a, ar, sc, &sl[i].ab_target, resolve_sig_ty(a, ar, &decl_scope(sc, &sl[i].ab_modpath, sl[i].ab_prelude), sl[i].ab_ty, sl[i].ab_pos), fields_only);
         }
-        i = i + 1 as u32;
     }
 }
 fn register_slice_u8(a: Allocator, ar: *Arena, sc: *const TyScope) -> *const Typ {
@@ -4551,8 +4588,14 @@ fn check_printable(a: Allocator, ar: *Arena, sc: *const TyScope, name: str,
         tc_fail(ar, sc, p, str::from_slice(ar, sb.as_slice()));
         return;
     }
-    check_printable_ty(a, ar, sc, targs.as_slice()[0 as u32].ty, p);
+    let t = targs.as_slice()[0].ty;
+    if !own_display_said(a, ar, sc, name, t, p) { check_printable_ty(a, ar, sc, t, p); }
     return;
+}
+// `@debug` prints a type whatever traits it has.
+fn own_display_said(a: Allocator, ar: *Arena, sc: *const TyScope, name: str, t: *const Typ, p: Pos) -> bool {
+    let head = typ_head_path_of(a, t);
+    return !is_debug_ty(a, ar, sc, &head) && other_trait_said(a, ar, sc, msg2(a, ar, "`", name, "`"), "Display", t, p);
 }
 fn check_printable_ty(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ, p: Pos) {
     match *t {
@@ -4607,8 +4650,8 @@ fn print_enum_reject(a: Allocator, ar: *Arena, sc: *const TyScope,
 }
 fn display_dispatch_target(a: Allocator, ar: *Arena, sc: *const TyScope, t: *const Typ) -> bool {
     return match *t {
-        Typ::TStruct(path) => type_impls_trait(a, ar, sc, "Display", &path, false)
-        | Typ::TEnum(path) => type_impls_trait(a, ar, sc, "Display", &path, false)
+        Typ::TStruct(path) => type_impls_trait(a, ar, sc, "Display", &path)
+        | Typ::TEnum(path) => type_impls_trait(a, ar, sc, "Display", &path)
         | _e => false
     };
 }
@@ -12144,7 +12187,7 @@ fn elab_for_value(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const 
                   body: *const Vec<Stmt>, fpos: Pos, out: *Vec<Tstmt>) {
     let trange = elab_expr(a, ar, g, sc, env, none_ty(), range);
     let head = typ_head_path_of(a, trange.ty);
-    let iterates = head.length() > 0 && type_impls_trait(a, ar, sc, "Iterator", &head, false);
+    let iterates = head.length() > 0 && type_impls_trait(a, ar, sc, "Iterator", &head);
     if !iterates && is_range_instance(a, ar, sc, trange.ty) {
         elab_for_range_value(a, ar, g, sc, gensym, env, ret, k, fv, fe, iter_var, trange, body, fpos, out);
         return;
@@ -12154,6 +12197,7 @@ fn elab_for_value(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, sc: *const 
         return;
     }
     if !iterates {
+        if other_trait_said(a, ar, sc, "`for`", "Iterator", trange.ty, fpos) { return; }
         tc_fail(ar, sc, fpos, msg2(a, ar, "`for v in ...` needs a `..` / `..=` range, a `Range<T>` / `RangeInclusive<T>` value, or a type that `impl Iterator`, got ", typ_name(a, ar, trange.ty), ""));
         return;
     }
@@ -16006,13 +16050,12 @@ fn join_colons(a: Allocator, ar: *Arena, modpath: *const Vec<str>, name: str) ->
     sb.push_str(name);
     return str::from_slice(ar, sb.as_slice());
 }
-// An expression-position type path qualifies by the SAME scope walk an
-// annotation does - the parent chain, not just the current module.  Which
-// registry it walks is the call site's choice, and that choice is not a detail:
-// the reference picks `lookup_struct` or `lookup_enum` per position, so a
-// variant constructor written inside a module reaches an ENUM one scope up even
-// when a STRUCT of that name sits nearer, and a struct literal does the reverse.
-// Walking "either kind, innermost first" gets both of those backwards.
+// An expression-position type path qualifies by the scope walk of an annotation -
+// the parent chain, not just the current module - but asks for one kind.  Which
+// registry it walks is the call site's choice: the reference picks `lookup_struct`
+// or `lookup_enum` per position, so a variant constructor written inside a module
+// reaches an ENUM one scope up even when a STRUCT of that name sits nearer, and a
+// struct literal does the reverse.
 fn qualify_in_scope(a: Allocator, ar: *Arena, sc: *const TyScope,
                     names: *const Vec<str>, path: *const Vec<str>) -> Vec<str> {
     let q = scope_lookup_ty_in(a, ar, sc, names, path);
@@ -16175,7 +16218,7 @@ fn elaborate_impl(a: Allocator, ar: *Arena, g: *const Vec<GlobalFn>, gensym: *Na
     // oracle's per-impl ordering).
     let tname = impl_trait_name(ib);
     if !str::eq(tname, "") {
-        let loc = locate_trait(a, items, &impl_trait_written(a, ib));
+        let loc = locate_trait(a, items, modpath, &impl_trait_written(a, ib));
         if loc.tl_idx >= 0 as int {
             emit_defaults_at(a, ar, g, gensym, idx, items, &loc.tl_mod, 0 as u32, loc.tl_idx as u32, modpath, &target, &ib.iitems, &ib.itparams, funcs);
         } else {
@@ -16446,8 +16489,6 @@ fn collect_type_aliases(a: Allocator, ar: *Arena, items: *const Vec<Item>, modpa
     for i in 0 as u32..items.length() { collect_type_aliases_one(a, ar, &sl[i], modpath, snames, enames, out); }
 }
 
-// Collect `extern struct` / `extern type` names (recursing into modules) so
-// signatures resolve them to TExtStruct / TExtAlias.
 // `@c_include("...")` / `extern const NAME: T;` / `extern var NAME: T;` —
 // emitted verbatim in the C preamble.  They recurse into modules (the FFI
 // hygiene rule keeps them inside a `pub mod raw`), and their names stay
@@ -16457,12 +16498,12 @@ fn collect_ffi_decls_one(a: Allocator, ar: *Arena, sc: *const TyScope, modpath: 
     match *it {
         Item::CInclude { path, pos } => { cincludes.push(path); }
         | Item::ExternConst(ec) => {
-            let t = resolve_sig_ty(a, ar, &sc.sizes_from(modpath), ec.ecty, ec.ecpos);
+            let t = resolve_sig_ty(a, ar, &scope_with_modpath(sc, modpath), ec.ecty, ec.ecpos);
             void_site(sc, t, ec.ecpos);
             econsts.push(FieldTy { name: ec.ecname, ty: t });
         }
         | Item::ExternVar(ev) => {
-            let t = extern_var_ty(a, ar, &sc.sizes_from(modpath), ev.evty, ev.evchip, ev.evpos);
+            let t = extern_var_ty(a, ar, &scope_with_modpath(sc, modpath), ev.evty, ev.evchip, ev.evpos);
             void_site(sc, t, ev.evpos);
             evars.push(FieldTy { name: ev.evname, ty: t });
         }
@@ -16498,7 +16539,7 @@ fn raw_consts_in(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const Vec
 fn raw_const_one(a: Allocator, ar: *Arena, sc: *const TyScope, it: *const Item) {
     match *it {
         Item::ExternConst(ec) => { refuse_raw_generic(a, ar, sc, ec.ecty, ec.ecpos); }
-        | Item::Module(md) => { raw_consts_in(a, ar, sc, &md.mitems); }
+        | Item::Module(md) => { raw_consts_in(a, ar, &scope_with_modpath(sc, &path_push(a, sc.sc_modpath, md.mname)), &md.mitems); }
         | _e => { }
     }
 }
@@ -16508,7 +16549,7 @@ fn raw_vars_in(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const Vec<I
 fn raw_var_one(a: Allocator, ar: *Arena, sc: *const TyScope, it: *const Item) {
     match *it {
         Item::ExternVar(ev) => { refuse_raw_generic(a, ar, sc, ev.evty, ev.evpos); }
-        | Item::Module(md) => { raw_vars_in(a, ar, sc, &md.mitems); }
+        | Item::Module(md) => { raw_vars_in(a, ar, &scope_with_modpath(sc, &path_push(a, sc.sc_modpath, md.mname)), &md.mitems); }
         | _e => { }
     }
 }
@@ -16521,7 +16562,7 @@ fn raw_fields_one(a: Allocator, ar: *Arena, sc: *const TyScope, it: *const Item)
             Option::Some(fs) => { for f in fs.iter() { refuse_raw_generic(a, ar, sc, f.ty, es.espos); } }
             | Option::None => { }
         }
-        | Item::Module(md) => { raw_fields_in(a, ar, sc, &md.mitems); }
+        | Item::Module(md) => { raw_fields_in(a, ar, &scope_with_modpath(sc, &path_push(a, sc.sc_modpath, md.mname)), &md.mitems); }
         | _e => { }
     }
 }
@@ -16555,14 +16596,15 @@ fn anns_hold_generic(a: Allocator, ar: *Arena, sc: *const TyScope, anns: *const 
 fn ret_holds_generic(a: Allocator, ar: *Arena, sc: *const TyScope, ret: Option<*const TypeAnn>, seen: *Vec<str>) -> bool {
     return match ret { Option::Some(t) => ann_holds_generic(a, ar, sc, t, seen) | Option::None => false };
 }
-// An alias is a bare name the port resolves in the reader's scope; it holds what
-// its target holds, each alias read once - a cycle is the resolver's own line.
+// An alias holds what its target holds, read at the root, each alias read once -
+// a cycle is the resolver's own line.
 fn alias_holds_generic(a: Allocator, ar: *Arena, sc: *const TyScope, path: *const Vec<str>, seen: *Vec<str>) -> bool {
-    let name = path_display(a, ar, path);
-    let ti = tydef_idx(sc, name);
-    if sc.sc_prelude || ti < 0 || name_in(seen, name) { return false; }
+    let TyDecl::Alias(ti) = sc.ty_decl(a, ar, path) else { return false; };
+    let name = path_last(path);
+    if name_in(seen, name) { return false; }
     seen.push(name);
-    return ann_holds_generic(a, ar, sc, sc.sc_tydefs.as_slice()[ti as u32].tatarget, seen);
+    let root: Vec<str> = empty_strs(a);
+    return ann_holds_generic(a, ar, &scope_with_modpath(sc, &root), sc.sc_tydefs.as_slice()[ti].tatarget, seen);
 }
 // The named type the reference's walk does not know first - every name but an
 // extern struct's or type's: an application's arguments left to right before
@@ -16599,7 +16641,7 @@ fn named_builtin_only_unknown(sc: *const TyScope, ann: *const TypeAnn, path: *co
     if args.length() > 0 {
         return match first_builtin_only_unknown(sc, args) { Option::Some(u) => Option::Some(u) | Option::None => Option::Some(ann) };
     }
-    if name_in(sc.sc_xstructs, path_last(path)) || name_in(sc.sc_xaliases, path_last(path)) {
+    if last_named(sc.sc_xstructs, path_last(path)) || last_named(sc.sc_xaliases, path_last(path)) {
         let none: Option<*const TypeAnn> = Option::None;
         return none;
     }
@@ -16632,7 +16674,7 @@ fn collect_xfield_info(a: Allocator, ar: *Arena, sc: *const TyScope, modpath: *c
 }
 fn collect_xfield_one(a: Allocator, ar: *Arena, sc: *const TyScope, modpath: *const Vec<str>, it: *const Item, out: *Vec<StructField>) {
     match *it {
-        Item::ExternStruct(es) => { xfield_push(a, ar, &sc.sizes_from(modpath), es.esname, &es.esfields, es.espos, out); }
+        Item::ExternStruct(es) => { xfield_push(a, ar, &scope_with_modpath(sc, modpath), es.esname, &es.esfields, es.espos, out); }
         | Item::Module(md) => { collect_xfield_info(a, ar, sc, &path_push(a, modpath, md.mname), &md.mitems, out); }
         | _e => { }
     }
@@ -16657,22 +16699,17 @@ fn xfield_push_one(a: Allocator, ar: *Arena, sc: *const TyScope, owner: str, fna
                            sf_ty: resolve_sig_ty(a, ar, sc, fty, p) });
     return;
 }
-fn collect_ext_types_one(it: *const Item, xstructs: *Vec<str>, xaliases: *Vec<str>) {
+fn collect_ext_types_one(a: Allocator, ar: *Arena, modpath: *const Vec<str>, it: *const Item, xstructs: *Vec<str>, xaliases: *Vec<str>) {
     match *it {
-        Item::ExternStruct(es) => { xstructs.push(es.esname); }
-        | Item::ExternType(xt) => { xaliases.push(xt.xtname); }
-        | Item::Module(md) => { collect_ext_types(&md.mitems, xstructs, xaliases); }
+        Item::ExternStruct(es) => { xstructs.push(join_colons(a, ar, modpath, es.esname)); }
+        | Item::ExternType(xt) => { xaliases.push(join_colons(a, ar, modpath, xt.xtname)); }
+        | Item::Module(md) => { collect_ext_types(a, ar, &path_push(a, modpath, md.mname), &md.mitems, xstructs, xaliases); }
         | _e => { }
     }
 }
-fn collect_ext_types(items: *const Vec<Item>, xstructs: *Vec<str>, xaliases: *Vec<str>) {
-    let n = items.length();
+fn collect_ext_types(a: Allocator, ar: *Arena, modpath: *const Vec<str>, items: *const Vec<Item>, xstructs: *Vec<str>, xaliases: *Vec<str>) {
     let sl = items.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
-        collect_ext_types_one(&sl[i], xstructs, xaliases);
-        i = i + 1 as u32;
-    }
+    for i in 0 as u32..items.length() { collect_ext_types_one(a, ar, modpath, &sl[i], xstructs, xaliases); }
 }
 
 fn int_to_str_c(a: Allocator, ar: *Arena, n: int) -> str {
@@ -17026,73 +17063,45 @@ impl TyScope {
         tc_fail(ar, self, p, msg2(a, ar, "type parameter '", path.get(0) orelse "", "' cannot be named in a lambda"));
         return t;
     }
-    // The first type parameter `t` names that this scope hides, or "": a bare
-    // name with no arguments, read as a fn's body reads its parameter - an alias
-    // of the name first, then `tps`, the type parameters of the scope the name is
-    // read in.  An alias is read through, being substituted where it is named,
-    // with its own parameters; a chain of them is no longer than the aliases are
-    // many.
-    pub fn hidden_in(*const self, t: *const TypeAnn, tps: *const Vec<str>, depth: int) -> str {
+    // The first type parameter `t` names that this scope hides, or "": a bare name
+    // with no arguments, read as a fn's body reads its parameter.  An alias names
+    // none of them, its body read where it is written; its arguments may.
+    pub fn hidden_in(*const self, t: *const TypeAnn) -> str {
         return match *t {
-            TypeAnn::TyStruct { path, args } => self.hidden_named(&path, &args, tps, depth)
-            | TypeAnn::TyPtr(e) => self.hidden_in(e, tps, depth)
-            | TypeAnn::TyOwnPtr(e) => self.hidden_in(e, tps, depth)
-            | TypeAnn::TyConstPtr(e) => self.hidden_in(e, tps, depth)
-            | TypeAnn::TyChip(e) => self.hidden_in(e, tps, depth)
-            | TypeAnn::TyTuple(ts) => self.hidden_in_list(&ts, tps, depth)
-            | TypeAnn::TyArray { elem, size } => self.hidden_in(elem, tps, depth)
-            | TypeAnn::TyRune { elem, dir } => self.hidden_in(elem, tps, depth)
-            | TypeAnn::TyFnPtr { params, ret } => self.hidden_in_fnptr(&params, ret, tps, depth)
+            TypeAnn::TyStruct { path, args } => self.hidden_named(&path, &args)
+            | TypeAnn::TyPtr(e) => self.hidden_in(e)
+            | TypeAnn::TyOwnPtr(e) => self.hidden_in(e)
+            | TypeAnn::TyConstPtr(e) => self.hidden_in(e)
+            | TypeAnn::TyChip(e) => self.hidden_in(e)
+            | TypeAnn::TyTuple(ts) => self.hidden_in_list(&ts)
+            | TypeAnn::TyArray { elem, size } => self.hidden_in(elem)
+            | TypeAnn::TyRune { elem, dir } => self.hidden_in(elem)
+            | TypeAnn::TyFnPtr { params, ret } => self.hidden_in_fnptr(&params, ret)
             | TypeAnn::TySelf => if self.hides("Self") { "Self" } else { "" }
             | _o => ""
         };
     }
-    fn hidden_named(*const self, path: *const Vec<str>, args: *const Vec<*const TypeAnn>, tps: *const Vec<str>, depth: int) -> str {
-        let h = self.hidden_in_list(args, tps, depth);
-        if !str::eq(h, "") { return h; }
-        return match path.get(1) {
-            Option::None => self.hidden_bare(path.get(0) orelse "", args, tps, depth)
-            | Option::Some(_m) => ""
-        };
+    fn hidden_named(*const self, path: *const Vec<str>, args: *const Vec<*const TypeAnn>) -> str {
+        if args.length() > 0 { return self.hidden_in_list(args); }
+        return if path.length() == 1 && self.hides(path_last(path)) { path_last(path) } else { "" };
     }
-    fn hidden_bare(*const self, n: str, args: *const Vec<*const TypeAnn>, tps: *const Vec<str>, depth: int) -> str {
-        let adx = tydef_idx(self, n);
-        if adx >= 0 { return self.hidden_in_alias(adx as u32, depth); }
-        if name_in(tps, n) { return ""; }
-        return match args.get(0) {
-            Option::None => if self.hides(n) { n } else { "" }
-            | Option::Some(_x) => ""
-        };
-    }
-    fn hidden_in_alias(*const self, adx: u32, depth: int) -> str {
-        if depth > self.sc_tydefs.length() as int { return ""; }
-        let sl = self.sc_tydefs.as_slice();
-        return self.hidden_in(sl[adx].tatarget, &sl[adx].tatparams, depth + 1);
-    }
-    fn hidden_in_list(*const self, ts: *const Vec<*const TypeAnn>, tps: *const Vec<str>, depth: int) -> str {
+    fn hidden_in_list(*const self, ts: *const Vec<*const TypeAnn>) -> str {
         let mut h = "";
-        for t in ts.iter() { h = if str::eq(h, "") { self.hidden_in(t, tps, depth) } else { h }; }
+        for t in ts.iter() { h = if str::eq(h, "") { self.hidden_in(t) } else { h }; }
         return h;
     }
-    fn hidden_in_fnptr(*const self, params: *const Vec<*const TypeAnn>, ret: Option<*const TypeAnn>, tps: *const Vec<str>, depth: int) -> str {
-        let h = self.hidden_in_list(params, tps, depth);
+    fn hidden_in_fnptr(*const self, params: *const Vec<*const TypeAnn>, ret: Option<*const TypeAnn>) -> str {
+        let h = self.hidden_in_list(params);
         if !str::eq(h, "") { return h; }
         let Option::Some(r) = ret else { return ""; };
-        return self.hidden_in(r, tps, depth);
+        return self.hidden_in(r);
     }
     // A closure's capture's type, a field of its env struct: refused where it
     // names a type parameter of the fn the closure is written in.
     pub fn capture_ty(*const self, a: Allocator, ar: *Arena, name: str, t: *const TypeAnn, p: Pos) -> *const Typ {
-        let h = self.hidden_in(t, self.sc_tparams, 0);
+        let h = self.hidden_in(t);
         if !str::eq(h, "") { tc_fail(ar, self, p, msg3(a, ar, "closure cannot capture '", name, "': its type names type parameter '", h, "'")); }
         return resolve_sig_ty(a, ar, self, t, p);
-    }
-    // An extern's annotation: its names read where this scope stands, its sizes
-    // in the module the extern is written in.
-    pub fn sizes_from(*const self, modpath: *const Vec<str>) -> TyScope {
-        let mut x = scope_with_modpath(self, self.sc_modpath);
-        x.sc_sizemod = modpath;
-        return x;
     }
 }
 // A scope with the full struct-field skeleton in place, used for a second
@@ -17582,7 +17591,7 @@ fn push_one_method(a: Allocator, ar: *Arena, sc: *const TyScope, target: *const 
     // This resolution only reads the type; whatever it could refuse is latched.
     let mret = if struct_gen { none_ty() } else { resolve_sig_ret(a, ar, &msc, f.ret_ty, ipos) };
     out.push(MethodInfo {
-        mi_path: copy_strs(a, target), mi_pub: f.is_pub, mi_trait: trait_name, mi_name: f.name,
+        mi_path: copy_strs(a, target), mi_pub: f.is_pub, mi_fntrait: "", mi_name: f.name,
         mi_mangled: method_mangle(a, ar, target, f.name),
         mi_ret: mret,
         mi_has_self: method_has_self(f), mi_self_ptr: method_self_ptr(f), mi_self_const: method_self_const(f),
@@ -17699,7 +17708,7 @@ fn push_prelude_gen_method(a: Allocator, ar: *Arena, pitems: *const Vec<Item>, t
     let mut tp: Vec<str> = Vec::with_capacity(a, 8 as u32);
     tp.push(target);
     out.push(MethodInfo {
-        mi_path: tp, mi_pub: prelude_decl_pub(pitems, target, name), mi_trait: "", mi_name: name,
+        mi_path: tp, mi_pub: prelude_decl_pub(pitems, target, name), mi_fntrait: "", mi_name: name,
         mi_mangled: str2(a, ar, str2(a, ar, target, "__"), name),
         mi_ret: none_ty(), mi_has_self: true, mi_self_ptr: self_ptr, mi_self_const: self_const,
         mi_tparams: tparams, mi_params: params, mi_ret_ann: ret_ann,
@@ -17862,7 +17871,7 @@ fn push_prelude_method(a: Allocator, ar: *Arena, pitems: *const Vec<Item>, targe
     let mut tp: Vec<str> = Vec::with_capacity(a, 8 as u32);
     tp.push(target);
     out.push(MethodInfo {
-        mi_path: tp, mi_pub: prelude_decl_pub(pitems, target, name), mi_trait: "", mi_name: name,
+        mi_path: tp, mi_pub: prelude_decl_pub(pitems, target, name), mi_fntrait: "", mi_name: name,
         mi_mangled: str2(a, ar, str2(a, ar, target, "__"), name),
         mi_ret: none_ty(), mi_has_self: true, mi_self_ptr: false, mi_self_const: false,
         mi_tparams: one_tparam(a), mi_params: params, mi_ret_ann: ret_ann,
@@ -17885,7 +17894,7 @@ fn push_prelude_method_ng(a: Allocator, ar: *Arena, pitems: *const Vec<Item>, ta
     let empty_tp: Vec<str> = Vec::with_capacity(a, 8);
     let none_ann: Option<*const TypeAnn> = Option::None;
     out.push(MethodInfo {
-        mi_path: tp, mi_pub: prelude_decl_pub(pitems, target, name), mi_trait: "", mi_name: name,
+        mi_path: tp, mi_pub: prelude_decl_pub(pitems, target, name), mi_fntrait: "", mi_name: name,
         mi_mangled: str2(a, ar, str2(a, ar, target, "__"), name),
         mi_ret: ret, mi_has_self: has_self, mi_self_ptr: self_ptr, mi_self_const: self_const,
         mi_tparams: empty_tp, mi_params: prelude_decl_params(a, pitems, target, name), mi_ret_ann: none_ann,
@@ -17939,7 +17948,7 @@ fn push_prelude_sg_method(a: Allocator, ar: *Arena, pitems: *const Vec<Item>, ta
     out.push(MethodInfo {
         mi_path: path, mi_name: name,
         mi_pub: prelude_decl_pub(pitems, target, name),
-        mi_trait: "",
+        mi_fntrait: "",
         mi_mangled: str2(a, ar, str2(a, ar, target, "__"), name),
         mi_ret: none_ty(), mi_has_self: has_self, mi_self_ptr: self_ptr, mi_self_const: self_const,
         mi_tparams: tp, mi_params: params, mi_ret_ann: ret_ann,
@@ -18071,7 +18080,7 @@ fn register_prelude_methods(a: Allocator, ar: *Arena, pitems: *const Vec<Item>, 
     out.push(MethodInfo {
         mi_path: ab_path, mi_name: "alloc_borrowed",
         mi_pub: true,
-        mi_trait: "",
+        mi_fntrait: "",
         mi_mangled: "Arena__alloc_borrowed",
         mi_ret: none_ty(), mi_has_self: true, mi_self_ptr: true, mi_self_const: false,
         mi_tparams: one_tparam(a), mi_params: ab_params,
@@ -18112,9 +18121,9 @@ fn item_trait_name(it: *const Item) -> str {
         | _e => ""
     };
 }
-// How many traits in the WHOLE program carry this last name.  The reference
-// resolves a written trait against every declaration it knows, so two traits of
-// the same name in different modules are ambiguous rather than a first-one-wins.
+// How many traits of this name the WHOLE program has, in any module: a bare name
+// that no scope on the way declares names the only one, and of several none,
+// rather than a first-one-wins.
 fn trait_name_count(items: *const Vec<Item>, name: str) -> u32 {
     let n = items.length();
     let sl = items.as_slice();
@@ -18131,44 +18140,6 @@ fn trait_name_count_one(it: *const Item, name: str) -> u32 {
     };
 }
 fn bool_to_u32(b: bool) -> u32 { if b { return 1 as u32; } return 0 as u32; }
-// Several traits of that name, and the impl wrote a qualified path that names
-// exactly one of them: the reference prefers that one over refusing.  Ambiguity
-// is about what the AUTHOR wrote, not about how many declarations exist.
-fn trait_path_is_exact(a: Allocator, items: *const Vec<Item>, ib: *const ImplBlock) -> bool {
-    let empty0: Vec<str> = empty_strs(a);
-    return match ib.itrait {
-        Option::Some(tp) => trait_exact_in(a, items, &empty0, &tp)
-        | Option::None => false
-    };
-}
-fn trait_exact_in(a: Allocator, items: *const Vec<Item>, smod: *const Vec<str>, want: *const Vec<str>) -> bool {
-    let n = items.length();
-    let sl = items.as_slice();
-    let mut i = 0 as u32;
-    while i < n {
-        if trait_exact_one(a, &sl[i], smod, want) { return true; }
-        i = i + 1 as u32;
-    }
-    return false;
-}
-fn trait_exact_one(a: Allocator, it: *const Item, smod: *const Vec<str>, want: *const Vec<str>) -> bool {
-    return match *it {
-        Item::Trait(td) => mod_path_is(smod, td.trname, want)
-        | Item::Module(md) => trait_exact_in(a, &md.mitems, &path_push(a, smod, md.mname), want)
-        | _e => false
-    };
-}
-fn mod_path_is(smod: *const Vec<str>, name: str, want: *const Vec<str>) -> bool {
-    if want.length() != smod.length() + 1 as u32 { return false; }
-    let msl = smod.as_slice();
-    let wsl = want.as_slice();
-    let mut i = 0 as u32;
-    while i < smod.length() {
-        if !str::eq(msl[i], wsl[i]) { return false; }
-        i = i + 1 as u32;
-    }
-    return str::eq(name, wsl[smod.length()]);
-}
 // The checks for a trait the program declared, wherever it is declared.  A
 // module-nested trait keeps the port's older, index-only locator for DEFAULT
 // registration, so this runs the questions and leaves that where it was.
@@ -18199,7 +18170,7 @@ fn conform_against_td(a: Allocator, ar: *Arena, sc: *const TyScope, root: *const
     if !str::eq(td.trname, name) { return false; }
     let disp = trait_display_path(a, ar, smod, td.trname);
     check_assoc_names(a, ar, sc, &td.trassoc, disp, &ib.iassoc, ib.ipos);
-    check_supertraits(a, ar, sc, root, &td.trsupers, disp, &impl_target_in(a, ar, sc.sc_fstructs, sc.sc_fenums, modpath, &ib.itarget), ib.ipos);
+    check_supertraits(a, ar, sc, &decl_scope(sc, smod, true), root, &td.trsupers, disp, &impl_target_in(a, ar, sc.sc_fstructs, sc.sc_fenums, modpath, &ib.itarget), ib.ipos);
     check_orphan(a, ar, sc, disp, smod, ib, modpath, ib.ipos);
     let no_mod: Vec<str> = empty_strs(a);
     register_td_defaults(a, ar, sc, &impl_target_in(a, ar, sc.sc_fstructs, sc.sc_fenums, modpath, &ib.itarget), &ib.iitems, td, 0 as u32, ib.ipos,
@@ -18225,14 +18196,17 @@ fn check_orphan(a: Allocator, ar: *Arena, sc: *const TyScope, trdisp: str, trait
     tc_fail(ar, sc, ipos, str::from_slice(ar, sb.as_slice()));
     return;
 }
-// The impl's target as the reference finds it: a struct, then an enum, walking
-// out from the impl's module - the prelude's own types included; empty when
-// nothing answers.
+// The impl's target: the nearest struct or enum of the name, walking out from the
+// impl's module - the prelude's own types included; empty when nothing answers.
 fn impl_target_abs(a: Allocator, ar: *Arena, fstructs: *const Vec<str>, fenums: *const Vec<str>,
                    modpath: *const Vec<str>, written: *const Vec<str>) -> Vec<str> {
-    let sp = scope_lookup_ty(a, ar, fstructs, modpath, written);
-    if sp.length() > 0 as u32 { return sp; }
-    return scope_lookup_ty(a, ar, fenums, modpath, written);
+    let n = modpath.length();
+    for up in 0 as u32..=n {
+        let q = path_concat(a, &path_prefix(a, modpath, n - up), written);
+        let key = mu_joined(a, ar, &q);
+        if name_in(fstructs, key) || name_in(fenums, key) { return q; }
+    }
+    return empty_strs(a);
 }
 fn trait_display_path(a: Allocator, ar: *Arena, smod: *const Vec<str>, name: str) -> str {
     if smod.length() == 0 as u32 { return name; }
@@ -18685,7 +18659,7 @@ fn collect_one_impl_defaults(a: Allocator, ar: *Arena, sc: *const TyScope, items
     // a name with no declaration anywhere reaches the built table.  Asking the
     // table first is what made a parsed declaration invisible and its assoc list
     // read as empty.
-    let loc = locate_trait(a, items, &impl_trait_written(a, ib));
+    let loc = locate_trait(a, items, modpath, &impl_trait_written(a, ib));
     if loc.tl_idx >= 0 as int {
         register_at_trait(a, ar, &msc, items, items, &loc.tl_mod, 0 as u32, loc.tl_idx as u32, ib, modpath, out, reg);
         return;
@@ -18697,42 +18671,37 @@ fn collect_one_impl_defaults(a: Allocator, ar: *Arena, sc: *const TyScope, items
     if is_prelude_trait(tname) {
         let td = prelude_trait_decl(a, ar, tname);
         check_assoc_names(a, ar, &msc, &td.trassoc, td.trname, &ib.iassoc, ib.ipos);
-        check_supertraits(a, ar, &msc, items, &td.trsupers, td.trname, &impl_target_in(a, ar, msc.sc_fstructs, msc.sc_fenums, modpath, &ib.itarget), ib.ipos);
         let troot: Vec<str> = empty_strs(a);
+        check_supertraits(a, ar, &msc, &decl_scope(&msc, &troot, true), items, &td.trsupers, td.trname, &impl_target_in(a, ar, msc.sc_fstructs, msc.sc_fenums, modpath, &ib.itarget), ib.ipos);
         check_orphan(a, ar, &msc, td.trname, &troot, ib, modpath, ib.ipos);
         register_td_defaults(a, ar, &msc, &impl_target_in(a, ar, msc.sc_fstructs, msc.sc_fenums, modpath, &ib.itarget), &ib.iitems, &td, 0 as u32, ib.ipos,
                              &ib.itparams, &ib.iassoc, td.trname, false, &troot, &troot, out);
     }
     return;
 }
-// The trait an impl names, resolved as the reference resolves it: by its name
-// among every trait declared, and when several answer, by the written path
-// matched exactly.  Its two refusals name the path as WRITTEN.  True when a
-// trait answers - one the program declares, one the prelude source declares, or
-// one the built table describes.
+// Whether the trait an impl names, read where the impl stands, is one: one the
+// program declares, one the prelude source declares, or one the built table
+// describes.  Its two refusals name the path as WRITTEN.
 fn impl_trait_resolves(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const Vec<Item>,
                        prelude: *const Vec<Item>, ib: *const ImplBlock) -> bool {
+    let written = impl_trait_written(a, ib);
+    if locate_trait(a, items, sc.sc_modpath, &written).tl_idx >= 0 { return true; }
     let tname = impl_trait_name(ib);
-    let n = trait_name_count(items, tname);
-    if n > 1 as u32 && !trait_path_is_exact(a, items, ib) {
+    if may_be_preludes(&written) && (trait_name_count(prelude, tname) > 0 || is_prelude_trait(tname)) { return true; }
+    if written.length() == 1 && trait_name_count(items, tname) > 1 {
         let mut sb = StringBuilder::with_capacity(a, 96 as u32);
-        sb.push_str("ambiguous trait '"); sb.push_str(path_display(a, ar, &impl_trait_written(a, ib)));
+        sb.push_str("ambiguous trait '"); sb.push_str(tname);
         // The reference's wording, em-dash included: a diagnostic is an interface,
         // and this one is compared byte for byte.
         sb.push_str("' — multiple traits with that name; qualify the path");
         tc_fail(ar, sc, ib.ipos, str::from_slice(ar, sb.as_slice()));
         return false;
     }
-    if n > 0 as u32 || trait_name_count(prelude, tname) > 0 as u32 || is_prelude_trait(tname) { return true; }
-    let mut sb = StringBuilder::with_capacity(a, 48 as u32);
-    sb.push_str("unknown trait '"); sb.push_str(path_display(a, ar, &impl_trait_written(a, ib))); sb.push_str("'");
-    tc_fail(ar, sc, ib.ipos, str::from_slice(ar, sb.as_slice()));
+    tc_fail(ar, sc, ib.ipos, msg2(a, ar, "unknown trait '", path_display(a, ar, &written), "'"));
     return false;
 }
-// The trait an impl names, where the reference finds it: by its name among every
-// trait the program declares, at any depth - one answers, or several do and the
-// written path names one of them exactly.  Its module path and its index in that
-// module's items; `tl_idx` < 0 when none answers.
+// Where a trait the program declares stands: its module's path and its index in
+// that module's items; `tl_idx` < 0 for none.
 struct TraitLoc {
     tl_mod: Vec<str>,
     tl_idx: int,
@@ -18743,49 +18712,70 @@ fn impl_trait_written(a: Allocator, ib: *const ImplBlock) -> Vec<str> {
         | Option::None => empty_strs(a)
     };
 }
-fn locate_trait(a: Allocator, items: *const Vec<Item>, written: *const Vec<str>) -> TraitLoc {
-    let mut count: u32 = 0 as u32;
-    let mut first_mod: Vec<str> = empty_strs(a);
-    let mut first_idx: int = 0 as int - 1 as int;
-    let mut exact_mod: Vec<str> = empty_strs(a);
-    let mut exact_idx: int = 0 as int - 1 as int;
-    let root: Vec<str> = empty_strs(a);
-    trait_scan(a, items, &root, written, &count, &first_mod, &first_idx, &exact_mod, &exact_idx);
-    if count == 1 as u32 { return TraitLoc { tl_mod: first_mod, tl_idx: first_idx }; }
-    if count > 1 as u32 && exact_idx >= 0 as int { return TraitLoc { tl_mod: exact_mod, tl_idx: exact_idx }; }
-    return TraitLoc { tl_mod: empty_strs(a), tl_idx: 0 as int - 1 as int };
-}
-fn trait_scan(a: Allocator, items: *const Vec<Item>, modpath: *const Vec<str>, written: *const Vec<str>,
-              count: *u32, first_mod: *Vec<str>, first_idx: *int, exact_mod: *Vec<str>, exact_idx: *int) {
-    let sl = items.as_slice();
-    let mut i = 0 as u32;
-    while i < items.length() {
-        trait_scan_one(a, &sl[i], i, modpath, written, count, first_mod, first_idx, exact_mod, exact_idx);
-        i = i + 1 as u32;
-    }
-}
-fn trait_scan_one(a: Allocator, it: *const Item, i: u32, modpath: *const Vec<str>, written: *const Vec<str>,
-                  count: *u32, first_mod: *Vec<str>, first_idx: *int, exact_mod: *Vec<str>, exact_idx: *int) {
-    match *it {
-        Item::Trait(td) => { count_trait(td.trname, i, modpath, written, count, first_mod, first_idx, exact_mod, exact_idx); }
-        | Item::Module(md) => {
-            trait_scan(a, &md.mitems, &path_push(a, modpath, md.mname), written, count, first_mod, first_idx, exact_mod, exact_idx);
+// The trait an impl names in the module `modpath`: the nearest one of the written
+// path, from that module outward, as a type's is.  A bare name no scope on the
+// way has is the prelude's, or else the one trait of the name the program has.
+fn locate_trait(a: Allocator, items: *const Vec<Item>, modpath: *const Vec<str>, written: *const Vec<str>) -> TraitLoc {
+    let n = modpath.length();
+    if written.length() > 0 {
+        for up in 0 as u32..=n {
+            let q = path_concat(a, &path_prefix(a, modpath, n - up), written);
+            let at = trait_at(items, &q, 0);
+            if at >= 0 { return TraitLoc { tl_mod: path_init(a, &q), tl_idx: at }; }
         }
-        | _e => { }
     }
+    let bare = if written.length() == 1 { path_last(written) } else { "" };
+    if is_prelude_trait(bare) || trait_name_count(items, bare) != 1 { return no_trait(a); }
+    return trait_under(a, items, &empty_strs(a), bare);
 }
-fn count_trait(name: str, i: u32, modpath: *const Vec<str>, written: *const Vec<str>,
-               count: *u32, first_mod: *Vec<str>, first_idx: *int, exact_mod: *Vec<str>, exact_idx: *int) {
-    if !str::eq(name, path_last(written)) { return; }
-    if *count == 0 as u32 { push_strs(first_mod, modpath); *first_idx = i as int; }
-    *count = *count + 1 as u32;
-    if mod_path_is(modpath, name, written) { push_strs(exact_mod, modpath); *exact_idx = i as int; }
-    return;
+// The key the registry of implementations knows a trait by: a trait of the
+// program by its whole path behind `::`, the prelude's by its name alone.  A path
+// that names no trait is no trait's key.
+fn trait_key(a: Allocator, ar: *Arena, items: *const Vec<Item>, modpath: *const Vec<str>, written: *const Vec<str>) -> str {
+    let loc = locate_trait(a, items, modpath, written);
+    if loc.tl_idx >= 0 { return str2(a, ar, "::", join_colons(a, ar, &loc.tl_mod, path_last(written))); }
+    return if may_be_preludes(written) { path_last(written) } else { path_display(a, ar, written) };
 }
-fn push_strs(out: *Vec<str>, src: *const Vec<str>) {
-    let sl = src.as_slice();
-    let mut i = 0 as u32;
-    while i < src.length() { out.push(sl[i]); i = i + 1 as u32; }
+// The same, read in the scope of the text the path stands in: the prelude's own
+// text names the prelude's traits.
+fn trait_key_in(a: Allocator, ar: *Arena, items: *const Vec<Item>, dsc: *const TyScope, written: *const Vec<str>) -> str {
+    return if dsc.sc_prelude { path_last(written) } else { trait_key(a, ar, items, dsc.sc_modpath, written) };
+}
+// The key of the trait an impl in the module `modpath` names; "" for a bare impl.
+fn impl_trait_key(a: Allocator, ar: *Arena, items: *const Vec<Item>, modpath: *const Vec<str>, ib: *const ImplBlock) -> str {
+    let written = impl_trait_written(a, ib);
+    return if written.length() == 0 { "" } else { trait_key(a, ar, items, modpath, &written) };
+}
+// Whether a path the program has no trait for may name one of the prelude's.
+fn may_be_preludes(written: *const Vec<str>) -> bool { return written.length() == 1 || is_preludes_own(written); }
+fn no_trait(a: Allocator) -> TraitLoc { return TraitLoc { tl_mod: empty_strs(a), tl_idx: -1 }; }
+// The index, in its module's items, of the trait at the path `q`, read in `items`
+// from its segment `depth` on; -1 for none.
+fn trait_at(items: *const Vec<Item>, q: *const Vec<str>, depth: u32) -> int {
+    let name = q.as_slice()[depth];
+    if depth + 1 == q.length() { return find_trait_idx(items, name); }
+    let sl = items.as_slice();
+    for i in 0 as u32..items.length() {
+        match sl[i] { Item::Module(md) if str::eq(md.mname, name) => { return trait_at(&md.mitems, q, depth + 1); } | _e => { } }
+    }
+    return -1;
+}
+// The first trait of the name `name` among `items`, which stand in the module
+// `modpath`, or in a module under it.
+fn trait_under(a: Allocator, items: *const Vec<Item>, modpath: *const Vec<str>, name: str) -> TraitLoc {
+    let at = find_trait_idx(items, name);
+    if at >= 0 { return TraitLoc { tl_mod: copy_strs(a, modpath), tl_idx: at }; }
+    let sl = items.as_slice();
+    for i in 0 as u32..items.length() {
+        match sl[i] {
+            Item::Module(md) => {
+                let loc = trait_under(a, &md.mitems, &path_push(a, modpath, md.mname), name);
+                if loc.tl_idx >= 0 { return loc; }
+            }
+            | _e => { }
+        }
+    }
+    return no_trait(a);
 }
 // Down the trait's module path to the trait itself, then the conformance checks
 // and the defaults, which the impl's target gains wherever the trait lives.
@@ -18822,7 +18812,7 @@ fn register_against_trait_item(a: Allocator, ar: *Arena, sc: *const TyScope, roo
         Item::Trait(td) => {
             let disp = trait_display_path(a, ar, tmod, td.trname);
             check_assoc_names(a, ar, sc, &td.trassoc, disp, &ib.iassoc, ib.ipos);
-            check_supertraits(a, ar, sc, root, &td.trsupers, disp, &impl_target_in(a, ar, sc.sc_fstructs, sc.sc_fenums, modpath, &ib.itarget), ib.ipos);
+            check_supertraits(a, ar, sc, &decl_scope(sc, tmod, false), root, &td.trsupers, disp, &impl_target_in(a, ar, sc.sc_fstructs, sc.sc_fenums, modpath, &ib.itarget), ib.ipos);
             check_orphan(a, ar, sc, disp, tmod, ib, modpath, ib.ipos);
             register_td_defaults(a, ar, sc, &impl_target_in(a, ar, sc.sc_fstructs, sc.sc_fenums, modpath, &ib.itarget), &ib.iitems, &td, tidx, ib.ipos,
                                  &ib.itparams, &ib.iassoc, disp, reg, tmod, modpath, out);
@@ -18856,63 +18846,45 @@ fn method_sig_assoc_residue(a: Allocator, ar: *Arena, sc: *const TyScope, f: *co
         | Option::None => false
     };
 }
-// Every `impl Trait for Target` in the program, by NAME on both sides.  A
-// supertrait's impl may be written before or after the impl that requires it, so
-// the question can only be asked against the whole program, never against what
-// has been walked so far.
-struct ImplPair { ip_trait: str, ip_target: Vec<str> }
-fn collect_trait_impls(a: Allocator, ar: *Arena, sc: *const TyScope, modpath: *const Vec<str>, items: *const Vec<Item>, out: *Vec<ImplPair>) {
-    let sl = items.as_slice();
-    for i in 0 as u32..items.length() { collect_trait_impls_one(a, ar, sc, modpath, &sl[i], out); }
-    return;
-}
-fn collect_trait_impls_one(a: Allocator, ar: *Arena, sc: *const TyScope, modpath: *const Vec<str>, it: *const Item, out: *Vec<ImplPair>) {
-    match *it {
-        Item::Impl(ib) => { push_trait_impl_pair(a, ar, sc, modpath, &ib, out); }
-        | Item::Module(md) => { collect_trait_impls(a, ar, sc, &path_push(a, modpath, md.mname), &md.mitems, out); }
-        | _e => { }
-    }
-    return;
-}
-// The target at its declaration's path, as the reference's `trait_impl_table`
-// holds it: `a::D` and `b::D` are two targets.
-fn push_trait_impl_pair(a: Allocator, ar: *Arena, sc: *const TyScope, modpath: *const Vec<str>, ib: *const ImplBlock, out: *Vec<ImplPair>) {
-    let tn = impl_trait_name(ib);
-    if str::eq(tn, "") { return; }
-    out.push(ImplPair { ip_trait: tn, ip_target: impl_target_in(a, ar, sc.sc_fstructs, sc.sc_fenums, modpath, &ib.itarget) });
-    return;
-}
-fn impl_pair_present(pairs: *const Vec<ImplPair>, trait_name: str, target: *const Vec<str>) -> bool {
-    let sl = pairs.as_slice();
-    for i in 0 as u32..pairs.length() {
-        if str::eq(sl[i].ip_trait, trait_name) && path_eq(&sl[i].ip_target, target) { return true; }
+fn impl_present(rows: *const Vec<ImplReg>, key: str, target: *const Vec<str>) -> bool {
+    let sl = rows.as_slice();
+    for i in 0 as u32..sl.len {
+        if str::eq(sl[i].irg_trait, key) && path_eq(&sl[i].irg_target, target) { return true; }
     }
     return false;
 }
 // `trait B: A` - implementing B obliges the target to implement A as well.  The
 // port had the supertrait list in its AST and never asked the question, so a
 // bound that a generic function relies on could be absent at the one place the
-// language promises it is not.
-fn check_supertraits(a: Allocator, ar: *Arena, sc: *const TyScope, items: *const Vec<Item>,
+// language promises it is not.  A supertrait's impl may stand before or after the
+// impl that requires it, so the whole program's are asked.  `dsc` is the scope of
+// the trait's text, where the supertrait's name is read.
+fn check_supertraits(a: Allocator, ar: *Arena, sc: *const TyScope, dsc: *const TyScope, items: *const Vec<Item>,
                      supers: *const Vec<Vec<str>>, trname: str, target: *const Vec<str>, ipos: Pos) {
     let n = supers.length();
     if n == 0 as u32 { return; }
-    let mut pairs: Vec<ImplPair> = Vec::with_capacity(a, 32 as u32);
-    collect_trait_impls(a, ar, sc, &empty_strs(a), items, &pairs);
+    let mut rows: Vec<ImplReg> = Vec::with_capacity(a, 32 as u32);
+    collect_impl_regs_blocks(a, ar, sc.sc_fstructs, sc.sc_fenums, items, items, &empty_strs(a), &rows);
     let tdisp = path_display(a, ar, target);
     let sl = supers.as_slice();
     for i in 0 as u32..n {
-        let sname = path_last(&sl[i]);
-        if !impl_pair_present(&pairs, sname, target) {
-            let mut sb = StringBuilder::with_capacity(a, 128 as u32);
-            sb.push_str("'"); sb.push_str(trname); sb.push_str("' requires supertrait '");
-            sb.push_str(sname); sb.push_str("', but '"); sb.push_str(tdisp);
-            sb.push_str("' does not implement it (add `impl "); sb.push_str(sname);
-            sb.push_str(" for "); sb.push_str(tdisp); sb.push_str("`)");
-            tc_fail(ar, sc, ipos, str::from_slice(ar, sb.as_slice()));
+        let key = trait_key_in(a, ar, items, dsc, &sl[i]);
+        if !impl_present(&rows, key, target) {
+            tc_fail(ar, sc, ipos, match other_trait_words(a, ar, sc, &rows, msg2(a, ar, "'", trname, "'"), key, target, tdisp) {
+                Option::Some(says) => says
+                | Option::None => no_supertrait(a, ar, trname, path_last(&sl[i]), tdisp)
+            });
         }
     }
     return;
+}
+fn no_supertrait(a: Allocator, ar: *Arena, trname: str, sname: str, target: str) -> str {
+    let mut sb = StringBuilder::with_capacity(a, 128);
+    sb.push_str("'"); sb.push_str(trname); sb.push_str("' requires supertrait '");
+    sb.push_str(sname); sb.push_str("', but '"); sb.push_str(target);
+    sb.push_str("' does not implement it (add `impl "); sb.push_str(sname);
+    sb.push_str(" for "); sb.push_str(target); sb.push_str("`)");
+    return str::from_slice(ar, sb.as_slice());
 }
 fn collect_impl_defaults(a: Allocator, ar: *Arena, sc: *const TyScope, root: *const Vec<Item>,
                          prelude: *const Vec<Item>, it: *const Item, modpath: *const Vec<str>, out: *Vec<MethodInfo>) {
@@ -18958,7 +18930,11 @@ fn check_impl_header_one(a: Allocator, ar: *Arena, sc: *const TyScope, it: *cons
 fn check_impl_header(a: Allocator, ar: *Arena, sc: *const TyScope, ib: *const ImplBlock, modpath: *const Vec<str>) {
     let target = impl_target_abs(a, ar, sc.sc_fstructs, sc.sc_fenums, modpath, &ib.itarget);
     if target.length() == 0 { return; }
-    let read = impl_header_read(a, ar, &scope_with_modpath(sc, modpath), &ib.itarget);
+    let read = match scope_with_modpath(sc, modpath).ty_decl(a, ar, &ib.itarget) {
+        TyDecl::Struct(d) => d
+        | TyDecl::Enum(d) => d
+        | _o => { unknown_impl_target(a, ar, sc, ib); return; }
+    };
     if paths_eq(&read, &target) { return; }
     let name = path_display(a, ar, &ib.itarget);
     let mut sb = StringBuilder::with_capacity(a, 192);
@@ -18974,13 +18950,6 @@ fn check_impl_header(a: Allocator, ar: *Arena, sc: *const TyScope, ib: *const Im
     sb.push_str(path_display(a, ar, &read)); sb.push_str("'; write the impl beside the type it is for");
     tc_fail(ar, sc, ib.ipos, str::from_slice(ar, sb.as_slice()));
 }
-// The header's name as the block's other type names are read: a struct, then an
-// enum, by the walk with the module's aliases.
-fn impl_header_read(a: Allocator, ar: *Arena, msc: *const TyScope, written: *const Vec<str>) -> Vec<str> {
-    let sp = scope_lookup_ty_in(a, ar, msc, msc.sc_fstructs, written);
-    if sp.length() > 0 { return sp; }
-    return scope_lookup_ty_in(a, ar, msc, msc.sc_fenums, written);
-}
 // An impl's target at its declaration's path, as the reference keys its impl
 // tables (`target_path`): the written path looked up from the impl's module,
 // or as written when it names no declared type (a prelude one).
@@ -18989,6 +18958,9 @@ fn impl_target_in(a: Allocator, ar: *Arena, fstructs: *const Vec<str>, fenums: *
     let p = impl_target_abs(a, ar, fstructs, fenums, modpath, written);
     if p.length() > 0 as u32 { return p; }
     return copy_strs(a, written);
+}
+fn unknown_impl_target(a: Allocator, ar: *Arena, sc: *const TyScope, ib: *const ImplBlock) {
+    tc_fail(ar, sc, ib.ipos, msg2(a, ar, "unknown type '", path_display(a, ar, &ib.itarget), "' in 'impl' block"));
 }
 fn impl_target_found(a: Allocator, ar: *Arena, sc: *const TyScope, modpath: *const Vec<str>, target: *const Vec<str>) -> Vec<str> {
     let p = impl_target_abs(a, ar, sc.sc_fstructs, sc.sc_fenums, modpath, target);
@@ -19047,12 +19019,7 @@ fn impl_phase_block(a: Allocator, ar: *Arena, sc: *const TyScope, root: *const V
                     ib: *const ImplBlock, modpath: *const Vec<str>, sinfo: *const Vec<StructField>,
                     defs: *Vec<MethodDef>) {
     let target = impl_target_found(a, ar, sc, modpath, &ib.itarget);
-    if target.length() == 0 as u32 {
-        let mut sb = StringBuilder::with_capacity(a, 64 as u32);
-        sb.push_str("unknown type '"); sb.push_str(path_display(a, ar, &ib.itarget)); sb.push_str("' in 'impl' block");
-        tc_fail(ar, sc, ib.ipos, str::from_slice(ar, sb.as_slice()));
-        return;
-    }
+    if target.length() == 0 as u32 { unknown_impl_target(a, ar, sc, ib); return; }
     let tdisp = path_display(a, ar, &target);
     let msc = scope_with_modpath(sc, modpath);
     let self_ty: Option<*const Typ> = Option::Some(ty_node(ar, Typ::TStruct(copy_strs(a, &target))));
@@ -19068,7 +19035,7 @@ fn impl_phase_block(a: Allocator, ar: *Arena, sc: *const TyScope, root: *const V
     if str::eq(impl_trait_name(ib), "") { return; }
     let mut throwaway: Vec<MethodInfo> = Vec::with_capacity(a, 8 as u32);
     collect_one_impl_defaults(a, ar, sc, root, prelude, ib, modpath, &throwaway, false);
-    push_synth_defaults(a, ar, root, prelude, ib, tdisp, defs);
+    push_synth_defaults(a, ar, root, prelude, ib, modpath, tdisp, defs);
 }
 // A first parameter named `self` takes the impl's own type, by value or behind
 // either pointer.
@@ -19103,9 +19070,9 @@ fn names_target(t: *const Typ, target: *const Vec<str>) -> bool {
 // The trait's defaults the impl does not write count as defined in its block,
 // as the reference appends them to the impl's methods.
 fn push_synth_defaults(a: Allocator, ar: *Arena, root: *const Vec<Item>, prelude: *const Vec<Item>, ib: *const ImplBlock,
-                       tdisp: str, defs: *Vec<MethodDef>) {
+                       modpath: *const Vec<str>, tdisp: str, defs: *Vec<MethodDef>) {
     let tname = impl_trait_name(ib);
-    let loc = locate_trait(a, root, &impl_trait_written(a, ib));
+    let loc = locate_trait(a, root, modpath, &impl_trait_written(a, ib));
     if loc.tl_idx >= 0 as int { synth_defaults_at(a, root, &loc.tl_mod, 0 as u32, loc.tl_idx as u32, ib, tdisp, defs); return; }
     if synth_defaults_named(a, prelude, tname, ib, tdisp, defs) { return; }
     if is_prelude_trait(tname) {
@@ -19326,18 +19293,18 @@ fn push_one_assoc(a: Allocator, trname: str, target: *const Vec<str>, name: str,
     out.push(AssocBind { ab_pos: pos, ab_prelude: prelude, ab_trait: trname, ab_target: copy_strs(a, target), ab_name: name, ab_ty: ty,
                          ab_tparams: copy_strs(a, tparams), ab_modpath: copy_strs(a, modpath) });
 }
-fn push_impl_assoc(a: Allocator, ar: *Arena, fstructs: *const Vec<str>, fenums: *const Vec<str>, modpath: *const Vec<str>, ib: *const ImplBlock, out: *Vec<AssocBind>) {
+fn push_impl_assoc(a: Allocator, ar: *Arena, fstructs: *const Vec<str>, fenums: *const Vec<str>, root: *const Vec<Item>, modpath: *const Vec<str>, ib: *const ImplBlock, out: *Vec<AssocBind>) {
     let sl = ib.iassoc.as_slice();
     let tgt = impl_target_in(a, ar, fstructs, fenums, modpath, &ib.itarget);
-    let trn = impl_trait_name(ib);
+    let key = impl_trait_key(a, ar, root, modpath, ib);
     for i in 0 as u32..ib.iassoc.length() {
-        push_one_assoc(a, trn, &tgt, sl[i].name, sl[i].ty, &ib.itparams, modpath, out, ib.ipos, str::eq(ib.ipos.file, "<prelude>"));
+        push_one_assoc(a, key, &tgt, sl[i].name, sl[i].ty, &ib.itparams, modpath, out, ib.ipos, str::eq(ib.ipos.file, "<prelude>"));
     }
 }
-fn collect_assoc_binds_one(a: Allocator, ar: *Arena, fstructs: *const Vec<str>, fenums: *const Vec<str>, modpath: *const Vec<str>, it: *const Item, out: *Vec<AssocBind>) {
+fn collect_assoc_binds_one(a: Allocator, ar: *Arena, fstructs: *const Vec<str>, fenums: *const Vec<str>, root: *const Vec<Item>, modpath: *const Vec<str>, it: *const Item, out: *Vec<AssocBind>) {
     match *it {
-        Item::Impl(ib) => { push_impl_assoc(a, ar, fstructs, fenums, modpath, &ib, out); }
-        | Item::Module(md) => { collect_assoc_binds(a, ar, fstructs, fenums, &path_push(a, modpath, md.mname), &md.mitems, out); }
+        Item::Impl(ib) => { push_impl_assoc(a, ar, fstructs, fenums, root, modpath, &ib, out); }
+        | Item::Module(md) => { collect_assoc_binds(a, ar, fstructs, fenums, root, &path_push(a, modpath, md.mname), &md.mitems, out); }
         | _e => { }
     }
 }
@@ -19371,10 +19338,10 @@ fn register_prelude_assoc(a: Allocator, ar: *Arena, out: *Vec<AssocBind>) {
     let tp_i2 = single_str(a, "I");
     push_one_assoc(a, "Iterator", &one_path(a, "Enumerate"), "Item", tup, &tp_i2, &root, out, prelude_file_pos(), true);
 }
-fn collect_assoc_binds(a: Allocator, ar: *Arena, fstructs: *const Vec<str>, fenums: *const Vec<str>, modpath: *const Vec<str>,
+fn collect_assoc_binds(a: Allocator, ar: *Arena, fstructs: *const Vec<str>, fenums: *const Vec<str>, root: *const Vec<Item>, modpath: *const Vec<str>,
                        items: *const Vec<Item>, out: *Vec<AssocBind>) {
     let sl = items.as_slice();
-    for i in 0 as u32..items.length() { collect_assoc_binds_one(a, ar, fstructs, fenums, modpath, &sl[i], out); }
+    for i in 0 as u32..items.length() { collect_assoc_binds_one(a, ar, fstructs, fenums, root, modpath, &sl[i], out); }
 }
 // ===== A2 closure pre-pass: synthesise env struct + impl FnN =====
 //
@@ -19430,7 +19397,7 @@ fn push_call_method(a: Allocator, ar: *Arena, sc: *const TyScope, cn: str, cnpat
     out.push(MethodInfo {
         mi_path: copy_strs(a, cnpath), mi_name: "call", mi_mangled: method_mangle(a, ar, cnpath, "call"),
         mi_pub: true,
-        mi_trait: trname,
+        mi_fntrait: trname,
         mi_ret: ret,
         mi_has_self: true, mi_self_ptr: true, mi_self_const: true,
         mi_tparams: empty_tp, mi_params: manns, mi_ret_ann: ret_ty,
@@ -19609,7 +19576,7 @@ impl LamWalk {
     fn trait_defaults(*const self, a: Allocator, ar: *Arena, ib: *const ImplBlock) {
         let written = impl_trait_written(a, ib);
         if written.length() == 0 { return; }
-        let loc = locate_trait(a, self.lw_root, &written);
+        let loc = locate_trait(a, self.lw_root, self.lw_modpath, &written);
         if loc.tl_idx < 0 { return; }
         self.defaults_at(a, ar, self.lw_root, &loc.tl_mod, 0, loc.tl_idx as u32, ib);
     }
@@ -20258,7 +20225,8 @@ fn eq_default_ne(a: Allocator, ar: *Arena, target: *const TypeAnn) -> Func {
 // An impl of the prelude's Eq that does not write `ne` inherits the default.  A
 // program that declares its own trait Eq has its own defaults.
 fn needs_eq_default(ib: *const ImplBlock, builtin_eq: bool) -> bool {
-    return builtin_eq && str::eq(impl_trait_name(ib), "Eq") && !impl_has_method(&ib.iitems, "ne");
+    let bare = match ib.itrait { Option::Some(tp) => tp.length() == 1 | Option::None => false };
+    return builtin_eq && bare && str::eq(impl_trait_name(ib), "Eq") && !impl_has_method(&ib.iitems, "ne");
 }
 // An Eq impl the program wrote without `ne` gets the default one.
 fn push_with_eq_default(a: Allocator, ar: *Arena, ib: ImplBlock, builtin_eq: bool, out: *Vec<Item>) {
@@ -20267,7 +20235,9 @@ fn push_with_eq_default(a: Allocator, ar: *Arena, ib: ImplBlock, builtin_eq: boo
     out.push(Item::Impl(nb));
     return;
 }
-fn eq_defaults_in(a: Allocator, ar: *Arena, items: Vec<Item>, builtin_eq: bool) -> Vec<Item> {
+// `around`: a bare `Eq` written around these items is the prelude's.
+fn eq_defaults_in(a: Allocator, ar: *Arena, items: Vec<Item>, around: bool) -> Vec<Item> {
+    let builtin_eq = around && find_trait_idx(&items, "Eq") < 0;
     let mut out: Vec<Item> = Vec::with_capacity(a, items.length() + 8 as u32);
     for it in items { eq_default_item(a, ar, it, builtin_eq, &out); }
     return out;
@@ -20285,15 +20255,13 @@ fn eq_default_item(a: Allocator, ar: *Arena, it: Item, builtin_eq: bool, out: *V
     return;
 }
 fn derive_impl(a: Allocator, ar: *Arena, tr: str, name: str, tparams: *const Vec<str>, m: Func,
-               builtin_eq: bool, p: Pos) -> Item {
+               p: Pos) -> Item {
     let mut methods: Vec<Func> = Vec::with_capacity(a, 8 as u32);
     methods.push(m);
-    if builtin_eq && str::eq(tr, "Eq") {
-        methods.push(eq_default_ne(a, ar, dv_target(a, ar, &single_str(a, name), tparams)));
-    }
+    if str::eq(tr, "Eq") { methods.push(eq_default_ne(a, ar, dv_target(a, ar, &single_str(a, name), tparams))); }
     let no_assoc: Vec<FieldDef> = Vec::with_capacity(a, 8 as u32);
     return Item::Impl(ImplBlock { itparams: copy_strs(a, tparams), itbounds: no_tbounds(a),
-                                  itrait: Option::Some(single_str(a, tr)), iassoc: no_assoc,
+                                  itrait: Option::Some(preludes_own(a, tr)), iassoc: no_assoc,
                                   itarget: single_str(a, name), iitems: methods, ipos: p });
 }
 // `@derive` names a fixed catalogue.  Display is deliberately NOT in it: it is a
@@ -20359,28 +20327,26 @@ fn derive_enum_method(a: Allocator, ar: *Arena, tr: str, ed: *const EnumDecl, ta
     return dv_method(a, "fmt_debug", fmt_debug_params(a, ar, target), no_ret,
                      fmt_debug_enum_body(a, ar, ed.ename, &ed.evariants, p), p);
 }
-fn derive_struct_impls(a: Allocator, ar: *Arena, sd: *const StructDecl, builtin_eq: bool,
+fn derive_struct_impls(a: Allocator, ar: *Arena, sd: *const StructDecl,
                        err: *Option<*const CompileError>, out: *Vec<Item>) {
     let target = dv_target(a, ar, &single_str(a, sd.sname), &sd.stparams);
     let sl = sd.sderives.as_slice();
     let mut i = 0 as u32;
     while i < sd.sderives.length() {
         if check_derive_name(a, ar, err, sl[i], "struct", sd.sname, sd.stparams.length() > 0 as u32, sd.spos) {
-            out.push(derive_impl(a, ar, sl[i], sd.sname, &sd.stparams, derive_struct_method(a, ar, sl[i], sd, target, sd.spos),
-                                 builtin_eq, sd.spos));
+            out.push(derive_impl(a, ar, sl[i], sd.sname, &sd.stparams, derive_struct_method(a, ar, sl[i], sd, target, sd.spos), sd.spos));
         }
         i = i + 1 as u32;
     }
 }
-fn derive_enum_impls(a: Allocator, ar: *Arena, ed: *const EnumDecl, builtin_eq: bool,
+fn derive_enum_impls(a: Allocator, ar: *Arena, ed: *const EnumDecl,
                      err: *Option<*const CompileError>, out: *Vec<Item>) {
     let target = dv_target(a, ar, &single_str(a, ed.ename), &ed.etparams);
     let sl = ed.ederives.as_slice();
     let mut i = 0 as u32;
     while i < ed.ederives.length() {
         if check_derive_name(a, ar, err, sl[i], "enum", ed.ename, ed.etparams.length() > 0 as u32, ed.epos) {
-            out.push(derive_impl(a, ar, sl[i], ed.ename, &ed.etparams, derive_enum_method(a, ar, sl[i], ed, target, ed.epos),
-                                 builtin_eq, ed.epos));
+            out.push(derive_impl(a, ar, sl[i], ed.ename, &ed.etparams, derive_enum_method(a, ar, sl[i], ed, target, ed.epos), ed.epos));
         }
         i = i + 1 as u32;
     }
@@ -20390,18 +20356,17 @@ fn derive_enum_impls(a: Allocator, ar: *Arena, ed: *const EnumDecl, builtin_eq: 
 // first unsupported derive is the program's first diagnostic, as it is in the
 // reference, which expands before it checks anything.
 fn expand_derives(a: Allocator, ar: *Arena, given: Vec<Item>, err: *Option<*const CompileError>) -> Vec<Item> {
-    let builtin_eq = trait_name_count(&given, "Eq") == 0 as u32;
     let mut derived: Vec<Item> = Vec::with_capacity(a, 8);
-    for it in given.iter() { derive_item_impls(a, ar, &it, builtin_eq, err, &derived); }
-    let mut out = eq_defaults_in(a, ar, given, builtin_eq);
+    for it in given.iter() { derive_item_impls(a, ar, &it, err, &derived); }
+    let mut out = eq_defaults_in(a, ar, given, true);
     for it in derived { out.push(it); }
     return out;
 }
-fn derive_item_impls(a: Allocator, ar: *Arena, it: *const Item, builtin_eq: bool,
+fn derive_item_impls(a: Allocator, ar: *Arena, it: *const Item,
                      err: *Option<*const CompileError>, out: *Vec<Item>) {
     match *it {
-        Item::Struct(sd) => { derive_struct_impls(a, ar, &sd, builtin_eq, err, out); }
-        | Item::Enum(ed) => { derive_enum_impls(a, ar, &ed, builtin_eq, err, out); }
+        Item::Struct(sd) => { derive_struct_impls(a, ar, &sd, err, out); }
+        | Item::Enum(ed) => { derive_enum_impls(a, ar, &ed, err, out); }
         | _o => { }
     }
     return;
@@ -20757,7 +20722,7 @@ fn push_drop_method(a: Allocator, ar: *Arena, sname: str, body: *const Expr, met
     methods.push(MethodInfo {
         mi_path: single_str(a, sname), mi_name: "drop", mi_mangled: mangled,
         mi_pub: true,
-        mi_trait: "",
+        mi_fntrait: "",
         mi_ret: none_ty(), mi_has_self: true, mi_self_ptr: true, mi_self_const: false,
         mi_tparams: empty_tp, mi_params: manns, mi_ret_ann: none_ret,
         mi_modpath: empty_strs(a), mi_sigmod: empty_strs(a), mi_impl_idx: 0 as u32, mi_meth_idx: 0 as u32, mi_prelude: false, mi_struct_gen: false,
@@ -21117,7 +21082,7 @@ fn collect_one(a: Allocator, ar: *Arena, sc: *const TyScope, it: *const Item, pa
         | Item::Const(c) => {
             let cm = mangle_path(a, ar, path, c.kname);
             g.push(GlobalFn { name: c.kname, mangled: cm, gf_emit: cm,
-                              ret: Option::Some(resolve_sig_ty(a, ar, sc, c.kty, c.kpos)),
+                              ret: Option::Some(resolve_sig_ty(a, ar, &scope_with_modpath(sc, path), c.kty, c.kpos)),
                               is_const: true, is_top: is_top, gf_variadic: false, gf_pub: true, gf_view: false, gf_reach: Reach::ByPath, gf_alias: no_alias(), gf_home: "" });
         }
         | Item::RuneDecl { name, elem, addr, dir, pos, is_pub } => {
@@ -21135,12 +21100,12 @@ fn collect_one(a: Allocator, ar: *Arena, sc: *const TyScope, it: *const Item, pa
             // A linker-resolved global value; its C symbol is visible
             // unqualified everywhere (no module mangling).
             g.push(GlobalFn { name: ec.ecname, mangled: ec.ecname, gf_emit: ec.ecname,
-                              ret: Option::Some(resolve_sig_ty(a, ar, &sc.sizes_from(path), ec.ecty, ec.ecpos)),
+                              ret: Option::Some(resolve_sig_ty(a, ar, &scope_with_modpath(sc, path), ec.ecty, ec.ecpos)),
                               is_const: true, is_top: true , gf_variadic: false, gf_pub: true, gf_view: false, gf_reach: Reach::ExternConst, gf_alias: no_alias(), gf_home: mu_joined(a, ar, path) });
         }
         | Item::ExternVar(ev) => {
             g.push(GlobalFn { name: ev.evname, mangled: ev.evname, gf_emit: ev.evname,
-                              ret: Option::Some(extern_var_ty(a, ar, &sc.sizes_from(path), ev.evty, ev.evchip, ev.evpos)),
+                              ret: Option::Some(extern_var_ty(a, ar, &scope_with_modpath(sc, path), ev.evty, ev.evchip, ev.evpos)),
                               is_const: true, is_top: true , gf_variadic: false, gf_pub: true, gf_view: false, gf_reach: Reach::ExternVar, gf_alias: no_alias(), gf_home: mu_joined(a, ar, path) });
         }
         | Item::Module(md) => {
@@ -21386,28 +21351,27 @@ fn ann_list_self(ts: *const Vec<*const TypeAnn>) -> bool {
 fn register_method_sig_order(a: Allocator, ar: *Arena, sc: *const TyScope, base: *const TyScope, items: *const Vec<Item>,
                              fp_ranges: *Vec<u32>) {
     let root: Vec<str> = empty_strs(a);
-    let own_iter = find_trait_idx(items, "Iterator") >= 0 as int;
-    method_sig_order_in(a, ar, sc, base, items, items, &root, own_iter, fp_ranges);
+    method_sig_order_in(a, ar, sc, base, items, items, &root, fp_ranges);
 }
 fn method_sig_order_in(a: Allocator, ar: *Arena, sc: *const TyScope, base: *const TyScope, root: *const Vec<Item>,
-                       items: *const Vec<Item>, modpath: *const Vec<str>, own_iter: bool, fp_ranges: *Vec<u32>) {
+                       items: *const Vec<Item>, modpath: *const Vec<str>, fp_ranges: *Vec<u32>) {
     let sl = items.as_slice();
     let mut i = 0 as u32;
-    while i < items.length() { method_sig_order_one(a, ar, sc, base, root, &sl[i], modpath, own_iter, fp_ranges); i = i + 1 as u32; }
+    while i < items.length() { method_sig_order_one(a, ar, sc, base, root, &sl[i], modpath, fp_ranges); i = i + 1 as u32; }
 }
 fn method_sig_order_one(a: Allocator, ar: *Arena, sc: *const TyScope, base: *const TyScope, root: *const Vec<Item>,
-                        it: *const Item, modpath: *const Vec<str>, own_iter: bool, fp_ranges: *Vec<u32>) {
+                        it: *const Item, modpath: *const Vec<str>, fp_ranges: *Vec<u32>) {
     match *it {
-        Item::Impl(ib) => { method_sig_order_block(a, ar, sc, root, &ib, modpath); impl_footprint(a, ar, base, &ib, modpath, own_iter, fp_ranges); }
-        | Item::Module(md) => { method_sig_order_in(a, ar, sc, base, root, &md.mitems, &path_push(a, modpath, md.mname), own_iter, fp_ranges); }
+        Item::Impl(ib) => { method_sig_order_block(a, ar, sc, root, &ib, modpath); impl_footprint(a, ar, base, root, &ib, modpath, fp_ranges); }
+        | Item::Module(md) => { method_sig_order_in(a, ar, sc, base, root, &md.mitems, &path_push(a, modpath, md.mname), fp_ranges); }
         | _e => { }
     }
 }
 // What register_iter_footprints does for this impl, at this impl's place: its
 // `Item` read in the impl's module.
-fn impl_footprint(a: Allocator, ar: *Arena, base: *const TyScope, ib: *const ImplBlock, modpath: *const Vec<str>,
-                  own_iter: bool, fp_ranges: *Vec<u32>) {
-    if own_iter || !str::eq(impl_trait_name(ib), "Iterator") || ib.itparams.length() > 0 as u32 { return; }
+fn impl_footprint(a: Allocator, ar: *Arena, base: *const TyScope, root: *const Vec<Item>, ib: *const ImplBlock, modpath: *const Vec<str>,
+                  fp_ranges: *Vec<u32>) {
+    if ib.itparams.length() > 0 || !str::eq(impl_trait_key(a, ar, root, modpath, ib), "Iterator") { return; }
     let target = impl_target_in(a, ar, base.sc_fstructs, base.sc_fenums, modpath, &ib.itarget);
     let sl = ib.iassoc.as_slice();
     for i in 0 as u32..ib.iassoc.length() {
@@ -21427,7 +21391,7 @@ fn method_sig_order_block(a: Allocator, ar: *Arena, sc: *const TyScope, root: *c
         i = i + 1 as u32;
     }
     if str::eq(impl_trait_name(ib), "") { return; }
-    let loc = locate_trait(a, root, &impl_trait_written(a, ib));
+    let loc = locate_trait(a, root, modpath, &impl_trait_written(a, ib));
     if loc.tl_idx < 0 as int { return; }
     default_sigs_at(a, ar, &msc, root, &loc.tl_mod, 0 as u32, loc.tl_idx as u32, ib, &target);
 }
@@ -25663,21 +25627,23 @@ fn is_builtin_fn(name: str) -> bool {
         || str::eq(name, "cstr_len") || str::eq(name, "mem_zero") || str::eq(name, "default_allocator") || str::eq(name, "ptr_offset")
         || str::eq(name, "replace");
 }
-fn check_method_c_idents(a: Allocator, ar: *Arena, root: *const Vec<Item>, items: *const Vec<Item>, err: *Option<*const CompileError>) {
+fn check_method_c_idents(a: Allocator, ar: *Arena, root: *const Vec<Item>, items: *const Vec<Item>, modpath: *const Vec<str>,
+                         err: *Option<*const CompileError>) {
     let sl = items.as_slice();
     for i in 0 as u32..items.length() {
         match sl[i] {
-            Item::Impl(ib) => { check_impl_c_idents(a, ar, root, &ib, err); }
-            | Item::Module(md) => { check_method_c_idents(a, ar, root, &md.mitems, err); }
+            Item::Impl(ib) => { check_impl_c_idents(a, ar, root, &ib, modpath, err); }
+            | Item::Module(md) => { check_method_c_idents(a, ar, root, &md.mitems, &path_push(a, modpath, md.mname), err); }
             | _o => { }
         }
     }
 }
-fn check_impl_c_idents(a: Allocator, ar: *Arena, root: *const Vec<Item>, ib: *const ImplBlock, err: *Option<*const CompileError>) {
+fn check_impl_c_idents(a: Allocator, ar: *Arena, root: *const Vec<Item>, ib: *const ImplBlock, modpath: *const Vec<str>,
+                       err: *Option<*const CompileError>) {
     let all: Option<*const Vec<str>> = Option::None;
     check_funcs_c_idents(a, ar, &ib.iitems, ib, all, err);
     if str::eq(impl_trait_name(ib), "") { return; }
-    let loc = locate_trait(a, root, &impl_trait_written(a, ib));
+    let loc = locate_trait(a, root, modpath, &impl_trait_written(a, ib));
     if loc.tl_idx < 0 { return; }
     trait_defaults_c_idents(a, ar, root, &loc.tl_mod, 0 as u32, loc.tl_idx as u32, ib, err);
 }
@@ -25781,17 +25747,16 @@ pub fn check_program(a: Allocator, ar: *Arena, given: Vec<Item>)
     // Type-level `use foo::Bar;` aliases (collected after type names so the
     // `foo::Bar` marker is available to confirm Bar is a declared type).
     let mut taliases: Vec<TypeAlias> = Vec::with_capacity(a, 8 as u32);
-    // Top-level `type X<T..> = Ty;`. The reference checks these BEFORE structs
-    // and enums, so an alias sharing a name with a type still wins - substitution
-    // semantics, not a fallback.
+    // `type X<T..> = Ty;`, a module's too: read at the root, it stands in the way
+    // of a farther type of its name in the module.
     let mut tydefs: Vec<TypeAliasDecl> = Vec::with_capacity(a, 8 as u32);
-    collect_type_defs(a, items, &tydefs);
+    collect_type_defs(a, ar, &top_modpath, items, &tydefs);
     let mut tyvisited: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let mut tydepth: u32 = 0 as u32;
     collect_type_aliases(a, ar, items, &top_modpath, &snames, &enames, &taliases);
     let mut xstructs: Vec<str> = Vec::with_capacity(a, 8 as u32);
     let mut xaliases: Vec<str> = Vec::with_capacity(a, 8 as u32);
-    collect_ext_types(items, &xstructs, &xaliases);
+    collect_ext_types(a, ar, &top_modpath, items, &xstructs, &xaliases);
     // The array sizes' table, filled once the constants are folded: what is
     // resolved while they fold sees none, as the reference's does.
     let mut iconsts: Vec<IntConst> = Vec::with_capacity(a, 8 as u32);
@@ -25802,7 +25767,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: Vec<Item>)
     let empty_etags: Vec<EnumVariantTag> = Vec::with_capacity(a, 8 as u32);
     let empty_efields: Vec<EnumFieldE> = Vec::with_capacity(a, 8 as u32);
     let empty_methods: Vec<MethodInfo> = Vec::with_capacity(a, 8 as u32);
-    let empty_impls: Vec<ImplReg> = Vec::with_capacity(a, 8 as u32);
+    let empty_impls = no_impls(a, items);
     // Accumulators for generated monomorphic instances (footer); shared by
     // the base scope and every per-fn scope so registration is program-wide.
     let mut mono_structs: Vec<Vec<str>> = Vec::with_capacity(a, 8 as u32);
@@ -25836,7 +25801,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: Vec<Item>)
     collect_struct_tps(a, ar, &root, items, &stps);
     prelude_struct_tps(a, &stps);
     let mut assoc_binds: Vec<AssocBind> = Vec::with_capacity(a, 8 as u32);
-    collect_assoc_binds(a, ar, &fstructs, &fenums, &root, items, &assoc_binds);
+    collect_assoc_binds(a, ar, &fstructs, &fenums, items, &root, items, &assoc_binds);
     register_prelude_assoc(a, ar, &assoc_binds);
     let mut lifted_lambdas: Vec<LiftedLambda> = Vec::with_capacity(a, 8 as u32);
     // Fn parameter-type index (for `own *T` → `*T` arg coercion); populated
@@ -25937,7 +25902,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: Vec<Item>)
     impl_phase(a, ar, &skel_sig_scope, items, &prelude_items, &sinfo);
     check_builtin_shadows(a, ar, items, skel_sig_scope.sc_err);
     check_closure_sigs(a, ar, &skel_sig_scope, &sites);
-    check_method_c_idents(a, ar, items, items, skel_sig_scope.sc_err);
+    check_method_c_idents(a, ar, items, items, &empty_tp, skel_sig_scope.sc_err);
     check_lifted_param_names(a, ar, &sites, true, skel_sig_scope.sc_err);
     collect_fn_sigs_into(a, ar, &skel_sig_scope, items, &empty_tp, &gsigs);
     check_lifted_fn_sigs(a, ar, &skel_sig_scope, &sites);
@@ -25955,7 +25920,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: Vec<Item>)
     // port's mirror of that artifact is register_iter_footprints; record the
     // window it registers so the DCE below exempts exactly those instances.
     let fp_start = mono_structs.length();
-    register_iter_footprints(a, ar, &base_scope, items, &assoc_binds, false);
+    register_iter_footprints(a, ar, &base_scope, &assoc_binds, false);
     fp_ranges.push(fp_start); fp_ranges.push(mono_structs.length());
     // ===== phase 5: the same resolution again, with a skeleton =====
     //
@@ -25994,7 +25959,7 @@ pub fn check_program(a: Allocator, ar: *Arena, given: Vec<Item>)
     // and payloads; the enum instances those name are made with no payloads, and
     // are filled as the first ones were.
     refresh_enum_instances(a, ar, &cycle_scope);
-    register_iter_footprints(a, ar, &sinfo_scope, items, &assoc_binds, true);
+    register_iter_footprints(a, ar, &sinfo_scope, &assoc_binds, true);
     // The named prelude types (String / StringBuilder / Arena) have a FIXED
     // field catalogue.  Registering them lazily at first method-use made body
     // elaboration order-dependent — a standalone module root could drain a
@@ -26043,13 +26008,13 @@ pub fn check_program(a: Allocator, ar: *Arena, given: Vec<Item>)
     // The (trait, target) registry, built once the method table is final so it
     // sees closures and derives too, then unioned with the marker-carrying
     // impl-block walk.
-    let mut impls: Vec<ImplReg> = Vec::with_capacity(a, 8 as u32);
+    let mut impls = no_impls(a, items);
     // ===== phase 7: impls, the drain, and what the prelude must materialise =====
     //
     // The demand fixpoint.  Generic bodies are instantiated until nothing new is
     // demanded, and only then does the prelude hand over the methods the program
     // actually reached.
-    build_impl_regs(a, ar, &fstructs, &fenums, &methods, items, &prelude_items, &impls);
+    build_impl_regs(a, ar, &fstructs, &fenums, &methods, items, &prelude_items, &impls.im_rows);
     let idx = ProgIdx { pi_vis: &visv, pi_runes: &toprunes, pi_wards: &topwards, pi_wardinsts: &topwardinsts, pi_warduses: &topwarduses, pi_wardsites: &wardsites, pi_sigils: &sigils, pi_claims: &claims, pi_snames: &snames, pi_fstructs: &fstructs, pi_fenums: &fenums, pi_dbg: &dbgnames, pi_consts: &constnames, pi_xfields: &xfields, pi_loops: &loopdepth, pi_enames: &enames, pi_iconsts: &iconsts,
                         pi_sinfo: &sinfo, pi_etags: &etags, pi_efields: &efields, pi_methods: &methods, pi_impls: &impls,
                         pi_mono_structs: &mono_structs, pi_mono_sargs: &mono_sargs, pi_mono_enums: &mono_enums, pi_mono_eargs: &mono_eargs, pi_mono_fields: &mono_fields, pi_mono_efields: &mono_efields,

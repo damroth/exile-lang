@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_a_field_of_an_extern_struct_read_as_the_roots_type.exl:9:64: error: struct 'm::Item' has no field 'x'

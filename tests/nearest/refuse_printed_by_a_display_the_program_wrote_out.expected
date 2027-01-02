@@ -1,0 +1,1 @@
+tests/nearest/refuse_printed_by_a_display_the_program_wrote_out.exl:6:35: error: `print` asks for the prelude's 'Display', but type 'P' implements the program's own 'Display': remove the program's declaration of it, or give that trait another name

@@ -1,0 +1,1 @@
+tests/nearest/refuse_a_trait_by_a_path_that_leads_to_none.exl:5:1: error: unknown trait 'zz::Say'

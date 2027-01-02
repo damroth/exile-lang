@@ -1,0 +1,14 @@
+// A bare `P` written inside the module is the module's own enum, the nearest type
+// of the name, and the value is of the root's struct. The diagnostic has to name
+// both sides apart, which it can only do by printing the path each one resolved to.
+struct P { x: int }
+fn made() -> P { return P { x: 1 }; }
+mod m {
+    pub enum P { A | B }
+    pub fn f() {
+        let e: P = made();
+        match e { P::A => { println(1); } | P::B => { println(2); } }
+    }
+}
+fn main() { m::f(); }
+// answer: src/tc_errors/type_name_inner_enum_beats_outer_struct.exl:9:13: error: variable 'e' declared as m::P but initializer has type P

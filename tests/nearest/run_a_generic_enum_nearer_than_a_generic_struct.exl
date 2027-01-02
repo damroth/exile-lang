@@ -1,0 +1,12 @@
+// `Item<int>` in a module is its own generic enum's, at the root the root's
+// generic struct's.
+struct Item<T> { x: T }
+pub mod m {
+    pub enum Item<T> { A(T) | B }
+    pub fn f(a: Item<int>) -> int { return match a { Item::A(n) => n | Item::B => 0 }; }
+    pub fn g() -> int { let a: Item<int> = Item::A(4); return f(a); }
+}
+fn main() { let r: Item<int> = Item { x: 5 }; println(m::g()); println(r.x); }
+// answer: runs
+// answer: 4
+// answer: 5

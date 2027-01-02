@@ -1,0 +1,8 @@
+// An alias `Q` beside `fn f<Q>`: in the fn `Q` is its own parameter, the nearer
+// of the two, so a closure capturing a `Q` local captures what `f` stands for
+// (#626, #302), before `main`'s error.
+type Q = int;
+fn f<Q>(x: int) -> int { let p: Q = 3; let g = |j: int| -> int p + j; return g(x); }
+fn main() { let y: int = true; println(3); }
+// answer: refuses
+// answer: tests/lambdascope/refuse_generic_fn_closure_capturing_its_type_parameter_beside_an_alias_of_its_name.exl:5:48: error: closure cannot capture 'p': its type names type parameter 'Q'

@@ -1,0 +1,1 @@
+tests/nearest/refuse_a_for_over_an_iterator_whose_trait_the_program_wrote_out.exl:14:5: error: `for` asks for the prelude's 'Iterator', but type 'Up' implements the program's own 'Iterator': remove the program's declaration of it, or give that trait another name

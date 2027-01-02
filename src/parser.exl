@@ -2482,9 +2482,7 @@ fn parse_one_bound(s: *Parser, tparam: str, tbounds: *Vec<TraitBound>) {
             let ret = parse_type(s);
             let mut assoc: Vec<FieldDef> = Vec::with_capacity(s.a, 8 as u32);
             assoc.push(FieldDef { name: "Output", ty: ret });
-            let mut traits: Vec<str> = Vec::with_capacity(s.a, 8 as u32);
-            traits.push("Fn0");
-            tbounds.push(TraitBound { tparam: tparam, traits: traits, assoc: assoc });
+            tbounds.push(TraitBound { tparam: tparam, traits: preludes_own(s.a, "Fn0"), assoc: assoc });
         }
         | _e => {
             let path = parse_trait_path(s, "trait name in bound");
@@ -2543,9 +2541,7 @@ fn push_fn_bound(s: *Parser, tparam: str, args: Vec<*const TypeAnn>, ret: *const
         }
     }
     assoc.push(FieldDef { name: "Output", ty: ret });
-    let mut traits: Vec<str> = Vec::with_capacity(s.a, 8 as u32);
-    traits.push(fn_trait_name(s, arity));
-    tbounds.push(TraitBound { tparam: tparam, traits: traits, assoc: assoc });
+    tbounds.push(TraitBound { tparam: tparam, traits: preludes_own(s.a, fn_trait_name(s, arity)), assoc: assoc });
 }
 
 // `"Fn" + arity` ("Fn1", "Fn2", …).

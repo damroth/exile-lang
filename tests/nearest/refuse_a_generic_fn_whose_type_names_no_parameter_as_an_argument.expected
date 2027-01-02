@@ -1,0 +1,1 @@
+tests/nearest/refuse_a_generic_fn_whose_type_names_no_parameter_as_an_argument.exl:5:24: error: could not infer type parameter 'A' from arguments (add a type annotation on the surrounding let / return)

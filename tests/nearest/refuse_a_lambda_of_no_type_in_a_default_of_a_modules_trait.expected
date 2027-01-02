@@ -1,0 +1,1 @@
+tests/nearest/refuse_a_lambda_of_no_type_in_a_default_of_a_modules_trait.exl:5:93: error: unknown type 'Nope'

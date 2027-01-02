@@ -1,0 +1,6 @@
+// A C type has no parameters, by its path or by its bare name.
+pub mod raw { extern type size_t; }
+fn f(n: raw::size_t<int>) -> int { return n as int; }
+fn main() { println(f(1)); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_c_type_given_an_argument.exl:3:4: error: unknown generic type 'raw::size_t'

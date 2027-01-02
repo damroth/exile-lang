@@ -1,0 +1,20 @@
+// The root's alias of a name is read at the root and in a module that has no
+// type of the name; a module's struct or enum of the name is nearer.
+struct Far { a: [u8; 400] }
+type Item = Far;
+type Kind = Far;
+pub mod m {
+    pub struct Item { x: int }
+    pub enum Kind { A | B }
+    pub fn item(i: Item) -> int { return i.x; }
+    pub fn kind(k: Kind) -> int { return match k { Kind::A => 1 | Kind::B => 2 }; }
+    pub fn small() -> bool { return size_of(Item) < (100 as c_uint); }
+}
+pub mod n { pub fn large() -> bool { return size_of(Item) >= (400 as c_uint); } }
+fn main() { println(m::item(m::Item { x: 7 })); println(m::kind(m::Kind::B)); println(m::small()); println(n::large()); println(size_of(Item) >= (400 as c_uint)); }
+// answer: runs
+// answer: 7
+// answer: 2
+// answer: 1
+// answer: 1
+// answer: 1

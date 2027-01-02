@@ -1,0 +1,11 @@
+// An alias is read where it is written, at the root, where there is no `Self`: in
+// a trait's own method too, as in an impl's.
+type Me = *const Self;
+trait Src { fn get(*const self) -> int;
+    fn twice(*const self) -> int {
+        let k: Me = self; return k.get() * 2; } }
+struct S { n: int }
+impl Src for S { fn get(*const self) -> int { return self.n; } }
+fn main() { let s = S { n: 3 }; println(s.twice()); }
+// answer: refuses
+// answer: tests/nearest/refuse_an_alias_of_self_in_a_traits_own_method.exl:6:13: error: bare 'self' is only allowed as the receiver of an 'impl' method

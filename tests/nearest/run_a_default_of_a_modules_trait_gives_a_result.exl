@@ -1,0 +1,18 @@
+// The types a default's signature names are declared where the module's impl
+// stands, before those of the methods after it; the root's trait of the name has
+// no default.
+trait Pairs { fn first(*const self) -> int; }
+mod shapes {
+    pub trait Pairs { fn first(*const self) -> int; fn half(*const self) -> Result<int, u8> { return Result::Ok(self.first() / 2); } }
+    pub struct S { w: int }
+    impl Pairs for S { fn first(*const self) -> int { return self.w; } }
+    impl S { pub fn other(*const self) -> Result<u8, int> { return Result::Err(self.w); } }
+}
+fn main() {
+    let s = shapes::S { w: 6 };
+    match s.half() { Result::Ok(n) => { println(n); } | Result::Err(b) => { println(b as int); } }
+    match s.other() { Result::Ok(b) => { println(b as int); } | Result::Err(n) => { println(n + 1); } }
+}
+// answer: runs
+// answer: 3
+// answer: 7

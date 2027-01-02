@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_printed_by_a_modules_trait_named_display.exl:7:44: error: `println` asks for the prelude's 'Display', but type 'P' implements the program's own 'm::Display': remove the program's declaration of it, or give that trait another name

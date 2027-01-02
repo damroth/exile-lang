@@ -1,0 +1,8 @@
+// A path that leads to no trait, beside two of its last name: the refusal quotes
+// the path as written and offers neither (#627).
+struct P { x: int }
+mod m { pub trait Tr { fn k(*const self) -> int; } }
+mod n { pub trait Tr { fn k(*const self) -> int; } }
+impl o::Tr for P { fn k(*const self) -> int { return 1; } }
+fn main() { println(1); }
+// answer: src/tc_errors/unknown_trait_beside_two_of_its_last_name.exl:6:1: error: unknown trait 'o::Tr'

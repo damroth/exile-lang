@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_a_c_types_bare_name_given_an_argument.exl:3:4: error: unknown generic type 'size_t'

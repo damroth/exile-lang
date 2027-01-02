@@ -1,0 +1,9 @@
+// Nor does an impl for it reach the root's type of the name.
+struct Item { x: int }
+pub mod m {
+    type Item = u8;
+    impl Item { pub fn who(self) -> int { return 1; } }
+}
+fn main() { println((Item { x: 5 }).who()); }
+// answer: refuses
+// answer: tests/nearest/refuse_an_impl_for_a_modules_alias_beside_a_root_type.exl:5:5: error: unknown type 'Item' in 'impl' block

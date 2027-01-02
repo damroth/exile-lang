@@ -1,0 +1,9 @@
+// `Buf` is read where it is written: its `size_t` is the root's `Vec<int>`, which
+// no extern may hold, not the C type `raw` has of the name.
+type size_t = Vec<int>;
+type Buf = size_t;
+pub mod raw { extern type size_t;
+              extern const BUFSIZ: Buf; }
+fn main() { println(raw::BUFSIZ as int); }
+// answer: refuses
+// answer: tests/nearest/refuse_an_externs_alias_of_a_root_alias_of_a_generic.exl:6:28: error: unknown type 'Buf'

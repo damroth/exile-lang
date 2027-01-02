@@ -1,0 +1,7 @@
+// The first of its type parameters is named.
+fn two<A, B>(x: int) -> int { return x * 2; }
+fn ap(f: fn(int) -> int) -> int { return f(4); }
+
+fn main() { println(ap(two)); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_generic_fn_whose_type_names_no_parameter_as_an_argument.exl:5:24: error: could not infer type parameter 'A' from arguments (add a type annotation on the surrounding let / return)

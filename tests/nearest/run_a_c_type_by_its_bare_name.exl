@@ -1,0 +1,15 @@
+// Where no scope on the way and no prelude type has the name, a bare name finds
+// the C type some module declares; the prelude's `Arena` stays the prelude's.
+pub mod raw { extern struct Window; extern type FILE; extern struct Arena; }
+struct Hold { w: *Window, t: *FILE, a: *raw::Arena }
+fn given(r: *Arena) -> int { return if r == null { 0 } else { 5 }; }
+fn made(a: Allocator) -> int { let mut r = Arena::with_capacity(a, 64); return given(&r); }
+fn main() {
+    let h = Hold { w: null, t: null, a: null };
+    println(h.w == null); println(h.t == null); println(h.a == null); println(made(default_allocator()));
+}
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: 1
+// answer: 5

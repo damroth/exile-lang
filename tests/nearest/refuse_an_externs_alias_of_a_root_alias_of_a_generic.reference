@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_an_externs_alias_of_a_root_alias_of_a_generic.exl:6:28: error: unknown type 'Buf'

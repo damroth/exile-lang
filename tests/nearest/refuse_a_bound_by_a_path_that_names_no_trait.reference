@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_a_bound_by_a_path_that_names_no_trait.exl:6:21: error: type 'P' does not implement trait 'm::Eq' (required by bound 'T: m::Eq' on 'f')

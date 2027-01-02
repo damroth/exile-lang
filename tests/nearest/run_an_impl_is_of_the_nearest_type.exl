@@ -1,0 +1,24 @@
+// An impl written beside a module's enum is that enum's: its own methods, a
+// trait's with the trait's default, and `==`; the root's struct of the name
+// keeps its own.
+struct Item { x: int }
+impl Item { pub fn who(*const self) -> int { return 2; } }
+pub mod m {
+    pub trait Say { fn say(*const self) -> int; fn twice(*const self) -> int { return self.say() * 2; } }
+    pub enum Item { A | B }
+    impl Item { pub fn who(*const self) -> int { return 1; } }
+    impl Say for Item { fn say(*const self) -> int { return match *self { Item::A => 5 | Item::B => 6 }; } }
+    impl Eq for Item { fn eq(*const self, o: *const Item) -> bool { return self.say() == o.say(); } }
+}
+fn main() {
+    let a = m::Item::A;
+    let r = Item { x: 5 };
+    println(a.who()); println(r.who()); println(a.say()); println(a.twice()); println(a == m::Item::A); println(a != m::Item::B);
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: 5
+// answer: 10
+// answer: 1
+// answer: 1

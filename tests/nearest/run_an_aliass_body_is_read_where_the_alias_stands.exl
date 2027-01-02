@@ -1,0 +1,27 @@
+// `type Bag = Item;` is the root's `Item` wherever it is named, `[u8; N]` the
+// root's `N` long, in a module with an `Item` and an `N` of its own; the
+// arguments an alias is given are read where they are written.
+const N: u32 = 400;
+struct Item { x: int }
+struct Pair<A, B> { a: A, b: B }
+type Bag = Item;
+type Bags = *const Bag;
+type Buf = [u8; N];
+type With<A> = Pair<A, Item>;
+fn eight() -> Item { return Item { x: 8 }; }
+pub mod m {
+    pub const N: u32 = 4;
+    pub struct Item { y: [u8; 40] }
+    pub fn bag(b: Bag) -> int { return b.x; }
+    pub fn bags(b: Bags) -> int { return b.x + 1; }
+    pub fn buf() -> bool { return size_of(Buf) == (400 as c_uint); }
+    pub fn with_own(p: *const With<Item>) -> int { return p.b.x + (size_of(Item) as int) / 40; }
+    pub fn go() -> int { let w = Pair { a: Item { y: [0 as u8; 40] }, b: b_of() }; return with_own(&w); }
+    fn b_of() -> Bag { return eight(); }
+}
+fn main() { let i = Item { x: 3 }; println(m::bag(i)); println(m::bags(&i)); println(m::buf()); println(m::go()); }
+// answer: runs
+// answer: 3
+// answer: 4
+// answer: 1
+// answer: 9

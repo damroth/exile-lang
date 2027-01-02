@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_two_defaults_of_one_name_from_a_modules_traits.exl:6:24: error: method 'f' on 'shapes::S' already defined in another 'impl' block

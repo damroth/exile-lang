@@ -1,0 +1,7 @@
+// An alias `Q` beside `fn f<Q>`: `Q` is the fn's own parameter in its lambda too,
+// which names none (#626, #302), before `main`'s error.
+type Q = int;
+fn f<Q>(x: int) -> int { let g = |j: Q| -> int j + 7; return g(x); }
+fn main() { let y: int = true; println(3); }
+// answer: refuses
+// answer: tests/lambdascope/refuse_generic_fn_lambda_naming_its_type_parameter_beside_an_alias_of_its_name.exl:4:34: error: type parameter 'Q' cannot be named in a lambda

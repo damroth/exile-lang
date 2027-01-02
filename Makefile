@@ -1239,7 +1239,7 @@ selfhost-verify: bootstrap-fixpoint capture-selftest selfhost-port-tokens selfho
                  selfhost-refdefect selfhost-refemit selfhost-loopdrop \
                  selfhost-port-lint selfhost-mono-modules selfhost-xprod \
                  selfhost-no-fabrication selfhost-rune selfhost-ward selfhost-sigil selfhost-defer \
-                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-grouping selfhost-lastturn selfhost-emptystruct selfhost-shown selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-borrowend selfhost-builder selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
+                 selfhost-seal selfhost-atomic selfhost-warning-free selfhost-compile-budget selfhost-freestanding selfhost-bare selfhost-ndk selfhost-addr selfhost-chip selfhost-chipptr selfhost-enuminst selfhost-perf-capture selfhost-annotate-capture selfhost-annotate selfhost-annotate-self selfhost-cli selfhost-libroot selfhost-std selfhost-suite selfhost-tier selfhost-isr selfhost-copper selfhost-parens selfhost-fnptr-tags selfhost-armreturn selfhost-blockdefer selfhost-armexit selfhost-prelude-boundary selfhost-armtail selfhost-viewscope selfhost-declaredtype selfhost-typename selfhost-ckeyword selfhost-reserved selfhost-armbind selfhost-letelse selfhost-letview selfhost-capscope selfhost-mainmethod selfhost-runename selfhost-runeelem selfhost-runeinfer selfhost-runepub selfhost-valuecycle selfhost-polyrec selfhost-monolimit selfhost-pathwalk selfhost-shortcircuit selfhost-grouping selfhost-lastturn selfhost-emptystruct selfhost-nearest selfhost-shown selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-borrowend selfhost-builder selfhost-arrayrepeat selfhost-viewmatrix selfhost-boundassoc selfhost-assigntarget selfhost-firstfield selfhost-lambdascope selfhost-onederef selfhost-voidvalue selfhost-consteval selfhost-runtime selfhost-constsite selfhost-declscope selfhost-fieldwrite selfhost-heldinst selfhost-derefdot selfhost-loopfresh selfhost-derive-generic selfhost-armsplit selfhost-loopexit selfhost-noentry-externs docs-selfsufficient docs-capability-golden docs-tutorial docs-tutorial-control selfhost-own-tree selfhost-prelude-struct-lists \
                  probe-control sweep-control
 	@echo "selfhost-verify: all port gates green"
 
@@ -1260,7 +1260,7 @@ EXILC_BIN_GATES := selfhost-port-errors selfhost-port-parse-errors selfhost-port
   selfhost-port-lex-divergence selfhost-port-ir selfhost-port-drop-errors selfhost-port-drop-ir selfhost-port-escape \
   selfhost-port-lint selfhost-port-move selfhost-xprod selfhost-owner-divergence \
   selfhost-escape-divergence selfhost-port-golden-ir selfhost-port-host-run selfhost-letview selfhost-capscope probe-control \
-  selfhost-suite selfhost-shortcircuit selfhost-grouping selfhost-lastturn selfhost-emptystruct selfhost-shown selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-borrowend selfhost-builder selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
+  selfhost-suite selfhost-shortcircuit selfhost-grouping selfhost-lastturn selfhost-emptystruct selfhost-nearest selfhost-shown selfhost-floatlit selfhost-compoundassign selfhost-assignover selfhost-tailif selfhost-letwild selfhost-leaving selfhost-moditem selfhost-blockscope selfhost-borrowend selfhost-builder selfhost-arrayrepeat selfhost-viewmatrix docs-tutorial
 selfhost-exilc-bin-control:
 	@stub=$(HOST_OUT)/exilc_mute; mkdir -p $(HOST_OUT) $(C_OUT); \
 	printf '#!/bin/sh\nexit 0\n' > $$stub; chmod +x $$stub; \
@@ -4333,8 +4333,8 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         refuse_generic_fn_closure_capturing_a_fn_pointer_naming_its_type_parameter \
                         refuse_generic_fn_closure_capturing_a_tuple_naming_its_type_parameter \
                         refuse_generic_fn_closure_capturing_an_array_naming_its_type_parameter \
-                        refuse_body_error_beside_a_generic_fn_lambda_naming_an_alias_of_its_type_parameters_name \
-                        refuse_body_error_beside_a_generic_fn_closure_capturing_an_alias_of_its_type_parameters_name \
+                        refuse_generic_fn_lambda_naming_its_type_parameter_beside_an_alias_of_its_name \
+                        refuse_generic_fn_closure_capturing_its_type_parameter_beside_an_alias_of_its_name \
                         refuse_generic_impl_lambda_naming_its_type_parameter_before_a_later_error \
                         refuse_trait_default_lambda_naming_a_projection_through_self \
                         refuse_trait_default_lambda_naming_a_projection_through_self_never_called \
@@ -4364,14 +4364,15 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         refuse_generic_fn_nested_lambda_sizing_its_type_parameter_beside_a_module_type \
                         refuse_generic_impl_lambda_naming_its_type_parameter_twice_and_returning_it_beside_a_module_type \
                         refuse_generic_impl_second_lambda_naming_its_type_parameter_beside_a_module_type \
-                        refuse_generic_fn_lambda_naming_an_alias_of_the_module_type_its_type_parameter_names \
-                        refuse_generic_impl_lambda_naming_an_alias_of_the_module_type_its_type_parameter_names \
+                        run_generic_fn_lambda_naming_an_alias_of_the_struct_its_type_parameter_is_named_as \
+                        run_generic_impl_lambda_naming_an_alias_of_the_struct_its_type_parameter_is_named_as \
                         run_generic_fn_lambda_naming_an_alias_application_whose_parameter_is_named_like_the_fns \
                         refuse_generic_fn_closure_capturing_a_fn_pointer_returning_its_type_parameter \
                         refuse_generic_fn_closure_capturing_a_tuple_whose_second_element_names_its_type_parameter \
                         refuse_generic_fn_lambda_naming_its_type_parameter_beside_a_module_type_before_an_earlier_fns_error \
                         refuse_never_called_generic_fn_unused_lambda_naming_its_type_parameter_beside_a_module_type \
-                        refuse_generic_fn_closure_capturing_an_alias_naming_its_type_parameter \
+                        refuse_generic_fn_local_of_an_alias_of_a_struct_given_a_pointer_to_its_type_parameter \
+                        run_generic_fn_closure_capturing_an_alias_of_the_struct_its_type_parameter_is_named_as \
                         refuse_generic_impl_lambda_with_a_c_keyword_parameter \
                         refuse_generic_impl_closure_with_an_unused_by_ref_capture \
                         run_generic_impl_nested_closures_for_two_instances \
@@ -4395,7 +4396,7 @@ LAMBDASCOPE_FIXTURES := run_module_enum_in_a_lambda run_module_fn_in_a_lambda ru
                         run_trait_default_closure_for_two_generic_implementors_written_in_the_other_order \
                         run_trait_default_nested_closures_for_a_plain_and_a_generic_implementor \
                         refuse_trait_default_closure_of_a_generic_implementor_calling_another_types_private_method \
-                        refuse_generic_fn_closure_capturing_an_alias_whose_body_names_another_alias \
+                        run_generic_fn_closure_capturing_an_alias_whose_parameter_is_named_as_another_alias \
                         refuse_trait_default_closure_capturing_a_parameter_of_type_self \
                         refuse_trait_default_closure_capturing_a_copy_of_self \
                         refuse_trait_default_closure_capturing_self_for_a_generic_implementor \
@@ -5125,9 +5126,9 @@ selfhost-constsite: $(EXILC_BIN)
 # type's own private methods stay its impls' (the user's decisions, register
 # #281).  An impl inside its type's module is the reference's, and so is what
 # both read from the impl's module: a trait's signature.  Beside them, what the
-# port reads from where without a divergence (register #289): an extern's type
-# names from the root, a method's signature and a view's parameter and body from
-# their module.  Both halves of every fixture are pinned:
+# port reads from where without a divergence (register #289): a method's
+# signature and a view's parameter and body from their module, and an extern's
+# type names from its own (#626).  Both halves of every fixture are pinned:
 #   .reference  the reference's verdict: `runs` and its output, `refuses` and its
 #               first error line, or `cc-fails` and its C's first cc error
 #   div_*       the port's C builds clean C89 at -O2 and its run prints
@@ -5171,7 +5172,7 @@ DECLSCOPE_FIXTURES := div_generic_root_impl_value div_module_impl_calls_the_help
                       divline_root_trait_signature_constant_read_from_the_impls_module \
                       divline_trait_bound_signature_constant_read_from_the_impls_module \
                       divline_trait_signature_constant_by_its_path \
-                      refuse_extern_var_type_of_its_module \
+                      run_extern_var_type_of_its_module \
                       refuse_module_impl_private_fn_of_its_module_by_its_path \
                       refuse_module_impl_private_fn_of_the_types_module \
                       refuse_root_impl_private_fn_of_a_third_module \
@@ -5210,7 +5211,7 @@ DECLSCOPE_FIXTURES := div_generic_root_impl_value div_module_impl_calls_the_help
                       divline_trait_impl_for_a_module_alias_beside_a_root_type \
                       divline_trait_impl_in_a_module_for_its_alias_target_beside_a_root_type \
                       divline_trait_impl_in_a_module_for_its_glob_type_beside_a_root_type \
-                      run_impl_of_a_root_struct_beside_the_modules_alias_of_an_enum \
+                      refuse_impl_of_a_root_struct_beside_the_modules_alias_of_an_enum \
                       divline_impl_of_a_root_enum_beside_the_modules_alias_of_a_struct
 selfhost-declscope: $(EXILC_BIN)
 	@$(CAPTURE) check declscope || exit 1; \
@@ -5657,7 +5658,8 @@ selfhost-runeelem: $(EXILC_BIN)
 # A path `init::last` written in a module names the item under the deepest
 # prefix of the module's path that declares one of the kind asked - the module
 # itself, then each parent, the root last - so a nearer item shadows an outer
-# one, and an item of another kind does not stop the walk.  A constant's path
+# one, and an item of another kind does not stop the walk - a type is one kind,
+# whatever declares it (#626, selfhost-nearest).  A constant's path
 # asks for constants, a call's for functions, generic or not, and a fn found
 # is private to the module the walk found it in; a path without a payload asks
 # for a value the module holds - a constant, a rune, an extern it declares -
@@ -5785,12 +5787,12 @@ PATHWALK_FIXTURES := refuse_root_const_module_beats_a_nearer_enum div_unit_varia
                      run_module_alias_of_a_two_parameter_generic_struct run_module_alias_of_a_struct_beside_a_root_enum \
                      run_child_reads_its_parents_alias_of_a_struct_beside_a_root_enum \
                      run_module_alias_of_an_enum_types_an_annotation_beside_a_root_enum \
-                     refuse_child_alias_of_an_enum_beats_its_parents_alias_of_a_struct \
+                     run_child_alias_of_an_enum_beats_its_parents_alias_of_a_struct \
                      refuse_pub_use_of_nothing_beside_another_modules_alias \
                      refuse_pub_use_of_an_alias_beside_a_root_type refuse_pub_use_of_an_alias_of_a_type_alias \
                      refuse_derive_eq_through_a_module_alias_field refuse_static_head_of_a_module_alias_of_an_enum \
-                     refuse_module_alias_of_a_generic_enum_beside_a_root_generic_struct \
-                     refuse_module_alias_of_an_enum_beside_a_root_struct refuse_enum_alias_is_no_struct_literal \
+                     run_module_alias_of_a_generic_enum_beside_a_root_generic_struct \
+                     run_module_alias_of_an_enum_beside_a_root_struct refuse_enum_alias_is_no_struct_literal \
                      div_const_module_alias_before_its_target div_const_module_alias_before_its_target_sizes_an_array \
                      split_const_module_alias_assigned_in_its_module \
                      run_free_fn_self_parameter_reads_its_modules_alias refuse_module_own_constant_assigned_in_its_module refuse_fn_alias_assigned_in_its_module \
@@ -6161,6 +6163,151 @@ selfhost-emptystruct: $(EXILC_BIN)
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	if [ $$n -lt 1 ]; then echo "selfhost-emptystruct: no fixture - the rule would go unheld"; exit 1; fi; \
 	echo "selfhost-emptystruct: clean ($$n fixtures: a full variant beside an empty payload, a box and a Vec under an allocator that counts, a value of no fields in every place one stands)"
+
+# ===== a name in a module is its nearest declaration's (#626, #627, #638, #641, #421, #361) =====
+#
+# A type's name was asked by its kind before its place: a struct in every scope outward
+# before an enum in any, and a root alias or any module's extern type before either - so
+# `size_of(Item)` beside a module's own enum was the size of the root's struct. An impl
+# took the root's trait of a name before its module's, and gave the type the other
+# trait's defaults. A type parameter, then the nearest declaration that names a type,
+# whatever its kind, then the prelude's: that is what a name names, and an alias's body
+# is read where the alias stands, with nothing of the place that names it. A trait is
+# known to an impl, a bound and a supertrait by its whole path, so `==`, `for` and
+# `println` ask the prelude's `Eq`, `Iterator` and `Display` and no other trait of the
+# name - and where a type has another trait of the name asked for, the refusal says so
+# and names both. With them, a generic fn none of whose arguments say a type parameter is no value,
+# for there is no instance of it to be. Each fixture's answer is written by hand
+# (tests/README.md):
+#   run_*     the port's C is the answer's byte for byte, clean C89 at -O2, run to its output
+#   refuse_*  the port writes no C and refuses in the answer's line
+NEAREST_FIXTURES := refuse_a_bound_by_a_path_that_names_no_trait \
+                    refuse_a_c_keyword_in_a_default_of_a_modules_trait \
+                    refuse_a_c_type_by_a_module_that_has_none \
+                    refuse_a_c_type_by_the_end_of_a_longer_name \
+                    refuse_a_c_type_given_an_argument \
+                    refuse_a_c_type_named_option_is_farther_than_the_preludes \
+                    refuse_a_c_types_bare_name_given_an_argument \
+                    refuse_a_derived_eq_under_a_bound_by_the_programs_own \
+                    refuse_a_field_called_by_a_trait_of_a_module_named_fn \
+                    refuse_a_field_of_an_extern_struct_read_as_the_roots_type \
+                    refuse_a_for_over_a_modules_trait_named_iterator \
+                    refuse_a_for_over_an_iterator_whose_trait_the_program_wrote_out \
+                    refuse_a_generic_fn_whose_type_names_no_parameter_as_an_argument \
+                    refuse_a_generic_fn_whose_type_names_no_parameter_in_a_generic_fns_field \
+                    refuse_a_generic_fn_whose_type_names_no_parameter_in_a_let \
+                    refuse_a_lambda_of_no_type_in_a_default_of_a_modules_trait \
+                    refuse_a_method_of_a_modules_enum_called_on_the_roots_struct \
+                    refuse_a_modules_alias_beside_a_root_type_of_its_name \
+                    refuse_a_modules_bound_met_only_by_the_preludes_eq \
+                    refuse_a_modules_iterator_bound_met_only_by_the_preludes \
+                    refuse_a_prelude_trait_by_a_modules_path \
+                    refuse_a_programs_own_eq_is_no_equal_sign \
+                    refuse_a_roots_bound_met_only_by_a_modules_trait \
+                    refuse_a_supertrait_met_only_by_the_preludes \
+                    refuse_a_trait_by_a_path_that_leads_to_none \
+                    refuse_a_type_compared_beside_another_types_own_eq \
+                    refuse_a_type_with_a_trait_of_another_name_compared \
+                    refuse_an_alias_of_a_name_only_its_readers_type_parameter_has \
+                    refuse_an_alias_of_a_type_only_a_module_has \
+                    refuse_an_alias_of_another_type_parameter_of_its_reader \
+                    refuse_an_alias_of_self_in_a_traits_own_method \
+                    refuse_an_externs_alias_of_a_root_alias_of_a_generic \
+                    refuse_an_impl_for_a_modules_alias_beside_a_root_type \
+                    refuse_equal_by_a_modules_trait_named_eq \
+                    refuse_printed_by_a_display_the_program_wrote_out \
+                    refuse_printed_by_a_modules_trait_named_display \
+                    refuse_two_defaults_of_one_name_from_a_modules_traits \
+                    run_a_bound_by_a_traits_path \
+                    run_a_c_declaration_names_the_modules_struct_beside_a_root_alias_of_a_list \
+                    run_a_c_type_beside_a_root_alias_of_its_name \
+                    run_a_c_type_by_its_bare_name \
+                    run_a_closure_captures_types_named_as_a_type_parameter \
+                    run_a_closures_bound_beside_a_programs_trait_named_fn1 \
+                    run_a_closures_bound_without_parameters_beside_a_modules_trait_named_fn0 \
+                    run_a_default_of_a_modules_trait_gives_a_result \
+                    run_a_derive_is_of_the_preludes_trait \
+                    run_a_field_called_by_a_modules_trait_named_fn \
+                    run_a_fns_type_parameter_beside_a_root_alias_of_its_name \
+                    run_a_generic_enum_nearer_than_a_generic_struct \
+                    run_a_lambda_in_a_default_of_the_modules_trait_beside_a_root_one \
+                    run_a_lambda_in_the_nearest_traits_default \
+                    run_a_lambda_names_the_modules_type_beside_a_root_alias_of_its_name \
+                    run_a_modules_generic_struct_named_slice_has_its_own_fields \
+                    run_a_modules_own_type_beside_a_root_alias \
+                    run_a_modules_type_named_as_the_preludes \
+                    run_a_parents_struct_is_nearer_than_the_roots_enum \
+                    run_a_path_leads_to_the_nearest_type \
+                    run_a_supertrait_by_its_whole_path \
+                    run_a_trait_named_eq_in_the_module_around \
+                    run_a_traits_path_is_read_from_the_impls_module \
+                    run_a_type_parameter_beside_a_root_alias_of_its_name \
+                    run_a_wrapper_named_as_the_c_type_it_wraps \
+                    run_an_alias_beside_a_type_parameter_of_the_name_in_its_body \
+                    run_an_alias_of_an_alias_beside_a_modules_types_of_both_names \
+                    run_an_aliass_arguments_are_read_where_they_are_written \
+                    run_an_aliass_body_is_read_where_the_alias_stands \
+                    run_an_eq_of_a_modules_type_named_as_the_preludes \
+                    run_an_externs_annotation_is_read_where_it_stands \
+                    run_an_impl_is_of_the_nearest_type \
+                    run_an_impl_takes_the_nearest_trait \
+                    run_an_impl_takes_the_nearest_trait_of_no_root_one \
+                    run_debug_prints_a_type_with_a_display_of_the_programs_own \
+                    run_every_place_a_type_is_written_reads_the_nearest \
+                    run_printed_by_the_preludes_display_beside_a_modules_own \
+                    run_size_of_the_modules_own_enum_beside_a_root_struct \
+                    run_the_one_trait_of_a_name_wherever_it_stands \
+                    run_the_preludes_closure_bound_beside_a_root_trait_named_fn1 \
+                    run_the_preludes_code_beside_the_roots_use_of_its_names \
+                    run_the_preludes_eq_beside_another_modules_trait_named_eq \
+                    run_the_preludes_iterators_beside_a_root_trait_named_iterator \
+                    run_the_preludes_text_reads_its_own_option \
+                    run_the_preludes_trait_beside_a_modules_own \
+                    run_two_traits_named_eq_on_one_type
+.PHONY: selfhost-nearest
+selfhost-nearest: $(EXILC_BIN)
+	@$(CAPTURE) check nearest || exit 1; \
+	nr=0; nf=0; fail=0; \
+	mkdir -p $(C_OUT) $(HOST_OUT); \
+	for b in $(NEAREST_FIXTURES); do \
+	  test -f tests/nearest/$$b.exl || { echo "selfhost-nearest: MISSING tests/nearest/$$b.exl"; exit 1; }; \
+	done; \
+	for f in tests/nearest/*.exl; do \
+	  b=`basename $$f .exl`; \
+	  case " $(NEAREST_FIXTURES) " in *" $$b "*) ;; *) echo "selfhost-nearest: $$b is not in NEAREST_FIXTURES - nothing would walk it"; exit 1;; esac; \
+	done; \
+	for b in $(NEAREST_FIXTURES); do \
+	  f=tests/nearest/$$b.exl; exp=tests/nearest/$$b.expected; ans=tests/nearest/$$b.reference; \
+	  rm -f $(C_OUT)/nt_p.c $(C_OUT)/nt_p.err $(C_OUT)/nt_p.out $(HOST_OUT)/nt_p; \
+	  test -s $$exp || { echo "selfhost-nearest: MISSING/EMPTY $$exp"; fail=1; continue; }; \
+	  test -s $$ans || { echo "selfhost-nearest: MISSING/EMPTY $$ans - the answer would go unheld"; fail=1; continue; }; \
+	  case "$$b" in \
+	  run_*) \
+	    test "`head -1 $$ans`" = runs || { echo "selfhost-nearest: $$b - an answer that does not run"; fail=1; continue; }; \
+	    $(EXILC_BIN) --target c --c-out $(C_OUT)/nt_p.c $$f >/dev/null 2>$(C_OUT)/nt_p.err \
+	      || { echo "selfhost-nearest: $$b - the port REFUSED it: `grep -m1 'error:' $(C_OUT)/nt_p.err`"; fail=1; continue; }; \
+	    test -s $(C_OUT)/nt_p.c || { echo "selfhost-nearest: $$b - EMPTY emitted C"; fail=1; continue; }; \
+	    test "c `md5sum < $(C_OUT)/nt_p.c | cut -c1-32`" = "`sed -n 2p $$ans`" || { echo "selfhost-nearest: $$b - the port's C is not the answer's"; fail=1; continue; }; \
+	    cc -O2 -ansi -pedantic -Wall $(CC_QUIET) -Werror -I src -o $(HOST_OUT)/nt_p $(C_OUT)/nt_p.c $(SYS_HOST) \
+	      || { echo "selfhost-nearest: $$b - the emission is not clean C89 at -O2"; fail=1; continue; }; \
+	    $(HOST_OUT)/nt_p > $(C_OUT)/nt_p.out 2>&1; \
+	    cmp -s $(C_OUT)/nt_p.out $$exp || { echo "selfhost-nearest: $$b - OUTPUT"; diff $$exp $(C_OUT)/nt_p.out | head -4; fail=1; continue; }; \
+	    tail -n +3 $$ans | cmp -s - $$exp || { echo "selfhost-nearest: $$b - .expected is not the answer's output"; fail=1; continue; }; \
+	    nr=$$((nr+1));; \
+	  refuse_*) \
+	    test "`head -1 $$ans`" = refuses || { echo "selfhost-nearest: $$b - an answer that does not refuse"; fail=1; continue; }; \
+	    if $(EXILC_BIN) --target c --c-out $(C_OUT)/nt_p.c $$f >/dev/null 2>$(C_OUT)/nt_p.err; then echo "selfhost-nearest: $$b - the port ACCEPTED it"; fail=1; continue; fi; \
+	    test ! -s $(C_OUT)/nt_p.c || { echo "selfhost-nearest: $$b - the port refused it and wrote C"; fail=1; continue; }; \
+	    test "`grep -m1 'error:' $(C_OUT)/nt_p.err`" = "`sed -n 2p $$ans`" || { echo "selfhost-nearest: $$b - refused with another line:"; echo "  want: `sed -n 2p $$ans`"; echo "  got:  `grep -m1 'error:' $(C_OUT)/nt_p.err`"; fail=1; continue; }; \
+	    tail -n +2 $$ans | cmp -s - $$exp || { echo "selfhost-nearest: $$b - .expected is not the answer's line"; fail=1; continue; }; \
+	    nf=$$((nf+1));; \
+	  *) echo "selfhost-nearest: $$b has no class prefix (run_, refuse_)"; fail=1;; \
+	  esac; \
+	done; \
+	rm -f $(C_OUT)/nt_p.c $(C_OUT)/nt_p.err $(C_OUT)/nt_p.out $(HOST_OUT)/nt_p; \
+	if [ $$fail -ne 0 ]; then exit 1; fi; \
+	test $$nr -ge 46 -a $$nf -ge 37 || { echo "selfhost-nearest: $$nr run_ rows and $$nf refuse_ rows passed - each place a name is read in needs its row"; exit 1; }; \
+	echo "selfhost-nearest: clean ($$nr run_ rows: a module's type before a farther one in every place a type is written, before a root alias, a C type and the prelude's, and a type parameter before them all; an alias read where it stands; an impl's trait and its defaults from the impl's module outward, and a trait known by its whole path - and $$nf refuse_ rows: a name that names no type or trait there, and a generic fn that is no value)"
 
 # ===== an integer is shown whole, and the same without libc (#622, #623) =====
 #
@@ -11538,7 +11685,6 @@ XPROD_FIXTURES :=generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is_
                    alias_parameter_named_like_the_fns_of_a_struct alias_parameter_named_like_the_fns_in_a_cast \
                    alias_parameter_named_like_the_impls alias_parameter_named_like_the_methods \
                    mut_receivers_on_mutable_places \
-                  alias_body_names_another_parameter_of_the_reader alias_body_names_the_readers_parameter \
                   closure_with_a_local_named_like_a_renamed_sibling deref_store_of_a_fitting_literal \
                   lambda_parameter_named_like_a_renamed_sibling let_else_after_a_block_binding_its_name \
                   mixed_width_operators_wider_on_the_left_into_a_bare_let names_near_the_reserved_spellings \
@@ -11598,7 +11744,6 @@ XPROD_FIXTURES :=generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is_
                   generic_enum_whose_payload_is_an_instance_beside_a_signatures_instance \
                   generic_enum_with_an_instance_payload_in_a_field \
                   generic_enum_with_an_instance_payload_never_built generic_fn_value_in_an_uncalled_generic_fn \
-                  generic_fn_whose_type_names_no_parameter_taken_as_a_value \
                   impl_in_a_module_with_swapped_parameters impl_parameter_one_renamed \
                   impl_parameters_of_three_renamed impl_parameters_of_three_reversed \
                   impl_parameters_of_three_rotated impl_parameters_of_three_rotated_the_other_way \
@@ -11688,7 +11833,6 @@ XPROD_FIXTURES :=generic_instance_of_a_pointer_breaks_no_cycle vec_of_itself_is_
                   for_inclusive_to_a_constant_below_the_maximum \
                   orelse_default_built_in_place \
                   map_of_a_capturing_lambda_under_a_bound \
-                  module_trait_named_iterator_under_a_bound_in_its_module \
                   or_patterns_of_a_views_disjoint_cases \
                   orelse_default_not_an_owner \
                   for_inclusive_to_a_constant_of_a_wider_counter \

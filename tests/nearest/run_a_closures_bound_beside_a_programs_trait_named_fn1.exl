@@ -1,0 +1,11 @@
+// `|int| -> int` is a bound by the prelude's trait of one argument, whatever trait
+// the program calls `Fn1`.
+trait Fn1 { fn once(*const self) -> int; }
+struct A { n: int }
+impl Fn1 for A { fn once(*const self) -> int { return self.n; } }
+fn ap<F: |int| -> int>(f: F) -> int { return f(4); }
+fn one<T: Fn1>(t: T) -> int { return t.once(); }
+fn main() { let k = 3; println(ap(|x: int| -> int x + k)); println(one(A { n: 6 })); }
+// answer: runs
+// answer: 7
+// answer: 6

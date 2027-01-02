@@ -1,0 +1,9 @@
+// An alias a module declares is read nowhere, and no farther type for it.
+struct Item { a: [u8; 400] }
+pub mod m {
+    type Item = u8;
+    pub fn f() -> bool { return size_of(Item) < (100 as c_uint); }
+}
+fn main() { println(m::f()); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_modules_alias_beside_a_root_type_of_its_name.exl:5:33: error: unknown type 'Item'

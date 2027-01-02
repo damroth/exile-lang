@@ -1,0 +1,13 @@
+// The lambda of the default that runs is the nearest trait's.
+trait Say { fn say(self) -> int { let k = |n: int| -> int n + 1; return k(1); } }
+pub mod m {
+    pub trait Say { fn say(self) -> int { let k = |n: int| -> int n * 10; return k(3); } }
+    pub struct A { x: int }
+    impl Say for A { }
+}
+struct R { x: int }
+impl Say for R { }
+fn main() { println((m::A { x: 0 }).say()); println((R { x: 0 }).say()); }
+// answer: runs
+// answer: 30
+// answer: 2

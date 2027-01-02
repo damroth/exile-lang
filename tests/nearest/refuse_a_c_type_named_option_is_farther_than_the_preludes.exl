@@ -1,0 +1,7 @@
+// At the root `Option` is the prelude's, not the C type `raw` has of the name: a
+// bare `Option` lacks its argument.
+pub mod raw { extern type Option; }
+fn f(n: Option) -> int { return 1; }
+fn main() { println(1); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_c_type_named_option_is_farther_than_the_preludes.exl:4:4: error: type 'Option' expects 1 generic argument(s), got 0

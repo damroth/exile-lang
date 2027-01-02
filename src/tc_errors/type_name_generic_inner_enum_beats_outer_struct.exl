@@ -1,0 +1,15 @@
+// The generic half of the scope rule, on the rejection side: a bare `Holder<int>`
+// written inside the module is the module's own generic enum, and the value is of
+// the root's generic struct. Both instance names have to appear in the message, or
+// the reader cannot tell which one was bound.
+struct Holder<T> { item: T }
+fn made() -> Holder<int> { return Holder { item: 5 }; }
+mod m {
+    pub enum Holder<T> { Full(T) | Empty }
+    pub fn f() {
+        let g: Holder<int> = made();
+        match g { Holder::Full(v) => { println(v); } | Holder::Empty => { println(0); } }
+    }
+}
+fn main() { m::f(); }
+// answer: src/tc_errors/type_name_generic_inner_enum_beats_outer_struct.exl:10:13: error: variable 'g' declared as m::Holder_i32 but initializer has type Holder_i32

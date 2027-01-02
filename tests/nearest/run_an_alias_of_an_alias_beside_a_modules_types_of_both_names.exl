@@ -1,0 +1,21 @@
+// The walk of an alias's body starts at the root again at every alias in it, in a
+// module with types and a constant of all the names (#638).
+struct T { a: [u8; 400] }
+const N: int = 12;
+type One = T;
+type Two = *const One;
+type Row = [u8; N];
+type Rows = [Row; 2];
+pub mod m {
+    pub struct T { x: u8 }
+    pub struct One { x: u8 }
+    pub const N: int = 3;
+    pub fn last(p: Two) -> int { return p.a[399] as int; }
+    pub fn size() -> int { return size_of(Row) as int; }
+    pub fn sizes() -> int { return size_of(Rows) as int; }
+}
+fn main() { let t = T { a: [5 as u8; 400] }; println(m::last(&t)); println(m::size()); println(m::sizes()); }
+// answer: runs
+// answer: 5
+// answer: 12
+// answer: 24

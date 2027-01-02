@@ -1,0 +1,10 @@
+// A module that nothing here names has an `Eq`; the root's is the prelude's, and
+// gives `ne`.
+mod far { pub trait Eq { fn same(*const self, other: *const int) -> bool; } }
+struct P { x: int }
+impl Eq for P { fn eq(*const self, other: *const P) -> bool { return self.x == other.x; } }
+fn main() { let a = P { x: 1 }; let b = P { x: 2 }; println(a != b); println(a.ne(&b)); println(a.ne(&a)); }
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: 0

@@ -1,0 +1,8 @@
+// `|| -> int` is the prelude's `Fn0`, beside a trait of the module named so too.
+mod calls {
+    pub trait Fn0 { fn never(*const self) -> int; }
+    pub fn run<F: || -> int>(f: F) -> int { return f(); }
+}
+fn main() { let k = 1; println(calls::run(|| -> int k + 6)); }
+// answer: runs
+// answer: 7

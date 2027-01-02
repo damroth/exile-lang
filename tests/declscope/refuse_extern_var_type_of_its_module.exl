@@ -1,4 +1,0 @@
-// An extern's type names are read from the root, as the reference reads them: `raw`'s `P`
-// is unknown there.
-mod raw { pub struct P { v: c_int } extern var g: P; }
-fn main() { println(1); }

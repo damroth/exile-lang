@@ -1,0 +1,1 @@
+src/tc_errors/unknown_trait_beside_two_of_its_last_name.exl:6:1: error: unknown trait 'o::Tr'

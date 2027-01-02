@@ -1,0 +1,12 @@
+// `in1::Item` in a module that has an `in1` of its own names the enum there, not
+// the struct of the root's `in1`.
+pub mod in1 { pub struct Item { a: [u8; 400] } }
+pub mod m {
+    pub mod in1 { pub enum Item { A(int) | B } }
+    pub fn size() -> bool { return size_of(in1::Item) < (100 as c_uint); }
+    pub fn f(a: in1::Item) -> int { return match a { in1::Item::A(n) => n | in1::Item::B => 0 }; }
+}
+fn main() { println(m::size()); println(m::f(m::in1::Item::A(6))); }
+// answer: runs
+// answer: 1
+// answer: 6

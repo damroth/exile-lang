@@ -1,0 +1,12 @@
+// A bound names the trait nearest to where it is written: the module's `Eq`,
+// which `P` does not implement (#421).
+pub mod m {
+    pub trait Eq { fn same(*const self, o: int) -> bool; }
+    pub fn is<T: Eq>(t: T, n: int) -> bool { return t.same(n); }
+}
+@derive(Eq)
+struct P { x: int }
+
+fn main() { println(m::is(P { x: 3 }, 3)); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_modules_bound_met_only_by_the_preludes_eq.exl:10:21: error: the bound 'T: Eq' on 'is' asks for the program's own 'm::Eq', but type 'P' implements the prelude's 'Eq': remove the program's declaration of it, or give that trait another name

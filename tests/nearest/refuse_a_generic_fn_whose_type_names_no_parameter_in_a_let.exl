@@ -1,0 +1,6 @@
+// No value of `put` has an instance to be: its body would run for no `T`.
+fn put<T>(p: *int) { *p = 7; }
+
+fn main() { let f = put; let mut n = 1; f(&n); println(n); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_generic_fn_whose_type_names_no_parameter_in_a_let.exl:4:21: error: could not infer type parameter 'T' from arguments (add a type annotation on the surrounding let / return)

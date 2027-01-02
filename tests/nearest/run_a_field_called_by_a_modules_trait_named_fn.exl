@@ -1,0 +1,10 @@
+// A field whose type has a trait named `Fn..` is called like a function,
+// whichever module the trait stands in.
+pub mod m { pub trait FnSink { fn call(*const self, x: int); } }
+struct Logger { by: int }
+impl m::FnSink for Logger { fn call(*const self, x: int) { println(x * self.by); } }
+struct S { cb: Logger }
+fn main() { let s = S { cb: Logger { by: 2 } }; s.cb(7); let l = s.cb; l(8); }
+// answer: runs
+// answer: 14
+// answer: 16

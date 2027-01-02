@@ -1,1 +1,1 @@
-src/tc_errors/bound_on_an_impl_names_the_programs_trait_iterator.exl:5:145: error: type 'VecIter_i32' does not implement trait 'Iterator' (required by bound 'I: Iterator' on 'n')
+src/tc_errors/bound_on_an_impl_names_the_programs_trait_iterator.exl:5:145: error: the bound 'I: Iterator' on 'n' asks for the program's own 'Iterator', but type 'VecIter_i32' implements the prelude's 'Iterator': remove the program's declaration of it, or give that trait another name

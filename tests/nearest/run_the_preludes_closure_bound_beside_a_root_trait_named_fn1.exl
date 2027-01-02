@@ -1,0 +1,17 @@
+// What the prelude's `map` asks of a closure is its own `Fn1`, whatever the
+// program names so.
+trait Fn1 { fn total(*const self) -> int; }
+struct S { w: int }
+impl Fn1 for S { fn total(*const self) -> int { return self.w; } }
+fn main() {
+    let a = default_allocator();
+    let mut v: Vec<int> = Vec::with_capacity(a, 4);
+    v.push(3); v.push(4);
+    let mut t = 0;
+    for x in v.iter().map(|x: *const int| -> int *x * 2) { t = t + x; }
+    println(t);
+    println((S { w: 5 }).total());
+}
+// answer: runs
+// answer: 14
+// answer: 5

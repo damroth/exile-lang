@@ -1,0 +1,17 @@
+// The trait is written out again as the prelude has it, and is still another one.
+// Without lines 3 to 6 the program counts to three.
+trait Iterator {
+    type Item;
+    fn next(*self) -> Option<Self::Item>;
+}
+struct Up { n: int }
+impl Iterator for Up {
+    type Item = int;
+    fn next(*self) -> Option<int> { if self.n == 3 { return Option::None; } self.n = self.n + 1; return Option::Some(self.n); }
+}
+fn main() {
+    let u = Up { n: 0 };
+    for v in u { println(v); }
+}
+// answer: refuses
+// answer: tests/nearest/refuse_a_for_over_an_iterator_whose_trait_the_program_wrote_out.exl:14:5: error: `for` asks for the prelude's 'Iterator', but type 'Up' implements the program's own 'Iterator': remove the program's declaration of it, or give that trait another name

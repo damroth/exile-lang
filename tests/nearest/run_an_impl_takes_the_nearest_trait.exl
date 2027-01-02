@@ -1,0 +1,27 @@
+// Three traits `Say`, each with a default of its own: an impl takes the one
+// nearest to it - its module's, its parent's, and at the root the root's.
+trait Say { fn say(self) -> int { return 1; } }
+pub mod m {
+    pub trait Say { fn say(self) -> int { return 2; } }
+    pub struct A { x: int }
+    impl Say for A { }
+    pub mod sub { pub struct B { x: int } impl Say for B { } }
+    pub fn f() -> int { let a = A { x: 0 }; return a.say(); }
+}
+pub mod n {
+    pub trait Say { fn say(self) -> int; fn more(self) -> int { return self.say() + 30; } }
+    pub struct C { x: int }
+    impl Say for C { fn say(self) -> int { return 3; } }
+}
+pub mod k { pub struct D { x: int } impl Say for D { } }
+struct R { x: int }
+impl Say for R { }
+fn main() {
+    println((R { x: 0 }).say()); println(m::f()); println((m::sub::B { x: 0 }).say()); println((n::C { x: 0 }).more()); println((k::D { x: 0 }).say());
+}
+// answer: runs
+// answer: 1
+// answer: 2
+// answer: 2
+// answer: 33
+// answer: 1

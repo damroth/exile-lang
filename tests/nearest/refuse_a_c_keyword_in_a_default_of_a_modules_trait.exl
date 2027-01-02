@@ -1,0 +1,11 @@
+// A default that an impl does not write is one of the type's methods, held to C's
+// words; the trait is the module's, and the root's of that name has no default.
+trait Sized { fn wide(*const self) -> int; }
+mod shapes {
+    pub trait Sized { fn wide(*const self) -> int; fn times(*const self, register: int) -> int { return self.wide() * register; } }
+    pub struct Box2 { w: int }
+    impl Sized for Box2 { fn wide(*const self) -> int { return self.w; } }
+}
+fn main() { let b = shapes::Box2 { w: 3 }; println(b.times(4)); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_c_keyword_in_a_default_of_a_modules_trait.exl:5:55: error: parameter 'register' is a reserved C keyword

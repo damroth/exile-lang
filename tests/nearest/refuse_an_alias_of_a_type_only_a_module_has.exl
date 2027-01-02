@@ -1,0 +1,8 @@
+// The root has no `Item`: the module that names the alias lends it none.
+type Bag = Item;
+pub mod m {
+    pub struct Item { x: u8 } pub fn f() -> bool { return size_of(Bag) < (100 as c_uint); }
+}
+fn main() { println(m::f()); }
+// answer: refuses
+// answer: tests/nearest/refuse_an_alias_of_a_type_only_a_module_has.exl:4:59: error: unknown type 'Item'

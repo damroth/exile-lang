@@ -1,0 +1,14 @@
+// The root brings in an enum `Option` of its own; `next` of the prelude gives the
+// prelude's.
+pub mod m { pub enum Option { A | B } }
+pub use m::Option;
+fn main() {
+    let mut l: Vec<int> = Vec::with_capacity(default_allocator(), 8); l.push(6);
+    let mut it = l.iter();
+    println(it.next() orelse 0); println(it.next() orelse 7);
+    println(match Option::B { Option::A => 1 | Option::B => 2 });
+}
+// answer: runs
+// answer: 6
+// answer: 7
+// answer: 2

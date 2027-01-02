@@ -1,0 +1,1 @@
+tests/nearest/refuse_a_c_type_given_an_argument.exl:3:4: error: unknown generic type 'raw::size_t'

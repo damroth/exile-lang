@@ -1,0 +1,8 @@
+// `@derive(Eq)` implements the prelude's, and the bound names the program's.
+trait Eq { fn eq(self, other: *const Self) -> bool; }
+@derive(Eq) struct P { x: int }
+fn same<T: Eq>(a: T, b: *const T) -> bool { return a.eq(b); }
+
+fn main() { let q = P { x: 1 }; println(same(P { x: 1 }, &q)); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_derived_eq_under_a_bound_by_the_programs_own.exl:6:41: error: the bound 'T: Eq' on 'same' asks for the program's own 'Eq', but type 'P' implements the prelude's 'Eq': remove the program's declaration of it, or give that trait another name

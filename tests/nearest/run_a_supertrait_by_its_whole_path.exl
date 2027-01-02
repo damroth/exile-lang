@@ -1,0 +1,15 @@
+// The impl of the module's `Eq` stands after the one that requires it, and the
+// prelude's `Hash` requires the prelude's `Eq` on the same type.
+pub mod m {
+    pub trait Eq { fn same(*const self, o: int) -> bool; }
+    pub trait Ranked: Eq { fn rank(*const self) -> int; }
+}
+@derive(Eq, Hash)
+struct P { x: int }
+impl m::Ranked for P { fn rank(*const self) -> int { return self.x; } }
+impl m::Eq for P { fn same(*const self, o: int) -> bool { return self.x == o; } }
+fn main() { let p = P { x: 3 }; println(p.rank()); println(p.same(3)); println(p == p); }
+// answer: runs
+// answer: 3
+// answer: 1
+// answer: 1

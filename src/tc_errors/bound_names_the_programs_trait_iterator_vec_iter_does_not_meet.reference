@@ -1,1 +1,1 @@
-src/tc_errors/bound_names_the_programs_trait_iterator_vec_iter_does_not_meet.exl:4:116: error: type 'VecIter_i32' does not implement trait 'Iterator' (required by bound 'I: Iterator' on 'f')
+src/tc_errors/bound_names_the_programs_trait_iterator_vec_iter_does_not_meet.exl:4:116: error: the bound 'I: Iterator' on 'f' asks for the program's own 'Iterator', but type 'VecIter_i32' implements the prelude's 'Iterator': remove the program's declaration of it, or give that trait another name

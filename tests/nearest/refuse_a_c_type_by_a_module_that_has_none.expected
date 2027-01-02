@@ -1,0 +1,1 @@
+tests/nearest/refuse_a_c_type_by_a_module_that_has_none.exl:5:4: error: unknown type 'zz::Window'

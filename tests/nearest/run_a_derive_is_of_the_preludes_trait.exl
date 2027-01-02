@@ -1,0 +1,17 @@
+// `@derive(Eq)` is the prelude's `Eq` in a program with a root trait of the name:
+// `==` asks it, and the program's own trait is one more for the type to have.
+trait Eq { fn alike(*const self, n: int) -> bool; }
+@derive(Eq, Clone)
+struct P { x: int }
+impl Eq for P { fn alike(*const self, n: int) -> bool { return self.x == n; } }
+fn is<T: Eq>(t: T) -> bool { return t.alike(3); }
+fn main() {
+    let p = P { x: 3 }; let q = p.clone(); let r = P { x: 4 };
+    println(p == q); println(p == r); println(p != r); println(is(p)); println(is(r));
+}
+// answer: runs
+// answer: 1
+// answer: 0
+// answer: 1
+// answer: 1
+// answer: 0

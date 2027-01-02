@@ -1,0 +1,26 @@
+// `type Bag = T;` is the root's struct `T` wherever it is named: in a fn, a
+// struct, an enum and an impl whose own parameter is called `T`, in a size, a
+// value, a field, a payload and a parameter, and through a second alias (#638).
+struct T { x: int, a: [u8; 392] }
+type Bag = T;
+type Two = *const Bag;
+struct Keep<T> { v: T, b: Bag }
+enum Cell<T> { Own(T) | Far(Bag) }
+impl<T> Keep<T> { pub fn far(*const self, t: Two) -> int { return self.b.x + t.x; } }
+fn made(x: int) -> Bag { return T { x: x, a: [0 as u8; 392] }; }
+fn size<T>(_x: T) -> bool { return size_of(Bag) >= (400 as c_uint); }
+fn value<T>(_x: T) -> int { let b: Bag = made(7); return b.x; }
+fn payload(c: Cell<str>) -> int { return match c { Cell::Own(s) => str::length(s) as int | Cell::Far(b) => b.x }; }
+fn main() {
+    let k = Keep { v: "ab", b: made(5) };
+    let b = made(3);
+    println(size(1)); println(value("a")); println(k.far(&b));
+    let far: Cell<str> = Cell::Far(made(4));
+    println(payload(far)); println(payload(Cell::Own("ab")));
+}
+// answer: runs
+// answer: 1
+// answer: 7
+// answer: 8
+// answer: 4
+// answer: 2

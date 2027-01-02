@@ -1,0 +1,1 @@
+tests/nearest/refuse_a_c_type_by_the_end_of_a_longer_name.exl:4:8: error: unknown type 'Window'

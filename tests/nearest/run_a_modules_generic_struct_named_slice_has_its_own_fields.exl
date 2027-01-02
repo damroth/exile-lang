@@ -1,0 +1,10 @@
+// `len` and `ptr` of the module's `Slice` are of the types it gives them.
+pub mod m {
+    pub struct Slice<T> { len: T, ptr: bool }
+    pub fn made() -> Slice<str> { return Slice { len: "four", ptr: true }; }
+    pub fn f(s: Slice<str>) -> bool { println(s.len); return s.ptr; }
+}
+fn main() { println(m::f(m::made())); }
+// answer: runs
+// answer: four
+// answer: 1

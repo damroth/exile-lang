@@ -103,6 +103,7 @@ SETS = {
     'grouping':          tests('grouping', 'pcv', cc='fixed'),
     'lastturn':          tests('lastturn', 'pcv', cc='fixed'),
     'emptystruct':       tests('emptystruct', 'pcv', cc='fixed'),
+    'nearest':          tests('nearest', 'pcv', cc='fixed'),
     'floatlit':          tests('floatlit', 'pcv', cc='fixed'),
     'compoundassign':    tests('compoundassign', 'pcv', cc='fixed'),
     'assignover':        tests('assignover', 'pcv', cc='fixed', stub='../letview/ledger_stub.c'),

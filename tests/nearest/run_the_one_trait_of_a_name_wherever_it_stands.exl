@@ -1,0 +1,9 @@
+// A bare name no scope on the way has finds the one trait of the name, past a
+// module that has none.
+pub mod first { pub trait Other { fn other(self) -> int; } }
+pub mod m { pub mod deep { pub trait Say { fn say(self) -> int { return 3; } } } }
+struct P { x: int }
+impl Say for P { }
+fn main() { println((P { x: 1 }).say()); }
+// answer: runs
+// answer: 3

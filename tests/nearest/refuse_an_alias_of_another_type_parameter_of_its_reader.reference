@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_an_alias_of_another_type_parameter_of_its_reader.exl:4:37: error: unknown type 'U'

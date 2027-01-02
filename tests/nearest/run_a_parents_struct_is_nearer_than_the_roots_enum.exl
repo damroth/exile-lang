@@ -1,0 +1,16 @@
+// From a module inside, the parent's struct comes before the root's enum, and
+// the parent's enum before the root's struct.
+enum Near { Far | Off }
+struct Kind { x: int }
+pub mod m {
+    pub struct Near { x: int }
+    pub enum Kind { A | B }
+    pub mod sub {
+        pub fn f(a: Near) -> int { return a.x; }
+        pub fn g(k: Kind) -> int { return match k { Kind::A => 1 | Kind::B => 2 }; }
+    }
+}
+fn main() { println(m::sub::f(m::Near { x: 3 })); println(m::sub::g(m::Kind::B)); }
+// answer: runs
+// answer: 3
+// answer: 2

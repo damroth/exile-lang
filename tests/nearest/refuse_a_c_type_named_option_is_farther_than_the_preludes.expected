@@ -1,0 +1,1 @@
+tests/nearest/refuse_a_c_type_named_option_is_farther_than_the_preludes.exl:4:4: error: type 'Option' expects 1 generic argument(s), got 0

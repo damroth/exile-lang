@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_a_c_keyword_in_a_default_of_a_modules_trait.exl:5:55: error: parameter 'register' is a reserved C keyword

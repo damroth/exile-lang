@@ -1,0 +1,12 @@
+// The lambda of a default is read for the type of the module that implements the
+// trait, and what it takes of the default's own is given to it; the root's trait
+// of the name has no such default.
+trait Doubles { fn wide(*const self) -> int; }
+mod shapes {
+    pub trait Doubles { fn wide(*const self) -> int; fn more(*const self, by: int) -> int { let f = |x: int| -> int x * by; return f(self.wide()); } }
+    pub struct S { w: int }
+    impl Doubles for S { fn wide(*const self) -> int { return self.w; } }
+}
+fn main() { let s = shapes::S { w: 3 }; println(s.more(4)); }
+// answer: runs
+// answer: 12

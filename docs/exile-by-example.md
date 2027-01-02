@@ -1870,6 +1870,9 @@ fn main() { println((takes(7 as u32) as int) + pick(35)); }
   (`type A = Vec<A>;`), is refused where it is used.
 - An alias may not take the name of a prelude type: `type Vec = int;`
   is refused.
+- What stands after the `=` is read where the alias is written. After
+  `type Bag = Item;` at the top level, a module that says `Bag` gets the
+  top level's `Item`, also when it declares an `Item` of its own.
 - An alias is known at the top level of the file that holds `main`. An
   alias written in a module is refused as an unknown type where it is
   used, in that module too:
@@ -2122,6 +2125,10 @@ fn main() {
   extra one and another signature are refused.
 - `r.area()` is a call of `Rect__area` in the C, as a method of
   [section 14](#14-methods) is.
+- A trait of your own may have the name of a prelude trait and is still
+  another trait. `==` asks for the prelude's `Eq`, `for` for its
+  `Iterator` and `println` for its `Display`, whatever traits of those
+  names the program declares.
 
 ### Bounds - `<T: Trait>`
 
@@ -2193,6 +2200,10 @@ trait Iterator {
 In a generic function bound by the trait, `I::Item` is the type the
 argument's `impl` chose: `fn first<I: Iterator>(it: *I) -> Option<I::Item>`
 returns an `Option<int>` for an iterator of `int`.
+
+The prelude has this very trait, and `for` asks for the prelude's. A
+program that wants `for` over a type of its own writes the `impl` alone;
+a `trait Iterator` declared again is another trait of that name.
 
 [examples/associated_types.exl](../examples/associated_types.exl),
 [examples/assoc_projection.exl](../examples/assoc_projection.exl)
@@ -2369,6 +2380,31 @@ hello, world
 - A type's static method is called by the type's name inside the
   type's module, `Point::origin()`, and by the module's path elsewhere,
   `geo::Point::origin()`, where it needs `pub`.
+- Inside a module the name of a type or a trait means the nearest one
+  declared: the module's own, then that of the module around it, and so
+  on out to the top level. A prelude type of the name comes last. It
+  makes no difference that one of them is a struct and another an enum:
+
+<!-- exile run output=next -->
+```rust
+struct Item { weight: int }
+
+mod shop {
+    pub enum Item { Apple | Pear(int) }
+    pub fn price(i: Item) -> int {
+        return match i { Item::Apple => 80 | Item::Pear(ripe) => 100 + ripe };
+    }
+}
+
+fn main() {
+    let mine = Item { weight: 7 };
+    println(shop::price(shop::Item::Pear(3)) + mine.weight);
+}
+```
+
+```text
+110
+```
 
 ---
 

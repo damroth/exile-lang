@@ -1,0 +1,7 @@
+// The root has no `T`: the fn that names the alias lends it neither its parameter
+// nor what that stands for (#638).
+type Bag = T;
+fn f<T>(x: T) -> int { let b: Bag = x; return 1; }
+fn main() { println(f(1)); }
+// answer: refuses
+// answer: tests/nearest/refuse_an_alias_of_a_name_only_its_readers_type_parameter_has.exl:4:28: error: unknown type 'T'

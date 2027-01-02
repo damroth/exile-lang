@@ -1,0 +1,12 @@
+// The type has both: `println` asks the prelude's and the module calls its own.
+mod m {
+    pub trait Display { fn show(*const self) -> int; }
+    impl Display for P { fn show(*const self) -> int { return self.x; } }
+    pub fn shown(p: *const P) -> int { return p.show(); }
+}
+pub struct P { x: int }
+impl Display for P { fn fmt(*const self, out: *StringBuilder) { out.push_str("p"); out.push_int(self.x + 1); } }
+fn main() { let p = P { x: 1 }; println(p); println(m::shown(&p)); }
+// answer: runs
+// answer: p2
+// answer: 1

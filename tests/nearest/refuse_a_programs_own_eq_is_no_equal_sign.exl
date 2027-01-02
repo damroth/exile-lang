@@ -1,0 +1,11 @@
+// The root's own `trait Eq` is the program's, whatever its methods: its `eq` takes
+// a number, and `==` never calls it.
+trait Eq { fn eq(*const self, n: int) -> bool; }
+struct P { a: int }
+impl Eq for P { fn eq(*const self, n: int) -> bool { return self.a == n; } }
+
+fn main() {
+    let p = P { a: 1 }; let q = P { a: 1 }; println(p == q);
+}
+// answer: refuses
+// answer: tests/nearest/refuse_a_programs_own_eq_is_no_equal_sign.exl:8:55: error: `==` asks for the prelude's 'Eq', but type 'P' implements the program's own 'Eq': remove the program's declaration of it, or give that trait another name

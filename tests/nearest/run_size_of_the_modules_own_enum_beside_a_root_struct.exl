@@ -1,0 +1,14 @@
+// `size_of` in a module, and in a module inside it, reads the module's enum, not
+// the root's struct of the name; at the root it reads the root's.
+struct Item { a: [u8; 400] }
+pub mod m {
+    pub enum Item { A | B }
+    pub const SMALL: c_uint = size_of(Item);
+    pub fn f() -> bool { return size_of(Item) < (100 as c_uint) && SMALL < (100 as c_uint); }
+    pub mod sub { pub fn g() -> bool { return size_of(Item) < (100 as c_uint); } }
+}
+fn main() { println(m::f()); println(m::sub::g()); println(size_of(Item) >= (400 as c_uint)); }
+// answer: runs
+// answer: 1
+// answer: 1
+// answer: 1

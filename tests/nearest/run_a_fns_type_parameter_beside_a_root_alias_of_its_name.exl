@@ -1,0 +1,7 @@
+// The call says what the fn's own `Al` is, the nearer of the two; read as the
+// root's alias, which is an `int` as well, nothing would.
+type Al = int;
+fn f<Al>(x: Al) -> int { return x + 1; }
+fn main() { println(f(2)); }
+// answer: runs
+// answer: 3

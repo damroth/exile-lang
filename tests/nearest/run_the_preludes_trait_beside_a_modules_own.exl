@@ -1,0 +1,33 @@
+// A module's own `Eq` and `Iterator` are its alone: at the root `impl Eq` and
+// `impl Iterator` are the prelude's, `!=` and `for` with them.
+pub mod m {
+    pub trait Eq { fn same(self) -> int; }
+    pub trait Iterator { fn go(self) -> int { return 8; } }
+    pub struct P { x: int }
+    impl Eq for P { fn same(self) -> int { return self.x; } }
+    impl Iterator for P { }
+}
+struct P { x: int }
+impl Eq for P { fn eq(*const self, o: *const P) -> bool { return self.x == o.x; } }
+@derive(Eq)
+struct D { x: int }
+struct It { n: int }
+impl Iterator for It {
+    type Item = int;
+    fn next(*self) -> Option<int> { if self.n == 0 { return Option::None; } self.n = self.n - 1; return Option::Some(self.n); }
+}
+fn main() {
+    let p = m::P { x: 4 };
+    println(p.same()); println(p.go());
+    println((P { x: 1 }) == (P { x: 1 })); println((P { x: 1 }) != (P { x: 1 })); println((D { x: 1 }) != (D { x: 2 }));
+    let mut s = 0;
+    for v in (It { n: 4 }) { s = s + v; }
+    println(s);
+}
+// answer: runs
+// answer: 4
+// answer: 8
+// answer: 1
+// answer: 0
+// answer: 1
+// answer: 6

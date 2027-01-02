@@ -1,0 +1,24 @@
+// A type parameter is nearer than an alias of its name: a struct's, a fn's, an
+// impl's, a trait's method's and another alias's.
+type T = int;
+type X = str;
+type Two<X> = (X, X);
+struct Row<T> { t: T }
+impl<T> Row<T> { pub fn get(self) -> T { return self.t; } }
+trait Pass { fn pass<T>(self, a: T) -> T; }
+struct Way { n: int }
+impl Pass for Way { fn pass<T>(self, a: T) -> T { return a; } }
+fn same<T>(a: T) -> T { let b: T = a; return b; }
+fn sum(p: Two<int>) -> int { let (a, b) = p; return a + b; }
+fn main() {
+    let r: Row<str> = Row { t: "ab" };
+    let n: T = 4;
+    println(r.t); println(r.get()); println(same("cd")); println((Way { n: 1 }).pass("ef")); println(sum((1, 2))); println(n);
+}
+// answer: runs
+// answer: ab
+// answer: ab
+// answer: cd
+// answer: ef
+// answer: 3
+// answer: 4

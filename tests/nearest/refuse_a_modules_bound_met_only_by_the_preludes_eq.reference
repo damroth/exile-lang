@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_a_modules_bound_met_only_by_the_preludes_eq.exl:10:21: error: the bound 'T: Eq' on 'is' asks for the program's own 'm::Eq', but type 'P' implements the prelude's 'Eq': remove the program's declaration of it, or give that trait another name

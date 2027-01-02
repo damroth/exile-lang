@@ -1,0 +1,20 @@
+// The root gives a module's types names of the prelude's: the prelude's own code
+// - a table's slots, a list's iterator and the one over it - reads its own.
+pub mod m { pub struct Slot { x: int } pub struct VecIter { x: int } pub struct Map { x: int } }
+pub use m::Slot;
+pub use m::VecIter;
+pub use m::Map;
+fn sum(s: Slot, v: VecIter, m: Map) -> int { return s.x + v.x + m.x; }
+fn main() {
+    let mut h: HashMap<int, int> = HashMap::with_capacity(default_allocator(), 8);
+    h.insert(1, 6);
+    let mut l: Vec<int> = Vec::with_capacity(default_allocator(), 8);
+    l.push(5);
+    let mut n = 0;
+    for v in l.iter().map(|x: int| -> int x + 2) { n = n + v; }
+    println(h.get(1) orelse 0); println(n); println(sum(Slot { x: 1 }, VecIter { x: 2 }, Map { x: 5 }));
+}
+// answer: runs
+// answer: 6
+// answer: 7
+// answer: 8

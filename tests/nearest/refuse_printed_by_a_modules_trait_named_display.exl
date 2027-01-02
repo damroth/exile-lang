@@ -1,0 +1,10 @@
+// `println` asks the prelude's `Display`; `m::Display` is another trait, whose
+// `fmt` takes a number.
+pub mod m { pub trait Display { fn fmt(*const self, n: int) -> int; } }
+struct P { x: int }
+impl m::Display for P { fn fmt(*const self, n: int) -> int { return self.x + n; } }
+fn main() {
+    let p = P { x: 1 }; println(p.fmt(1)); println(p);
+}
+// answer: refuses
+// answer: tests/nearest/refuse_printed_by_a_modules_trait_named_display.exl:7:44: error: `println` asks for the prelude's 'Display', but type 'P' implements the program's own 'm::Display': remove the program's declaration of it, or give that trait another name

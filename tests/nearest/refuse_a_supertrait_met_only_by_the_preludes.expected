@@ -1,0 +1,1 @@
+tests/nearest/refuse_a_supertrait_met_only_by_the_preludes.exl:9:5: error: 'm::Ranked' asks for the program's own 'm::Eq', but type 'P' implements the prelude's 'Eq': remove the program's declaration of it, or give that trait another name

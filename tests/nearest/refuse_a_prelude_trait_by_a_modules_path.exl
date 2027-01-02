@@ -1,0 +1,7 @@
+// Nor is the prelude's trait a module's.
+pub mod m { pub fn h() -> int { return 1; } }
+struct P { x: int }
+impl m::Eq for P { fn eq(*const self, o: *const P) -> bool { return self.x == o.x; } }
+fn main() { println(m::h()); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_prelude_trait_by_a_modules_path.exl:4:1: error: unknown trait 'm::Eq'

@@ -1,0 +1,12 @@
+// `for` asks the prelude's `Iterator`; the module's trait of the name has a `next`
+// of another kind.
+pub mod m { pub trait Iterator { fn next(*self) -> int; } }
+struct Up { n: int }
+impl m::Iterator for Up { fn next(*self) -> int { self.n = self.n + 1; return self.n; } }
+
+fn main() {
+    let mut u = Up { n: 0 }; println(u.next());
+    for x in u { println(x); }
+}
+// answer: refuses
+// answer: tests/nearest/refuse_a_for_over_a_modules_trait_named_iterator.exl:9:5: error: `for` asks for the prelude's 'Iterator', but type 'Up' implements the program's own 'm::Iterator': remove the program's declaration of it, or give that trait another name

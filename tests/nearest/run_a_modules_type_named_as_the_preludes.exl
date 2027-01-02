@@ -1,0 +1,20 @@
+// An enum `Range` and a struct `Option` in a module are the module's there; a
+// range, a loop over one and the prelude's own code are what they were.
+pub mod m {
+    pub enum Range { Low | High }
+    pub enum Vec { One | Many }
+    pub struct Option { a: int }
+    pub fn f(r: Range) -> int { return match r { Range::Low => 1 | Range::High => 2 }; }
+    pub fn g(v: Vec) -> int { return match v { Vec::One => 3 | Vec::Many => 4 }; }
+    pub fn h(o: Option) -> int { let mut s = o.a; for i in 0..3 { s = s + i; } return s; }
+}
+fn main() {
+    let mut v: Vec<int> = Vec::with_capacity(default_allocator(), 8);
+    v.push(6);
+    println(m::f(m::Range::High)); println(m::g(m::Vec::Many)); println(m::h(m::Option { a: 2 })); println(v.get(0 as u32) orelse 0);
+}
+// answer: runs
+// answer: 2
+// answer: 4
+// answer: 5
+// answer: 6

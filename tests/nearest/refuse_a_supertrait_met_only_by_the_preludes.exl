@@ -1,0 +1,12 @@
+// A supertrait is read where the trait that requires it is written: the module's
+// `Eq`, not the prelude's that `P` derives.
+pub mod m {
+    pub trait Eq { fn same(*const self, o: int) -> bool; }
+    pub trait Ranked: Eq { fn rank(*const self) -> int; }
+}
+@derive(Eq)
+struct P { x: int }
+    impl m::Ranked for P { fn rank(*const self) -> int { return self.x; } }
+fn main() { println((P { x: 3 }).rank()); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_supertrait_met_only_by_the_preludes.exl:9:5: error: 'm::Ranked' asks for the program's own 'm::Eq', but type 'P' implements the prelude's 'Eq': remove the program's declaration of it, or give that trait another name

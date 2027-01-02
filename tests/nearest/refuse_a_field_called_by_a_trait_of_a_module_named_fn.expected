@@ -1,0 +1,1 @@
+tests/nearest/refuse_a_field_called_by_a_trait_of_a_module_named_fn.exl:8:56: error: no method 'cb' on type 'S'

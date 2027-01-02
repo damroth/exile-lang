@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_a_programs_own_eq_is_no_equal_sign.exl:8:55: error: `==` asks for the prelude's 'Eq', but type 'P' implements the program's own 'Eq': remove the program's declaration of it, or give that trait another name

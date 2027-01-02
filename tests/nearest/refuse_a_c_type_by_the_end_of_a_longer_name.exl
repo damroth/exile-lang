@@ -1,0 +1,7 @@
+// A bare name finds the C type of that name, not one whose name ends in it.
+pub mod raw { extern struct BigWindow; extern type MainWindow; }
+
+struct Hold { w: *Window }
+fn main() { println(5); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_c_type_by_the_end_of_a_longer_name.exl:4:8: error: unknown type 'Window'

@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_a_method_of_a_modules_enum_called_on_the_roots_struct.exl:7:45: error: no method 'who' on type 'Item'

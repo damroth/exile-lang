@@ -1,0 +1,10 @@
+// And the root's `Tag` beside the module's: `m::Tag` is not it.
+trait Tag { fn tag(*const self) -> int; }
+pub mod m { pub trait Tag { fn tag(*const self) -> int; } }
+struct S { n: int }
+impl m::Tag for S { fn tag(*const self) -> int { return self.n; } }
+fn g<T: Tag>(x: T) -> int { return x.tag(); }
+
+fn main() { println(g(S { n: 1 })); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_roots_bound_met_only_by_a_modules_trait.exl:8:21: error: the bound 'T: Tag' on 'g' asks for the program's own 'Tag', but type 'S' implements the program's own 'm::Tag'

@@ -1,0 +1,19 @@
+// An extern var's type and an extern const's name the types of the module around
+// `raw`, and `raw`'s own before the root's.
+struct Item { x: int }
+struct Box { b: int }
+pub mod m {
+    pub struct Item { y: u8 }
+    pub mod raw {
+        extern struct Box;
+        extern var optarg: *Item;
+        extern const environ: *Box;
+    }
+    fn y(p: *const Item) -> int { return if p == null { 6 } else { p.y as int }; }
+    fn none(p: *const raw::Box) -> bool { return p == null; }
+    pub fn f() -> int { println(none(raw::environ)); return y(raw::optarg); }
+}
+fn main() { println(m::f()); }
+// answer: runs
+// answer: 0
+// answer: 6

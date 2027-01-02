@@ -1,0 +1,13 @@
+// Two traits of the module give the type a method of one name each; the root's
+// `Two` gives none.
+trait Two { fn g(*const self) -> int; }
+mod shapes {
+    pub trait One { fn f(*const self) -> int { return 1; } }
+    pub trait Two { fn f(*const self) -> int { return 2; } }
+    pub struct S { w: int }
+    impl One for S { }
+    impl Two for S { }
+}
+fn main() { let s = shapes::S { w: 3 }; println(s.f()); }
+// answer: refuses
+// answer: tests/nearest/refuse_two_defaults_of_one_name_from_a_modules_traits.exl:6:24: error: method 'f' on 'shapes::S' already defined in another 'impl' block

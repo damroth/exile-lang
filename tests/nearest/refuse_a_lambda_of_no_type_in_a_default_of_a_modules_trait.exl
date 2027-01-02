@@ -1,0 +1,11 @@
+// The same beside a trait of the root named so that has no such default, and
+// what the lambda gives is no type.
+trait Doubles { fn wide(*const self) -> int; }
+mod shapes {
+    pub trait Doubles { fn wide(*const self) -> int; fn twice(*const self) -> int { let f = |x: int| -> Nope x * 2; return f(self.wide()); } }
+    pub struct S { w: int }
+    impl Doubles for S { fn wide(*const self) -> int { return self.w; } }
+}
+fn main() { let s = shapes::S { w: 3 }; println(s.twice()); }
+// answer: refuses
+// answer: tests/nearest/refuse_a_lambda_of_no_type_in_a_default_of_a_modules_trait.exl:5:93: error: unknown type 'Nope'

@@ -1,0 +1,12 @@
+// `a::Say` in `m::b` is `m::a`'s, not that of the root's `a`; from the root it is.
+pub mod a { pub trait Say { fn say(self) -> int { return 9; } } }
+pub mod m {
+    pub mod a { pub trait Say { fn say(self) -> int { return 3; } } }
+    pub mod b { pub struct P { x: int } impl a::Say for P { } }
+}
+struct Q { x: int }
+impl a::Say for Q { }
+fn main() { println((m::b::P { x: 1 }).say()); println((Q { x: 1 }).say()); }
+// answer: runs
+// answer: 3
+// answer: 9

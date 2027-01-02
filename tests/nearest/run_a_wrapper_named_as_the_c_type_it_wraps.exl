@@ -1,0 +1,29 @@
+// A struct named as the C type it holds a pointer to, at the root and in a
+// module, and an enum named as an extern type: each name is its own scope's.
+// Inside `raw` the bare name is C's.
+pub mod raw {
+    extern struct Window;
+    extern struct tm { tm_sec: c_int }
+    extern type Tag;
+    extern fn mktime(t: *tm) -> c_long;
+}
+struct Window { w: *raw::Window, id: int }
+pub mod ui {
+    pub struct tm { t: *raw::tm, id: int }
+    pub enum Tag { A | B }
+    pub fn open(n: int) -> tm { return tm { t: null, id: n }; }
+    pub fn tag(t: Tag) -> int { return match t { Tag::A => 1 | Tag::B => 2 }; }
+}
+struct tm { sec: int }
+fn main() {
+    let w = Window { w: null, id: 7 };
+    let u = ui::open(8);
+    println(w.id); println(w.w == null); println(u.id); println(ui::tag(ui::Tag::B)); println((tm { sec: 9 }).sec);
+    if u.t != null { println(raw::mktime(u.t) as int); }
+}
+// answer: runs
+// answer: 7
+// answer: 1
+// answer: 8
+// answer: 2
+// answer: 9

@@ -1,0 +1,1 @@
+tests/nearest/refuse_a_type_compared_beside_another_types_own_eq.exl:7:75: error: type 'P' does not implement Eq, so `==` cannot compare two values of it (add `@derive(Eq)` to the decl or write `impl Eq for P` to define content equality)

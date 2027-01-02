@@ -1,0 +1,2 @@
+refuses
+tests/nearest/refuse_an_alias_of_a_type_only_a_module_has.exl:4:59: error: unknown type 'Item'

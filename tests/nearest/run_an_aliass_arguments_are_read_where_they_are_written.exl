@@ -1,0 +1,15 @@
+// The argument an alias is given is the reader's: the fn's `T` in `Ptr<T>`, the
+// module's `Item` in `Ptr<Item>`; the alias's own parameter `T` in its body is
+// neither.
+struct Item { a: [u8; 400] }
+type Ptr<T> = *const T;
+fn first<T>(p: Ptr<T>) -> T { return *p; }
+pub mod m {
+    pub struct Item { x: int }
+    pub fn x(p: Ptr<Item>) -> int { return p.x; }
+    pub fn mk() -> Item { return Item { x: 6 }; }
+}
+fn main() { let n = 8; let i = m::mk(); println(first(&n)); println(m::x(&i)); }
+// answer: runs
+// answer: 8
+// answer: 6
